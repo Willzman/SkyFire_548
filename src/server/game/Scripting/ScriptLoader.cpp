@@ -409,11 +409,19 @@ void AddSC_boss_twinemperors();
 void AddSC_boss_ouro();
 void AddSC_npc_anubisath_sentinel();
 void AddSC_instance_temple_of_ahnqiraj();
+<<<<<<< HEAD
 void AddSC_wailing_caverns();                //Wailing caverns
 void AddSC_instance_wailing_caverns();
-//void AddSC_boss_zum_rah();                   //Zul'Farrak
-//void AddSC_zulfarrak();
-//void AddSC_instance_zulfarrak();
+void AddSC_boss_zum_rah();                   //Zul'Farrak
+void AddSC_zulfarrak();
+void AddSC_instance_zulfarrak();
+=======
+//void AddSC_wailing_caverns();                //Wailing caverns
+//void AddSC_instance_wailing_caverns();
+void AddSC_boss_zum_rah();                   //Zul'Farrak
+void AddSC_zulfarrak();
+void AddSC_instance_zulfarrak();
+>>>>>>> d82f1c758a (Re-enable the Zul'Farrak scripts)
 void AddSC_instance_halls_of_origination();    //Halls of Origination
 void AddSC_boss_altairus();
 void AddSC_boss_asaad();
@@ -1420,11 +1428,19 @@ void AddKalimdorScripts()
     AddSC_boss_ouro();
     AddSC_npc_anubisath_sentinel();
     AddSC_instance_temple_of_ahnqiraj();
+<<<<<<< HEAD
     AddSC_wailing_caverns();                //Wailing caverns
     AddSC_instance_wailing_caverns();
-    //AddSC_boss_zum_rah();                   //Zul'Farrak
-    //AddSC_zulfarrak();
-    //AddSC_instance_zulfarrak();
+    AddSC_boss_zum_rah();                   //Zul'Farrak
+    AddSC_zulfarrak();
+    AddSC_instance_zulfarrak();
+=======
+    //AddSC_wailing_caverns();                //Wailing caverns
+    //AddSC_instance_wailing_caverns();
+    AddSC_boss_zum_rah();                   //Zul'Farrak
+    AddSC_zulfarrak();
+    AddSC_instance_zulfarrak();
+>>>>>>> d82f1c758a (Re-enable the Zul'Farrak scripts)
 
     AddSC_ashenvale();
     AddSC_darkshore();
