@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "lost_city_of_the_tolvir.h"
+#include "lost_city_of_the_tolvir.h"
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
@@ -78,7 +78,6 @@ enum eSpells
     SPELL_LIGHTNING_CHARGE           = 91872,
     SPELL_LIGHTNING_CHARGE_AURA      = 93959,
 
-    SPELL_ACHIEVEMENT                = 93957,
 };
 
 enum eCreatures
@@ -190,17 +189,6 @@ class boss_siamat : public CreatureScript
                     events.SetPhase(PHASE_WAILING_WINDS);
                     events.ScheduleEvent(EVENT_WAILING_WINDS, 1000, 0, PHASE_WAILING_WINDS);
                     events.ScheduleEvent(EVENT_STORM_BOLT_S, urand(10000, 25000), 0, PHASE_SIAMAT);
-                }
-            }
-
-            void DamageTaken(Unit* /*attacker*/, uint32& damage) override
-            {
-                if (damage >= me->GetHealth() && instance)
-                {
-                    for (auto&& itr : instance->instance->GetPlayers())
-                        if (Player* player = itr.GetSource())
-                            if (player->GetAuraCount(SPELL_LIGHTNING_CHARGE_AURA) >= 3)
-                                DoCast(player, SPELL_ACHIEVEMENT, true);
                 }
             }
 
