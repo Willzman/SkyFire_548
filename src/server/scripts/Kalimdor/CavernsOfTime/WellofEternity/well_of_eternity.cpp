@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -222,7 +222,7 @@ enum Spells
     SPELL_BLIZZARD              = 102267,
 
     // Royal Handmaiden
-    SPELL_SWEET_LULLABY         = 120245,
+    SPELL_SWEET_LULLABY         = 102245, // 120245 in the source, a transposed id; 102245 is the 5.4.8 ranged stun
 
     // Illidan 2
     SPELL_WATERS_OF_ETERNITY    = 103952,
