@@ -48,6 +48,9 @@ enum Data
     DATA_ANRAPHET_ENTRANCE_DOOR,
     DATA_ANRAPHET_BOSS_DOOR,
     DATA_TEAM_IN_INSTANCE,
+
+    // Lift of the Makers
+    DATA_LIFT_OF_THE_MAKERS_GUID,
 };
 
 enum GameObjectIds

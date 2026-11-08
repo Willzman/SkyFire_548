@@ -178,10 +178,19 @@ class instance_halls_of_origination : public InstanceMapScript
                 }
             }
 
+            void SetData64(uint32 type, uint64 data) override
+            {
+                // Local transports get no zone script, so the lift reports itself from its transport script
+                if (type == DATA_LIFT_OF_THE_MAKERS_GUID)
+                    uiOriginationElevatorGUID = data;
+            }
+
             uint64 GetData64(uint32 type) const override
             {
                 switch (type)
                 {
+                    case DATA_LIFT_OF_THE_MAKERS_GUID:
+                        return uiOriginationElevatorGUID;
                     case DATA_TEMPLE_GUARDIAN_ANHUUR:
                         return uiTempleGuardianAnhuurGUID;
                     case DATA_EARTHRAGER_PTAH:
