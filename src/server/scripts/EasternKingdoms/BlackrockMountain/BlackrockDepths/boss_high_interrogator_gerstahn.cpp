@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -51,10 +51,10 @@ namespace
 
 enum Spells
 {
-    SPELL_SHADOWWORDPAIN                                   = 10894,
-    SPELL_MANABURN                                         = 10876,
-    SPELL_PSYCHICSCREAM                                    = 8122,
-    SPELL_SHADOWSHIELD                                     = 22417
+    SPELL_SHADOWWORDPAIN                                   = 14032,
+    SPELL_MANABURN                                         = 8129,
+    SPELL_PSYCHICSCREAM                                    = 13704,
+    SPELL_SHADOWSHIELD                                     = 12040
 };
 
 class boss_high_interrogator_gerstahn : public CreatureScript
