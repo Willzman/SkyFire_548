@@ -3401,6 +3401,10 @@ void SpellMgr::LoadSpellInfoCorrections()
                 // Only Ice Lance and Deep Freeze act as if the target were frozen; the client data lists Deep Freeze alone
                 spellInfo->Effects[EFFECT_0].SpellClassMask = flag128(0x00020000, 0x00100000, 0, 0);
                 break;
+            case 124974: // Nature's Vigil
+                // The client data marks the talent Alliance only
+                spellInfo->AttributesEx7 &= ~SPELL_ATTR7_ALLIANCE_ONLY;
+                break;
 
             case 28200: // Ascendance (Talisman of Ascendance trinket)
                 spellInfo->ProcCharges = 6;
