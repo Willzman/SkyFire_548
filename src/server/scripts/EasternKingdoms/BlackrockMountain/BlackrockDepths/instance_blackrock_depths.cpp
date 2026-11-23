@@ -45,6 +45,8 @@
 #include "TemporarySummon.h"
 #include "Containers.h"
 #include <random>
+#include <set>
+#include <vector>
 #include "blackrock_depths.h"
 
 namespace
@@ -66,6 +68,9 @@ enum Creatures
     NPC_DOOMREL                 = 9039,
     NPC_MAGMUS                  = 9938,
     NPC_MOIRA                   = 8929,
+    NPC_WARBRINGER_CONSTRUCT    = 8905,
+    NPC_WATCHMAN_DOOMGRIP       = 9476,
+    NPC_PLUGGER_SPAZZRING       = 9499,
 
     // Quests:: Horde
     NPC_HIGH_EXECUTIONER_NEZRAK = 45823,
@@ -77,6 +82,18 @@ enum Creatures
     NPC_ORALIUS                 = 45891,
     NPC_JALINDA_SPRIG           = 45892,
 };
+
+// The Vault and the Grim Guzzler's ale thefts (upstream SkyFire)
+enum VaultMisc
+{
+    VAULT_COFFER_COUNT          = 12,
+    ALE_THEFTS_TO_ATTACK        = 3,
+    // SmartAI data fields of the constructs and Plugger
+    DATA_CONSTRUCTS_WAKE        = 1,
+    DATA_PLUGGER_ATTACK         = 2
+};
+
+Position const DoomgripSummonPos = { 813.738f, -347.55f, -50.578f, 0.670515f };
 
 enum GameObjects
 {
@@ -150,6 +167,11 @@ public:
 
         uint32 BarAleCount;
         uint32 GhostKillCount;
+        // SkyFire's SmartAI has no counters, so the Vault's coffer doors and the Grim Guzzler's ale thefts are counted here
+        std::set<uint32> OpenedCofferDoors;
+        std::vector<uint64> ConstructGUIDs;
+        uint64 PluggerGUID;
+        uint32 AleTheftCount;
         uint64 TombBossGUIDs[7];
         uint64 TombEventStarterGUID;
         uint32 TombTimer;
@@ -164,6 +186,8 @@ public:
 
             BarAleCount = 0;
             GhostKillCount = 0;
+            PluggerGUID = 0;
+            AleTheftCount = 0;
             TombEventStarterGUID = 0;
             TombTimer = TIMER_TOMBOFTHESEVEN;
             TombEventCounter = 0;
@@ -193,6 +217,8 @@ public:
                 case NPC_EMPEROR: EmperorGUID = creature->GetGUID(); break;
                 case NPC_PHALANX: PhalanxGUID = creature->GetGUID(); break;
                 case NPC_MOIRA: MoiraGUID = creature->GetGUID(); break;
+                case NPC_WARBRINGER_CONSTRUCT: ConstructGUIDs.push_back(creature->GetGUID()); break;
+                case NPC_PLUGGER_SPAZZRING: PluggerGUID = creature->GetGUID(); break;
                 case NPC_DOOMREL: TombBossGUIDs[0] = creature->GetGUID(); break;
                 case NPC_DOPEREL: TombBossGUIDs[1] = creature->GetGUID(); break;
                 case NPC_HATEREL: TombBossGUIDs[2] = creature->GetGUID(); break;
@@ -300,6 +326,20 @@ public:
                 case DATA_GHOSTKILL:
                     GhostKillCount += data;
                     break;
+                case DATA_VAULT_COFFER:
+                    // Each door tells its entry; a door counts once even if it is opened again
+                    if (encounter[1] != DONE && OpenedCofferDoors.insert(data).second && OpenedCofferDoors.size() == VAULT_COFFER_COUNT)
+                        OpenVault();
+                    return;
+                case DATA_ALE_THEFT:
+                    if (++AleTheftCount >= ALE_THEFTS_TO_ATTACK)
+                    {
+                        AleTheftCount = 0;
+                        if (Creature* plugger = instance->GetCreature(PluggerGUID))
+                            if (plugger->IsAlive() && plugger->IsAIEnabled)
+                                plugger->AI()->SetData(DATA_PLUGGER_ATTACK, 1);
+                    }
+                    return;
             }
 
             if (data == DONE || GhostKillCount >= 7)
@@ -462,6 +502,18 @@ public:
             HandleGameObject(GoTombExitGUID, false);//event started, close exit door
             HandleGameObject(GoTombEnterGUID, false);//event started, close entrance door
             SetData(TYPE_TOMB_OF_SEVEN, IN_PROGRESS);
+        }
+
+        // The last coffer wakes the Warbringer Constructs and calls Watchman Doomgrip
+        void OpenVault()
+        {
+            for (uint64 guid : ConstructGUIDs)
+                if (Creature* construct = instance->GetCreature(guid))
+                    if (construct->IsAlive() && construct->IsAIEnabled)
+                        construct->AI()->SetData(DATA_CONSTRUCTS_WAKE, 1);
+
+            instance->SummonCreature(NPC_WATCHMAN_DOOMGRIP, DoomgripSummonPos);
+            SetData(TYPE_VAULT, DONE);
         }
 
         void TombOfSevenEnd()
