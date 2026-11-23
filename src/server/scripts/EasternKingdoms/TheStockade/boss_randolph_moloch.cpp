@@ -28,11 +28,17 @@ enum Spells
     SPELL_VANISH = 55964,
     SPELL_WILDLY_STABBING = 86726
 };
+enum Misc
+{
+    VANISH_FIRST_HEALTH_PCT = 50,
+    VANISH_SECOND_HEALTH_PCT = 30,
+    SWEEP_RANGE = 5
+};
+
 enum Events
 {
     EVENT_SWEEP = 1,
-    EVENT_VANISH = 2,
-    EVENT_WILDLY_STABBING = 3
+    EVENT_WILDLY_STABBING = 2
 };
 
 // Mortimer Moloch walks to the body once Randolph is dead (from TrinityCore, GPL v2)
@@ -58,14 +64,25 @@ public:
 
     struct boss_randolph_molochAI : public BossAI
     {
-        boss_randolph_molochAI(Creature* creature) : BossAI(creature, DATA_RANDOLPH_MOLOCH) { }
+        boss_randolph_molochAI(Creature* creature) : BossAI(creature, DATA_RANDOLPH_MOLOCH), _vanishCount(0) { }
 
         void Reset() OVERRIDE
         {
             BossAI::Reset();
-            events.ScheduleEvent(EVENT_SWEEP, 5000);
-            events.ScheduleEvent(EVENT_VANISH, 10000);
-            events.ScheduleEvent(EVENT_WILDLY_STABBING, 6000);
+            _vanishCount = 0;
+            events.ScheduleEvent(EVENT_SWEEP, 1000);
+            events.ScheduleEvent(EVENT_WILDLY_STABBING, urand(3000, 5000));
+        }
+
+        void DamageTaken(Unit* /*attacker*/, uint32& /*damage*/) OVERRIDE
+        {
+            if ((_vanishCount == 0 && HealthBelowPct(VANISH_FIRST_HEALTH_PCT)) ||
+                (_vanishCount == 1 && HealthBelowPct(VANISH_SECOND_HEALTH_PCT)))
+            {
+                ++_vanishCount;
+                Talk(SAY_VANISH);
+                DoCast(me, SPELL_VANISH);
+            }
         }
 
         void EnterCombat(Unit* victim) OVERRIDE
@@ -113,23 +130,19 @@ public:
                 {
                 case EVENT_SWEEP:
                 {
-                    DoCastVictim(SPELL_SWEEP);
-                    events.ScheduleEvent(EVENT_SWEEP, 5000);
-                    break;
-                }
-                case EVENT_VANISH:
-                {
-                    //TODO: vanish should be cast at 35% and 65% HP and not reset boss
-                    //if (Unit* target = SelectTarget(SELECT_TARGET_RANDOM, 0))
-                        //DoCast(target, SPELL_VANISH);
-                    Talk(SAY_VANISH);
-                    events.ScheduleEvent(EVENT_VANISH, 10000);
+                    if (me->IsInRange(me->GetVictim(), 0.0f, SWEEP_RANGE))
+                    {
+                        DoCastVictim(SPELL_SWEEP);
+                        events.ScheduleEvent(EVENT_SWEEP, urand(8000, 9000));
+                    }
+                    else
+                        events.ScheduleEvent(EVENT_SWEEP, 1000);
                     break;
                 }
                 case EVENT_WILDLY_STABBING:
                 {
                     DoCastVictim(SPELL_WILDLY_STABBING);
-                    events.ScheduleEvent(EVENT_WILDLY_STABBING, 6000);
+                    events.ScheduleEvent(EVENT_WILDLY_STABBING, urand(11000, 14000));
                     break;
                 }
                 default:
@@ -138,6 +151,9 @@ public:
             }
             BossAI::DoMeleeAttackIfReady();
         };
+
+    private:
+        uint8 _vanishCount;
     };
     CreatureAI* GetAI(Creature* creature) const OVERRIDE
     {
