@@ -182,6 +182,7 @@ void AddSC_boss_terestian_illhoof();
 void AddSC_boss_moroes();
 void AddSC_bosses_opera();
 void AddSC_chess_event();
+void AddSC_chess_event_spells();
 void AddSC_boss_netherspite();
 void AddSC_instance_karazhan();
 void AddSC_karazhan();
@@ -1188,6 +1189,7 @@ void AddEasternKingdomsScripts()
     AddSC_boss_moroes();
     AddSC_bosses_opera();
     AddSC_chess_event();
+    AddSC_chess_event_spells();
     AddSC_boss_netherspite();
     AddSC_instance_karazhan();
     AddSC_karazhan();

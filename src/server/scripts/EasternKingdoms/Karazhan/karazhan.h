@@ -97,6 +97,7 @@ enum Misc
     NPC_KING_LLANE                  = 21684, // king
 
     // Chess event spells
+    SPELL_CONTROL_PIECE             = 30019, // a player takes a piece over (upstream SkyFire)
     SPELL_CLEAR_BOARD               = 37366, // spell cast to clear the board at the end of the event
     SPELL_GAME_IN_SESSION           = 39331, // debuff on players received while the game is in session
     SPELL_FORCE_KILL_BUNNY          = 45260, // triggers 45259
