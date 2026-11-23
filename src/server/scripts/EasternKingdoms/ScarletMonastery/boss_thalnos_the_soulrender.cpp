@@ -99,6 +99,8 @@ class boss_thalnos_the_soulrender : public CreatureScript
             bool IntroAnn;
             uint64 victimGUID;
             uint32 zombieAliveCount;
+            bool engaged;
+            uint32 wipeCheckTimer;
 
             void InitializeAI() override
             {
@@ -116,6 +118,8 @@ class boss_thalnos_the_soulrender : public CreatureScript
                 me->SetReactState(REACT_AGGRESSIVE);
                 victimGUID = 0;
                 zombieAliveCount = 0;
+                engaged = false;
+                wipeCheckTimer = 2000;
                 me->GetMap()->SetWorldState(WORLDSTATE_EMPOWERED_SPIRITUALIST, 0);
 
                 if (instance)
@@ -188,6 +192,7 @@ class boss_thalnos_the_soulrender : public CreatureScript
             void EnterCombat(Unit* /*who*/) override
             {
                 _EnterCombat();
+                engaged = true;
                 Talk(TALK_INTO);
                 if (instance)
                 {
@@ -206,8 +211,41 @@ class boss_thalnos_the_soulrender : public CreatureScript
                     me->RemoveChanneledCast(victimGUID);
             }
 
+            void DamageTaken(Unit* attacker, uint32& damage) override
+            {
+                // Nothing in this fight is meant to hurt Thalnos except the group (upstream SkyFire)
+                if (attacker == me)
+                    damage = 0;
+            }
+
+            // True while somebody who could still fight him is alive in the dungeon
+            bool HasLivingPlayer() const
+            {
+                for (MapReference const& ref : me->GetMap()->GetPlayers())
+                    if (Player* player = ref.GetSource())
+                        if (player->IsAlive() && !player->IsGameMaster())
+                            return true;
+                return false;
+            }
+
             void UpdateAI(uint32 diff) override
             {
+                // After a wipe a stray attacker, such as a pet of a dead player, can keep him from evading (upstream SkyFire)
+                if (engaged)
+                {
+                    if (wipeCheckTimer <= diff)
+                    {
+                        wipeCheckTimer = 2000;
+                        if (!HasLivingPlayer())
+                        {
+                            EnterEvadeMode();
+                            return;
+                        }
+                    }
+                    else
+                        wipeCheckTimer -= diff;
+                }
+
                 if (!UpdateVictim())
                     return;
 
@@ -422,8 +460,11 @@ class sat_spirit_gale : public IAreaTriggerAura
 
     void OnTriggeringApply(WorldObject* triggering) override
     {
+        // The aura targets its caster, so the player casts it on himself for Thalnos; cast by Thalnos it would burn
+        // him (upstream SkyFire)
         if (Player* pItr = triggering->ToPlayer())
-            m_caster->CastSpell(pItr, SPELL_SPIRIT_GALE_AURA, true);
+            if (m_caster)
+                pItr->CastSpell(pItr, SPELL_SPIRIT_GALE_AURA, true, NULL, NULL, m_caster->GetGUID());
     }
 
     void OnTriggeringRemove(WorldObject* triggering) override
