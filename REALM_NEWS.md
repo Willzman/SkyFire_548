@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-28
 
+- Dragon Soul: Deathwing flies smoothly around Wyrmrest Summit instead of stuttering.
 - Dungeons, raids and scenarios scale to your group: enemies have less health when fewer players are inside (alone in a 5-player dungeon they have a fifth of their health), and full health with a full group.
 - Entering a dungeon, raid or scenario tells you in chat how much health enemies have, and everyone inside is told the new amount when a player joins or leaves.
 - Searing Gorge, Burning Steppes, Vermillion Redoubt and Kirthaven (Twilight Highlands): residents, patrols, flight masters, loot and quest steps from upstream SkyFire; the Burning Steppes dragon assault and the Vermillion Redoubt wounded dragons work. Creatures that stood twice on the same spot there are now there once.
