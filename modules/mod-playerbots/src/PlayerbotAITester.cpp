@@ -59,6 +59,8 @@ namespace
     uint32 const SOLO_DEATH_STREAK_MS = 5 * MINUTE * IN_MILLISECONDS;
     // A graveyard farther than this is not gone to (the hearth point is used).
     float const SOLO_GRAVEYARD_MAX_DIST = 1500.0f;
+    // Quests with an objective this close to where the bot died three times are dropped.
+    float const SOLO_DEATH_QUEST_RANGE = 200.0f;
     // A creature that gives scripted credit is travelled to only this close by:
     // credit entries are shared, and the same script sits on creatures zones away.
     float const SCRIPT_SOURCE_TRAVEL_DIST = 800.0f;
@@ -868,6 +870,24 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
             BotTeleportMaps::TeleportToSpawn(_bot, graveyard->map_id, graveyard->x, graveyard->y, graveyard->z);
         else
         {
+            // Three deaths at one place: the quests worked on here are beyond the bot. Without
+            // dropping them it is back within minutes (objective travel) and dies again.
+            if (sPlayerbotMgr->ShouldAbandonStalledQuests())
+            {
+                std::vector<uint32> drop;
+                for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+                {
+                    uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+                    Quest const* quest = questId ? sObjectMgr->GetQuestTemplate(questId) : nullptr;
+                    BotSpawn spawn;
+                    if (quest && _bot->GetQuestStatus(questId) == QUEST_STATUS_INCOMPLETE
+                        && FindObjectiveSpawn(quest, spawn) && spawn.mapId == _bot->GetMapId()
+                        && _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= SOLO_DEATH_QUEST_RANGE)
+                        drop.push_back(questId);
+                }
+                for (uint32 questId : drop)
+                    AbandonQuest(questId);
+            }
             BotTeleportMaps::TeleportToHomebind(_bot);
             _deathStreak = 0;
         }
