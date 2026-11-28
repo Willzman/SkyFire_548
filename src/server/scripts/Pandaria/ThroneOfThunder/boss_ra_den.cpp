@@ -1301,47 +1301,6 @@ class spell_twisted_anima : public SpellScript
     }
 };
 
-// Murderous Strike 138333
-class spell_murderous_strike : public AuraScript
-{
-    PrepareAuraScript(spell_murderous_strike);
-
-    uint32 currentHealh;
-
-    bool Load() override
-    {
-        currentHealh = 1;
-        return true;
-    }
-
-    void HandleAuraEffectApply(AuraEffect const* aurEff, AuraEffectHandleModes mode)
-    {
-        if (Unit* owner = GetOwner()->ToUnit())
-            currentHealh = owner->GetHealth();
-    }
-
-    void CalculateTick(AuraEffect const*, int32& damage)
-    {
-        if (Unit* owner = GetOwner()->ToUnit())
-            damage = int32(currentHealh);
-    }
-
-    void HandleEffectCalcAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& canBeRecalculated)
-    {
-        if (Unit* owner = GetOwner()->ToUnit())
-            amount = owner->GetHealth();
-
-        canBeRecalculated = false;
-    }
-
-    void Register() override
-    {
-        OnEffectApply += AuraEffectApplyFn(spell_murderous_strike::HandleAuraEffectApply, EFFECT_1, SPELL_AURA_PERIODIC_DAMAGE, AURA_EFFECT_HANDLE_REAL);
-        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_murderous_strike::HandleEffectCalcAmount, EFFECT_1, SPELL_AURA_PERIODIC_DAMAGE);
-        DoEffectCalcTickAmount += AuraEffectCalcTickAmountFn(spell_murderous_strike::CalculateTick, EFFECT_1, SPELL_AURA_PERIODIC_DAMAGE);
-    }
-};
-
 // Draw Vita 138328
 class spell_draw_vita : public AuraScript
 {
@@ -1402,7 +1361,6 @@ void AddSC_boss_ra_den()
     new spell_script<spell_unstable_anima>("spell_unstable_anima");
     new spell_script<spell_unstable_anima_eff>("spell_unstable_anima_eff");
     new spell_script<spell_twisted_anima>("spell_twisted_anima");
-    new aura_script<spell_murderous_strike>("spell_murderous_strike");
     new aura_script<spell_draw_vita>("spell_draw_vita");
     new AreaTrigger_forward_ra_den();
 }
