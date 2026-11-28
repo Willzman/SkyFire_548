@@ -8,6 +8,7 @@
 #include "GameEventMgr.h"
 #include "InstanceScript.h"
 #include "ObjectMgr.h"
+#include "ObjectEntryCondition.h"
 #include "Pet.h"
 #include "Player.h"
 #include "ReputationMgr.h"
@@ -226,22 +227,22 @@ bool Condition::Meets(ConditionSourceInfo& sourceInfo)
         {
             if (uint32(object->GetTypeId()) == ConditionValue1)
             {
-                condMeets = (!ConditionValue2) || (object->GetEntry() == ConditionValue2);
-
-                if (ConditionValue3)
+                uint32 spawnGuid = 0;
+                switch (object->GetTypeId())
                 {
-                    switch (object->GetTypeId())
-                    {
-                        case TypeID::TYPEID_UNIT:
-                            condMeets &= object->ToCreature()->GetDBTableGUIDLow() == ConditionValue3;
-                            break;
-                        case TypeID::TYPEID_GAMEOBJECT:
-                            condMeets &= object->ToGameObject()->GetDBTableGUIDLow() == ConditionValue3;
-                            break;
-                        default:
-                            break;
-                    }
+                    case TypeID::TYPEID_UNIT:
+                        spawnGuid = object->ToCreature()->GetDBTableGUIDLow();
+                        break;
+                    case TypeID::TYPEID_GAMEOBJECT:
+                        spawnGuid = object->ToGameObject()->GetDBTableGUIDLow();
+                        break;
+                    default:
+                        break;
                 }
+                // Preserve ignored value3 semantics for players and corpses.
+                uint32 requiredSpawn = (ConditionValue1 == uint32(TypeID::TYPEID_UNIT) ||
+                    ConditionValue1 == uint32(TypeID::TYPEID_GAMEOBJECT)) ? ConditionValue3 : 0;
+                condMeets = Skyfire::MatchesObjectEntry(object->GetEntry(), spawnGuid, ConditionValue2, requiredSpawn);
             }
             break;
         }

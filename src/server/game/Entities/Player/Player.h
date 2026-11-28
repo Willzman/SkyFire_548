@@ -936,6 +936,7 @@ enum PlayerLoginQueryIndex
     PLAYER_LOGIN_QUERY_LOAD_RESEARCH_PROJECTS = 41,
     PLAYER_LOGIN_QUERY_LOAD_DEATH_GATE_RETURN,
     PLAYER_LOGIN_QUERY_LOAD_COMPLETED_CHALLENGES,
+    PLAYER_LOGIN_QUERY_LOAD_TRANSPORT_RECOVERY,
     MAX_PLAYER_LOGIN_QUERY
 };
 
@@ -1382,8 +1383,8 @@ public:
     {
         m_taxi.InitTaxiNodes(getRace(), getClass(), getLevel());
     }
-    bool ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature* npc = NULL, uint32 spellid = 0);
-    bool ActivateTaxiPathTo(uint32 taxi_path_id, uint32 spellid = 0);
+    bool ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature* npc = NULL, uint32 spellid = 0, bool free = false);
+    bool ActivateTaxiPathTo(uint32 taxi_path_id, uint32 spellid = 0, bool free = false);
     void CleanupAfterTaxiFlight();
     void ContinueTaxiFlight();
     // mount_id can be used in scripting calls
@@ -1727,7 +1728,7 @@ public:
     void _LoadCompletedChallenges(PreparedQueryResult result);
     bool BuyItemFromVendorSlot(uint64 vendorguid, uint32 vendorslot, uint32 item, uint8 count, uint8 bag, uint8 slot);
     bool BuyCurrencyFromVendorSlot(ObjectGuid VendorGUID, uint32 vendorSlot, uint32 currency, uint32 count);
-    bool _StoreOrEquipNewItem(uint32 vendorslot, uint32 item, uint8 count, uint8 bag, uint8 slot, int32 price, ItemTemplate const* pProto, Creature* pVendor, VendorItem const* crItem, bool bStore);
+    bool _StoreOrEquipNewItem(uint32 vendorslot, uint32 item, uint8 count, uint8 bag, uint8 slot, int64 price, ItemTemplate const* pProto, Creature* pVendor, VendorItem const* crItem, bool bStore);
 
     float GetReputationPriceDiscount(Creature const* creature) const;
 

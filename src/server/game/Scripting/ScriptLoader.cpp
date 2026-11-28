@@ -315,7 +315,9 @@ void AddSC_boss_wushoolay();
 void AddSC_boss_zanzil();
 void AddSC_instance_zulgurub();
 void AddSC_zulgurub();
+void AddSC_burning_steppes();
 void AddSC_twilight_highlands();
+void AddSC_twilight_highlands_vermillion();
 
 //kalimdor
 void AddSC_blackfathom_deeps();              //Blackfathom Depths
@@ -1320,7 +1322,9 @@ void AddEasternKingdomsScripts()
     AddSC_boss_zanzil();
     AddSC_instance_zulgurub();
     AddSC_zulgurub();
+    AddSC_burning_steppes();
     AddSC_twilight_highlands();
+    AddSC_twilight_highlands_vermillion();
 #endif
 }
 
