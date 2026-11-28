@@ -6,6 +6,11 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-11-28
+
+- Dungeons, raids and scenarios scale to your group: enemies have less health when fewer players are inside (alone in a 5-player dungeon they have a fifth of their health), and full health with a full group.
+- Entering a dungeon, raid or scenario tells you in chat how much health enemies have, and everyone inside is told the new amount when a player joins or leaves.
+
 ## 2026-11-27
 
 - Report bugs from inside the game: click the bug button on the minimap (or type **/bug**), pick a category and say what went wrong. Your location, target and quests are filled in for you, and you get a report number (like BUG-12) to quote.
