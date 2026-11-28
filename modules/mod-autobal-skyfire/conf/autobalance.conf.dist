@@ -64,6 +64,17 @@ AutoBalance.Scenario.MinHealthMultiplier = 0.34
 AutoBalance.RescaleInCombat = 0
 
 #
+#    AutoBalance.Announce
+#        Description: Chat messages for players in scaled instances: on
+#                     entering ("AutoBalance enabled: enemy health is 40%
+#                     (2 of 5 players).") and to everyone inside when a
+#                     player joins or leaves.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+AutoBalance.Announce = 1
+
+#
 #    AutoBalance.ScanInterval
 #        Description: How often (milliseconds) each player checks the
 #                     creatures around them. Minimum 250.

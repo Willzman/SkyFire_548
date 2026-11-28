@@ -42,6 +42,11 @@ Re-run CMake, build and install. `autobalance.conf.dist` is installed next to
 - Not scaled: pets, totems, triggers, anything a player owns, charms or
   summoned, and creatures friendly to the player (escorts, quest NPCs).
   A creature that turns hostile later is scaled from then on.
+- Players are told in chat: on entering, `AutoBalance enabled: enemy health
+  is 40% (2 of 5 players).`; when someone joins or leaves, everyone inside
+  gets `AutoBalance: A player joined; enemy health is now 60% (3 of 5
+  players).` (plus a note, when they are fighting, that their current
+  enemies keep their health until the fight ends).
 - GMs with `.gm on` don't count; a GM alone counts as one player.
   Playerbots count like players.
 
@@ -55,6 +60,7 @@ Re-run CMake, build and install. `autobalance.conf.dist` is installed next to
 | `AutoBalance.Raid.MinHealthMultiplier` | 0.1 | Floor for raids |
 | `AutoBalance.Scenario.MinHealthMultiplier` | 0.34 | Floor for scenarios |
 | `AutoBalance.RescaleInCombat` | 0 | Rescale creatures mid-fight when the player count changes |
+| `AutoBalance.Announce` | 1 | Chat message on entering a scaled instance, and to everyone inside when a player joins or leaves |
 | `AutoBalance.ScanInterval` | 1000 | Milliseconds between each player's checks (min 250) |
 | `AutoBalance.ScanRadius` | 150 | Yards checked around each player (30–500) |
 

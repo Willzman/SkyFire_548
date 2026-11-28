@@ -25,6 +25,7 @@ struct AutoBalanceConfig
     bool raids = true;
     bool scenarios = true;
     bool rescaleInCombat = false;
+    bool announce = true;
     float dungeonMinMultiplier = 0.2f;
     float raidMinMultiplier = 0.1f;
     float scenarioMinMultiplier = 0.34f;
@@ -47,6 +48,10 @@ public:
     // the periodic scan has not reached yet.
     void EnsureScaled(Creature* creature, Player* player);
 
+    // Forget which instance a player was last told about (on map change),
+    // so entering one, even the same one again, shows the status message.
+    void OnPlayerMapChanged(Player* player);
+
     // True when this map type is enabled for scaling.
     bool IsMapScaled(Map const* map) const;
 
@@ -59,8 +64,8 @@ public:
 private:
     struct InstanceState
     {
-        uint32 lastScanMs = 0;
         uint32 lastSeenMs = 0;
+        int32 lastPlayerCount = -1;                      // players (except GMs) at the last announcement
         std::unordered_map<uint64, float> applied;       // creature GUID -> multiplier
         std::unordered_map<uint64, uint32> playerScanMs; // player GUID -> last scan
     };
@@ -68,12 +73,15 @@ private:
     InstanceState& State(Map const* map);
     InstanceState const* FindState(Map const* map) const;
     bool ShouldScale(Creature* creature, Player* player) const;
+    void Announce(Player* player, InstanceState& state, Map* map, float multiplier);
+    void SendStatus(Player* player, Map* map, float multiplier, int32 previousCount) const;
     void Apply(Creature* creature, InstanceState& state, float multiplier, bool force);
     void PruneLocked(uint32 now);
 
     AutoBalanceConfig _config;
     mutable std::mutex _lock;                                // guards _instances (not the states' contents)
     std::unordered_map<uint64, InstanceState> _instances;    // (mapId << 32 | instanceId) -> state
+    std::unordered_map<uint64, uint64> _toldInstance;        // player GUID -> instance key last announced to them
     uint32 _lastPruneMs = 0;
 };
 

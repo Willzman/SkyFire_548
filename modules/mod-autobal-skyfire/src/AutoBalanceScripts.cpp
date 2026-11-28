@@ -36,6 +36,16 @@ public:
     {
         sAutoBalance->OnPlayerUpdate(player);
     }
+
+    void OnMapChanged(Player* player) override
+    {
+        sAutoBalance->OnPlayerMapChanged(player);
+    }
+
+    void OnLogout(Player* player) override
+    {
+        sAutoBalance->OnPlayerMapChanged(player);
+    }
 };
 
 class autobalance_unit_script : public UnitScript

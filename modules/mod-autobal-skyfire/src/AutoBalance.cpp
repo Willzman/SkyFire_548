@@ -22,6 +22,7 @@
 
 #include "AutoBalance.h"
 #include "CellImpl.h"
+#include "Chat.h"
 #include "Config.h"
 #include "Creature.h"
 #include "GridNotifiers.h"
@@ -101,6 +102,7 @@ void AutoBalance::LoadConfig()
     config.raids = sConfigMgr->GetBoolDefault("AutoBalance.Raids", true);
     config.scenarios = sConfigMgr->GetBoolDefault("AutoBalance.Scenarios", true);
     config.rescaleInCombat = sConfigMgr->GetBoolDefault("AutoBalance.RescaleInCombat", false);
+    config.announce = sConfigMgr->GetBoolDefault("AutoBalance.Announce", true);
     config.dungeonMinMultiplier = ClampMultiplier(sConfigMgr->GetFloatDefault("AutoBalance.Dungeon.MinHealthMultiplier", 0.2f));
     config.raidMinMultiplier = ClampMultiplier(sConfigMgr->GetFloatDefault("AutoBalance.Raid.MinHealthMultiplier", 0.1f));
     config.scenarioMinMultiplier = ClampMultiplier(sConfigMgr->GetFloatDefault("AutoBalance.Scenario.MinHealthMultiplier", 0.34f));
@@ -263,6 +265,7 @@ void AutoBalance::OnPlayerUpdate(Player* player)
     lastScan = now;
 
     float multiplier = TargetMultiplier(map);
+    Announce(player, state, map, multiplier);
 
     std::list<Creature*> creatures;
     AnyCreatureInRange check(player, _config.scanRadius);
@@ -272,6 +275,82 @@ void AutoBalance::OnPlayerUpdate(Player* player)
     for (Creature* creature : creatures)
         if (ShouldScale(creature, player))
             Apply(creature, state, multiplier, false);
+}
+
+// Tells everyone inside when the player count changes, and each player once
+// when they enter (a GM entering with .gm on changes no count but still
+// gets told). Runs from the throttled scan, on the map's own thread.
+void AutoBalance::Announce(Player* player, InstanceState& state, Map* map, float multiplier)
+{
+    if (!_config.announce)
+        return;
+
+    uint64 key = InstanceKey(map);
+    int32 count = int32(map->GetPlayersCountExceptGMs());
+
+    if (count != state.lastPlayerCount)
+    {
+        int32 previous = state.lastPlayerCount;
+        state.lastPlayerCount = count;
+
+        Map::PlayerList const& players = map->GetPlayers();
+        for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
+        {
+            Player* member = itr->GetSource();
+            if (!member || !member->IsInWorld() || !member->GetSession())
+                continue;
+
+            bool told;
+            {
+                std::lock_guard<std::mutex> guard(_lock);
+                told = _toldInstance[member->GetGUID()] == key;
+                _toldInstance[member->GetGUID()] = key;
+            }
+
+            // Someone entering gets the plain status; those already inside
+            // hear about the change.
+            SendStatus(member, map, multiplier, told ? previous : -1);
+        }
+        return;
+    }
+
+    bool told;
+    {
+        std::lock_guard<std::mutex> guard(_lock);
+        told = _toldInstance[player->GetGUID()] == key;
+        _toldInstance[player->GetGUID()] = key;
+    }
+    if (!told)
+        SendStatus(player, map, multiplier, -1);
+}
+
+void AutoBalance::SendStatus(Player* player, Map* map, float multiplier, int32 previousCount) const
+{
+    InstanceMap* instance = map->ToInstanceMap();
+    uint32 maxPlayers = instance ? instance->GetMaxPlayers() : 0;
+    uint32 shown = std::max<uint32>(1, map->GetPlayersCountExceptGMs());
+    uint32 percent = uint32(std::lround(multiplier * 100.0f));
+
+    ChatHandler handler(player->GetSession());
+    if (previousCount < 0)
+    {
+        handler.PSendSysMessage("|cff4cc3ffAutoBalance enabled:|r enemy health is %u%% (%u of %u players).",
+            percent, shown, maxPlayers);
+        return;
+    }
+
+    char const* what = int32(shown) > std::max<int32>(1, previousCount) ? "A player joined"
+        : int32(shown) < std::max<int32>(1, previousCount) ? "A player left"
+        : "The group changed";
+    handler.PSendSysMessage("|cff4cc3ffAutoBalance:|r %s; enemy health is now %u%% (%u of %u players).%s",
+        what, percent, shown, maxPlayers,
+        (!_config.rescaleInCombat && player->IsInCombat()) ? " Enemies you are fighting keep their health until the fight ends." : "");
+}
+
+void AutoBalance::OnPlayerMapChanged(Player* player)
+{
+    std::lock_guard<std::mutex> guard(_lock);
+    _toldInstance.erase(player->GetGUID());
 }
 
 void AutoBalance::EnsureScaled(Creature* creature, Player* player)
