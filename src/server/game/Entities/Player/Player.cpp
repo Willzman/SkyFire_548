@@ -735,6 +735,7 @@ Player::Player(WorldSession* session) : Unit(true), m_sceneMgr(this)
     sWorld->IncreasePlayerCount();
 
     m_ChampioningFaction = 0;
+    m_itemLevelCap = 0;
     m_ChampioningType = 0;
 
     for (uint8 i = 0; i < MAX_POWERS_PER_CLASS; ++i)
@@ -8769,6 +8770,44 @@ void Player::DuelComplete(DuelCompleteType type)
 
 //---------------------------------------------------------//
 
+void Player::UpdateItemLevelCap()
+{
+    uint32 cap = 0;
+    if (IsInWorld() && GetMap()->IsChallengeDungeon())
+        cap = sWorld->getIntConfig(WorldIntConfigs::CONFIG_CHALLENGE_MODE_ITEM_LEVEL_CAP);
+
+    // The client lowers the stats it shows from this field
+    SetUInt32Value(UNIT_FIELD_MAX_ITEM_LEVEL, cap);
+
+    if (m_itemLevelCap == cap)
+        return;
+
+    m_itemLevelCap = cap;
+
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+    {
+        Item* item = m_items[slot];
+        if (!item || item->GetStatItemLevelCap() == cap)
+            continue;
+
+        // Stats of a broken item are not applied: only note the cap for when it is repaired
+        if (item->IsBroken())
+        {
+            item->SetStatItemLevelCap(cap);
+            continue;
+        }
+
+        ItemTemplate const* before = item->GetStatTemplate();
+        item->SetStatItemLevelCap(cap);
+        ItemTemplate const* after = item->GetStatTemplate();
+        if (before == after)
+            continue;
+
+        _ApplyItemBonuses(before, slot, false);
+        _ApplyItemBonuses(after, slot, true);
+    }
+}
+
 void Player::_ApplyItemMods(Item* item, uint8 slot, bool apply)
 {
     if (slot >= INVENTORY_SLOT_BAG_END || !item)
@@ -8792,6 +8831,10 @@ void Player::_ApplyItemMods(Item* item, uint8 slot, bool apply)
 
     if (attacktype < WeaponAttackType::MAX_ATTACK)
         _ApplyWeaponDependentAuraMods(item, attacktype, apply);
+
+    // An item put on inside a challenge mode dungeon takes the cap of the dungeon
+    if (apply)
+        item->SetStatItemLevelCap(m_itemLevelCap);
 
     // The item's own item level shift (upgrade modifier) changes its stats, armor and damage.
     _ApplyItemBonuses(item->GetStatTemplate(), slot, apply);
@@ -19724,6 +19767,8 @@ void Player::SendInitialPacketsAfterAddToMap()
     }
     else if (GetMap()->IsNonRaidInstance())
         SendDungeonDifficulty();
+
+    UpdateItemLevelCap();
 
     m_battlePetMgr->SendBattlePetJournal();
     m_battlePetMgr->SendBattlePetJournalLock();

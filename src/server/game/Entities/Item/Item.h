@@ -293,6 +293,10 @@ public:
     void SetUpgradeId(uint32 upgradeId);
     // Template the item's stats are applied from: a module's (ItemScalingHooks) or its own.
     ItemTemplate const* GetStatTemplate() const;
+    // Item level the stats are capped at while equipped (challenge mode dungeons); 0 = none.
+    // Set by the owner (Player::UpdateItemLevelCap): the stats applied must be taken off first.
+    uint32 GetStatItemLevelCap() const { return m_statItemLevelCap; }
+    void SetStatItemLevelCap(uint32 cap) { m_statItemLevelCap = cap; }
     uint32 GetEnchantmentDuration(EnchantmentSlot slot) const { return GetUInt32Value(ITEM_FIELD_ENCHANTMENT + slot * MAX_ENCHANTMENT_OFFSET + ENCHANTMENT_DURATION_OFFSET); }
     uint32 GetEnchantmentCharges(EnchantmentSlot slot)  const { return GetUInt32Value(ITEM_FIELD_ENCHANTMENT + slot * MAX_ENCHANTMENT_OFFSET + ENCHANTMENT_CHARGES_OFFSET); }
 
@@ -376,6 +380,7 @@ private:
     ItemUpdateState uState;
     int16 uQueuePos;
     bool mb_in_trade;                                   // true if item is currently in trade-window
+    uint32 m_statItemLevelCap;                          // see GetStatItemLevelCap
     time_t m_lastPlayedTimeUpdate;
     uint32 m_refundRecipient;
     uint32 m_paidMoney;
