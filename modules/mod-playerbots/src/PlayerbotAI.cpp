@@ -252,7 +252,7 @@ namespace
     // With an empty quest log and no giver on the map, a new zone is tried this often.
     constexpr uint32 BOT_NEXT_ZONE_RETRY_MS = 10 * MINUTE * IN_MILLISECONDS;
     // A quest this many levels under the bot is not worth a trip across the map.
-    constexpr int32 BOT_QUEST_FAR_LEVEL_GAP = 6;
+    constexpr int32 BOT_QUEST_FAR_LEVEL_GAP = 4;
     constexpr uint32 BOT_WANDER_PAUSE_MIN = 4000;
     constexpr uint32 BOT_WANDER_PAUSE_MAX = 10000;
 
