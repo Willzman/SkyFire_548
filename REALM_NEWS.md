@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-28
 
+- Dragon Soul: Deathwing flies smoothly around Wyrmrest Summit instead of stuttering.
 - Holiday quests are only offered while their holiday is on (commoners no longer hand out Brewfest, Pilgrim's Bounty, Midsummer or Winter Veil quests all year).
 - Gnome start: Torben Zapblast sends you to the surface when asked. Coldridge Valley no longer has piles of Rockjaw Invaders and Mountaineers on one spot.
 - Wailing Caverns and Zul'Farrak can be finished again: the Disciple of Naralex leads the awakening that summons Mutanus, the Zul'Farrak pyramid event and Witch Doctor Zum'rah work, and the dungeon finder gives its reward for both.
