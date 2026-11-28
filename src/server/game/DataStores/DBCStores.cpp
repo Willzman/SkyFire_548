@@ -826,13 +826,13 @@ void LoadDBCStores(const std::string& dataPath)
             if (!node)
                 continue;
 
-            // A node without any path is a quest or scripted flight point. Keeping it in the network
-            // lets it win the nearest node search over the real flight master next to it.
             // Retired and script-only nodes remain available for explicit taxi paths,
             // but must not appear in the flight network, even with taxi cheat enabled.
             if (!(node->Flags & 0x3))
                 continue;
 
+            // A node without any path is a quest or scripted flight point. Keeping it in the network
+            // lets it win the nearest node search over the real flight master next to it.
             TaxiPathSetBySource::const_iterator src_i = sTaxiPathSetBySource.find(i);
             if (src_i == sTaxiPathSetBySource.end() || src_i->second.empty())
                 continue;
