@@ -6,6 +6,13 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-11-28
+
+- Searing Gorge, Burning Steppes, Vermillion Redoubt and Kirthaven (Twilight Highlands): residents, patrols, flight masters, loot and quest steps from upstream SkyFire; the Burning Steppes dragon assault and the Vermillion Redoubt wounded dragons work. Creatures that stood twice on the same spot there are now there once.
+- Teldrassil and Shadowglen: moonwell history scenes, Tarindrella following you, the warrior and monk starting quests; Mulgore quest rides and follow-up quests work.
+- Instructor Chillheart's Wrack Soul jumps to another party member when it runs out; Juggernaut's Focusing Crystal heals for the right amount; the Undead Touch of the Grave has its 15-second cooldown.
+- Stormwind vendors, officer patrols and gryphon riders in the sky; profession trainers only offer the profession you asked about; auction deposits and mail items are safer; ships and zeppelins no longer strand you after a server restart.
+
 ## 2026-11-27
 
 - Report bugs from inside the game: click the bug button on the minimap (or type **/bug**), pick a category and say what went wrong. Your location, target and quests are filled in for you, and you get a report number (like BUG-12) to quote.
