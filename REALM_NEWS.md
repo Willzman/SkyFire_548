@@ -9,6 +9,7 @@ merged: what players will notice, not how it was done.
 ## 2026-11-28
 
 - Dungeons, raids and scenarios scale to your group: enemies have less health when fewer players are inside (alone in a 5-player dungeon they have a fifth of their health), and full health with a full group.
+- Entering a dungeon, raid or scenario tells you in chat how much health enemies have, and everyone inside is told the new amount when a player joins or leaves.
 
 ## 2026-11-27
 
