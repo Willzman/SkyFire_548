@@ -25,6 +25,8 @@
 #include "Player.h"
 #include "QuestDef.h"
 #include "ScriptMgr.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "WorldSession.h"
 
 namespace
@@ -34,11 +36,14 @@ namespace
     // An object or NPC just used is left alone this long (cast bars, respawn, scripted events).
     uint32 const QUEST_OBJECT_RETRY_MS = 10 * IN_MILLISECONDS;
     // Uses in a row that changed nothing before the entry is given up on.
-    uint8 const QUEST_OBJECT_MAX_TRIES = 3;
+    uint8 const QUEST_OBJECT_MAX_TRIES = 4;
     uint8 const QUEST_OBJECT_GIVEN_UP = 0xFF;
     // AI ticks (500 ms) spent walking to one object before it is left alone for a while.
     uint32 const QUEST_OBJECT_APPROACH_TICKS = 60;
     uint32 const QUEST_OBJECT_UNREACHABLE_MS = 2 * MINUTE * IN_MILLISECONDS;
+    // How close the bot walks before it casts a spell or uses an item on a quest creature.
+    float const QUEST_CAST_RANGE = 15.0f;
+    uint32 const QUEST_CAST_RETRY_MS = 3 * IN_MILLISECONDS;
 
     uint16 ObjectiveNeed(QuestObjective const* objective)
     {
@@ -78,6 +83,24 @@ void PlayerbotAI::CollectQuestInteractTargets(std::vector<QuestInteractTarget>& 
                     target.entry = objective->ObjectId;
                     target.gameobject = objective->Type == QUEST_OBJECTIVE_TYPE_GO;
                     out.push_back(target);
+                    break;
+                case QUEST_OBJECTIVE_TYPE_NPC:
+                    // Credit a script gives for talking to, clicking or casting on a creature.
+                    if (_bot->GetQuestSlotCounter(slot, objective->Index) >= ObjectiveNeed(objective))
+                        continue;
+                    for (BotCreditSource const& source : sBotSpawnIndex->GetScriptCreditSources(objective->ObjectId))
+                    {
+                        if (source.kind == BotCreditKind::Kill
+                            || (source.kind == BotCreditKind::SpellHit && !source.param1)
+                            || !CanUseCreditSource(source))
+                            continue;
+                        target.entry = source.entry;
+                        target.scripted = true;
+                        target.kind = source.kind;
+                        target.param1 = source.param1;
+                        target.param2 = source.param2;
+                        out.push_back(target);
+                    }
                     break;
                 case QUEST_OBJECTIVE_TYPE_ITEM:
                     if (_bot->GetItemCount(objective->ObjectId, true) >= ObjectiveNeed(objective))
@@ -126,7 +149,7 @@ bool PlayerbotAI::UseQuestObject(GameObject* object)
     return true;
 }
 
-bool PlayerbotAI::TalkToQuestNpc(Creature* npc, uint32 questId)
+bool PlayerbotAI::TalkToQuestNpc(Creature* npc, uint32 questId, uint8 attempt)
 {
     if (!npc || !_bot->PlayerTalkClass || !_bot->GetNPCIfCanInteractWith(npc->GetGUID(), UNIT_NPC_FLAG_NONE))
         return false;
@@ -145,13 +168,25 @@ bool PlayerbotAI::TalkToQuestNpc(Creature* npc, uint32 questId)
     if (QuestProgressSignature(quest) != before)
         return true;
 
-    // Credit often sits behind the first conversation option.
+    // Credit often sits behind a conversation option: the first one, then on
+    // later attempts the next ones (The Public Servant, Darkshore talk credits).
     GossipMenu& menu = _bot->PlayerTalkClass->GetGossipMenu();
+    uint32 options = 0;
+    for (auto const& kv : menu.GetMenuItems())
+        if (kv.second.OptionType == GOSSIP_OPTION_GOSSIP && !kv.second.IsCoded
+            && kv.second.MenuItemIcon != GOSSIP_ICON_TRAINER)
+            ++options;
+    uint32 skip = options ? attempt % options : 0;
     for (auto const& kv : menu.GetMenuItems())
     {
         GossipMenuItem const& item = kv.second;
         if (item.OptionType != GOSSIP_OPTION_GOSSIP || item.IsCoded || item.MenuItemIcon == GOSSIP_ICON_TRAINER)
             continue;
+        if (skip)
+        {
+            --skip;
+            continue;
+        }
 
         uint32 const listId = kv.first;
         uint32 const menuId = menu.GetMenuId();
@@ -163,6 +198,62 @@ bool PlayerbotAI::TalkToQuestNpc(Creature* npc, uint32 questId)
     }
     _bot->PlayerTalkClass->SendCloseGossip();
     return true;
+}
+
+bool PlayerbotAI::UseCreditSource(Creature* npc, QuestInteractTarget const& target, uint8 attempt)
+{
+    if (!npc || !npc->IsAlive())
+        return false;
+
+    switch (target.kind)
+    {
+        case BotCreditKind::SpellHit:
+        {
+            SpellInfo const* spell = sSpellMgr->GetSpellInfo(target.param1);
+            if (!spell)
+                return false;
+            Item* item = _bot->HasSpell(target.param1) ? nullptr : FindItemCastingSpell(target.param1);
+            if (!item && !_bot->HasSpell(target.param1))
+                return false;
+            if (!item && _bot->HasSpellCooldown(target.param1))
+                return true; // wait for it
+            _bot->CastSpell(npc, target.param1, false, item);
+            _practiceGuid = npc->GetGUID();
+            return true;
+        }
+        case BotCreditKind::SpellClick:
+            if (!npc->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_SPELLCLICK))
+                return false;
+            npc->HandleSpellClick(_bot);
+            return true;
+        case BotCreditKind::GossipSelect:
+        {
+            if (!_bot->PlayerTalkClass || !_bot->GetNPCIfCanInteractWith(npc->GetGUID(), UNIT_NPC_FLAG_NONE))
+                return false;
+            // Open the conversation, then pick the option the script waits for.
+            _bot->PlayerTalkClass->ClearMenus();
+            if (!sScriptMgr->OnGossipHello(_bot, npc) && !npc->AI()->OnGossipHello(_bot))
+            {
+                _bot->TalkedToCreature(npc->GetEntry(), npc->GetGUID());
+                _bot->PrepareGossipMenu(npc, npc->GetCreatureTemplate()->GossipMenuId, true);
+            }
+            GossipMenu& menu = _bot->PlayerTalkClass->GetGossipMenu();
+            bool chosen = false;
+            if (menu.GetMenuId() == target.param1 && menu.GetItem(target.param2))
+            {
+                npc->AI()->sGossipSelect(_bot, target.param1, target.param2);
+                if (!sScriptMgr->OnGossipSelect(_bot, npc, _bot->PlayerTalkClass->GetGossipOptionSender(target.param2),
+                    _bot->PlayerTalkClass->GetGossipOptionAction(target.param2)))
+                    _bot->OnGossipSelect(npc, target.param2, target.param1);
+                chosen = true;
+            }
+            _bot->PlayerTalkClass->SendCloseGossip();
+            // The option is not on the first page: go through the options one by one.
+            return chosen || TalkToQuestNpc(npc, target.questId, attempt);
+        }
+        default:
+            return TalkToQuestNpc(npc, target.questId, attempt);
+    }
 }
 
 bool PlayerbotAI::HandleQuestObjects()
@@ -216,7 +307,12 @@ bool PlayerbotAI::HandleQuestObjects()
     if (!best)
         return false;
 
-    if (!_bot->IsWithinDistInMap(best, INTERACTION_DISTANCE))
+    // A spell or item is cast from a little way off; everything else needs to stand next to it.
+    bool const cast = bestTarget.scripted && bestTarget.kind == BotCreditKind::SpellHit;
+    if (!cast)
+        _practiceGuid = 0;
+    if (!_bot->IsWithinDistInMap(best, cast ? QUEST_CAST_RANGE : INTERACTION_DISTANCE)
+        || (cast && !_bot->IsWithinLOSInMap(best)))
     {
         // Behind a door, up a ledge: stop trying for a while instead of standing there.
         if (_questApproachGuid != best->GetGUID())
@@ -265,8 +361,9 @@ bool PlayerbotAI::HandleQuestObjects()
     _bot->SetFacingToObject(best);
 
     bool const done = bestTarget.gameobject ? UseQuestObject(best->ToGameObject())
-        : TalkToQuestNpc(best->ToCreature(), bestTarget.questId);
-    _questObjectRetry[best->GetGUID()] = now + QUEST_OBJECT_RETRY_MS;
+        : bestTarget.scripted ? UseCreditSource(best->ToCreature(), bestTarget, state.tries)
+        : TalkToQuestNpc(best->ToCreature(), bestTarget.questId, state.tries);
+    _questObjectRetry[best->GetGUID()] = now + (cast ? QUEST_CAST_RETRY_MS : QUEST_OBJECT_RETRY_MS);
     if (!done)
         return false;
 

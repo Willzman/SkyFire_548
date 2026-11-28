@@ -18,6 +18,8 @@
 #include "BotSpawnIndex.h"
 #include "BotTeleportMaps.h"
 #include "BotTestMgr.h"
+#include "Bag.h"
+#include "Item.h"
 #include "engine/BotMovement.h"
 #include "Creature.h"
 #include "CreatureAI.h"
@@ -53,6 +55,10 @@ namespace
     uint8 const SPELL_HAS_CAST = 0xFF;
     uint32 const TRAVEL_STUCK_MS = 20 * IN_MILLISECONDS;
     uint32 const SOLO_REVIVE_MS = 30 * IN_MILLISECONDS;
+    // Deaths less than this apart count as one streak.
+    uint32 const SOLO_DEATH_STREAK_MS = 5 * MINUTE * IN_MILLISECONDS;
+    // A bot rebinds its hearth to a quest giver this far from the old point.
+    float const HEARTH_REBIND_DISTANCE = 150.0f;
     // Turn-in travel: how close counts as arrived, how long to wait there for
     // the ender (AI ticks), and how many trips in a row that bring the bot no
     // closer than ENDER_TRIP_PROGRESS yards to make before giving up. A fight on
@@ -207,6 +213,7 @@ bool PlayerbotAI::TurnInQuest(Quest const* quest, Object* giver)
         return false;
 
     _bot->RewardQuest(quest, reward, giver, true);
+    RebindHearthHere();
 
     // RewardQuest may have despawned the quest giver's quest state; the script
     // hooks still get the object the bot talked to.
@@ -235,6 +242,75 @@ bool PlayerbotAI::TurnInQuest(Quest const* quest, Object* giver)
     if (!IsQuestTesting() && sPlayerbotMgr->ShouldAbandonStalledQuests())
         AbandonQuest(questId);
     return false;
+}
+
+// A failed quest (a dead escort, a timer run out) never completes: drop it, so
+// the slot is free and the stall clock does not wait on it.
+void PlayerbotAI::DropFailedQuests()
+{
+    if (!_bot || IsQuestTesting())
+        return;
+
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (questId && _bot->GetQuestStatus(questId) == QUEST_STATUS_FAILED)
+            AbandonQuest(questId);
+    }
+}
+
+// Bots never visit an innkeeper, so their hearth stayed at the start of their
+// starting zone and every rescue sent them back there. The place of the last
+// quest hand-in in the open world is the bot's hearth instead.
+void PlayerbotAI::RebindHearthHere()
+{
+    if (!_bot || _clientControlled || !_bot->IsAlive() || !_bot->IsInWorld() || IsQuestTesting() || _bot->GetGroup())
+        return;
+    Map const* map = _bot->GetMap();
+    if (!map || map->Instanceable() || _bot->GetTransport() || _bot->IsInFlight())
+        return;
+    if (_bot->m_homebindMapId == _bot->GetMapId()
+        && _bot->GetExactDist(_bot->m_homebindX, _bot->m_homebindY, _bot->m_homebindZ) < HEARTH_REBIND_DISTANCE)
+        return;
+
+    WorldLocation here(_bot->GetMapId(), _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ(),
+        _bot->GetOrientation());
+    _bot->SetHomebind(here, _bot->GetAreaId());
+}
+
+// Whether the bot has the means for a scripted credit source: a spell hit
+// needs the spell, or an item in the bags that casts it.
+bool PlayerbotAI::CanUseCreditSource(BotCreditSource const& source) const
+{
+    if (source.kind != BotCreditKind::SpellHit || !source.param1)
+        return true;
+    return _bot->HasSpell(source.param1) || FindItemCastingSpell(source.param1) != nullptr;
+}
+
+Item* PlayerbotAI::FindItemCastingSpell(uint32 spellId) const
+{
+    auto const casts = [spellId](Item* item) -> bool
+    {
+        if (!item)
+            return false;
+        ItemTemplate const* proto = item->GetTemplate();
+        for (uint8 i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
+            if (proto->Spells[i].SpellId == int32(spellId))
+                return true;
+        return false;
+    };
+
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+        if (Item* item = _bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+            if (casts(item))
+                return item;
+    for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+        if (Bag* container = _bot->GetBagByPos(bag))
+            for (uint32 slot = 0; slot < container->GetBagSize(); ++slot)
+                if (Item* item = container->GetItemByPos(uint8(slot)))
+                    if (casts(item))
+                        return item;
+    return nullptr;
 }
 
 void PlayerbotAI::AbandonQuest(uint32 questId)
@@ -367,6 +443,11 @@ void PlayerbotAI::CollectQuestKillEntries(std::unordered_set<uint32>& out) const
                 out.insert(objective->ObjectId);
                 for (uint32 source : sBotSpawnIndex->GetKillCreditSources(objective->ObjectId))
                     out.insert(source);
+                // Scripted credit for killing another creature, or for hitting it with anything
+                for (BotCreditSource const& source : sBotSpawnIndex->GetScriptCreditSources(objective->ObjectId))
+                    if (source.kind == BotCreditKind::Kill
+                        || (source.kind == BotCreditKind::SpellHit && !source.param1))
+                        out.insert(source.entry);
             }
             else if (objective->Type == QUEST_OBJECTIVE_TYPE_ITEM)
             {
@@ -411,6 +492,10 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
         if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
             for (uint32 source : sBotSpawnIndex->GetKillCreditSources(objective->ObjectId))
                 entries.push_back(std::make_pair(source, false));
+        if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
+            for (BotCreditSource const& source : sBotSpawnIndex->GetScriptCreditSources(objective->ObjectId))
+                if (CanUseCreditSource(source))
+                    entries.push_back(std::make_pair(source.entry, false));
     }
 
     bool found = false;
@@ -731,10 +816,50 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
         return;
     _deadMs = 0;
 
+    // Deaths close together mean the spot itself kills the bot (a mob far above
+    // its level, deep water): the second one sends it to the graveyard, as a
+    // player who releases, and the third one to its hearth point.
+    uint32 const now = getMSTime();
+    if (_deathStreak && getMSTimeDiff(_lastDeathMs, now) > SOLO_DEATH_STREAK_MS)
+        _deathStreak = 0;
+    _lastDeathMs = now;
+    ++_deathStreak;
+
     _bot->ResurrectPlayer(0.5f, false);
     _bot->SpawnCorpseBones();
     ClearTravelDestination();
     ClearForcedTarget();
+
+    if (_deathStreak >= 2 && !IsQuestTesting())
+    {
+        WorldSafeLocsEntry const* graveyard = _deathStreak == 2
+            ? sObjectMgr->GetClosestGraveYard(_bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ(),
+                _bot->GetMapId(), _bot->GetTeam())
+            : nullptr;
+        if (graveyard)
+        {
+            _pendingTeleport.mapId = graveyard->map_id;
+            _pendingTeleport.x = graveyard->x;
+            _pendingTeleport.y = graveyard->y;
+            _pendingTeleport.z = graveyard->z;
+        }
+        else
+        {
+            _pendingTeleport.mapId = _bot->m_homebindMapId;
+            _pendingTeleport.x = _bot->m_homebindX;
+            _pendingTeleport.y = _bot->m_homebindY;
+            _pendingTeleport.z = _bot->m_homebindZ;
+            _deathStreak = 0;
+        }
+        _pendingTeleport.active = true;
+        _bot->CombatStop();
+        _bot->getHostileRefManager().deleteReferences();
+        std::ostringstream note;
+        note << "died " << uint32(_deathStreak ? _deathStreak : 3) << " times in a row here; sent to "
+            << (graveyard ? "the graveyard" : "its hearth point");
+        sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
+            _bot->GetPositionZ(), note.str());
+    }
 
     if (IsQuestTesting() && ++_test.deaths >= TEST_MAX_DEATHS)
     {

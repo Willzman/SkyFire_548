@@ -245,6 +245,14 @@ namespace
 
     // Solo idle wander: radius around the bot and pause between picks.
     constexpr float BOT_WANDER_RADIUS = 18.0f;
+    // Idle walks stay within this of the wander anchor; farther than the second
+    // value from it, the bot was moved on purpose and anchors where it stands.
+    constexpr float BOT_WANDER_ANCHOR_RADIUS = 35.0f;
+    constexpr float BOT_WANDER_REANCHOR_DIST = 120.0f;
+    // With an empty quest log and no giver on the map, a new zone is tried this often.
+    constexpr uint32 BOT_NEXT_ZONE_RETRY_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // A quest this many levels under the bot is not worth a trip across the map.
+    constexpr int32 BOT_QUEST_FAR_LEVEL_GAP = 6;
     constexpr uint32 BOT_WANDER_PAUSE_MIN = 4000;
     constexpr uint32 BOT_WANDER_PAUSE_MAX = 10000;
 
@@ -658,6 +666,11 @@ bool PlayerbotAI::SetTravelDestination(uint32 mapId, float x, float y, float z)
     _travel.z = z;
     _travel.active = true;
     _travelFailCount = 0;
+    _wanderAnchor.mapId = mapId;
+    _wanderAnchor.x = x;
+    _wanderAnchor.y = y;
+    _wanderAnchor.z = z;
+    _wanderAnchor.active = true;
     _vendorHubTravelGuid = 0;
     _followGuid = 0;
     _lootGuid = 0;
@@ -1745,6 +1758,8 @@ void PlayerbotAI::UpdateAI(uint32 diff)
         _lastStep = "battleground";
         return;
     }
+
+    ReleasePracticeCombat();
 
     // Nearby / open-world questing (one step per tick). Skip while drinking —
     // MovePoint would stand the bot and cancel regen.
@@ -5695,10 +5710,33 @@ void PlayerbotAI::HandleWander()
     if (_wanderTimer)
         return; // resting between walks
 
+    // Walks are picked around an anchor, not around the bot: from the bot's own
+    // spot the walk had no centre and drifted it hundreds of yards away from
+    // every quest giver (Kezan, Gilneas). The anchor is the end of the last trip,
+    // or where the bot stands once it is far from it (a teleport, a long chase).
+    if (!_wanderAnchor.active || _wanderAnchor.mapId != _bot->GetMapId()
+        || _bot->GetExactDist(_wanderAnchor.x, _wanderAnchor.y, _wanderAnchor.z) > BOT_WANDER_REANCHOR_DIST)
+    {
+        _wanderAnchor.mapId = _bot->GetMapId();
+        _wanderAnchor.x = _bot->GetPositionX();
+        _wanderAnchor.y = _bot->GetPositionY();
+        _wanderAnchor.z = _bot->GetPositionZ();
+        _wanderAnchor.active = true;
+    }
+
     float angle = float(std::rand() % 360) * (TWO_PI / 360.0f);
     float dist = 4.0f + float(std::rand() % int(BOT_WANDER_RADIUS - 3.0f));
     float x = _bot->GetPositionX() + dist * std::cos(angle);
     float y = _bot->GetPositionY() + dist * std::sin(angle);
+    // A step that would leave the anchor's circle is taken toward the anchor instead.
+    float const ax = x - _wanderAnchor.x;
+    float const ay = y - _wanderAnchor.y;
+    if (ax * ax + ay * ay > BOT_WANDER_ANCHOR_RADIUS * BOT_WANDER_ANCHOR_RADIUS)
+    {
+        angle = std::atan2(_wanderAnchor.y - _bot->GetPositionY(), _wanderAnchor.x - _bot->GetPositionX());
+        x = _bot->GetPositionX() + dist * std::cos(angle);
+        y = _bot->GetPositionY() + dist * std::sin(angle);
+    }
     float z = _bot->GetPositionZ();
     _bot->UpdateAllowedPositionZ(x, y, z);
 
@@ -7006,6 +7044,8 @@ bool PlayerbotAI::HandleAutoQuesting()
             return true;
     }
 
+    DropFailedQuests();
+
     if (HasTravelDestination())
         return false;
 
@@ -7053,6 +7093,12 @@ bool PlayerbotAI::TravelToQuestStarter()
     uint32 bestEntry = 0;
     BotSpawn best;
     float bestDist = BOT_QUEST_STARTER_RADIUS;
+    // Past the radius: the nearest giver anywhere on the map with a quest still
+    // worth doing, for a bot that ended up far from every quest hub.
+    uint32 farEntry = 0;
+    BotSpawn farSpawn;
+    float farDist = 0.0f;
+    int32 const botLevel = int32(_bot->getLevel());
     for (uint32 entry : sBotSpawnIndex->GetCreatureStarterEntries())
     {
         auto const retry = _starterRetry.find(entry);
@@ -7060,13 +7106,17 @@ bool PlayerbotAI::TravelToQuestStarter()
             continue;
 
         bool available = false;
+        bool worthTrip = false;
         QuestRelationBounds const starts = sObjectMgr->GetCreatureQuestRelationBounds(entry);
-        for (auto itr = starts.first; itr != starts.second && !available; ++itr)
+        for (auto itr = starts.first; itr != starts.second && !worthTrip; ++itr)
         {
             Quest const* quest = sObjectMgr->GetQuestTemplate(itr->second);
-            available = quest && _bot->GetQuestStatus(itr->second) == QUEST_STATUS_NONE
+            if (!(quest && _bot->GetQuestStatus(itr->second) == QUEST_STATUS_NONE
                 && !IsQuestAbandoned(itr->second)
-                && _bot->CanTakeQuest(quest, false) && _bot->CanAddQuest(quest, false);
+                && _bot->CanTakeQuest(quest, false) && _bot->CanAddQuest(quest, false)))
+                continue;
+            available = true;
+            worthTrip = quest->GetQuestLevel() <= 0 || quest->GetQuestLevel() + BOT_QUEST_FAR_LEVEL_GAP >= botLevel;
         }
         if (!available)
             continue;
@@ -7082,7 +7132,15 @@ bool PlayerbotAI::TravelToQuestStarter()
             continue;
         float const dist = _bot->GetExactDist(spawn.x, spawn.y, spawn.z);
         if (dist >= bestDist)
+        {
+            if (worthTrip && (!farEntry || dist < farDist))
+            {
+                farEntry = entry;
+                farSpawn = spawn;
+                farDist = dist;
+            }
             continue;
+        }
         bestDist = dist;
         best = spawn;
         bestEntry = entry;
@@ -7090,10 +7148,63 @@ bool PlayerbotAI::TravelToQuestStarter()
 
     // Each giver gets one trip a while: one in a phase the bot is not in, or
     // whose quest the core refuses, must not pull the bot back every search.
-    if (!bestEntry || !TravelToSpawn(best))
+    if (!bestEntry && farEntry && !_bot->GetGroup())
+    {
+        bestEntry = farEntry;
+        best = farSpawn;
+    }
+    if (!bestEntry)
+        return TravelToNextZone();
+    if (!TravelToSpawn(best))
         return false;
     _starterRetry[bestEntry] = now + BOT_QUEST_STARTER_RETRY_MS;
     return true;
+}
+
+// The quest log is empty and no giver on this map has a quest for the bot: it
+// has outgrown the zone, so it moves on as a player would, to a zone of its level.
+bool PlayerbotAI::TravelToNextZone()
+{
+    if (!_bot || _clientControlled || _bot->GetGroup() || _pendingTeleport.active || IsQuestTesting())
+        return false;
+    if (_bot->GetMap()->Instanceable() || sPlayerbotMgr->GetQuestTeleportDistance() <= 0.0f)
+        return false;
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+        if (_bot->GetQuestSlotQuestId(slot))
+            return false;
+
+    uint32 const now = getMSTime();
+    if (int32(_nextZoneMs - now) > 0)
+        return false;
+    _nextZoneMs = now + BOT_NEXT_ZONE_RETRY_MS;
+
+    uint32 mapId = 0;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    if (!BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z))
+        return false;
+
+    ClearTravelDestination();
+    _pendingTeleport.mapId = mapId;
+    _pendingTeleport.x = x;
+    _pendingTeleport.y = y;
+    _pendingTeleport.z = z;
+    _pendingTeleport.active = true;
+    _starterRetry.clear();
+    SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests left on map %u: moving to map %u (%.1f, %.1f, %.1f).",
+        _bot->GetName().c_str(), uint32(_bot->getLevel()), _bot->GetMapId(), mapId, x, y, z);
+    return true;
+}
+
+void PlayerbotAI::ReleasePracticeCombat()
+{
+    if (!_practiceGuid || !_bot->IsInCombat())
+        return;
+    if (!_bot->getAttackers().empty() || IsBusyCasting(_bot))
+        return;
+
+    _bot->AttackStop();
+    _bot->CombatStop();
+    _bot->getHostileRefManager().deleteReferences();
 }
 
 void PlayerbotAI::MoveToPosition(float x, float y, float z)
