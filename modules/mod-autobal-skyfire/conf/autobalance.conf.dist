@@ -1,0 +1,81 @@
+[worldserver]
+
+########################################
+# mod-autobal-skyfire configuration
+########################################
+#
+# Scales the health of hostile creatures in dungeons, raids and scenarios
+# to the number of players inside the instance:
+#
+#     multiplier = players in the instance / instance size
+#
+# never below the floor for that kind of instance and never above 1.
+# Example: 2 players in a 5-player dungeon -> 2/5 = x0.40 health.
+# Only health changes; damage, mana and loot stay as they are.
+# GMs with .gm on don't count (a GM alone counts as one player);
+# playerbots count like players.
+#
+
+#
+#    AutoBalance.Enable
+#        Description: Scale creature health in instances.
+#                     Turning it off does not reset creatures that are
+#                     already scaled in instances that are still loaded.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+AutoBalance.Enable = 1
+
+#
+#    AutoBalance.Dungeons
+#    AutoBalance.Raids
+#    AutoBalance.Scenarios
+#        Description: Which kinds of instance are scaled.
+#        Default:     1 / 1 / 1
+
+AutoBalance.Dungeons = 1
+AutoBalance.Raids = 1
+AutoBalance.Scenarios = 1
+
+#
+#    AutoBalance.Dungeon.MinHealthMultiplier
+#    AutoBalance.Raid.MinHealthMultiplier
+#    AutoBalance.Scenario.MinHealthMultiplier
+#        Description: Lowest health multiplier for each kind of instance
+#                     (0.01 - 1). 1 switches scaling off for that kind.
+#        Default:     0.2  (dungeon: one player in a 5-player dungeon)
+#                     0.1  (raid: a solo player gets a tenth of the health)
+#                     0.34 (scenario: one player in a 3-player scenario)
+
+AutoBalance.Dungeon.MinHealthMultiplier = 0.2
+AutoBalance.Raid.MinHealthMultiplier = 0.1
+AutoBalance.Scenario.MinHealthMultiplier = 0.34
+
+#
+#    AutoBalance.RescaleInCombat
+#        Description: When a player joins or leaves, also rescale creatures
+#                     that are in combat (their health percentage is kept).
+#                     Off: they keep their health pool until the fight ends.
+#                     Creatures that were never scaled are always scaled,
+#                     even in combat (e.g. adds a boss summons).
+#        Default:     0 - (Disabled)
+#                     1 - (Enabled)
+
+AutoBalance.RescaleInCombat = 0
+
+#
+#    AutoBalance.ScanInterval
+#        Description: How often (milliseconds) each player checks the
+#                     creatures around them. Minimum 250.
+#        Default:     1000
+
+AutoBalance.ScanInterval = 1000
+
+#
+#    AutoBalance.ScanRadius
+#        Description: How far (yards) around each player creatures are
+#                     checked (30 - 500). Creatures a player hits from
+#                     further away are scaled when the hit lands.
+#        Default:     150
+
+AutoBalance.ScanRadius = 150
