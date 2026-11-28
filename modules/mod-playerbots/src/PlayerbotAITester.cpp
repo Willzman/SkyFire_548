@@ -57,6 +57,11 @@ namespace
     uint32 const SOLO_REVIVE_MS = 30 * IN_MILLISECONDS;
     // Deaths less than this apart count as one streak.
     uint32 const SOLO_DEATH_STREAK_MS = 5 * MINUTE * IN_MILLISECONDS;
+    // A graveyard farther than this is not gone to (the hearth point is used).
+    float const SOLO_GRAVEYARD_MAX_DIST = 1500.0f;
+    // A creature that gives scripted credit is travelled to only this close by:
+    // credit entries are shared, and the same script sits on creatures zones away.
+    float const SCRIPT_SOURCE_TRAVEL_DIST = 800.0f;
     // A bot rebinds its hearth to a quest giver this far from the old point.
     float const HEARTH_REBIND_DISTANCE = 150.0f;
     // Turn-in travel: how close counts as arrived, how long to wait there for
@@ -468,6 +473,8 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
 
     // Entry, and whether it is a gameobject.
     std::vector<std::pair<uint32, bool>> entries;
+    // Creature entries that are only a scripted credit source.
+    std::unordered_set<uint32> scripted;
     for (QuestObjective const* objective : quest->m_questObjectives)
     {
         if (!objective)
@@ -495,7 +502,10 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
         if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
             for (BotCreditSource const& source : sBotSpawnIndex->GetScriptCreditSources(objective->ObjectId))
                 if (CanUseCreditSource(source))
+                {
                     entries.push_back(std::make_pair(source.entry, false));
+                    scripted.insert(source.entry);
+                }
     }
 
     bool found = false;
@@ -510,6 +520,8 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
 
         bool const sameMap = spawn.mapId == _bot->GetMapId();
         float const dist = sameMap ? _bot->GetExactDist(spawn.x, spawn.y, spawn.z) : 0.0f;
+        if (!entry.second && scripted.count(entry.first) && (!sameMap || dist > SCRIPT_SOURCE_TRAVEL_DIST))
+            continue;
         if (found && foundSameMap && (!sameMap || dist >= bestDist))
             continue;
         if (found && !foundSameMap && !sameMap)
@@ -832,33 +844,36 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
 
     if (_deathStreak >= 2 && !IsQuestTesting())
     {
+        // A graveyard on this map and not a zone away, else the hearth point.
         WorldSafeLocsEntry const* graveyard = _deathStreak == 2
             ? sObjectMgr->GetClosestGraveYard(_bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ(),
                 _bot->GetMapId(), _bot->GetTeam())
             : nullptr;
-        if (graveyard)
-        {
-            _pendingTeleport.mapId = graveyard->map_id;
-            _pendingTeleport.x = graveyard->x;
-            _pendingTeleport.y = graveyard->y;
-            _pendingTeleport.z = graveyard->z;
-        }
-        else
-        {
-            _pendingTeleport.mapId = _bot->m_homebindMapId;
-            _pendingTeleport.x = _bot->m_homebindX;
-            _pendingTeleport.y = _bot->m_homebindY;
-            _pendingTeleport.z = _bot->m_homebindZ;
-            _deathStreak = 0;
-        }
-        _pendingTeleport.active = true;
-        _bot->CombatStop();
-        _bot->getHostileRefManager().deleteReferences();
+        if (graveyard && (graveyard->map_id != _bot->GetMapId()
+            || _bot->GetExactDist(graveyard->x, graveyard->y, graveyard->z) > SOLO_GRAVEYARD_MAX_DIST))
+            graveyard = nullptr;
+
         std::ostringstream note;
-        note << "died " << uint32(_deathStreak ? _deathStreak : 3) << " times in a row here; sent to "
+        note << "died " << uint32(_deathStreak) << " times in a row here; sent to "
             << (graveyard ? "the graveyard" : "its hearth point");
         sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
             _bot->GetPositionZ(), note.str());
+
+        // Leave at once: queued for the world thread, the teleport found the bot
+        // back in combat with what killed it and was refused (Mahep, Darkshore).
+        _bot->CombatStop();
+        _bot->getHostileRefManager().deleteReferences();
+        _pendingTeleport.active = false;
+        if (graveyard)
+            BotTeleportMaps::TeleportToSpawn(_bot, graveyard->map_id, graveyard->x, graveyard->y, graveyard->z);
+        else
+        {
+            BotTeleportMaps::TeleportToHomebind(_bot);
+            _deathStreak = 0;
+        }
+        _followGuid = 0;
+        _chaseGuid = 0;
+        _lootGuid = 0;
     }
 
     if (IsQuestTesting() && ++_test.deaths >= TEST_MAX_DEATHS)

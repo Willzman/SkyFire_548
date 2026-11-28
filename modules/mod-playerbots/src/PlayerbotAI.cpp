@@ -253,6 +253,8 @@ namespace
     constexpr uint32 BOT_NEXT_ZONE_RETRY_MS = 10 * MINUTE * IN_MILLISECONDS;
     // A quest this many levels under the bot is not worth a trip across the map.
     constexpr int32 BOT_QUEST_FAR_LEVEL_GAP = 4;
+    // The farthest quest giver a bot with nothing nearby travels to.
+    constexpr float BOT_QUEST_FAR_RADIUS = 2500.0f;
     constexpr uint32 BOT_WANDER_PAUSE_MIN = 4000;
     constexpr uint32 BOT_WANDER_PAUSE_MAX = 10000;
 
@@ -7116,7 +7118,10 @@ bool PlayerbotAI::TravelToQuestStarter()
                 && _bot->CanTakeQuest(quest, false) && _bot->CanAddQuest(quest, false)))
                 continue;
             available = true;
-            worthTrip = quest->GetQuestLevel() <= 0 || quest->GetQuestLevel() + BOT_QUEST_FAR_LEVEL_GAP >= botLevel;
+            // A quest of the bot's own level range: not grey, and not one of a higher zone
+            // that only has a low minimum level.
+            int32 const questLevel = quest->GetQuestLevel() > 0 ? quest->GetQuestLevel() : int32(quest->GetMinLevel());
+            worthTrip = questLevel + BOT_QUEST_FAR_LEVEL_GAP >= botLevel && questLevel <= botLevel + 2;
         }
         if (!available)
             continue;
@@ -7133,7 +7138,7 @@ bool PlayerbotAI::TravelToQuestStarter()
         float const dist = _bot->GetExactDist(spawn.x, spawn.y, spawn.z);
         if (dist >= bestDist)
         {
-            if (worthTrip && (!farEntry || dist < farDist))
+            if (worthTrip && dist <= BOT_QUEST_FAR_RADIUS && (!farEntry || dist < farDist))
             {
                 farEntry = entry;
                 farSpawn = spawn;
