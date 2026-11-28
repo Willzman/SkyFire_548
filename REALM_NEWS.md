@@ -9,6 +9,9 @@ merged: what players will notice, not how it was done.
 ## 2026-11-28
 
 - Dragon Soul: Deathwing flies smoothly around Wyrmrest Summit instead of stuttering.
+- Holiday quests are only offered while their holiday is on (commoners no longer hand out Brewfest, Pilgrim's Bounty, Midsummer or Winter Veil quests all year).
+- Gnome start: Torben Zapblast sends you to the surface when asked. Coldridge Valley no longer has piles of Rockjaw Invaders and Mountaineers on one spot.
+- Wailing Caverns and Zul'Farrak can be finished again: the Disciple of Naralex leads the awakening that summons Mutanus, the Zul'Farrak pyramid event and Witch Doctor Zum'rah work, and the dungeon finder gives its reward for both.
 - Dungeons, raids and scenarios scale to your group: enemies have less health when fewer players are inside (alone in a 5-player dungeon they have a fifth of their health), and full health with a full group.
 - Entering a dungeon, raid or scenario tells you in chat how much health enemies have, and everyone inside is told the new amount when a player joins or leaves.
 - Searing Gorge, Burning Steppes, Vermillion Redoubt and Kirthaven (Twilight Highlands): residents, patrols, flight masters, loot and quest steps from upstream SkyFire; the Burning Steppes dragon assault and the Vermillion Redoubt wounded dragons work. Creatures that stood twice on the same spot there are now there once.
