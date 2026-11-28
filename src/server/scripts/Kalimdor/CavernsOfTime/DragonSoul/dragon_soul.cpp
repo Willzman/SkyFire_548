@@ -1718,6 +1718,9 @@ class npc_dragon_soul_deathwing_event : public CreatureScript
         {
             npc_dragon_soul_deathwing_eventAI(Creature* creature) : ScriptedAI(creature) 
             {
+                // Deathwing circles Wyrmrest Summit in the air: without the fly flags his points are pathed on the ground
+                me->SetCanFly(true);
+                me->SetDisableGravity(true);
                 me->SetWalk(false);
                 me->SetSpeed(MOVE_FLIGHT, 5, true);
                 me->SetVisible(true);
