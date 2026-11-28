@@ -179,6 +179,10 @@ bool LoginQueryHolder::Initialize()
     stmt->setUInt32(0, lowGuid);
     res &= SetPreparedQuery(PLAYER_LOGIN_QUERY_LOAD_CUF_PROFILES, stmt);
 
+    stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_TRANSPORT_RECOVERY);
+    stmt->setUInt32(0, lowGuid);
+    res &= SetPreparedQuery(PLAYER_LOGIN_QUERY_LOAD_TRANSPORT_RECOVERY, stmt);
+
     stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_DEATH_GATE_RETURN);
     stmt->setUInt32(0, lowGuid);
     res &= SetPreparedQuery(PLAYER_LOGIN_QUERY_LOAD_DEATH_GATE_RETURN, stmt);
@@ -1505,6 +1509,18 @@ void WorldSession::HandleLoadScreenOpcode(WorldPacket& recvPacket)
 void WorldSession::HandlePlayerLogin(LoginQueryHolder* holder)
 {
     uint64 playerGuid = holder->GetGuid();
+
+    // The character may have entered the world while the login queries ran.
+    if (ObjectAccessor::FindPlayer(playerGuid))
+    {
+        SF_LOG_ERROR("network", "Account (%u) finished loading character (%u), which is already in the world.",
+            GetAccountId(), GUID_LOPART(playerGuid));
+        SendCharacterLoginFailed(ResponseCodes::CHAR_LOGIN_DUPLICATE_CHARACTER);
+        delete holder;
+        m_playerLoading = false;
+        m_pendingPlayerLoginGuid = 0;
+        return;
+    }
 
     Player* pCurrChar = new Player(this);
     // for send server info and strings (config)

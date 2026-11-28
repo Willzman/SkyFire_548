@@ -566,7 +566,9 @@ bool StartDB(const char* host, const char* port, const char* user, const char* p
     {
         if (!LoginDatabase.Open(dbstring, uint8(worker_threads), uint8(synch_threads)))
         {
-            SF_LOG_ERROR("server.authserver", "Cannot connect to database");
+            SF_LOG_ERROR("server.authserver", "Cannot connect to login database %s@%s:%s/%s",
+                setupConnectionInfo._user.c_str(), setupConnectionInfo._host.c_str(),
+                setupConnectionInfo._port_or_socket.c_str(), setupConnectionInfo._database.c_str());
             return false;
         }
     }
@@ -574,7 +576,9 @@ bool StartDB(const char* host, const char* port, const char* user, const char* p
     {
         if (!LoginDatabase.Open(host, port, user, pass, database, uint8(worker_threads), uint8(synch_threads)))
         {
-            SF_LOG_ERROR("server.authserver", "Cannot connect to database");
+            SF_LOG_ERROR("server.authserver", "Cannot connect to login database %s@%s:%s/%s",
+                setupConnectionInfo._user.c_str(), setupConnectionInfo._host.c_str(),
+                setupConnectionInfo._port_or_socket.c_str(), setupConnectionInfo._database.c_str());
             return false;
         }
     }

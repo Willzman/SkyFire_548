@@ -1301,25 +1301,6 @@ class spell_item_soo_trinket_aoe_effect : public SpellScript
     }
 };
 
-// 146346 - Life Steal
-class spell_item_juggernauts_focusing_crystal : public AuraScript
-{
-    PrepareAuraScript(spell_item_juggernauts_focusing_crystal);
-
-    enum { SPELL_LIFE_STEAL = 146347 };
-
-    void HandleProc(AuraEffect const* effect, ProcEventInfo& eventInfo)
-    {
-        if (int32 heal = CalculatePct(ProcDamage(eventInfo), effect->GetAmount() / 100.0f))
-            GetUnitOwner()->CastCustomSpell(SPELL_LIFE_STEAL, SPELLVALUE_BASE_POINT0, heal, GetUnitOwner(), true);
-    }
-
-    void Register() override
-    {
-        OnEffectProc += AuraEffectProcFn(spell_item_juggernauts_focusing_crystal::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
-    }
-};
-
 std::vector<std::pair<uint32, uint32>> legendaryCloakAnimations
 {
     { 146195, 148957 },
@@ -2128,7 +2109,6 @@ void AddSC_item_spell_scripts_mop()
     new aura_script<spell_item_soo_trinket_aoe_damage>("spell_item_soo_trinket_aoe_damage");
     new aura_script<spell_item_soo_trinket_aoe_heal>("spell_item_soo_trinket_aoe_heal");
     new spell_script<spell_item_soo_trinket_aoe_effect>("spell_item_soo_trinket_aoe_effect");
-    new aura_script<spell_item_juggernauts_focusing_crystal>("spell_item_juggernauts_focusing_crystal");
     new aura_script<spell_item_legendary_cloak>("spell_item_legendary_cloak");
     new aura_script<spell_item_legendary_cloak_animation_reset>("spell_item_legendary_cloak_animation_reset");
     new aura_script<spell_item_legendary_cloak_flurry_of_huen>("spell_item_legendary_cloak_flurry_of_huen");

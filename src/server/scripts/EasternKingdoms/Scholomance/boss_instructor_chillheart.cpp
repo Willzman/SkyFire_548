@@ -644,36 +644,6 @@ class npc_magical_tomes : public CreatureScript
         }
 };
 
-// Wrack soul 111631
-class spell_aura_wrack_soul : public SpellScriptLoader
-{
-    public:
-        spell_aura_wrack_soul() : SpellScriptLoader("spell_aura_wrack_soul") { }
-
-        class spell_aura_wrack_soul_script : public AuraScript
-        {
-            PrepareAuraScript(spell_aura_wrack_soul_script)
-
-            void OnRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
-            {
-                if (Unit* caster = GetCaster())
-                    if (caster->IsAlive())
-                        if (Player* target = GetTarget()->ToPlayer())
-                            caster->CastSpell(target, SPELL_WRACK_SOUL); // dummy
-            }
-
-            void Register() override
-            {
-                OnEffectRemove += AuraEffectRemoveFn(spell_aura_wrack_soul_script::OnRemove, EFFECT_0, SPELL_AURA_PERIODIC_DAMAGE, AURA_EFFECT_HANDLE_REAL);
-            }
-        };
-
-        AuraScript* GetAuraScript() const override
-        {
-            return new spell_aura_wrack_soul_script();
-        }
-};
-
 // Summon Books 111669
 class spell_summon_books : public SpellScriptLoader
 {
@@ -778,7 +748,6 @@ void AddSC_boss_instructor_chillheart()
     new npc_instructor_chillhearts_phylactery();
     new npc_ice_wall_stalker();
     new npc_magical_tomes();
-    new spell_aura_wrack_soul();
     new spell_summon_books();
     new sat_ice_wall();
 }

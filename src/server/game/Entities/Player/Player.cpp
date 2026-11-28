@@ -66,6 +66,7 @@
 #include "SpellChargePersistence.h"
 #include "SpellMgr.h"
 #include "Transport.h"
+#include "TransportRecovery.h"
 #include "UpdateData.h"
 #include "UpdateFieldFlags.h"
 #include "UpdateMask.h"
@@ -5170,8 +5171,8 @@ void Player::DeleteFromDB(uint64 playerguid, uint32 accountId, bool updateRealmC
                             do
                             {
                                 Field* itemFields = resultItems->Fetch();
-                                uint32 item_guidlow = itemFields[11].GetUInt32();
-                                uint32 item_template = itemFields[12].GetUInt32();
+                                uint32 item_guidlow = itemFields[13].GetUInt32();
+                                uint32 item_template = itemFields[14].GetUInt32();
 
                                 ItemTemplate const* itemProto = sObjectMgr->GetItemTemplate(item_template);
                                 if (!itemProto)
@@ -5370,6 +5371,10 @@ void Player::DeleteFromDB(uint64 playerguid, uint32 accountId, bool updateRealmC
             trans->Append(stmt);
 
             stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_COMPLETED_CHALLENGES);
+            stmt->setUInt32(0, guid);
+            trans->Append(stmt);
+
+            stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_TRANSPORT_RECOVERY);
             stmt->setUInt32(0, guid);
             trans->Append(stmt);
 
@@ -12115,6 +12120,61 @@ void Player::SendNewItem(Item* item, uint32 count, bool received, bool created, 
 /***                    GOSSIP SYSTEM                  ***/
 /*********************************************************/
 
+namespace
+{
+    struct StableCompanionRecovery
+    {
+        uint32 Item;
+        uint32 Spell;
+        uint32 Quest;
+        uint32 AlternateQuest;
+    };
+
+    // Option order in the shared lost-companion menu (9820).
+    StableCompanionRecovery const StableCompanions[] =
+    {
+        { 31760, 39181, 10898, 0 }, // Miniwing
+        { 19450, 23811, 7946, 0 },  // Jubling
+        { 11474, 15067, 4298, 0 },  // Sprite Darter Hatchling
+        { 12264, 15999, 4729, 0 },  // Worg Pup
+        { 12529, 16450, 4862, 0 },  // Smolderweb Hatchling
+        { 11110, 13548, 3861, 0 },  // Prairie Chicken
+        { 32233, 39709, 11117, 11431 } // Wolpertinger
+    };
+
+    bool CanRecoverStableCompanion(Player* player, uint32 option)
+    {
+        // Inventory counts exclude offered trade items; never recover while trading.
+        if (player->GetTradeData())
+            return false;
+        if (option >= sizeof(StableCompanions) / sizeof(StableCompanions[0]))
+            return false;
+
+        StableCompanionRecovery const& pet = StableCompanions[option];
+        if (!player->GetQuestRewardStatus(pet.Quest) &&
+            (!pet.AlternateQuest || !player->GetQuestRewardStatus(pet.AlternateQuest)))
+            return false;
+
+        if (player->HasItemCount(pet.Item, 1, true) || player->HasSpell(pet.Spell))
+            return false;
+        // Jubling's original reward takes seven days to hatch.
+        if (pet.Item == 19450 && player->HasItemCount(19462, 1, true))
+            return false;
+
+        uint16 species = BattlePetGetSpeciesBySummonSpell(pet.Spell);
+        // Fail closed if client data cannot identify the pet's journal entry.
+        if (!species || player->GetBattlePetMgr()->GetBattlePetCount(species))
+            return false;
+
+        std::string query = "SELECT 1 FROM mail_items mi JOIN item_instance ii ON ii.guid = mi.item_guid WHERE mi.receiver = " +
+            std::to_string(player->GetGUIDLow()) + " AND ii.itemEntry IN (" + std::to_string(pet.Item);
+        if (pet.Item == 19450)
+            query += ",19462";
+        query += ") LIMIT 1";
+        return !CharacterDatabase.Query(query.c_str());
+    }
+}
+
 void Player::PrepareGossipMenu(WorldObject* source, uint32 menuId /*= 0*/, bool showQuests /*= false*/)
 {
     PlayerMenu* menu = PlayerTalkClass;
@@ -12142,6 +12202,26 @@ void Player::PrepareGossipMenu(WorldObject* source, uint32 menuId /*= 0*/, bool 
 
     for (GossipMenuItemsContainer::const_iterator itr = menuItemBounds.first; itr != menuItemBounds.second; ++itr)
     {
+        if (Creature* stableMaster = source->ToCreature())
+        {
+            if (stableMaster->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_STABLEMASTER))
+            {
+                if (menuId == 9820 && !CanRecoverStableCompanion(this, itr->second.OptionID))
+                    continue;
+                if (menuId == 9821 && itr->second.ActionMenuID == 9820)
+                {
+                    bool eligible = false;
+                    for (uint32 option = 0; option < sizeof(StableCompanions) / sizeof(StableCompanions[0]); ++option)
+                        if (CanRecoverStableCompanion(this, option))
+                        {
+                            eligible = true;
+                            break;
+                        }
+                    if (!eligible)
+                        continue;
+                }
+            }
+        }
         bool canTalk = true;
         if (!sConditionMgr->IsObjectMeetToConditions(this, source, itr->second.Conditions))
             continue;
@@ -12265,7 +12345,7 @@ void Player::PrepareGossipMenu(WorldObject* source, uint32 menuId /*= 0*/, bool 
             }
 
             menu->GetGossipMenu().AddMenuItem(itr->second.OptionID, itr->second.OptionIcon, strOptionText, 0, itr->second.OptionType, strBoxText, itr->second.BoxMoney, itr->second.BoxCoded);
-            menu->GetGossipMenu().AddGossipMenuItemData(itr->second.OptionID, itr->second.ActionMenuID, itr->second.ActionPoiID);
+            menu->GetGossipMenu().AddGossipMenuItemData(itr->second.OptionID, itr->second.ActionMenuID, itr->second.ActionPoiID, itr->second.TrainerSkill);
         }
     }
 }
@@ -12326,6 +12406,19 @@ void Player::OnGossipSelect(WorldObject* source, uint32 gossipListId, uint32 men
     if (!item)
         return;
 
+    if (menuId == 9820)
+    {
+        Creature* stableMaster = source->ToCreature();
+        if (!stableMaster || !stableMaster->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_STABLEMASTER))
+            return;
+        // Recheck on selection; another choice may already have restored this pet.
+        if (CanRecoverStableCompanion(this, gossipListId) && AddItem(StableCompanions[gossipListId].Item, 1))
+            SaveToDB();
+        PrepareGossipMenu(source, 9820);
+        SendPreparedGossip(source);
+        return;
+    }
+
     uint32 gossipOptionId = item->OptionType;
     uint64 guid = source->GetGUID();
 
@@ -12384,7 +12477,7 @@ void Player::OnGossipSelect(WorldObject* source, uint32 gossipListId, uint32 men
             GetSession()->SendStablePet(guid);
             break;
         case GOSSIP_OPTION_TRAINER:
-            GetSession()->SendTrainerList(guid);
+            GetSession()->SendTrainerList(guid, menuItemData->TrainerSkill);
             break;
         case GOSSIP_OPTION_LEARNDUALSPEC:
             if (GetSpecsCount() == 1 && getLevel() >= sWorld->getIntConfig(WorldIntConfigs::CONFIG_MIN_DUALSPEC_LEVEL))
@@ -12775,7 +12868,7 @@ bool Player::LoadFromDB(uint32 guid, SQLQueryHolder* holder)
 
     std::string taxi_nodes = fields[38].GetString();
 
-#define RelocateToHomebind(){ mapId = m_homebindMapId; instanceId = 0; Relocate(m_homebindX, m_homebindY, m_homebindZ); }
+#define RelocateToHomebind(){ if (GetTransport()) GetTransport()->RemovePassenger(this); m_movementInfo.transport.Reset(); mapId = m_homebindMapId; instanceId = 0; Relocate(m_homebindX, m_homebindY, m_homebindZ); }
 
     _LoadGroup(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_GROUP));
 
@@ -12797,7 +12890,7 @@ bool Player::LoadFromDB(uint32 guid, SQLQueryHolder* holder)
 
     GetSession()->SetPlayer(this);
     MapEntry const* mapEntry = sMapStore.LookupEntry(mapId);
-    if (!mapEntry || !IsPositionValid())
+    if ((!mapEntry || !IsPositionValid()) && !transGUID)
     {
         SF_LOG_ERROR("entities.player", "Player (guidlow %d) have invalid coordinates (MapId: %u X: %f Y: %f Z: %f O: %f). Teleport to default race/class locations.", guid, mapId, GetPositionX(), GetPositionY(), GetPositionZ(), GetOrientation());
         RelocateToHomebind();
@@ -12852,36 +12945,55 @@ bool Player::LoadFromDB(uint32 guid, SQLQueryHolder* holder)
     // currently we do not support transport in bg
     else if (transGUID)
     {
+        uint32 savedEntry = 0;
+        WorldLocation arrival;
+        if (PreparedQueryResult recovery = holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_TRANSPORT_RECOVERY))
+        {
+            Field* row = recovery->Fetch();
+            savedEntry = row[0].GetUInt32();
+            arrival = WorldLocation(row[1].GetUInt32(), row[2].GetFloat(), row[3].GetFloat(), row[4].GetFloat(), row[5].GetFloat());
+        }
         m_movementInfo.transport.guid = MAKE_NEW_GUID(transGUID, 0, HIGHGUID_MO_TRANSPORT);
         m_movementInfo.transport.pos.Relocate(fields[27].GetFloat(), fields[28].GetFloat(), fields[29].GetFloat(), fields[30].GetFloat());
-
-        if (!Skyfire::IsValidMapCoord(
-            GetPositionX() + m_movementInfo.transport.pos.GetPositionX(), GetPositionY() + m_movementInfo.transport.pos.GetPositionY(),
-            GetPositionZ() + m_movementInfo.transport.pos.GetPositionZ(), GetOrientation() + m_movementInfo.transport.pos.GetOrientation()) ||
-            // transport size limited
-            m_movementInfo.transport.pos.m_positionX > 250 || m_movementInfo.transport.pos.m_positionY > 250 || m_movementInfo.transport.pos.m_positionZ > 250)
+        bool restored = false;
+        Position const& offset = m_movementInfo.transport.pos;
+        if (Skyfire::TransportRecovery::ValidOffset(offset.GetPositionX(), offset.GetPositionY(), offset.GetPositionZ(), offset.GetOrientation()))
         {
-            SF_LOG_ERROR("entities.player", "Player (guidlow %d) have invalid transport coordinates (X: %f Y: %f Z: %f O: %f). Teleport to bind location.",
-                guid, GetPositionX() + m_movementInfo.transport.pos.GetPositionX(), GetPositionY() + m_movementInfo.transport.pos.GetPositionY(),
-                GetPositionZ() + m_movementInfo.transport.pos.GetPositionZ(), GetOrientation() + m_movementInfo.transport.pos.GetOrientation());
-
-            RelocateToHomebind();
-        }
-        else
-        {
+            Transport* transport = NULL;
             if (GameObject* go = HashMapHolder<GameObject>::Find(m_movementInfo.transport.guid))
-                m_transport = go->ToTransport();
-
-            if (m_transport)
+                transport = go->ToTransport();
+            // Instance transports and local elevators cannot be recovered by a
+            // continent transport GUID. Check entry as well when it was saved.
+            if (transport && transport->IsInWorld() && transport->GetGoType() == GAMEOBJECT_TYPE_MO_TRANSPORT &&
+                !transport->GetTransportTemplate()->inInstance && (!savedEntry || savedEntry == transport->GetEntry()))
             {
-                m_transport->AddPassenger(this);
-                mapId = m_transport->GetMapId();
+                float x, y, z, o;
+                offset.GetPosition(x, y, z, o);
+                transport->CalculatePassengerPosition(x, y, z, &o);
+                if (MapManager::IsValidMapCoord(transport->GetMapId(), x, y, z, o))
+                {
+                    Relocate(x, y, z, o);
+                    mapId = transport->GetMapId();
+                    instanceId = 0;
+                    transport->AddPassenger(this);
+                    restored = GetTransport() == transport;
+                }
+            }
+        }
+        if (!restored)
+        {
+            m_movementInfo.transport.Reset();
+            MapEntry const* arrivalMap = sMapStore.LookupEntry(arrival.GetMapId());
+            if (savedEntry && arrivalMap && !arrivalMap->Instanceable() && MapManager::IsValidMapCoord(arrival))
+            {
+                mapId = arrival.GetMapId();
+                instanceId = 0;
+                Relocate(arrival);
+                SF_LOG_INFO("entities.player", "Player %u recovered from transport %u to saved arrival on map %u.", guid, transGUID, mapId);
             }
             else
             {
-                SF_LOG_ERROR("entities.player", "Player (guidlow %d) have problems with transport guid (%u). Teleport to bind location.",
-                    guid, transGUID);
-
+                SF_LOG_ERROR("entities.player", "Player %u could not restore transport %u and has no valid arrival dock; using homebind.", guid, transGUID);
                 RelocateToHomebind();
             }
         }
@@ -13003,9 +13115,9 @@ bool Player::LoadFromDB(uint32 guid, SQLQueryHolder* holder)
     SetMap(map);
     //StoreRaidMapDifficulty();
 
-    // randomize first save time in range [CONFIG_INTERVAL_SAVE] around [CONFIG_INTERVAL_SAVE]
-    // this must help in case next save after mass player load after server startup
-    m_nextSave = urand(m_nextSave / 2, m_nextSave * 3 / 2);
+    // Spread the first autosave across the interval after login, including mass logins.
+    // A zero interval keeps periodic saves disabled.
+    m_nextSave = m_nextSave ? urand(1, m_nextSave) : 0;
 
     SaveRecallPosition();
 
@@ -13860,8 +13972,8 @@ void Player::_LoadMailedItems(Mail* mail)
     {
         Field* fields = result->Fetch();
 
-        uint32 itemGuid = fields[11].GetUInt32();
-        uint32 itemTemplate = fields[12].GetUInt32();
+        uint32 itemGuid = fields[13].GetUInt32();
+        uint32 itemTemplate = fields[14].GetUInt32();
 
         mail->AddItem(itemGuid, itemTemplate);
 
@@ -13883,7 +13995,7 @@ void Player::_LoadMailedItems(Mail* mail)
 
         Item* item = NewItemOrBag(proto);
 
-        if (!item->LoadFromDB(itemGuid, MAKE_NEW_GUID(fields[13].GetUInt32(), 0, HIGHGUID_PLAYER), fields, itemTemplate))
+        if (!item->LoadFromDB(itemGuid, MAKE_NEW_GUID(fields[15].GetUInt32(), 0, HIGHGUID_PLAYER), fields, itemTemplate))
         {
             SF_LOG_ERROR("entities.player", "Player::_LoadMailedItems - Item in mail (%u) doesn't exist !!!! - item guid: %u, deleted from mail", mail->messageID, itemGuid);
 
@@ -14784,8 +14896,10 @@ bool Player::_LoadHomeBind(PreparedQueryResult result)
 
 void Player::SaveToDB(bool create /*=false*/)
 {
-    // delay auto save at any saves (manual, in code, or autosave)
-    m_nextSave = sWorld->getIntConfig(WorldIntConfigs::CONFIG_INTERVAL_SAVE);
+    // Reschedule only the next autosave; this save still happens immediately.
+    // Independent jitter keeps mass/manual saves from synchronizing every player.
+    uint32 const saveInterval = sWorld->getIntConfig(WorldIntConfigs::CONFIG_INTERVAL_SAVE);
+    m_nextSave = saveInterval ? urand(saveInterval - saveInterval / 5, saveInterval) : 0;
 
     //lets allow only players in world to be saved
     if (IsBeingTeleportedFar())
@@ -15050,6 +15164,44 @@ void Player::SaveToDB(bool create /*=false*/)
 
     if (m_mailsUpdated)                                     //save mails only when needed
         _SaveMail(trans);
+
+    // Save transport state atomically with the world position. Clear it after
+    // disembarking so a later login cannot attach the player to an old ship.
+    Transport* transport = GetTransport();
+    Position const& offset = m_movementInfo.transport.pos;
+    bool saveTransport = transport && transport->GetGoType() == GAMEOBJECT_TYPE_MO_TRANSPORT &&
+        !transport->GetTransportTemplate()->inInstance;
+    bool validOffset = Skyfire::TransportRecovery::ValidOffset(offset.GetPositionX(), offset.GetPositionY(), offset.GetPositionZ(), offset.GetOrientation());
+    stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHARACTER_TRANSPORT);
+    stmt->setUInt32(0, saveTransport ? transport->GetGUIDLow() : 0);
+    // An invalid offset must still preserve the intended arrival. Use a finite
+    // out-of-bounds sentinel so login takes the dock fallback, not the deck.
+    stmt->setFloat(1, saveTransport ? (validOffset ? offset.GetPositionX() : 251.0f) : 0.0f);
+    stmt->setFloat(2, saveTransport && validOffset ? offset.GetPositionY() : 0.0f);
+    stmt->setFloat(3, saveTransport && validOffset ? offset.GetPositionZ() : 0.0f);
+    stmt->setFloat(4, saveTransport && validOffset ? offset.GetOrientation() : 0.0f);
+    stmt->setUInt32(5, GetGUIDLow());
+    trans->Append(stmt);
+
+    if (saveTransport)
+    {
+        WorldLocation arrival;
+        transport->GetPassengerArrivalLocation(arrival);
+        stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_TRANSPORT_RECOVERY);
+        stmt->setUInt32(0, GetGUIDLow());
+        stmt->setUInt32(1, transport->GetEntry());
+        stmt->setUInt32(2, arrival.GetMapId());
+        stmt->setFloat(3, arrival.GetPositionX());
+        stmt->setFloat(4, arrival.GetPositionY());
+        stmt->setFloat(5, arrival.GetPositionZ());
+        stmt->setFloat(6, arrival.GetOrientation());
+    }
+    else
+    {
+        stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_TRANSPORT_RECOVERY);
+        stmt->setUInt32(0, GetGUIDLow());
+    }
+    trans->Append(stmt);
 
     _SaveBGData(trans);
     _SaveDeathGateReturn(trans);
@@ -17050,7 +17202,7 @@ void Player::SetRestBonus(float rest_bonus_new)
     SetUInt32Value(PLAYER_FIELD_REST_STATE_BONUS_POOL, uint32(m_rest_bonus));
 }
 
-bool Player::ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature* npc /*= NULL*/, uint32 spellid /*= 0*/)
+bool Player::ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature* npc /*= NULL*/, uint32 spellid /*= 0*/, bool free /*= false*/)
 {
     if (nodes.size() < 2)
         return false;
@@ -17199,7 +17351,9 @@ bool Player::ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature* npc 
 
     uint64 money = GetMoney();
 
-    if (npc)
+    if (free)
+        totalcost = 0;
+    else if (npc)
         totalcost = (uint32)ceil(totalcost * GetReputationPriceDiscount(npc));
 
     if (money < totalcost)
@@ -17238,7 +17392,7 @@ bool Player::ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature* npc 
     return true;
 }
 
-bool Player::ActivateTaxiPathTo(uint32 taxi_path_id, uint32 spellid /*= 0*/)
+bool Player::ActivateTaxiPathTo(uint32 taxi_path_id, uint32 spellid /*= 0*/, bool free /*= false*/)
 {
     TaxiPathEntry const* entry = sTaxiPathStore.LookupEntry(taxi_path_id);
     if (!entry)
@@ -17250,7 +17404,7 @@ bool Player::ActivateTaxiPathTo(uint32 taxi_path_id, uint32 spellid /*= 0*/)
     nodes[0] = entry->from;
     nodes[1] = entry->to;
 
-    return ActivateTaxiPathTo(nodes, NULL, spellid);
+    return ActivateTaxiPathTo(nodes, NULL, spellid, free);
 }
 
 void Player::CleanupAfterTaxiFlight()
@@ -17456,7 +17610,7 @@ void Player::InitDisplayIds()
     }
 }
 
-inline bool Player::_StoreOrEquipNewItem(uint32 vendorslot, uint32 item, uint8 count, uint8 bag, uint8 slot, int32 price, ItemTemplate const* pProto, Creature* pVendor, VendorItem const* crItem, bool bStore)
+inline bool Player::_StoreOrEquipNewItem(uint32 vendorslot, uint32 item, uint8 count, uint8 bag, uint8 slot, int64 price, ItemTemplate const* pProto, Creature* pVendor, VendorItem const* crItem, bool bStore)
 {
     uint32 stacks = count / pProto->BuyCount;
     ItemPosCountVec vDest;
@@ -17519,7 +17673,7 @@ inline bool Player::_StoreOrEquipNewItem(uint32 vendorslot, uint32 item, uint8 c
         {
             it->SetFlag(ITEM_FIELD_DYNAMIC_FLAGS, ITEM_FLAG_REFUNDABLE);
             it->SetRefundRecipient(GetGUIDLow());
-            it->SetPaidMoney(price);
+            it->SetPaidMoney(uint32(price));
             it->SetPaidExtendedCost(crItem->ExtendedCost);
             it->SaveRefundDataToDB();
             AddRefundReference(it->GetGUIDLow());
@@ -17739,7 +17893,7 @@ bool Player::BuyItemFromVendorSlot(uint64 vendorguid, uint32 vendorslot, uint32 
     // check current item amount if it limited
     if (crItem->maxcount != 0)
     {
-        if (creature->GetVendorItemCurrentCount(crItem) < pProto->BuyCount * count)
+        if (creature->GetVendorItemCurrentCount(crItem) < count)
         {
             SendEquipError(EQUIP_ERR_VENDOR_SOLD_OUT, NULL, NULL, 0);
             return false;
@@ -17836,22 +17990,31 @@ bool Player::BuyItemFromVendorSlot(uint64 vendorguid, uint32 vendorslot, uint32 
         }
     }
 
-    uint32 price = 0;
+    int64 price = 0;
     if (crItem->IsGoldRequired(pProto) && pProto->BuyPrice > 0) //Assume price cannot be negative (do not know why it is int32)
     {
-        uint32 maxCount = MAX_MONEY_AMOUNT / pProto->BuyPrice;
-        if ((uint32)count > maxCount)
+        uint64 totalPrice = uint64(pProto->BuyPrice) * count / pProto->BuyCount;
+        if (totalPrice > MAX_MONEY_AMOUNT)
         {
             SF_LOG_ERROR("entities.player", "Player %s tried to buy %u item id %u, causing overflow", GetName().c_str(), (uint32)count, pProto->ItemId);
-            count = (uint8)maxCount;
+            SendEquipError(EQUIP_ERR_NOT_ENOUGH_MONEY, NULL, NULL, 0);
+            return false;
         }
-        price = uint32(uint64(pProto->BuyPrice) * count / pProto->BuyCount); //it should not exceed MAX_MONEY_AMOUNT
+        price = int64(totalPrice);
 
         // reputation discount
-        price = uint32(floor(price * GetReputationPriceDiscount(creature)));
+        price = int64(floor(price * GetReputationPriceDiscount(creature)));
 
         if (int32 priceMod = GetTotalAuraModifier(SPELL_AURA_MOD_VENDOR_ITEMS_PRICES))
             price -= CalculatePct(price, priceMod);
+
+        // Refund receipts store the amount in a 32-bit field.
+        if ((pProto->Flags & ITEM_PROTO_FLAG_REFUNDABLE) && crItem->ExtendedCost &&
+            pProto->GetMaxStackSize() == 1 && uint64(price) > 0xFFFFFFFFULL)
+        {
+            SendEquipError(EQUIP_ERR_CANT_BUY_QUANTITY, NULL, NULL);
+            return false;
+        }
 
         if (!HasEnoughMoney(uint64(price)))
         {
@@ -19817,6 +19980,11 @@ void Player::learnQuestRewardedSpells()
 
 void Player::learnSkillRewardedSpells(uint32 skill_id, uint32 skill_value)
 {
+    // Older characters may already have a pet-family skill stored in the database.
+    // Do not teach its pet passives on login or level-up either.
+    if (IsPetFamilySkillLine(skill_id))
+        return;
+
     // The abilities of a class skill line carry no class mask of their own: a character who somehow holds another
     // class's line must not get its abilities
     if (SkillLineEntry const* skillLine = sSkillLineStore.LookupEntry(skill_id))
@@ -25034,9 +25202,14 @@ void Player::UpdatePhasing()
     if (!IsInWorld())
         return;
 
+    // Quest changes can change area conditions without an area transition.
+    bool const phaseChanged = UpdateAreaPhase(false);
     RebuildTerrainSwaps(); // to set default map swaps
 
     GetSession()->SendSetPhaseShift(GetPhases(), GetTerrainSwaps(), GetWorldMapSwaps());
+
+    if (phaseChanged)
+        UpdateObjectVisibility();
 }
 
 void Player::_LoadCompletedChallenges(PreparedQueryResult result)

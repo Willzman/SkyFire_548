@@ -3233,6 +3233,10 @@ void SpellMgr::LoadSpellInfoCorrections()
 
         switch (spellInfo->Id)
         {
+            case 90079: // Call of the Red Dragonflight: also called by the camp quest giver.
+                // The quest script enforces Burning Steppes and an active assault quest.
+                spellInfo->AreaGroupId = 0;
+                break;
             case 105156: // See Quest Invis 13 // Red Flame
             case 105157: // See Quest Invis 14 // Blue Flame
             case 105158: // See Quest Invis 15 // Violet Flame
@@ -3281,6 +3285,7 @@ void SpellMgr::LoadSpellInfoCorrections()
             case 36350: // They Must Burn Bomb Aura (self)
                 spellInfo->Effects[EFFECT_0].TriggerSpell = 36325; // They Must Burn Bomb Drop (DND)
                 break;
+            case 127802: // Touch of the Grave: the proc must not start or refresh combat.
             case 49838: // Stop Time
                 spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
                 break;

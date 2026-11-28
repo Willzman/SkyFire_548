@@ -3,6 +3,17 @@
 # See COPYRIGHT file for Copyright information
 #
 
+add_executable(cinematic_camera_model_tests CinematicCameraModelTests.cpp)
+add_executable(draconic_mending_tests DraconicMendingTests.cpp)
+target_include_directories(draconic_mending_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms)
+add_test(NAME draconic_mending_tests COMMAND draconic_mending_tests)
+target_include_directories(cinematic_camera_model_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Cinematic)
+add_test(NAME cinematic_camera_model_tests COMMAND cinematic_camera_model_tests)
+
+add_executable(transport_recovery_tests TransportRecoveryTests.cpp)
+target_include_directories(transport_recovery_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Transport)
+add_test(NAME transport_recovery_tests COMMAND transport_recovery_tests)
+
 add_executable(pvp_team_state_tests PvpTeamStateTests.cpp)
 target_include_directories(pvp_team_state_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Battlefield)
 add_test(NAME pvp_team_state_tests COMMAND pvp_team_state_tests)
@@ -12,10 +23,16 @@ if(TARGET worldserver)
   target_include_directories(pvp_script_hooks_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
   get_target_property(PVP_TEST_LIBRARIES worldserver LINK_LIBRARIES)
   target_link_libraries(pvp_script_hooks_tests ${PVP_TEST_LIBRARIES})
+  add_executable(smooth_flight_spline_tests SmoothFlightSplineTests.cpp)
+  target_include_directories(smooth_flight_spline_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
+  target_link_libraries(smooth_flight_spline_tests ${PVP_TEST_LIBRARIES})
+  add_test(NAME smooth_flight_spline_tests COMMAND smooth_flight_spline_tests)
+  set_tests_properties(smooth_flight_spline_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
   add_test(NAME pvp_script_hooks_tests COMMAND pvp_script_hooks_tests)
   set_tests_properties(pvp_script_hooks_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
   if(MSVC)
     skyfire_copy_windows_runtime_dependencies(pvp_script_hooks_tests)
+    skyfire_copy_windows_runtime_dependencies(smooth_flight_spline_tests)
   endif()
 endif()
 
@@ -893,3 +910,15 @@ target_include_directories(game_domain_tests PRIVATE ${SKYFIRE_GAME_TEST_INCLUDE
 target_include_directories(battle_pet_packet_tests PRIVATE ${SKYFIRE_GAME_TEST_INCLUDE_DIRS})
 
 add_test(NAME game_domain_tests COMMAND game_domain_tests)
+
+add_executable(profession_skill_field_tests ProfessionSkillFieldTests.cpp)
+target_include_directories(profession_skill_field_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Object/Updates
+)
+add_test(NAME profession_skill_field_tests COMMAND profession_skill_field_tests)
+
+add_executable(object_entry_condition_tests ObjectEntryConditionTests.cpp)
+target_include_directories(object_entry_condition_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Conditions
+)
+add_test(NAME object_entry_condition_tests COMMAND object_entry_condition_tests)
