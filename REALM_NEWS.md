@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-28
 
+- Storm Peaks: the Wild Wyrm fight of the daily "Thrusting Hodir's Spear" works: throw the spear, hang on, stab, then pry the jaws open and land the fatal strike.
 - Silences and interrupts now stop every spell they should. About 340 spells (Frostbolt and Kill Command among them) could still be cast while silenced and could not be interrupted or locked out.
 - Hex, Zen Flight and the toy controllers (Steam Tonk, Crashin' Thrashin' Racer) now stop you from using abilities such as shapeshifts, stances and mounts while they last.
 - Quest fixes from upstream SkyFire across about 50 zones (missing quest givers and turn-ins, kill and spell credits that never counted, quest objects that could not be used, quest vehicles): the old-world zones of both continents, Outland, Northrend, Mount Hyjal, Vashj'ir, Kezan and the Lost Isles.
