@@ -922,3 +922,13 @@ target_include_directories(object_entry_condition_tests PRIVATE
   ${CMAKE_SOURCE_DIR}/src/server/game/Conditions
 )
 add_test(NAME object_entry_condition_tests COMMAND object_entry_condition_tests)
+
+add_executable(kill_reward_rules_tests
+  KillRewardRulesTests.cpp
+)
+
+target_include_directories(kill_reward_rules_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
+)
+
+add_test(NAME kill_reward_rules_tests COMMAND kill_reward_rules_tests)
