@@ -14,6 +14,7 @@
 #include "Pet.h"
 #include "PetTransportController.h"
 #include "PetTransportSupport.h"
+#include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
@@ -629,6 +630,22 @@ void Pet::setDeathState(DeathState s)                       // overwrite virtual
         //RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_STUNNED);
         CastPetAuras(true);
     }
+
+    // Demonic Rebirth (108559): when the demon dies the warlock's next demon summon is instant.
+    // 89140 marks the cooldown. Not when the demon was sacrificed. As in Legends of Azeroth.
+    if (s == DeathState::JUST_DIED)
+    {
+        Player* owner = GetOwner();
+        if (owner && owner->HasAura(108559) && !owner->HasAura(89140))
+        {
+            Spell* spell = owner->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+            if (!spell || spell->GetSpellInfo()->Id != 108503)
+            {
+                owner->CastSpell(owner, 88448, true);
+                owner->CastSpell(owner, 89140, true);
+            }
+        }
+    }
 }
 
 void Pet::Update(uint32 diff)
@@ -763,14 +780,16 @@ void Creature::Regenerate(Powers power)
     {
         case POWER_FOCUS:
         {
-            // For hunter pets.
-            addvalue = 24 * sWorld->getRate(Rates::RATE_POWER_FOCUS);
+            // For hunter pets (every PET_FOCUS_REGEN_INTERVAL), sped up by the hunter's haste (C12).
+            addvalue = 24 * GetPowerRegenHasteMultiplier() * sWorld->getRate(Rates::RATE_POWER_FOCUS);
+            if (std::fabs(GetFloatValue(UNIT_FIELD_MOD_HASTE_REGEN) * GetPowerRegenHasteMultiplier() - 1.0f) > 0.0001f)
+                SetFloatValue(UNIT_FIELD_MOD_HASTE_REGEN, 1.0f / GetPowerRegenHasteMultiplier());
             break;
         }
         case POWER_ENERGY:
         {
-            // For deathknight's ghoul.
-            addvalue = 20;
+            // For deathknight's ghoul (and other energy pets), sped up by the owner's haste (C12).
+            addvalue = 20 * GetPowerRegenHasteMultiplier();
             break;
         }
         default:
@@ -981,9 +1000,10 @@ bool Guardian::InitStatsForLevel(uint8 petlevel)
         SetObjectScale(scale);
     }
 
-    // Resistance
-    for (uint8 i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
-        SetModifierValue(UnitMods(UNIT_MOD_RESISTANCE_START + i), BASE_VALUE, float(cinfo->resistance[i]));
+    // Resistance. A hunter pet does not keep the resistances of the creature it was tamed from.
+    if (!IsHunterPet())
+        for (uint8 i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
+            SetModifierValue(UnitMods(UNIT_MOD_RESISTANCE_START + i), BASE_VALUE, float(cinfo->resistance[i]));
 
     //health, mana, armor and resistance
     PetLevelInfo const* pInfo = sObjectMgr->GetPetLevelInfo(creature_ID, petlevel);
@@ -2196,7 +2216,7 @@ void Pet::ProhibitSpellSchool(SpellSchoolMask idSchoolMask, uint32 unTimeMs)
         if (spellInfo->IsCooldownStartedOnEvent())
             continue;
 
-        if (spellInfo->PreventionType != SPELL_PREVENTION_TYPE_SILENCE)
+        if (!(spellInfo->PreventionType & SPELL_PREVENTION_TYPE_SILENCE))
             continue;
 
         if ((idSchoolMask & spellInfo->GetSchoolMask()) && GetCreatureSpellCooldownDelay(unSpellId) < unTimeMs)

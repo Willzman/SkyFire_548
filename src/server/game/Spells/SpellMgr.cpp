@@ -407,57 +407,62 @@ bool SpellMgr::IsSpellValid(SpellInfo const* spellInfo, Player* player, bool msg
     return true;
 }
 
-uint32 SpellMgr::GetSpellDifficultyId(uint32 spellId) const
-{
-    SpellDifficultySearcherMap::const_iterator i = mSpellDifficultySearcherMap.find(spellId);
-    return i == mSpellDifficultySearcherMap.end() ? 0 : i->second;
-}
+// Instances of this expansion and later keep the default spells, their difficulty data is not checked yet
+static uint32 const SPELL_DIFFICULTY_FIRST_UNUSED_EXPANSION = 4;
 
-void SpellMgr::SetSpellDifficultyId(uint32 spellId, uint32 id)
+// Pandaria remakes of old dungeons, their map entry still has the old expansion: Scarlet Halls, Scarlet Monastery, Scholomance
+static uint32 const SPELL_DIFFICULTY_MOP_REMADE_MAPS[] = { 1001, 1004, 1007 };
+
+static bool UsesSpellDifficulty(Unit const* caster)
 {
-    mSpellDifficultySearcherMap[spellId] = id;
+    if (!caster || !caster->GetMap() || !caster->GetMap()->IsInstance())
+        return false;
+
+    Map const* map = caster->GetMap();
+    for (uint32 mapId : SPELL_DIFFICULTY_MOP_REMADE_MAPS)
+        if (map->GetId() == mapId)
+            return false;
+
+    return map->GetEntry()->Expansion() < SPELL_DIFFICULTY_FIRST_UNUSED_EXPANSION;
 }
 
 uint32 SpellMgr::GetSpellIdForDifficulty(uint32 spellId, Unit const* caster) const
 {
-    if (!GetSpellInfo(spellId))
+    if (!UsesSpellDifficulty(caster))
         return spellId;
 
-    if (!caster || !caster->GetMap() || !caster->GetMap()->IsInstance())
+    // Rows are found by their first spell only, so a script that already passes a later one keeps it
+    SpellDifficultyMap::const_iterator itr = mSpellDifficultyMap.find(spellId);
+    if (itr == mSpellDifficultyMap.end())
         return spellId;
 
-    uint32 mode = uint32(caster->GetMap()->GetSpawnMode());
-    if (mode >= 14)
+    // Dungeon rows hold normal and heroic, raid rows 10N, 25N, 10H and 25H
+    uint8 slot;
+    switch (caster->GetMap()->GetDifficulty())
     {
-        SF_LOG_ERROR("spells", "SpellMgr::GetSpellIdForDifficulty: Incorrect DifficultyID for spell %u.", spellId);
-        return spellId; //return source spell
+        case DIFFICULTY_NORMAL:
+        case DIFFICULTY_10MAN_NORMAL:
+            slot = 0;
+            break;
+        case DIFFICULTY_HEROIC:
+        case DIFFICULTY_25MAN_NORMAL:
+            slot = 1;
+            break;
+        case DIFFICULTY_10MAN_HEROIC:
+            slot = 2;
+            break;
+        case DIFFICULTY_25MAN_HEROIC:
+            slot = 3;
+            break;
+        default:
+            return spellId;
     }
 
-    uint32 difficultyId = GetSpellDifficultyId(spellId);
-    if (!difficultyId)
-        return spellId; //return source spell, it has only REGULAR_DIFFICULTY
+    // A heroic raid column left empty uses its normal one
+    if (slot > 1 && !itr->second.SpellID[slot])
+        slot -= 2;
 
-    SpellDifficultyEntry const* difficultyEntry = sSpellDifficultyStore.LookupEntry(difficultyId);
-    if (!difficultyEntry)
-    {
-        SF_LOG_DEBUG("spells", "SpellMgr::GetSpellIdForDifficulty: SpellDifficultyEntry not found for spell %u. This should never happen.", spellId);
-        return spellId; //return source spell
-    }
-
-    if (difficultyEntry->SpellID[mode] <= 0 && mode > DIFFICULTY_HEROIC)
-    {
-        SF_LOG_DEBUG("spells", "SpellMgr::GetSpellIdForDifficulty: spell %u mode %u spell is NULL, using mode %u", spellId, mode, mode - 2);
-        mode -= 2;
-    }
-
-    if (difficultyEntry->SpellID[mode] <= 0)
-    {
-        SF_LOG_ERROR("sql.sql", "SpellMgr::GetSpellIdForDifficulty: spell %u mode %u spell is 0. Check spelldifficulty_dbc!", spellId, mode);
-        return spellId;
-    }
-
-    SF_LOG_DEBUG("spells", "SpellMgr::GetSpellIdForDifficulty: spellid for spell %u in mode %u is %d", spellId, mode, difficultyEntry->SpellID[mode]);
-    return uint32(difficultyEntry->SpellID[mode]);
+    return uint32(itr->second.SpellID[slot]);
 }
 
 SpellInfo const* SpellMgr::GetSpellForDifficultyFromSpell(SpellInfo const* spell, Unit const* caster) const
@@ -474,7 +479,31 @@ SpellInfo const* SpellMgr::GetSpellForDifficultyFromSpell(SpellInfo const* spell
     }
 
     SF_LOG_DEBUG("spells", "SpellMgr::GetSpellForDifficultyFromSpell: Spell id for instance mode is %u (original %u)", newSpell->Id, spell->Id);
-    return newSpell;
+
+    if (!UsesSpellDifficulty(caster))
+        return newSpell;
+
+    // Effects with rows of their own for the difficulty
+    uint32 difficulty = caster->GetMap()->GetDifficulty();
+    SpellInfoDifficultyMap::const_iterator itr = mSpellInfoDifficultyMap.find(std::make_pair(newSpell->Id, difficulty));
+    if (itr == mSpellInfoDifficultyMap.end() && difficulty == DIFFICULTY_25MAN_HEROIC)
+        itr = mSpellInfoDifficultyMap.find(std::make_pair(newSpell->Id, uint32(DIFFICULTY_25MAN_NORMAL)));
+
+    return itr != mSpellInfoDifficultyMap.end() ? itr->second : newSpell;
+}
+
+// The default SpellInfo lacks the effects that only some difficulties have, the loaders check those on the SpellInfo of a difficulty
+SpellInfo const* SpellMgr::GetSpellInfoWithEffect(uint32 spellId, uint8 effIndex) const
+{
+    SpellInfo const* spellInfo = GetSpellInfo(spellId);
+    if (!spellInfo || spellInfo->Effects[effIndex].IsEffect())
+        return spellInfo;
+
+    for (SpellInfoDifficultyMap::const_iterator itr = mSpellInfoDifficultyMap.lower_bound(std::make_pair(spellId, 0u)); itr != mSpellInfoDifficultyMap.end() && itr->first.first == spellId; ++itr)
+        if (itr->second->Effects[effIndex].IsEffect())
+            return itr->second;
+
+    return spellInfo;
 }
 
 SpellChainNode const* SpellMgr::GetSpellChainNode(uint32 spell_id) const
@@ -1560,7 +1589,7 @@ void SpellMgr::LoadSpellTargetPositions()
             continue;
         }
 
-        SpellInfo const* spellInfo = GetSpellInfo(Spell_ID);
+        SpellInfo const* spellInfo = GetSpellInfoWithEffect(Spell_ID, effIndex);
         if (!spellInfo)
         {
             SF_LOG_ERROR("sql.sql", "Spell (Id: %u) listed in `spell_target_position` does not exist.", Spell_ID);
@@ -2629,6 +2658,58 @@ void SpellMgr::LoadSpellAreas()
     SF_LOG_INFO("server.loading", ">> Loaded %u spell area requirements in %u ms", count, GetMSTimeDiffToNow(oldMSTime));
 }
 
+void SpellMgr::LoadSpellDifficulties()
+{
+    uint32 oldMSTime = getMSTime();
+
+    mSpellDifficultyMap.clear();
+
+    //                                                0   1         2         3         4
+    QueryResult result = WorldDatabase.Query("SELECT id, spellid0, spellid1, spellid2, spellid3 FROM spelldifficulty_dbc");
+    if (!result)
+    {
+        SF_LOG_INFO("server.loading", ">> Loaded 0 spell difficulty rows. DB table `spelldifficulty_dbc` is empty.");
+        return;
+    }
+
+    uint32 count = 0;
+    do
+    {
+        Field* fields = result->Fetch();
+
+        SpellDifficultyEntry entry;
+        entry.ID = fields[0].GetUInt32();
+        for (uint8 i = 0; i < 4; ++i)
+        {
+            uint32 spellId = fields[1 + i].GetUInt32();
+            if (spellId && !GetSpellInfo(spellId))
+            {
+                SF_LOG_ERROR("sql.sql", "Table `spelldifficulty_dbc` row %u has non-existing spell %u in spellid%u, ignoring it.", entry.ID, spellId, uint32(i));
+                spellId = 0;
+            }
+
+            entry.SpellID[i] = spellId;
+        }
+
+        // The normal and the heroic or 25 player spell must always be set
+        if (!entry.SpellID[0] || !entry.SpellID[1])
+        {
+            SF_LOG_ERROR("sql.sql", "Table `spelldifficulty_dbc` row %u misses spellid0 or spellid1, ignoring it.", entry.ID);
+            continue;
+        }
+
+        if (!mSpellDifficultyMap.insert(SpellDifficultyMap::value_type(entry.SpellID[0], entry)).second)
+        {
+            SF_LOG_ERROR("sql.sql", "Table `spelldifficulty_dbc` row %u repeats spell %u of another row, ignoring it.", entry.ID, uint32(entry.SpellID[0]));
+            continue;
+        }
+
+        ++count;
+    } while (result->NextRow());
+
+    SF_LOG_INFO("server.loading", ">> Loaded %u spell difficulty rows in %u ms", count, GetMSTimeDiffToNow(oldMSTime));
+}
+
 // Temporary structure to hold spell effect entries for faster loading
 struct SpellEffectArray
 {
@@ -2641,6 +2722,14 @@ struct SpellEffectArray
     SpellEffectEntry const* effects[MAX_SPELL_EFFECTS];
 };
 
+// Rows of a spell that only apply to one difficulty
+struct SpellDifficultyRows : SpellEffectArray
+{
+    SpellDifficultyRows() : targetRestrictionsId(0) { }
+
+    uint32 targetRestrictionsId;
+};
+
 void SpellMgr::LoadSpellInfoStore()
 {
     uint32 oldMSTime = getMSTime();
@@ -2649,6 +2738,7 @@ void SpellMgr::LoadSpellInfoStore()
     mSpellInfoMap.resize(sSpellStore.GetNumRows(), NULL);
 
     std::map<uint32, SpellEffectArray> effectsBySpell;
+    std::map<uint32, std::map<uint32, SpellDifficultyRows> > rowsByDifficulty;
 
     for (uint32 i = 0; i < sSpellEffectStore.GetNumRows(); ++i)
     {
@@ -2656,25 +2746,85 @@ void SpellMgr::LoadSpellInfoStore()
         if (!effect)
             continue;
 
-        // SpellInfo is not per difficulty: the default row wins, difficulty rows only fill slots without one
+        // The default SpellInfo only takes default rows, an effect that exists for some difficulties only is not part of it
+        if (effect->EffectDifficulty)
+        {
+            rowsByDifficulty[effect->EffectSpellId][effect->EffectDifficulty].effects[effect->EffectIndex] = effect;
+            continue;
+        }
+
         SpellEffectEntry const*& slot = effectsBySpell[effect->EffectSpellId].effects[effect->EffectIndex];
-        if (!slot || (!effect->EffectDifficulty && slot->EffectDifficulty))
+        if (!slot)
             slot = effect;
     }
+
+    for (uint32 i = 0; i < sSpellTargetRestrictionsStore.GetNumRows(); ++i)
+        if (SpellTargetRestrictionsEntry const* restrictions = sSpellTargetRestrictionsStore.LookupEntry(i))
+            if (restrictions->Difficulty)
+                rowsByDifficulty[restrictions->SpellId][restrictions->Difficulty].targetRestrictionsId = i;
 
     for (uint32 i = 0; i < sSpellStore.GetNumRows(); ++i)
         if (SpellEntry const* spellEntry = sSpellStore.LookupEntry(i))
             mSpellInfoMap[i] = new SpellInfo(spellEntry, effectsBySpell[i].effects);
+
+    // A spell with rows for a difficulty gets its own SpellInfo for it, the rest stays the default one
+    for (std::map<uint32, std::map<uint32, SpellDifficultyRows> >::const_iterator spellItr = rowsByDifficulty.begin(); spellItr != rowsByDifficulty.end(); ++spellItr)
+    {
+        SpellEntry const* spellEntry = sSpellStore.LookupEntry(spellItr->first);
+        if (!spellEntry)
+            continue;
+
+        for (std::map<uint32, SpellDifficultyRows>::const_iterator diffItr = spellItr->second.begin(); diffItr != spellItr->second.end(); ++diffItr)
+        {
+            // Heroic 25 player uses the normal 25 player rows where it has none
+            SpellDifficultyRows const* normalRows = NULL;
+            if (diffItr->first == DIFFICULTY_25MAN_HEROIC)
+            {
+                std::map<uint32, SpellDifficultyRows>::const_iterator normalItr = spellItr->second.find(DIFFICULTY_25MAN_NORMAL);
+                if (normalItr != spellItr->second.end())
+                    normalRows = &normalItr->second;
+            }
+
+            SpellEffectEntry const* effects[MAX_SPELL_EFFECTS];
+            for (uint8 j = 0; j < MAX_SPELL_EFFECTS; ++j)
+            {
+                effects[j] = diffItr->second.effects[j];
+                if (!effects[j] && normalRows)
+                    effects[j] = normalRows->effects[j];
+
+                if (!effects[j])
+                    effects[j] = effectsBySpell[spellItr->first].effects[j];
+            }
+
+            uint32 targetRestrictionsId = diffItr->second.targetRestrictionsId;
+            if (!targetRestrictionsId && normalRows)
+                targetRestrictionsId = normalRows->targetRestrictionsId;
+
+            SpellInfo* spellInfo = new SpellInfo(spellEntry, effects, targetRestrictionsId);
+            mSpellInfoDifficulties.push_back(spellInfo);
+            mSpellInfoDifficultyMap[std::make_pair(spellItr->first, diffItr->first)] = spellInfo;
+        }
+    }
 
     SF_LOG_INFO("server.loading", ">> Loaded SpellInfo store in %u ms", GetMSTimeDiffToNow(oldMSTime));
 }
 
 void SpellMgr::UnloadSpellInfoStore()
 {
+    // The difficulty spell infos only share the condition lists of the default ones
+    for (uint32 i = 0; i < mSpellInfoDifficulties.size(); ++i)
+        for (uint8 j = 0; j < MAX_SPELL_EFFECTS; ++j)
+            mSpellInfoDifficulties[i]->Effects[j].ImplicitTargetConditions = NULL;
+
     for (uint32 i = 0; i < GetSpellInfoStoreSize(); ++i)
         delete mSpellInfoMap[i];
 
+    for (uint32 i = 0; i < mSpellInfoDifficulties.size(); ++i)
+        delete mSpellInfoDifficulties[i];
+
     mSpellInfoMap.clear();
+    mSpellInfoDifficulties.clear();
+    mSpellInfoDifficultyMap.clear();
 }
 
 void SpellMgr::UnloadSpellInfoImplicitTargetConditionLists()
@@ -2682,6 +2832,20 @@ void SpellMgr::UnloadSpellInfoImplicitTargetConditionLists()
     for (uint32 i = 0; i < GetSpellInfoStoreSize(); ++i)
         if (mSpellInfoMap[i])
             mSpellInfoMap[i]->_UnloadImplicitTargetConditionLists();
+
+    for (uint32 i = 0; i < mSpellInfoDifficulties.size(); ++i)
+        for (uint8 j = 0; j < MAX_SPELL_EFFECTS; ++j)
+            mSpellInfoDifficulties[i]->Effects[j].ImplicitTargetConditions = NULL;
+}
+
+void SpellMgr::UpdateSpellInfoDifficultyConditions()
+{
+    for (uint32 i = 0; i < mSpellInfoDifficulties.size(); ++i)
+    {
+        SpellInfo const* spellInfo = GetSpellInfo(mSpellInfoDifficulties[i]->Id);
+        for (uint8 j = 0; j < MAX_SPELL_EFFECTS; ++j)
+            mSpellInfoDifficulties[i]->Effects[j].ImplicitTargetConditions = spellInfo->Effects[j].ImplicitTargetConditions;
+    }
 }
 
 void SpellMgr::LoadSpellInfoCustomAttributes()
@@ -2689,9 +2853,9 @@ void SpellMgr::LoadSpellInfoCustomAttributes()
     uint32 oldMSTime = getMSTime();
 
     SpellInfo* spellInfo = NULL;
-    for (uint32 i = 0; i < GetSpellInfoStoreSize(); ++i)
+    for (uint32 i = 0; i < _GetSpellInfoCount(); ++i)
     {
-        spellInfo = mSpellInfoMap[i];
+        spellInfo = _GetSpellInfoAt(i);
         if (!spellInfo)
             continue;
 
@@ -2757,7 +2921,7 @@ void SpellMgr::LoadSpellInfoCustomAttributes()
                 case SPELL_EFFECT_ENCHANT_HELD_ITEM:
                 {
                     // only enchanting profession enchantments procs can stack
-                    if (IsPartOfSkillLine(SKILL_ENCHANTING, i))
+                    if (IsPartOfSkillLine(SKILL_ENCHANTING, spellInfo->Id))
                     {
                         uint32 enchantId = spellInfo->Effects[j].MiscValue;
                         SpellItemEnchantmentEntry const* enchant = sSpellItemEnchantmentStore.LookupEntry(enchantId);
@@ -2891,6 +3055,127 @@ void SpellMgr::LoadSpellInfoCustomAttributes()
             case 72293: // Mark of the Fallen Champion (Deathbringer Saurfang)
                 spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE_EFF0;
                 break;
+            case 65409: // Into the Nightmare (shown as a debuff)
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE_EFF0 | SPELL_ATTR0_CU_NEGATIVE_EFF1;
+                break;
+            case 65063: // Emerald Barrage (any-unit target, so it would count as positive and never start combat)
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE_EFF0;
+                break;
+            default:
+                break;
+        }
+
+        // Class spell attributes from Legends of Azeroth Pandaria's spell_custom_attribute table (C9).
+        // Kept separate from the switch above (Rake 1822 is in both).
+        switch (spellInfo->Id)
+        {
+            case 81269: // Efflorescence
+            case 105421: // Blinding Light
+            case 115752: // Blinding Light
+            case 117418: // Fists of Fury
+            case 120086: // Fists of Fury
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_ALWAYS_CHECK_LOS;
+                break;
+            case 5374: // Mutilate
+            case 27576: // Mutilate Off-Hand
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_ALWAYS_SEND_TO_CLIENT;
+                break;
+            case 148581: // Rocket Attack
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CONE_LINE;
+                break;
+            case 92694: // Cannon
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CONE_LINE | SPELL_ATTR0_CU_IGNORE_RESILIENCE | SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            case 51755: // Camouflage
+            case 53397: // Invigoration
+            case 57894: // Lesser Proportion
+            case 80325: // Camouflage
+            case 80326: // Camouflage
+            case 110478: // Symbiosis
+            case 110479: // Symbiosis
+            case 110482: // Symbiosis
+            case 110483: // Symbiosis
+            case 110484: // Symbiosis
+            case 110485: // Symbiosis
+            case 110486: // Symbiosis
+            case 110488: // Symbiosis
+            case 110490: // Symbiosis
+            case 110491: // Symbiosis
+            case 119450: // Camouflage
+            case 145737: // Brutal Kinship
+            case 147358: // Unbound Water Elemental Transform
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_DONT_SAVE_AURA_TO_DB;
+                break;
+            case 118: // Polymorph
+            case 3600: // Earthbind
+            case 28271: // Polymorph
+            case 28272: // Polymorph
+            case 33619: // Reflective Shield
+            case 44461: // Living Bomb
+            case 61025: // Polymorph
+            case 61305: // Polymorph
+            case 61721: // Polymorph
+            case 61780: // Polymorph
+            case 64695: // Earthgrab
+            case 64803: // Entrapment
+            case 79136: // Venomous Wound
+            case 112947: // Nerve Strike
+            case 114924: // Nether Tempest
+            case 114954: // Nether Tempest
+            case 114956: // Nether Tempest
+            case 116947: // Earthbind
+            case 131900: // A Murder of Crows
+            case 135299: // Ice Trap
+            case 137639: // Storm, Earth, and Fire
+            case 138130: // Storm, Earth and Fire
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_DONT_SET_IN_COMBAT_STATE;
+                break;
+            case 116631: // Colossus
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_ENCHANT_PROC;
+                break;
+            case 1822: // Rake
+            case 12723: // Sweeping Strikes
+            case 22482: // Blade Flurry
+            case 106830: // Thrash
+            case 118459: // Beast Cleave
+            case 146061: // Multistrike
+            case 146137: // Cleave
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            case 47753: // Divine Aegis
+            case 52752: // Ancestral Awakening
+            case 53652: // Beacon of Light
+            case 55533: // Glyph of Healing Wave
+            case 77489: // Echo of Light
+            case 83077: // Improved Serpent Sting
+            case 86273: // Illuminated Healing
+            case 86678: // Light of the Ancient Kings
+            case 98021: // Spirit Link
+            case 114214: // Angelic Bulwark
+            case 114911: // Ancestral Guidance
+            case 115450: // Detox
+            case 118594: // Void Shift
+            case 122281: // Healing Elixirs
+            case 124988: // Nature's Vigil
+            case 148009: // Spirit of Chi-Ji
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_PVP_POWER;
+                break;
+            case 87023: // Cauterize
+            case 124280: // Touch of Karma
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_PVP_POWER | SPELL_ATTR0_CU_IGNORE_RESILIENCE;
+                break;
+            case 122233: // Crimson Tempest
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_RESILIENCE;
+                break;
+            case 115080: // Touch of Death
+            case 146069: // Multistrike
+            case 146162: // Cleave
+            case 146361: // Slam
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_RESILIENCE | SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            case 148208: // Burning Pitch
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
             default:
                 break;
         }
@@ -2922,9 +3207,9 @@ void SpellMgr::LoadSpellInfoCorrections()
     uint32 oldMSTime = getMSTime();
 
     SpellInfo* spellInfo = NULL;
-    for (uint32 i = 0; i < GetSpellInfoStoreSize(); ++i)
+    for (uint32 i = 0; i < _GetSpellInfoCount(); ++i)
     {
-        spellInfo = (SpellInfo*)mSpellInfoMap[i];
+        spellInfo = _GetSpellInfoAt(i);
         if (!spellInfo)
             continue;
 
@@ -2938,7 +3223,7 @@ void SpellMgr::LoadSpellInfoCorrections()
                 case SPELL_EFFECT_JUMP_DEST:
                 case SPELL_EFFECT_LEAP_BACK:
                     if (!spellInfo->Speed && !spellInfo->SpellFamilyName)
-                        spellInfo->Speed = SPEED_CHARGE;
+                        spellInfo->Speed = 42.0f; // SPEED_CHARGE
                     break;
             }
         }
@@ -2948,6 +3233,10 @@ void SpellMgr::LoadSpellInfoCorrections()
 
         switch (spellInfo->Id)
         {
+            case 90079: // Call of the Red Dragonflight: also called by the camp quest giver.
+                // The quest script enforces Burning Steppes and an active assault quest.
+                spellInfo->AreaGroupId = 0;
+                break;
             case 105156: // See Quest Invis 13 // Red Flame
             case 105157: // See Quest Invis 14 // Blue Flame
             case 105158: // See Quest Invis 15 // Violet Flame
@@ -2996,6 +3285,7 @@ void SpellMgr::LoadSpellInfoCorrections()
             case 36350: // They Must Burn Bomb Aura (self)
                 spellInfo->Effects[EFFECT_0].TriggerSpell = 36325; // They Must Burn Bomb Drop (DND)
                 break;
+            case 127802: // Touch of the Grave: the proc must not start or refresh combat.
             case 49838: // Stop Time
                 spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
                 break;
@@ -3108,7 +3398,12 @@ void SpellMgr::LoadSpellInfoCorrections()
                 spellInfo->ProcCharges = 1;
                 break;
             case 44544: // Fingers of Frost
-                spellInfo->Effects[EFFECT_0].SpellClassMask = flag128(685904631, 1151048, 0, 0);
+                // Only Ice Lance and Deep Freeze act as if the target were frozen; the client data lists Deep Freeze alone
+                spellInfo->Effects[EFFECT_0].SpellClassMask = flag128(0x00020000, 0x00100000, 0, 0);
+                break;
+            case 124974: // Nature's Vigil
+                // The client data marks the talent Alliance only
+                spellInfo->AttributesEx7 &= ~SPELL_ATTR7_ALLIANCE_ONLY;
                 break;
 
             case 28200: // Ascendance (Talisman of Ascendance trinket)
@@ -3122,8 +3417,10 @@ void SpellMgr::LoadSpellInfoCorrections()
                 // add corruption to affected spells
                 spellInfo->Effects[EFFECT_1].SpellClassMask[0] |= 2;
                 break;
-            case 51852: // The Eye of Acherus (no spawn in phase 2 in db)
-                spellInfo->Effects[EFFECT_0].MiscValue |= 1;
+            case 51852: // The Eye of Acherus
+                // The flyer has to see Acherus (169) as well as the Havenshire spawns of the flight (170)
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_PHASE_GROUP;
+                spellInfo->Effects[EFFECT_0].MiscValueB = 371;
                 break;
             case 51912: // Crafty's Ultra-Advanced Proto-Typical Shortening Blaster
                 spellInfo->Effects[EFFECT_0].ApplyAuraTickCount = 3000;
@@ -3621,12 +3918,3767 @@ void SpellMgr::LoadSpellInfoCorrections()
                     if (spellInfo->Effects[i].Effect == SPELL_EFFECT_SUMMON)
                         spellInfo->Effects[i].TargetA = SpellImplicitTargetInfo(TARGET_DEST_CHANNEL_TARGET);
                 break;
+            // Vengeance (Monk): the client uses SPELL_EFFECT_APPLY_AURA_ON_PET (174), which would put the
+            // passive on the pet only. Apply it to the monk like the other tanks' (C2).
+            case 120267:
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_APPLY_AURA;
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo();
+                break;
             case 64306:
             case 70719:
                 // Petrified Root triggers 70719 to summon the withered ent on the corpse.
                 for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
                     if (spellInfo->Effects[i].Effect == SPELL_EFFECT_SUMMON)
                         spellInfo->Effects[i].TargetA = SpellImplicitTargetInfo(TARGET_DEST_TARGET_ANY);
+                break;
+            // Terrace of Endless Spring
+            // Throne of Thunder (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // THRONE OF THUNDER
+            //
+            case 136991: // Biting Cold (Damage)
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CANT_CRIT;
+                break;
+            case 138389: // Static Wound Damage
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 138732: // Ionization
+                spellInfo->Effects[EFFECT_0].TargetA = 0;
+                break;
+            case 140774: // Lightning Storm summ
+                spellInfo->Effects[EFFECT_0].MaxRadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_50_YARDS);
+                spellInfo->Effects[EFFECT_0].TargetA = 0;
+                break;
+            case 138349: // Static Wound
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0; // this spell try to trigger not existed spell 52477
+                break;
+            case 136992: // Biting Cold
+                spellInfo->StackAmount = 1;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 137261: // Lightning Storm(damage)
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_SRC_CASTER);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ENEMY);
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_500_YARDS);
+                break;
+            case 137162: // Static Burst
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(5); // 40 yds
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 137389: // Focused Lightning Speed
+                spellInfo->Effects[EFFECT_0].ApplyAuraTickCount = 1000;
+                break;
+            case 137676: // Focused Lightning Grow
+                spellInfo->Effects[EFFECT_0].ApplyAuraTickCount = 500;
+                break;
+            case 138652: // Eruption
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_DUMMY;
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ENEMY);
+                break;
+            case 137107: // Reckless Charge
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_DUMMY;
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 138658: // Eruption Damage
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ENEMY);
+                break;
+            case 137390: // Shadowed Loa Spirit
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_100_YARDS);
+                break;
+            case 140636: // Conjure Elementals [missed implict]
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 139852: // Teleport all to depths
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 134920: // Quake Stomp
+                spellInfo->Effects[EFFECT_2].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 139834: // Cinders
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_DEST_DEST);
+                break;
+            case 139832: // Submerged
+                spellInfo->AuraInterruptFlags = 0;
+                break;
+            case 139848: // Acid Rain (missile)
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 139866: // Torrent of Ice.
+                spellInfo->Effects[0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 139504: // Rampage Poison Cast.
+            case 139513: // Rampage Arcane Cast.
+            case 139433: // Rampage Flame Cast.
+            case 139440: // Rampage Frost Cast.
+                spellInfo->Effects[0].Effect = SPELL_EFFECT_TRIGGER_MISSILE;
+                spellInfo->Effects[0].TargetA = TARGET_DEST_TARGET_ENEMY;
+                break;
+            case 134339: // Ji kun wings stuff
+            case 140014: // Daedalian Wings
+            case 140013: // Flight
+            case 133755: // Flight
+                spellInfo->AuraInterruptFlags = 0;
+                spellInfo->AreaGroupId = 0;
+                break;
+            case 89428: // Jump visual spin
+                spellInfo->AuraInterruptFlags |= AURA_INTERRUPT_FLAG_LANDING;
+                break;
+            case 133740: // Yellow Beam
+            case 133734: // Red Beam
+            case 133672: // Red Beam
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 139364: // Spirit Lantern
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 0;
+                break;
+            case 140814: // Spray Water
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            case 138328: // Draw Vita
+            case 138327: // Draw Anima
+            case 137422:
+                spellInfo->Effects[EFFECT_1].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 138323: // Summon essence of Anima
+            case 138324: // Summon essence of Vita (no data about triggers etc.)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 138178: // Thunder Trap
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            case 134912: // Decapitate (wrong, not 5y)
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(6);
+                break;
+            case 134916: // Decapitate Debuff
+            case 139900: // Storm Cloud
+            case 136922: // Frostbite
+            case 137359: // Shadow Loa Marker
+            case 139857: // Torrent of Ice
+            case 133768: // Arterial Cut
+            case 133731: // Spectrum Ann
+            case 133737:
+            case 133675:
+            case 134755: // Eye Sore
+            case 136326: // Overcharge eff
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 135098: // Thunderstruck (5s too low, set 10)
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(1);
+                break;
+            case 139316: // Putrify
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 137611: // Conduit Level
+                spellInfo->AttributesEx6 |= SPELL_ATTR6_CAN_TARGET_UNTARGETABLE;
+                break;
+            case 138254: // Invoke Celestials
+            case 138189:
+            case 138267:
+            case 138264:
+                spellInfo->Effects[EFFECT_2].MiscValue = 2;
+                break;
+            case 136591: // Rushing Wind pull
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                spellInfo->Effects[EFFECT_2].Effect = 0; // seems like wrong eff (video data haven`t stun eff at pull)
+                break;
+            case 138435: // Arcing Lightning (wrong target define?)
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ALLY;
+                spellInfo->Effects[EFFECT_1].TargetB = TARGET_UNIT_SRC_AREA_ALLY;
+                break;
+            case 136948: // Displace
+                spellInfo->Effects[EFFECT_2].TriggerSpell = 0; // wrong synch
+                break;
+            case 138613: // Matter Swap (unk_138)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 138486: // Crimson Wake Fixate
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 138359: // Jump to Platform (no data in sniffs, only dest)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 137528: // Feed Young (should`ve 2.5s in heroic too!)
+                spellInfo->Effects[EFFECT_0].ApplyAuraTickCount = 2500;
+                break;
+            case 134321: // Eat
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            case 134347: // Incubated Low (should`ve 5s)
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(28); // 5s
+                break;
+            case 136413: // Force Will
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_UNK_110;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 112844: // Cocoon
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(8);
+                break;
+            case 140600: // Sonic Call
+                spellInfo->Effects[EFFECT_0].MaxRadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_15_YARDS);
+                break;
+            case 136232: // Maze
+            case 136233:
+            case 136236:
+            case 136237:
+            case 136238:
+            case 136239:
+            case 136242:
+            case 136243:
+            case 136244:
+            case 136234:
+            case 136235:
+            case 136240:
+            case 136241:
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 138795: // ice Comet Selector
+                spellInfo->Speed = 40.0f;
+                break;
+            case 136654: // Rending Charge
+            case 134691: // Impale
+            case 137641: // Soul Fragment
+            case 136937: // Frostbite
+            case 136587: // Venom Bolt Volley
+            case 138659: // Touch of the Animus
+            case 136178: // Mutation
+            case 140508: // Volatile Mutation
+            case 143576: // Canned Heat Eff
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CANT_CRIT;
+                break;
+            case 137408: // Fan of Flames
+                // spellInfo->AttributesEx2 |= SPELL_ATTR4_FIXED_DAMAGE; // LoA sets an attr4 flag on AttributesEx2; SkyFire has no fixed-damage attribute
+                break;
+            case 137052: // Primordius Proximity
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 136192: // Arcing Lightning
+                spellInfo->Effects[EFFECT_4].BasePoints = 4000000;
+                break;
+            case 140640: // Screech
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(28); // 5s
+                break;
+            case 139870: // Torrent of Ice
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(25); // 180s
+                break;
+            case 137412: // Flames Of Passion
+            case 137415:
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_CHARGE;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 139485: // Dark Winds
+                spellInfo->AreaGroupId = 3576;
+                break;
+            case 138300: // Fortitude of the Ox (core issue)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 136962: // Anima Ring Eff
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CANT_CRIT;
+                break;
+            case 140688: // Tortos Knock Away
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            case 136147: // Fist Smash
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            case 133798: // life Drain [TARGET_UNK_130]
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_UNK_110;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_DEST_UNK_110;
+                break;
+            case 139202: // Blue Ray Tracking
+            case 139204: // Infared Tracking
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            // ENDOF THRONE OF THUNDER
+            // Siege of Orgrimmar (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // SIEGE OF ORGRIMMAR
+            //
+            case 143412: // Swirl
+            case 143413:
+                spellInfo->Effects[EFFECT_0].ApplyAuraTickCount = 500;
+                break;
+            case 144639: // Corruption
+            case 146325: // Cutter Laser Fixate
+            case 144918: // Cutter Laser
+            case 144774: // Reaching Attack
+            case 143579: // Swelling Corruption
+            case 142931: // Expoised Veins
+            case 143275: // Hewn
+            case 143278: // Genetic Alteration
+            case 143279: // Genetic Alteration aur
+            case 142929: // Tenderizing Strikes
+            case 142315: // Caustic Blood
+            case 143339: // Injection
+            case 142797: // Noxios Vapours
+            case 143240: // Sonic Pulse
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 143574: // Swelling Corruption
+                spellInfo->ProcCooldown = 100; // set very very low but it should have a personal inner CD
+                break;
+            case 143424: // Sha Shear
+            case 143423:
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                spellInfo->ChannelInterruptFlags |= CHANNEL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 147638: // Mighty Stomp
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 143210: // Instance Poison
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 0;
+                break;
+            case 143840: // Mark of Anguish
+                spellInfo->AttributesEx2 &= ~SPELL_ATTR2_CAN_TARGET_DEAD;
+                break;
+            case 143292: // Fixate
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 144396: // Vengeful Strikes
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(5); // 0 to 40
+                break;
+            case 143544: // Calamity Overpower
+            case 145605: // Corrupted Brew Overpower
+            case 149280: // Crimson Acid
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(21);
+                break;
+            case 145655: // Shared Tornment
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(21);
+                break;
+            case 143961: // Defiled Ground
+            case 144657: // Piercing Corruption
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(5); // 0 to 40
+                break;
+            case 145735: // Icy Fear
+            case 147082: // Burst of Anger
+            case 145073: // Residual Corruption
+                spellInfo->TargetAuraSpell = 0; // req 145178, but this doesn`t exist in any DBC
+                break;
+            case 145212: // Unleashed Anger
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                break;
+            case 144482: // Tear Reality
+            case 144628: // Titanic Smash
+                spellInfo->Effects[EFFECT_0].Effect = 0;
+                break;
+            case 144421: // Corruption
+                spellInfo->Effects[EFFECT_1].Effect = SPELL_EFFECT_APPLY_AURA; // unk 202, possible same like SPELL_AREA_AURA_ENTRY
+                break;
+            case 144363: // Gift of the Titans Link
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_TARGET_SELF;
+                spellInfo->TargetAuraState = 0;
+                break;
+            case 146037: // Sha Vortex
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            case 144574: // Corrupted Prison
+            case 144636:
+            case 144683:
+            case 144684:
+                spellInfo->AttributesEx2 &= ~SPELL_ATTR2_CAN_TARGET_DEAD;
+                spellInfo->AttributesEx3 &= ~SPELL_ATTR3_DEATH_PERSISTENT;
+                break;
+            case 147068: // Flames of Galakrond
+            case 143500: // Heroic Shockwave
+            case 143266: // Launch Sawblade
+            case 144330: // Iron Prison
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 146782: // Blizzard (unk_141)
+            case 148849: // Flamestrike (unk_141)
+            case 144692: // Pool of Fire (unk_125)
+            case 146255: // Path of Blossoms (unk 138)
+            case 143850: // Essence of Y`shaarj (unk 138)
+            case 144553: // Mortar Barrage Missle (unk 138)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 149188: // Tidal Wave
+            case 147820:
+                spellInfo->Effects[EFFECT_0].TargetB = 0; // handle calculate angle - unk134
+                break;
+            case 146027: // Mortar Blast
+                spellInfo->Speed = 1.6f; // 2.0 seems so fast
+                break;
+            case 147897: // The most complicated bomb in the world (shouldn`t interrupt by damage taken)
+            case 147916:
+                spellInfo->ChannelInterruptFlags = 0;
+                break;
+            case 144209: // Borer Drill
+            case 144673: // Crawler Mine
+                spellInfo->Effects[EFFECT_0].MaxRadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_100_YARDS);
+                break;
+            case 148962: // Blade Salvo
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST_RANDOM;
+                break;
+            case 145730: // Resistance Totem Eff
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_DEST_DYNOBJ_ALLY;
+                spellInfo->Attributes |= SPELL_ATTR0_UNAFFECTED_BY_INVULNERABILITY;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_IGNORE_HIT_RESULT;
+                break;
+            case 144090: // Foul Stream
+            case 146765: // Flame Arrows
+            case 147404: // Set to Blow
+            case 145987: // Set to Blow Button
+            case 142913: // Displaced Energy
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_BE_REFLECTED | SPELL_ATTR1_CANT_BE_REDIRECTED;
+                break;
+            case 143987: // Falling Ash
+                spellInfo->Effects[EFFECT_1].MaxRadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_500_YARDS);
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_BE_REFLECTED | SPELL_ATTR1_CANT_BE_REDIRECTED;
+                break;
+            case 143480: // Assassins Mark
+            case 143882: // Hunter`s Mark
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 143593: // self-proc, not 1s for each
+                spellInfo->ProcCooldown = 250;
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 0;
+                break;
+            case 143990: // Foul Geyser
+            case 146488: // Anti Air Cannon
+            case 144208: // Death from Above
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 0;
+                break;
+            case 143503: // Warsong
+            case 143343: // Defeaning Screech
+            case 144331: // Iron Prison
+            case 144334: // Iron Tomb
+            case 144327: // Ricochet
+            case 141189: // Blind Strike
+            case 141192: // Blind Cleave
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            case 146815: // Supernova (creature died - no dmg eff to not near players)
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            case 142898: // Arcing Smash Preparation (jump_dest not will work immediatly right, so override in MovementInForm)
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_DUMMY;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                break;
+            case 142826: // Arcing Smash Controll (missed target implicit)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                break;
+            case 143846: // Essence of Y`shaarj (should trigger each 3s AFTER spawn)
+                spellInfo->Effects[EFFECT_2].ApplyAuraTickCount = 6000;
+                break;
+            case 143430: // Clump Check
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_SRC_CASTER; // unk 140
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ALLY;
+                spellInfo->TargetAuraSpell = 0;
+                break;
+            case 143445: // Fixate
+            case 143828: // Locked On
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 146365: // Set to Blow At (unk 138)
+            case 145460: // Mogu Rune of Power (unk 138)
+            case 148302: // Bombard
+            case 147459: // Magnetic Pull Jump
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 142722: // Unstable Defense System Teleport
+                spellInfo->Attributes |= SPELL_ATTR0_CASTABLE_WHILE_DEAD;
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 145864: // Defense System class Armageddon
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_DEAD;
+                break;
+            case 145125: // Lever Eff
+            case 146820: // Unstable Spark Summon
+            case 143838: // Laser Turret Targeting
+            case 143280: // Bloodletting
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 143917: // Unlocking
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 146180: // Gusting Crane Kick
+                spellInfo->Effects[EFFECT_0].ApplyAuraTickCount = 1000;
+                break;
+            case 144115: // Flame Coating
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 142416: // Insane Calculation:: Fiery Edge
+                spellInfo->TargetAuraSpell = 0; // miss value
+                break;
+            case 143526: // Deactivated Weapons
+            case 143263:
+            case 143936:
+            case 144012:
+            case 146381:
+            case 143938: // Activated Weapons
+            case 144011:
+            case 143711:
+            case 146380:
+            case 146418:
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 143385: // Electrostatic Charge
+                spellInfo->AttributesEx |= SPELL_ATTR1_UNAFFECTED_BY_SCHOOL_IMMUNE;
+                break;
+            case 143487: // Magnetic Crush
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 148243: // Fixate
+            case 147665: // Fixate
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 143798: // Pipe Transfert Jump
+                spellInfo->Effects[EFFECT_0].ValueMultiplier = 2.5f;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 145223: // Pipe Transfert main teleport
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_DEST_DEST;
+                break;
+            case 143758: // Pipe Transfert to conveyor
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_1].BasePoints = 100; // it`s joke ? +1million % dmg from fall?
+                break;
+            case 143833: // Laser Turret Targeting
+                spellInfo->TargetAuraSpell = 0;
+                break;
+            case 147010: // Death from Above (unk 125)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 143830: // Laser Ground Eff
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST; // unk 125
+                break;
+            case 144094: // Sonic Resonance
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_TARGET_SELF;
+                break;
+            case 143696: // Create Amber Bomb
+            case 141795: // Summon Paragons Type
+            case 141801:
+            case 141796:
+            case 141797:
+            case 141798:
+            case 141802:
+            case 141800:
+            case 141799:
+            case 141803:
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 143505: // Point Blank Shot
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 143974: // Shield Bash
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(5); // 0 to 40
+                break;
+            case 142811: // Fiery Edge
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(28);
+                break;
+            case 143287: // Bloodletting Missle
+            case 143288:
+            case 143289:
+            case 143284:
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(13); // 5000 yards
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 142735: // Reaction: Blue (unk 138)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_TARGET_ANY;
+                break;
+            case 143740: // Caustic Amber
+                spellInfo->Effects[EFFECT_0].TargetB = 0; // unk138 not req
+                break;
+            case 143939: // Gouge
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(5); // 0 to 40
+                break;
+            case 143941: // Mutilate
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(5); // 0 to 40
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_TARGET_SELF;
+                break;
+            case 144584: // Chain lightning
+            case 144583: // Chain Heal
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 144585: // Ancestral Fury
+            case 148681: // Reave
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 144994: // Whirling Corruption
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 144762: // Desecrated
+            case 144817: // Desecrated Empower
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 147831: // Attack Thrall (ok, u should hit to thrall and has attribute SPELL_ATTR3_ONLY_TARGET_PLAYERS...)
+                spellInfo->AttributesEx3 &= ~SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 145246: // Phase Three Transform
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 144969: // Annihilate
+                spellInfo->PreventionType = SPELL_PREVENTION_TYPE_NONE;
+                break;
+            case 145065: // Touch of Y`shaarj
+            case 145071:
+                spellInfo->Effects[EFFECT_8].Effect = 0;
+                spellInfo->Effects[EFFECT_9].Effect = 0;
+                spellInfo->Effects[EFFECT_10].Effect = 0;
+                spellInfo->Effects[EFFECT_11].Effect = 0;
+                break;
+            case 145171: // Empowered Touch of Y`shaarj
+            case 145175:
+                spellInfo->Effects[EFFECT_8].Effect = 0;
+                spellInfo->Effects[EFFECT_9].Effect = 0;
+                spellInfo->Effects[EFFECT_10].Effect = 0;
+                spellInfo->Effects[EFFECT_11].Effect = 0;
+                spellInfo->Effects[EFFECT_12].Effect = 0;
+                break;
+            case 144956: // Jump to Ground (only distance exist for it, no any creature in sniffs)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 145599: // Touch of Y`shaarj
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(5); // 0 to 40
+                break;
+            case 147126: // Clump Check (unk 127)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_SRC_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                spellInfo->Effects[EFFECT_0].MaxRadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_50000_YARDS);
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_100_YARDS);
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 146987: // Phase Four Transform (not need inc total heal pct)
+                spellInfo->Effects[EFFECT_1].Effect = 0; // wrong model for it
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 147011: // Manifest Rage (shouldn`t be interruptable)
+                spellInfo->ChannelInterruptFlags = 0;
+                break;
+            case 143340: // Injection Initialize
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 0;
+                break;
+            case 144191: // Explosive Ring Visual
+            case 144192:
+            case 144193:
+            case 144195:
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_CASTER;
+                break;
+            // ENDOF SIEGE OF ORGRIMMAR
+            // Heart of Fear (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // HEART OF FEAR
+            //
+            case 122336: // Sonic Ring
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_0_5_YARDS);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_0_5_YARDS);
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            case 124673: // Sonic Pulse
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_0_5_YARDS);
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            case 123100: // Pheromones Switch
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_3_5_YARDS);
+                break;
+            case 122761: // exhale
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 121898: // Whirling blade
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_8_YARDS);
+                break;
+            case 123735: // Dread Scretch
+            case 125464: // Sha Energy
+                spellInfo->MaxAffectedTargets = 2;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 123471: // intensify
+            case 123470:
+            case 132254:
+                spellInfo->AttributesEx |= SPELL_ATTR1_DISPEL_AURAS_ON_IMMUNITY;
+                break;
+            case 124033: // Storm Unleashed Jump
+                spellInfo->Speed = SPEED_CHARGE;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                break;
+            case 123597: // Storm Unleashed stalker east/west
+            case 123639:
+            case 123640:
+            case 123643:
+            case 123644:
+            case 123645:
+                spellInfo->Effects[EFFECT_0].MiscValue = 63278;
+                break;
+            case 121949: // Parasitic Growth
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                spellInfo->Effects[0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                break;
+            case 122224: // Impaling Spear
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            case 122064: // Corrosive Resin
+                spellInfo->StackAmount = 5; // max
+                break;
+            case 123792: // Cry of Fear
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_TARGET_SELF;
+                break;
+            case 123596: // Dissonance Field
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_4_YARDS);
+                break;
+            case 124845: // Calamity
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 124258: // Storm Unleashed Ride
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_3_5_YARDS);
+                break;
+            case 123430: // Ride vehicle legs
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                spellInfo->Effects[EFFECT_0].BasePoints = 1;
+                break;
+            case 123431:
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                spellInfo->Effects[EFFECT_0].BasePoints = 2;
+                break;
+            case 123432:
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                spellInfo->Effects[EFFECT_0].BasePoints = 3;
+                break;
+            case 123433:
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                spellInfo->Effects[EFFECT_0].BasePoints = 4;
+                break;
+            case 125098: // Retreat
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(427); // ~10min, doesn`t matter, just need more 2m 45s
+                break;
+            case 123707: // Eyes of the Empress
+                spellInfo->Attributes |= SPELL_ATTR0_CANT_CANCEL;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 124844: // Amassing Darkness dmg
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                break;
+            case 124843: // Amazing Darkness eff
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 123459: // Wind Step Effect
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_SRC_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 122370: // Reshape Life
+                spellInfo->Effects[EFFECT_9].MiscValue = 16;
+                break;
+            case 123175: // Windstep
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 0;
+                break;
+            case 123963: // Korthik Strike
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 122185: // Mending Ex aura
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(27);
+                break;
+            case 122147: // Mending
+                spellInfo->MaxAffectedTargets = 3;
+                break;
+            case 123504:
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_BE_REFLECTED;
+                break;
+            case 122551: // Draw Power Visual
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 142189: // Summon amber globule (12s duration, blizzard, u srsly?)
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(427);
+                break;
+            case 122839: // Tempest Slash [only dbm trigger]
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 124777: // Poison Bomb
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 133042: // Fixate
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 126841: // Klaxxi Resonance
+                spellInfo->Effects[EFFECT_0].BasePoints = -10;
+                spellInfo->Effects[EFFECT_1].BasePoints = -10;
+                break;
+            // ENDOF HEART OF FEAR
+            // Scholomance (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 114062: // Wondrous Rapidity
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 114061;
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            case 122449: // Ice wall
+                spellInfo->Effects[EFFECT_0].Effect = 0;
+                break;
+            case 120027: // Burn
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_10_YARDS);
+                break;
+            case 114874: // Potion of Brutish Force
+                spellInfo->Attributes &= ~SPELL_ATTR0_LEVEL_DAMAGE_CALCULATION;
+                break;
+            case 111585: // Dark Blaze
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 113312: // Explosive Pain
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_DEST_AREA_ENTRY);
+                spellInfo->Effects[EFFECT_1].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_DEST_AREA_ENTRY);
+                break;
+            case 114048: // Whirl of Illusion
+                spellInfo->Effects[0].ApplyAuraTickCount = 1500;
+                break;
+            case 113866:
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_BE_REFLECTED | SPELL_ATTR1_CANT_BE_REDIRECTED;
+                break;
+            case 113996: // Bone Armor
+                spellInfo->ProcChance = 0;
+                spellInfo->Effects[0].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 111669: // Summon Books (textures fix)
+                spellInfo->AttributesEx2 &= ~SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 107145: // Light Wall Active
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_SRC_CASTER);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ENTRY);
+                break;
+            case 117052: // Corruption Sha
+                for (uint8 i = 0; i < 3; ++i)
+                {
+                    spellInfo->Effects[i].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                    spellInfo->Effects[i].TargetB = SpellImplicitTargetInfo(0);
+                }
+                break;
+            case 127731: // Corruption Sha (triggered)
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(0);
+                break;
+            // Scarlet Monastery (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 114488: // Flying Kick
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_IGNORE_HIT_RESULT; // LoA: SPELL_ATTR8_CANT_MISS
+                break;
+            case 114952: // Fuel Barrel
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_TARGET_SELF;
+                break;
+            case 125844: // Burning Man
+            case 125852:
+                spellInfo->Attributes |= SPELL_ATTR0_CANT_CANCEL;
+                break;
+            case 115150: // Summon Vile Spirits
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                break;
+            case 114487: // Flying Kick Eff
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 113134: // Mass Resurrection
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_DEAD;
+                break;
+            case 117187: // Lightning Bolt
+            case 118312: // Water Bolt
+            case 122881: // Unstable Bolt
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 117519: // Touch of Sha
+            case 120629: // Huddle in Terror
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CANT_CRIT;
+                break;
+            case 119312: // Conjure Terror Spawn
+            case 119370:
+            case 119371:
+            case 119372:
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_DEST_DEST);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(0);
+                break;
+            case 119414: // Breath of Fear
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 120285: // Transfer Light
+                spellInfo->TargetAuraState = 0;
+                break;
+            case 120453: // Conjure Dread Spawn
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_DEST_DEST);
+                break;
+            case 123244: // Hide
+                spellInfo->Effects[EFFECT_0].Effect = 0;
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 123620: // Clouded Reflection
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_DUMMY;
+                break;
+            case 125706:
+            case 130022:
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 125713: // Channeling Corruption (triggered)
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                break;
+            case 126848: // Ritual of Purification
+                spellInfo->Effects[EFFECT_0].BasePoints = -10;
+                spellInfo->Effects[EFFECT_1].BasePoints = -10;
+                break;
+            // Mogu'shan Vaults (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 116227: // Life's Fragile Thread
+                spellInfo->Effects[EFFECT_0].Effect = 0;
+                break;
+            case 116000: // Voodoo Dolls
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 130774:// Amethyst Pool - Periodic damage
+                spellInfo->Attributes |= SPELL_ATTR0_CANT_CANCEL;
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CANT_CRIT;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 118566: // Lifestream
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 116161: // Crossed Over
+                spellInfo->Effects[EFFECT_3].Effect    = 0; // No need to summon
+                break;
+            case 116525: // Focused Assault
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CHANNELED_1;
+                break;
+            case 117921: // Massive Attacks
+                spellInfo->Attributes |= SPELL_ATTR0_IMPOSSIBLE_DODGE_PARRY_BLOCK;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_IGNORE_HIT_RESULT;
+                spellInfo->AttributesEx4 |= SPELL_ATTR4_IGNORE_RESISTANCES;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            case 116829: // Focalised Energy
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CHANNELED_1;
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
+                break;
+            case 118303: // Fixate
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo();
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 116711: // Draw Flame
+                spellInfo->ChannelInterruptFlags = 0;
+                spellInfo->AuraInterruptFlags = 0;
+                break;
+            case 118443: // Instantly Death
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                spellInfo->Effects[0].TargetB = SpellImplicitTargetInfo();
+                break;
+            case 116989: // Overloaded Missile
+            case 117220: // Overloaded Triggered
+            case 118430: // Core Beam
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                break;
+            case 129724: // Grasping Energy Tendrils
+                spellInfo->Effects[0].Effect = SPELL_EFFECT_DUMMY;
+                break;
+            case 117960: // Celestial Breathe
+                spellInfo->AttributesEx5 &= ~SPELL_ATTR5_START_PERIODIC_AT_APPLY;
+                break;
+            case 118018: // Draw Power (Summons)
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                spellInfo->Effects[1].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                spellInfo->Effects[2].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                spellInfo->Effects[3].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                spellInfo->Effects[4].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                spellInfo->Effects[5].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 116661: // Draw Power (lightning damage for activated focus)
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 117558:
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(13); // 10 yards
+                break;
+            case 117829: // Cowardice (DoT)
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 117833: // Crazy Thought
+                spellInfo->AttributesEx5 |= SPELL_ATTR5_USABLE_WHILE_FEARED;
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 117708: // Maddening Shout
+                spellInfo->AttributesEx5 |= SPELL_ATTR5_USABLE_WHILE_FEARED;
+                break;
+            case 117222: // Sweeping kick
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_DEST_CASTER_FRONT);
+                break;
+            case 125092: // Petrification
+                spellInfo->StackAmount = 100; // max
+                break;
+            case 116980: // Fortify Stone Aura
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ALLY);
+                spellInfo->Effects[EFFECT_1].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ALLY);
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_20_YARDS);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_20_YARDS);
+                spellInfo->ExplicitTargetMask = TARGET_FLAG_UNIT_MASK;
+                break;
+            case 121247: // Impale
+                spellInfo->Attributes &= ~SPELL_ATTR0_LEVEL_DAMAGE_CALCULATION;
+                break;
+            case 115877: // fully petrified
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(28); // 5s
+                break;
+            case 117918: // Overhand Strike
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_5_YARDS);
+                break;
+            case 116835: // Devastating Arc Players aura
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 116815: // Magnetize Armor
+            case 117193:
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 116818: // Magnetize
+            case 117195:
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 116561: // Energized Tiles
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ENTRY);
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_1_YARD);
+                break;
+            case 116510: // Explosion
+                spellInfo->Effects[EFFECT_1].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ALLY);
+                break;
+            case 117961: // Impervious Shield
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_DISPEL_AURAS_ON_IMMUNITY;
+                spellInfo->AttributesEx4 |= SPELL_ATTR4_NOT_STEALABLE;
+                spellInfo->InterruptFlags = 0;
+                break;
+            case 118047: // Pillage
+                spellInfo->Speed = 42.0f; // SPEED_CHARGE
+                break;
+            case 116803: // Titan Gas
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_TARGET_SELF;
+                break;
+            case 116365: // Arcane Velocity
+            case 116223: // Jade Shards
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CANT_CRIT;
+                break;
+            case 117203: // Siphoning Shield [issue with geodata, without it shield could`ve pull from area, it result - no effect/remove mechanic]
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_DEST_DEST_RANDOM);
+                break;
+            case 125206: // Rend Flesh
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CANT_CRIT;
+                break;
+            case 126816: // Dampening Field
+                spellInfo->Effects[EFFECT_0].BasePoints = -10;
+                spellInfo->Effects[EFFECT_1].BasePoints = -10;
+                break;
+            // Mogu'shan Palace (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 119922: //Shockwave
+            case 119929:
+            case 119931:
+            case 119932:
+            case 119933:
+                spellInfo->Speed = 5.f;
+                break;
+            case 119930:
+                spellInfo->Speed = 5.f;
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            case 119684: // Ground Slam
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CONE_ENEMY_24);
+                spellInfo->Effects[0].TargetB = SpellImplicitTargetInfo();
+                spellInfo->Effects[1].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CONE_ENEMY_24);
+                spellInfo->Effects[1].TargetB = SpellImplicitTargetInfo();
+                break;
+            case 123654: // Lightning bolt
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 120499: // Shockwave pick targets
+                spellInfo->Effects[EFFECT_0].BasePoints = 0;
+                break;
+            // Shado-Pan Monastery (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 106332: // Tornado Slam
+                spellInfo->Effects[1].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_NEARBY_ENTRY);
+                break;
+            case 128245: // Flip Out
+                spellInfo->Effects[1].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 106827: // Smoke blades
+                spellInfo->Effects[1].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 112060: // Apparitions
+                spellInfo->Effects[0].TargetB = SpellImplicitTargetInfo();
+                break;
+            case 106992: // Fire Arrow
+                spellInfo->Effects[EFFECT_0].ApplyAuraTickCount = 1500;
+                break;
+            case 106871: //  Sha Spike (unk_138 don`t implemented)
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_DEST_TARGET_ENEMY);
+                spellInfo->Effects[1].TargetA = SpellImplicitTargetInfo(TARGET_DEST_TARGET_ENEMY);
+                break;
+            case 106979: // Fire Arrow Hit
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            // Temple of the Jade Serpent (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 106267: // Hydrolance Pulse
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(16);
+                break;
+            case 106113: // Touch of Nothingness
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
+                spellInfo->Effects[0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
+                break;
+            case 106736: // Wither Will
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
+                spellInfo->Effects[0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
+                break;
+            case 115167: // Corrupted Waters
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 107223: // Sunfire Rays
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
+                break;
+            case 106762: // Summon Corrupt Droplet
+            case 113394: // Intensity
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 106334: // Wash Away
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                spellInfo->AttributesEx3 &= ~ SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_TARGET_SELF;
+                break;
+            case 106331:
+                spellInfo->AttributesEx6 |= 0x00200000; // SPELL_ATTR6_CLIENT_UI_TARGET_EFFECTS
+                break;
+            case 106959: // Serpent Wave Periodic
+                spellInfo->Effects[0].ApplyAuraTickCount = 400;
+                break;
+            case 106105: // Hydrolance Pulse
+            case 106104: // Hydrolance Pulse
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(16);
+                break;
+            case 106112: // Release Doubt
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(22); // 200 yards
+                break;
+            case 113315: // Intensity
+            case 106909: // Jade Soul
+                if (SpellInfo const* spell = sSpellMgr->GetSpellInfo(113379))
+                    spellInfo->DurationEntry = spell->DurationEntry;
+                break;
+            // Throne of the Four Winds (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // THRONE OF THE FOUR WINDS SPELLS
+            //
+            case 85269: // Catch Fall
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_CASTER;
+                break;
+            // Anshal
+            case 85425: // Nurture summon trigger
+            case 85428: // Nurture dummy
+            case 85429: // Nurture summon
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CHANNELED_2;
+                break;
+            case 86282: // Toxic Spores dmg
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                break;
+            // Nezir
+            case 86367: // Sleet Storm dmg
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_SHARE_DAMAGE;
+                break;
+            case 84644: // Sleet Storm
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CANT_TARGET_SELF;
+                break;
+            case 85483: // Wind Blast
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_CONE_ENEMY_104;
+                break;
+            // Al'Akir
+            case 88214: // Lightning Strike
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                break;
+            case 89668: // Lightning Rod
+            case 89628: // Lightning Clouds
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 88427: // Electrocute
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(13);
+                break;
+            // ENDOF THRONE OF THE FOUR WINDS SPELLS
+            // Blackwing Descent (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // BLACKWING DESCENT SPELLS
+            //
+            // Trash
+            case 79604: // Thunderclap
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 80035: // Vengeful Rage
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                break;
+            case 79589: // Constricting Chains
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(27);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(27);
+                break;
+            case 80336: // Frost Burn
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(9);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(9);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(9);
+                break;
+            case 80878: // Bestowal of Angerforge
+            case 80871: // Bestowal of Thaurissan
+            case 80875: // Bestowal of Ironstar
+            case 80872: // Bestowal of Burningeye
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                break;
+            case 80638: // Stormbolt
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 80646: // Chain Lightning
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 91849: // Grip of Death
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_SRC_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 92048: // Shadow Infusion
+                spellInfo->TargetAuraSpell = 0;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 92051: // Shadow Conductor
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 92023: // Encasing Shadows
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->TargetAuraSpell = 0;
+                break;
+            case 92153: // Blazing Inferno missile
+                spellInfo->Speed = 6;
+                break;
+            case 92154: // Blazing Inferno dmg
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 92173: // Shadow Breath
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            // Magmaw
+            case 89773: // Mangle
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            case 78359: // Magma Split 1
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 78068: // Magma Split 2
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            // Omnotron Defence System
+            case 78697: // Recharging blue
+            case 78698: // Recharging orange
+            case 78699: // Recharging purple
+            case 78700: // Recharging green
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 79629: // Power Generator aoe
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_SRC_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENTRY;
+                break;
+            case 91858: // Overcharged Power Generator aoe
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 91879: // Arcane Blowback
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 79912: // Static Shock dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 79035: // Inseneration Security Missure
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 79501: // Acquiring Target
+                spellInfo->AttributesEx5 |= SPELL_ATTR5_USABLE_WHILE_STUNNED;
+                break;
+            case 79504: // Flamethrower
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CONE_ENEMY_24;
+                spellInfo->AttributesEx5 |= SPELL_ATTR5_USABLE_WHILE_STUNNED;
+                break;
+            case 79617: // Backdraft
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 80092: // Poison Bomb
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 80164: // Chemical Cloud aoe a
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                break;
+            case 80161: // Chemocal Cloud aoe b
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                break;
+            case 80097: // Poison Pubble aoe
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            // Maloriak
+            case 89798: // Master Adventurer Award
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 78194: // Magma Jets summon
+                spellInfo->AttributesEx5 |= SPELL_ATTR5_USABLE_WHILE_STUNNED;
+                break;
+            case 77569: // Release Aberrations
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_GAMEOBJECT_SRC_AREA;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 77991: // Release All
+                spellInfo->InterruptFlags &= ~SPELL_INTERRUPT_FLAG_INTERRUPT;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_GAMEOBJECT_SRC_AREA;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            case 77699: // Flash Freeze dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 77763: // Biting Chill dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                break;
+            case 77615: // Debilitating Slime
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 77948: // Debilitating Slime knock back
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(10);
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(10);
+                break;
+            case 77908: // Arcane Storm dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(31);
+                break;
+            case 78095: // Magma Jets dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                break;
+            case 78225: // Acid Nova
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 77987: // Grown Catalyst
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 78208: // Absolute Zero
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 77715: // Shatter
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 77925: // Throw Red Bottle
+            case 77928: // Throw Red Bottle
+            case 77932: // Throw Blue Bottle
+            case 77934: // Throw Blue Bottle
+            case 77937: // Throw Green Bottle
+            case 77938: // Throw Green Bottle
+            case 92831: // Throw Black Bottle
+            case 92837: // Throw Black Bottle
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_GAMEOBJECT_TARGET;
+                break;
+            // Chimaeron
+            case 82848: // Massacre
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->InterruptFlags &= ~SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 88872: // Feud
+                spellInfo->InterruptFlags &= ~SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 82881: // Break
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 91304: // Shadow Whip
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            // Atramedes
+            case 77611: // Resonating Clash interrupt
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 77709: // Resonating Clash energize
+                spellInfo->Effects[EFFECT_1].TargetB = TARGET_UNIT_SRC_AREA_ALLY;
+                spellInfo->Effects[EFFECT_2].TargetB = TARGET_UNIT_SRC_AREA_ALLY;
+                break;
+            case 77782: // Sonic Flames dmg
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 77672: // Sinar Pulse target
+                spellInfo->MaxAffectedTargets = 3;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 77612: // Modulation
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 77675: // Sonar Pulse dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 77982: // Searing Flame dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 78115: // Sonar Fireball
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 92553: // Sonar Bomb dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 77966: // Searing Flame Missile
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(23);
+                break;
+            case 78353: // Roaring Flame dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 78023: // Roaring Flame aura dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 78875: // Devastation
+                spellInfo->TargetAuraSpell = 0;
+                break;
+            case 78868: // Devastation dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            // Nefarian
+            case 78684: //  Hail of Bones
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(21);
+                break;
+            case 77826: // Shadowflame Breath
+                spellInfo->Effects[EFFECT_2].TargetA = TARGET_UNIT_CONE_ENTRY;
+                break;
+            // ENDOF BLACKWING DESCENT SPELLS
+            // The Bastion of Twilight (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // BASTION OF TWILIGHT SPELLS
+            //
+            // Trash
+            case 85647: // Mind Sear dmg
+                spellInfo->Effects[2].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 85697:
+                spellInfo->Effects[2].RadiusEntry = sSpellRadiusStore.LookupEntry(29);
+                break;
+            // Halfus Wyrmbreaker
+            case 87683: // Dragon Vengeance
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                break;
+            case 87609: // Atrophic Poison
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                break;
+            case 83710: // Furious Roar
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[2].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 83719: // Fireball Barrage aoe
+                spellInfo->Effects[0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 83855: // Scorching Breath dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 83734: // Fireball Barrage dmg0
+            case 83721: // Fireball Barrage dmg1
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(26);
+                break;
+            // Theralion & Valiona
+            case 86380: // Dazzling Destruction Summon Missile
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 86369: // Twilight Blast
+                spellInfo->Speed = 15;
+                break;
+            case 86371: // Twilight Blast dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 86505: // Fabolous Flames dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(32);
+                break;
+            case 86607: // Engulfing Magic
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 86825: // Blackout dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 86013: // Twilight Meteorite
+                spellInfo->Speed = 15;
+                break;
+            case 86014: // Twilight Meteorite dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 88518: // Twilight Meteorite Mark
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 86199: // Twilight Flame dmg1
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                spellInfo->Effects[1].Effect = 0;
+                spellInfo->Effects[2].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 86228: // Twilight Flame dmg2
+                spellInfo->TargetAuraSpell = 0;
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 86305: // Unstable Twilight dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 86202: // Twilight Shift Aura 1
+            case 88436: // Twilight Shift Aura 2
+                spellInfo->Effects[0].MiscValue = 16;
+                break;
+            case 86210: // Twilight Zone
+                spellInfo->Effects[0].Effect = 0;
+                break;
+            case 86214: // Twilight Zone dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 93019: // Rift Blast
+                spellInfo->MaxAffectedTargets = 1;
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 93055: // Shifting Reality
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            // Cho'gall
+            case 91303: // Conversion
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 81571: // Unleashed Shadows dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 81538: // Blaze dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 81713: // Depravity
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(9);
+                break;
+            case 81761: // Spilled Blood of the Old God dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 82919: // Sprayed Corruption
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(9);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(9);
+                break;
+            case 82299: // Fester Blood
+                spellInfo->Effects[0].TargetA = 1;
+                spellInfo->Effects[0].TargetB = 0;
+                spellInfo->Effects[0].Effect = 3;
+                spellInfo->Effects[1].Effect = 0;
+                break;
+            case 82630: // Comsume Blood of the Old God
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[2].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 82414: // Darkened Creations
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 82433: // Darkened Creations sum
+                spellInfo->Effects[0].TargetA = 1;
+                break;
+            case 82361: // Corruption of the Old God
+                spellInfo->Effects[1].Effect = 0;
+                break;
+            case 82363: // Corruption of the Old God dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 82151: // Shadow Bolt
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 91317: // Worshipping
+                spellInfo->Effects[2].Effect = 0;
+            case 91331: // Twisted Devotion
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 93103: // Corrupted Blood aura
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->ExcludeTargetAuraSpell = 93103;
+                break;
+            // Sinestra
+            case 95822: // Twilight Flame dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 95855: // Call of Flames
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 89435: // Wrack aoe
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 89421: // Wrack dmg
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                spellInfo->AttributesEx6 |= SPELL_ATTR6_NO_DONE_PCT_DAMAGE_MODS;
+                break;
+            case 90028: // Unleash Essence
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 90045: // Indomitable dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 87655: // Twilight Infusion dummy
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 87231: // Fiery Barrier aura
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(10);
+                break;
+            case 88146: // Twilight Essence dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(22);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(22);
+                break;
+            case 92852: // Twilight Slicer dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 95564: // Twilight Infusion missile
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 89299: // Twilight Spit dmg
+                spellInfo->AttributesEx3  |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 92958: // Twilight Pulse dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            // Council of Ascendents
+            case 82746: // Glaciate
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 92548: // Glaciate 2
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 82699: // Water Bomb
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 82762: // Waterlogged
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(29);
+                break;
+            case 77347: // Water Bomb Summon
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                break;
+            case 82666: // Frost Imbued
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 82859: // Inferno Rush
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 82856: // Inferno Jump
+                spellInfo->Effects[1].Effect = 0;
+                break;
+            case 82663: // Flame Imbued
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 83067: // Thundershock
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 83099: // Lightning Rod
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 83300: // Chain Lightning dummy
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 83282: // Chain Lightning
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 83070: // Lightning Blast
+                spellInfo->Effects[0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                spellInfo->Effects[0].TargetB = 0;
+                spellInfo->Effects[1].Effect = 0;
+                break;
+            case 83078: // Disperse 1
+                spellInfo->Effects[0].Effect = 0;
+                break;
+            case 83565: // Quake
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 84915: // Liquid Ice dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 84948: // Gravity Crush
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[2].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 84913: // Lava Seed
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            // ENDOF BASTION OF TWILIGHT SPELLS
+            // Halls of Origination (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // HALLS OF ORIGINATION
+            //
+            // Trash
+            case 77262: // Raging Inferno dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 77273: // Lava Eruption
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            // Temple Guardian Anhuur
+            case 75515: // Searing Flame
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 74938: // Shield of Light
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            // Earthrager Ptah
+            case 75540: // Flame Bolt dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 83650: // Raging Smash
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 75547: // Quicksand AOE
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            case 75339: // Earthspike dmg
+                spellInfo->AttributesEx3 &= ~SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 94974: // Earthspike
+                spellInfo->AttributesEx3 &= ~SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            // Anraphet
+            case 76094: // Alpha Beams aoe
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(30);
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 76956: // Alpha Beams dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 75609: // Crumbling Ruin
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            // Isiset
+            case 74374: // Arcane Barrage
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            // Setesh
+            case 76146: // Shadow Bolt Volley
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            // Ammunae
+            case 75702: // Noxious Spore
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            case 75790: // Rampant Growth
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            // Rajh
+            case 73872: // Sun Strike
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 73874: // Sun Strike dmg
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                spellInfo->Effects[EFFECT_0].TargetA = 0;
+                break;
+            case 76355: // Blessing of the Sun aura
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 74108: // Solar Winds dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(26);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(26);
+                break;
+            case 89133: // Solar Fire dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(26);
+                break;
+            // ENDOF HALLS OF ORIGINATION SPELLS
+            // Firelands (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // FIRELANDS SPELLS
+            //
+            // Trash
+            case 101093:
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                break;
+            case 99692: // Terrifying Roar
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(33);
+                break;
+            case 97552: // Lava Shower dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(26);
+                break;
+            case 99993: // Fiery Blood
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 100273: // Shell Spin dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 100799: // Fire Torment dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                break;
+            case 99530: // Flame Stomp
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 99555: // Summon Lava Jest
+                spellInfo->MaxAffectedTargets = 4;
+                break;
+            // Shannox
+            case 100002: // Hurl Spear dmg
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                break;
+            case 100031: // Hurl Spear aoe
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 100495: // Magma Flare
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(27);
+                break;
+            case 99945: // Face Rage jump
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                spellInfo->Attributes |= SPELL_ATTR0_IMPOSSIBLE_DODGE_PARRY_BLOCK;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_IGNORE_HIT_RESULT;
+                break;
+            case 99947: // Face Rage aura
+                spellInfo->Attributes |= SPELL_ATTR0_IMPOSSIBLE_DODGE_PARRY_BLOCK;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_IGNORE_HIT_RESULT;
+                break;
+            case 100415: // Rage
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 99937: // Jagged Tear
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            // Bethtilac
+            case 99052: // Smoldering Devastation
+                spellInfo->InterruptFlags = 0;
+                break;
+            case 98471: // Burning Acid
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 97202: // Fiery Web Spin
+                spellInfo->MaxAffectedTargets = 1;
+                spellInfo->ChannelInterruptFlags |= CHANNEL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 98997: // Clear Spiderweb Filament
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                break;
+            case 99304: // Consume (drone)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 99476: // The Widow Kiss
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 99506;
+                break;
+            case 99526: // Fixate
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                break;
+            case 99999: // Fixate (broodling)
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                break;
+            // Alysrazor
+            case 102111: // Cataclysm
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_SCRIPT_EFFECT;
+                break;
+            case 99208: // Ritual of the Flame dmg
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 99558: // Meteoric Impact
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 99274: // Molten Meteor dmg
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                spellInfo->Effects[EFFECT_1].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 99844: // Blazing Claw dmg
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CONE_ENEMY_104;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_CONE_ENEMY_104;
+                break;
+            case 99794: // Fiery Vortex dmg
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 100640: // Harsh Winds
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 99816: // Fiery Tornado dmg
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 99747: // Blazing Buffet dmg
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 99461: // Blazing Power dmg
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                spellInfo->Effects[EFFECT_1].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                break;
+            case 99427: // Incindiary Cloud dmg
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                spellInfo->Effects[EFFECT_1].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 98885: // Brashfire
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                spellInfo->Effects[EFFECT_1].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 99919: // Ignition
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 99529: // Incindiary Cloud sum
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 99528: // Blazing Power sum
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 99605: // Firestorm
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                spellInfo->Effects[EFFECT_2].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 99606: // Firestorm dot
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 101410: // Molten Feather bar
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 100744: // Firestorm heroic
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 100745: // Firestorm heroic dmg
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            // Lord Rhyolith
+            case 98843: // Ride Vehicle
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 98010: // Volcanic Birth
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                break;
+            case 98493: // Heated Volcano
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 98255: // Molten Armor
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                spellInfo->Effects[EFFECT_1].ApplyAuraName = 0;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                spellInfo->Effects[EFFECT_2].ApplyAuraName = 0;
+                spellInfo->Effects[EFFECT_2].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_2].TargetB = 0;
+                break;
+            case 97230: // Magma Flow area
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(1); // 10 seconds
+                break;
+            case 99875: // Fuse
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Effects[EFFECT_2].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_2].TargetB = 0;
+                break;
+            case 98135: // Summon Fragment of Rhyolith
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 98553: // Summon Spark of Rhyolith
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 98136: // Summon Fragment of Rhyolith sum
+            case 98552:
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(21);
+                break;
+            case 98649: // Meltdown dmg
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                break;
+            // Baleroc
+            case 99351: // Inferno Blade
+                spellInfo->Attributes &= ~SPELL_ATTR0_ON_NEXT_SWING;
+                break;
+            case 99262: // Vital Spark
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 99515: // Final Countdown
+                spellInfo->MaxAffectedTargets = 2;
+                break;
+            case 99254: // Torment visual
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 99256: // Torment
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            // Majordomo Staghelm
+            case 98565: // Burning Orbs summon
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 98229: // Concentration
+                spellInfo->Effects[EFFECT_2].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            // Ragnaros
+            case 98159: // Magma Trap aoe
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 98710: // Sulfuras Smash
+                spellInfo->AttributesEx3 &= ~SPELL_ATTR5_DONT_TURN_DURING_CAST;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 98708: // Sulfuras Smash
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 101088: // Lavalogged
+                spellInfo->ExcludeTargetAuraSpell = 101008;
+                break;
+            case 99012: // Splitting Blow script
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_CASTER;
+                break;
+            case 98497: // Molten Seed aoe 2
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 98498: // Molten Seed dmg
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_DUMMY;
+                break;
+            case 100158: // Molten Power
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 99125: // Blazing Heat dummy
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 99129: // Blazing Heat summon
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 99267: // Living Meteor aoe 1
+                spellInfo->MaxAffectedTargets = 1;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 100171: // World in Flame
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(566); // 8 seconds
+                break;
+            case 98981: // Lava Bolt
+                spellInfo->MaxAffectedTargets = 4;
+                break;
+            case 100476: // Breadth of Frost summon
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(23);
+                break;
+            case 100567: // Breadth of Frost dmg
+                spellInfo->ExcludeTargetAuraSpell = 100567;
+                break;
+            case 100679: // Dreadflame summon
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 100714: // Cloudburst missile
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 100644: // Entrapping Roots summon
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(23);
+                break;
+            case 100653: // Entrapping Roots dmg
+                spellInfo->ExcludeTargetAuraSpell = 100653;
+                break;
+            case 100777: // Magma Geyser
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                break;
+            case 100941: // Dreadflame dmg
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            // ENDOF FIRELANDS
+            // Dragon Soul (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // DRAGON SOUL SPELLS
+            //
+            // Flood aoe
+            case 107796:
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            // Flood channel
+            case 107791:
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            // Boulder Smash aoe
+            case 107596:
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 108220: // Deep Corruption
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 108183: // Twilight Submission
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 108096: // Twilight Portal Beam
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            // Morchok
+            case 103821: // Earthen Vortex
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_APPLY_AURA;
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_MOD_STUN;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_60_YARDS);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_60_YARDS);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_60_YARDS);
+                break;
+            case 103178: // Earths Vengeance dmg
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(618);
+                break;
+            case 103534: // Danger
+            case 103536: // Warning
+            case 103541: // Safe
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 103687: // Crush Armor
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 103785: // Black Blood of the Earth dmg
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            // Yor'sahj The Unsleeping
+            case 105420: // Color Combine 1
+            case 105435: // Color Combine 2
+            case 105436: // Color Combine 3
+            case 105437: // Color Combine 4
+            case 105439: // Color Combine 5
+            case 105440: // Color Combine 6
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_DEST_AREA_ENTRY;
+                break;
+            case 105636: // Corrupted Minions aura
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                break;
+            case 105534: // Mana Void dummy
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                break;
+            case 109390: // Deep Corruption dmg (trash)
+            case 105173: // Deep Corruption dmg
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_IGNORE_HIT_RESULT;
+                break;
+            case 108228: // Mana Diffusion
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_IGNORE_HIT_RESULT;
+                break;
+            // Warlord Zon'ozz
+            case 103527: // Void Diffusion dmg
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_BE_REFLECTED;
+                break;
+            case 104031: // Void Diffusion debuff
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 109197: // Tentacle Toss aoe 1
+            case 109237: // Tentacle Toss aoe 2
+                spellInfo->MaxAffectedTargets = 1;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 109240: // Tentacle Toss jump
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 104347: // Shadow Gaze
+                spellInfo->AttributesEx4 &= ~SPELL_ATTR4_IGNORE_RESISTANCES;
+                break;
+            case 104378: // Black Blood of Go'rath
+                spellInfo->AttributesEx4 &= ~SPELL_ATTR4_IGNORE_RESISTANCES;
+                break;
+            case 104377: // Black Blood of Go'rath
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                spellInfo->AttributesEx4 &= ~SPELL_ATTR4_IGNORE_RESISTANCES;
+                break;
+            // Hagara the Stormbinder
+            case 109393:
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                break;
+            case 109305: // Frozen Grasp
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_100_YARDS);
+                break;
+            case 109307: // Frozen Grasp grip
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_JUMP_DEST;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_CASTER;
+                break;
+            case 109315: // Icicle
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 105311: // Crystalline Tether
+            case 105482:
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 105316: // Ice Lance dmg
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 105256: // Frozen Tempest
+                spellInfo->Mechanic = 0;
+                break;
+            case 105367: // Lightning Conduit dummy 1
+                //spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(39); // 2 secs
+                //spellInfo->Effects[EFFECT_0].SetRadiusIndex(EFFECT_RADIUS_10_YARDS);
+                //spellInfo->Effects[EFFECT_0].ChainTarget = 25;
+                //spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(39); // 1 secs
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                spellInfo->Effects[EFFECT_1].Effect = SPELL_EFFECT_APPLY_AURA;
+                spellInfo->Effects[EFFECT_1].ApplyAuraName = SPELL_AURA_PERIODIC_DUMMY;
+                spellInfo->Effects[EFFECT_1].ApplyAuraTickCount = 1000;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 105371: // Lightning Conduit dummy 2
+                //spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(39); // 1 secs
+                spellInfo->AttributesEx5 |= SPELL_ATTR5_HIDE_DURATION;
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 105369: // Lightning Conduit dmg
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(39); // 1 secs
+                spellInfo->AttributesEx5 |= SPELL_ATTR5_HIDE_DURATION;
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                spellInfo->AttributesEx8 |= SPELL_ATTR8_DONT_RESET_PERIODIC_TIMER;
+                break;
+            case 107850: // Focused Assault dmg
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(13); // 50000
+                spellInfo->Effects[EFFECT_0].BasePoints = 100;
+                break;
+            case 109325: // Frostflake
+                spellInfo->StackAmount = 9;
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 105289: // Shattered Ice
+                spellInfo->InterruptFlags = 0;
+                break;
+            case 105409: // Water Shield
+                spellInfo->Effects[EFFECT_2].ApplyAuraTickCount = 8000;
+                break;
+            case 109557: // Storm Pillars
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            // Ultraxion
+            case 106374: // Unstable Twilight aoe 1
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 109176: // Unstable Twilight aoe 2
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 105900: // Essence of Dreams
+                spellInfo->Effects[EFFECT_1].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 106371: // Hour of Twilight
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 103327;
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 106174;
+                break;
+            case 108491: // Charging Up (Kalecgos)
+                spellInfo->AuraInterruptFlags |= AURA_INTERRUPT_FLAG_CAST;
+                break;
+            // Warmaster Blackhorn
+            case 107558: // Degeneration
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                break;
+            case 107567: // Brutal Strike
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                break;
+            case 107588: // Twilight Onslaught
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 108038: // Harpoon
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(13); // 5000 yards
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 107518: // Detonate
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 108046: // Shockwave
+            case 110137:
+                spellInfo->AttributesEx5 |= SPELL_ATTR5_USABLE_WHILE_STUNNED;
+                spellInfo->InterruptFlags &= ~SPELL_INTERRUPT_FLAG_MOVEMENT;
+                break;
+            case 108041: // Artillery Barrage
+                spellInfo->Effects[EFFECT_0].BasePoints = 0;
+                break;
+            // Spine of Deathwing
+            case 105490: // Fiery Grip
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                break;
+            case 105241: // Absorb Blood
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(26); // 4 yards
+                break;
+            case 105845: // Nuclear Blast
+                spellInfo->InterruptFlags = 0;
+                break;
+            case 105479: // Searing Plasma
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                break;
+            case 105777: // Roll Control
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(27); // 3 seconds
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 105847: // Seal Armor Breach
+            case 105848:
+                spellInfo->InterruptFlags = 0;
+                break;
+            case 106199: // Blood Corruption: Death
+            case 106200: // Blood Corruption: Earth
+                spellInfo->StackAmount = 1;
+                break;
+            // Madness of Deathwing
+            case 106663: // Carrying Winds
+            case 106668:
+            case 106670:
+            case 106672:
+            case 106674:
+            case 106676:
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                spellInfo->ExcludeCasterAuraSpell = 0;
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(36); // 1 second
+                break;
+            case 106400: // Implale
+            case 108649: // Corrupting Parasite
+                spellInfo->Attributes |= SPELL_ATTR0_UNAFFECTED_BY_INVULNERABILITY;
+                spellInfo->AttributesEx |= SPELL_ATTR1_UNAFFECTED_BY_SCHOOL_IMMUNE;
+                break;
+            case 108813: // Unstable Corruption
+                spellInfo->Effects[EFFECT_1].Effect = SPELL_EFFECT_DUMMY;
+                break;
+            case 105445: // Blistering Heat dmg
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                break;
+            case 106444: // Impale
+                spellInfo->AttributesEx |= SPELL_ATTR1_UNAFFECTED_BY_SCHOOL_IMMUNE;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            case 107029: // Impale Aspect
+            case 106548:
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            case 105841: // Degenerative Bite dmg
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS;
+                break;
+            case 105937: // Regenerative Blood heal
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 105799: // Time Zone missile
+            case 107055: // Time Zone missile 2
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 106940: // Trigger Concentration
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                break;
+            case 105830: // Time Zone aura (debuff)
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                spellInfo->Effects[EFFECT_1].ApplyAuraName = 0;
+                break;
+            case 106242: // Elementium Meteor target
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 109102: // Congealing Blood
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            case 106043: // Spellweave
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_IGNORE_HIT_RESULT; // LoA: SPELL_ATTR8_CANT_MISS
+                break;
+            case 106791: // Shrapnel
+                spellInfo->AttributesEx4 |= SPELL_ATTR4_IGNORE_RESISTANCES;
+                break;
+            case 106794: // Shrapnel (visual)
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CHANNELED_1;
+                spellInfo->Attributes |= SPELL_ATTR0_CANT_CANCEL | SPELL_ATTR0_NEGATIVE_1;
+                break;
+            case 106814: // Base Visual
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            // Aspects auras
+            // Increase duration up to 10 secs
+            case 106028:
+            case 106027:
+            case 106457:
+            case 106464:
+            case 106029:
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(1); // 10 secs
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 106040: // Spellweaving
+                spellInfo->ProcChance = 10;
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(1); // 10 secs
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            // Increase amplitude
+            case 105825:
+            case 105823:
+            case 106456:
+            case 106463:
+            case 106026:
+            case 106039:
+                spellInfo->Effects[EFFECT_0].ApplyAuraTickCount = 7000;
+                break;
+            case 106527: // Cataclysm screen
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(1); // 10 secs
+                break;
+            // Expose Weakness
+            case 106588:
+            case 106600:
+            case 106613:
+            case 106624:
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            // ENDOF DRAGON SOUL SPELLS
+            // Gate of the Setting Sun (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 118787: // Resin Burst
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 111671: // Battering Headbutt
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                spellInfo->Effects[EFFECT_2].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 124656: // Great wall corner B
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_20_YARDS);
+                break;
+            case 107078: // Viscous Fluid
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CHANNELED_1;
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CHANNELED_2;
+                spellInfo->Effects[EFFECT_0].ApplyAuraTickCount = 1500;
+                break;
+            case 107215: // Mution Explosion
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 113645: // Sabotage
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_TARGET_SELF;
+                break;
+            // Scarlet Halls (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 113364: // Book Burner
+                spellInfo->MaxAffectedTargets = 1;
+                spellInfo->Effects[EFFECT_1].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                spellInfo->AttributesEx2 &= ~SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 113366: // Book Burner Cosmetic
+                spellInfo->MaxAffectedTargets = 1;
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CHANNELED_1;
+                break;
+            case 113641: // Dragon Breath
+                spellInfo->AttributesEx &= ~0x00004000; // SPELL_ATTR1_CHANNEL_TRACK_TARGET
+                break;
+            case 113653: // Dragon Breath eff
+                spellInfo->AttributesEx3 &= ~SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 125492: // Shield Breaker [temp till vehicle on players doesn`t work...]
+                spellInfo->Effects[EFFECT_0].Effect = 0;
+                break;
+            case 112955: // Light Blades
+                spellInfo->Effects[EFFECT_1].Mechanic = MECHANIC_NONE;
+                break;
+            case 113719: // Cannon Blast
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                break;
+            case 111894: // Dog food
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            // Blackrock Caverns (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // BLACKROCK CAVERNS SPELLS
+            //
+            // Rom'ogg Bonecrusher
+            case 75272: // Quake
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(23);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(23);
+                break;
+            case 82189: // Chains of Woe
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 82192: // Chains of Woe Root Aura
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(9);
+                break;
+            // Corla
+            case 75677: // Nether Beam
+                spellInfo->Effects[0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            // Ascendant Lord Obsidius
+            case 76186: // Thinderclap
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 76164: // Shadow of Obsidius
+                spellInfo->Effects[0].BasePoints = 10000000;
+                break;
+            // ENDOF BLACKROCK CAVERNS SPELLS
+            // Throne of the Tides (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // THRONE OF THE TIDES SPELLS
+            //
+            // Lady Nazjar
+            case 90479: // Waterspout dmg
+                spellInfo->Effects[0].Effect = 0;
+                break;
+            case 75690: // Waterspout knock
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(7);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(7);
+                break;
+            case 75700: // Geyser Errupt
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 94046: // Geyser Errupt knock
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 75813: // Chain Lightning
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 75993: // Lightning Surge dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 80564: // Fungal Spores dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            // Commander Ulthok
+            case 76085: // Dark Fissure dmg
+            case 91375:
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(29);
+                break;
+            case 76047:
+                spellInfo->Effects[0].TargetB = 0;
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(29);
+                break;
+            // Erunak Stonespeaker
+            case 84945: // Earth Shards dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            // Mindbender Ghursha
+            case 76341: // Unrelenting Agony dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            // Ozumat
+            case 83463: // Entangling Grasp
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 83915: // Brain Spike
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(23);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(23);
+                break;
+            case 83561: // Blight of Ozumat
+            case 83608:
+                spellInfo->AttributesEx8 |= SPELL_ATTR8_DONT_RESET_PERIODIC_TIMER;
+                break;
+            // ENDOF THRONE OF THE TIDES SPELLS
+            // The Stonecore (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // THE STONECORE SPELLS
+            //
+            // Corborus
+            case 82415: // Dumpening Wave
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 92122: // Crystal Shard dmg
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            // Slabhide
+            case 80800: // Eruption
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 80801: // Eruption aura
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            // Ozruk
+            case 78807: // Shatter
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                break;
+            case 92426: // Paralyze
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            // High Priestess Azil
+            case 79251: // Gratity Well aura
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 79249: // Gravity Well aura dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_0].BasePoints = 3000;
+                break;
+            case 79050: // Arcane Shield dmg
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            // ENDOF STONECORE SPELLS
+            // The Vortex Pinnacle (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // THE VORTEX PINNACLE SPELLS
+            //
+            // Grand Vizier Ertan
+            case 86292: // Cyclone Shield dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(26);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(26);
+                spellInfo->Effects[2].RadiusEntry = sSpellRadiusStore.LookupEntry(26);
+                break;
+            // Asaad
+            case 87551: // Supremacy of the Storm dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 87622: // Chain Lightning
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                break;
+            case 87618: // Static Cling
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 86911: // Unstable Grounding Field
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->InterruptFlags = 0;
+                break;
+            case 87517: // Grounding Field Visual Beams
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_2].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            // Altairus
+            case 88276: // Call of Wind Dummy
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 88282: // Upwind of Altairus
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(9);
+                break;
+            // Trash
+            case 87854: // Arcane Barrage
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 88073: // Starfall
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 87761: // Rally
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(10);
+                break;
+            case 87933: // Air Nova
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 85159: // Howling Gale dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 85084: // Howling Gale
+                spellInfo->Effects[0].TriggerSpell = 85159;
+                break;
+            case 87765: // Lightning Lash Dummy
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 87768: // Lightning Nova
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 88170: // Cloudburst
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 89522: // Catch Fall
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_CASTER;
+                break;
+            case 89526: // Catch Fall
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_DEST_DEST;
+                break;
+            // ENDOF THE VORTEX PINNACLE SPELLS
+            // Grim Batol (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // GRIM BATOL SPELLS
+            //
+            // Trash
+            case 76517: // Eruption Fire
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                break;
+            case 76782: // Rock Smash dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 76786: // Fissure dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 76101: // Lightning Strike dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 76392: // Arcane Slash
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                break;
+            case 76370: // Warped Twilight
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 76620: // Azure Blast
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 76404: // Crimson Charge
+                spellInfo->EquippedItemClass = -1;
+                spellInfo->EquippedItemSubClassMask = -1;
+                break;
+            case 76409: // Crimson Shockwave
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 76327: // Blaze
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 76693: // Empowering Twilight dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 76627: // Mortal Strike
+                spellInfo->EquippedItemClass = -1;
+                spellInfo->EquippedItemSubClassMask = -1;
+                break;
+            case 76603: // Earth Spike
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                break;
+            case 76411: // Meat Grinder
+                spellInfo->EquippedItemClass = -1;
+                spellInfo->EquippedItemSubClassMask = -1;
+                break;
+            case 76413: // Meat Grinder dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 76578: // Chain Lightning
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            // General Umbriss
+            case 74675: // Blitz dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 74837: // Modgud Malady
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 90170: // Modgud Malice aura
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                spellInfo->Effects[1].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                spellInfo->Effects[2].Effect = 0;
+                break;
+            // Forgemaster Throngus
+            case 74976: // Disorenting Roar
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 90754: // Lava Patch dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 74986: // Cave In dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 74984: // Mighty Stomp
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            // Drahga Shadowburner
+            case 75238: // Supernova
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                spellInfo->Effects[2].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 75245: // Burning Shadowbolt
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 75317: // Seeping Twilight dmg
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            // ENDOF GRIM BATOL SPELLS
+            // Lost City of the Tolvir (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // LOST CITY OF THE TOL'VIR
+            //
+            case 83644: // Mystic Trap N
+                spellInfo->MaxAffectedTargets = 3;
+                break;
+            case 83112: // Land Mine Player Search Effect
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(7);
+                spellInfo->AttributesEx3 = SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 91263: // Detonate Traps
+                spellInfo->Attributes |= SPELL_ATTR0_UNAFFECTED_BY_INVULNERABILITY;
+                break;
+            case 84799: // Paralytic Blow Dart N
+                spellInfo->Attributes = 0;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                spellInfo->Effects[EFFECT_2].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                spellInfo->Effects[EFFECT_2].TargetB = 0;
+                spellInfo->Targets = TARGET_FLAG_UNIT;
+                break;
+            case 83131: // Summon Shockwave Target N
+            case 83132: // Summon Shockwave Target S
+            case 83133: // Summon Shockwave Target W
+            case 83134: // Summon Shockwave Target E
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Targets = TARGET_FLAG_DEST_LOCATION;
+                break;
+            case 83454: // Shockwave N
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                break;
+            case 81690: // Scent of Blood N
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 82263: // Merged Souls
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_2].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                spellInfo->Effects[EFFECT_2].TargetB = 0;
+                spellInfo->Targets = TARGET_FLAG_UNIT;
+                break;
+            case 82430: // Repentance
+                spellInfo->Effects[EFFECT_0].MiscValue = 250;
+                break;
+            case 91196: // Blaze of the Heavens
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(7);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(7);
+                break;
+            case 88814: // Hallowed Ground N
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(32);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(32);
+                break;
+            case 81942: // Heaven's Fury N
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                break;
+            case 82622: // Plague of Ages N
+                spellInfo->MaxAffectedTargets = 1;
+                spellInfo->AttributesEx = SPELL_ATTR1_CANT_TARGET_SELF;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS | SPELL_ATTR3_IGNORE_HIT_RESULT;
+                break;
+            case 82637: // Plague of Ages N
+                spellInfo->ExcludeTargetAuraSpell = 82622;
+                spellInfo->MaxAffectedTargets = 1;
+                spellInfo->Attributes &= ~SPELL_ATTR0_NEGATIVE_1;
+                spellInfo->AttributesEx = SPELL_ATTR1_CANT_TARGET_SELF;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS | SPELL_ATTR3_IGNORE_HIT_RESULT;
+                break;
+            case 82640: // Plague of Ages N
+                spellInfo->ExcludeTargetAuraSpell = 82622;
+                spellInfo->MaxAffectedTargets = 1;
+                spellInfo->Attributes &= ~SPELL_ATTR0_NEGATIVE_1;
+                spellInfo->AttributesEx = SPELL_ATTR1_CANT_TARGET_SELF;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS | SPELL_ATTR3_IGNORE_HIT_RESULT;
+                break;
+            case 82139: // Repentance
+                spellInfo->AttributesEx3 &= ~SPELL_ATTR3_DEATH_PERSISTENT;
+                break;
+            case 82425: // Wail of Darkness N
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(32);
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_SRC_CASTER;
+                spellInfo->Effects[EFFECT_1].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 84546: // Static Shock
+            case 84555: // Static Shock
+            case 84556: // Static Shock
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Targets = TARGET_FLAG_DEST_LOCATION;
+                break;
+            case 84956: // Call of Sky
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                spellInfo->Targets = TARGET_FLAG_DEST_LOCATION;
+                break;
+            case 83455: // Chain Lightning N
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 83790: // Cloud Burst
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_DEST_DEST_RANDOM;
+                spellInfo->Targets = TARGET_FLAG_DEST_LOCATION;
+                break;
+            case 83051: // Cloud Burst
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(7);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(7);
+                break;
+            case 83566: // Wailing Winds
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_2].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                spellInfo->Effects[EFFECT_2].TargetB = 0;
+                break;
+            case 83094: // Wailing Winds N
+                spellInfo->AttributesEx4 |= SPELL_ATTR4_TRIGGERED;
+                break;
+            case 83151: // Absorb Storms
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_NEARBY_ENTRY;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_CASTER;
+                break;
+            case 84126: // Call Scorpid
+            case 82791: // Call Crocolisk
+                spellInfo->Attributes = 0;
+                break;
+            case 82224: // Soul Fragment
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 84589: // Deflecting Winds
+                spellInfo->Effects[EFFECT_0].Effect = 0;
+                break;
+            // ENDOF LOST CITY OF THE TOL'VIR
+            // Shadowfang Keep (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 93720: // Wracking Pain
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 93810: // Calamity dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 93423: // Asphyxiate
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 93468: // Stay of Execution
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 93706: // Stay of Execution t
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(28);
+                break;
+            case 93956: // Cursed Veil
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                break;
+            case 93722: // Shield of Perfidious dmg
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CONE_ENEMY_24);
+                break;
+            case 93697: // Conjure Poisonous Mixture
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                break;
+            case 93505: // Conjure Frost Mixture
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(18);
+                break;
+            case 93617: // Toxic Coagulant dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                break;
+            case 93689: // Toxic Catalyst dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                spellInfo->Effects[EFFECT_2].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                break;
+            case 93527: // Ice Shards
+                spellInfo->AttributesEx &= ~0x10000000; // SPELL_ATTR1_DONT_DISPLAY_IN_AURA_BAR
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            // End Time (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // END TIME SPELLS
+            //
+            // Trash
+            case 109952: // Cadaver Toss
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 102066: // Flesh Rip
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            // Echo of Tyrande
+            case 102242: // Tears of Elune script
+                spellInfo->MaxAffectedTargets = 2;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 102244: // Tears of Elune dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_2_YARDS);
+                break;
+            case 102542: // Achievement
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 102002: // Shrink
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                break;
+            case 102193: // Moonbolt
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 102149: // Moonlance dmg
+                spellInfo->ExcludeTargetAuraSpell = 102149;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                spellInfo->Effects[EFFECT_1].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 102414: // Dark Moonlight
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 0;
+                break;
+            case 102173: // Stardust
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            case 102151: // Moonlance summon 1
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_5_YARDS);
+                break;
+            // Echo of Sylvanas
+            case 101397: // Death Grip aoe
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 101200: // Summon Ghoul
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_100_YARDS);
+                break;
+            case 100865: // Wracking Pain target aura
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_100_YARDS);
+                break;
+            case 101257: // Wracking Pain dmg
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_SRC_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_100_YARDS);
+                break;
+            case 101547: // Blighted Arrows
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_DEST_AREA_ENTRY;
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(13);
+                break;
+            case 101401: // Blighted Arrows
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = 4;
+                break;
+            // Echo of Baine
+            case 101619: // Magma
+                spellInfo->AttributesEx3 &= ~SPELL_ATTR3_NO_DONE_BONUS;
+                break;
+            case 101840: // Magma Blast
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 101601: // Throw Totem
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(36);
+                break;
+            case 101625: // Pulverize aoe
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 101627: // Pulverize triggered
+                spellInfo->AttributesEx4 |= SPELL_ATTR4_TRIGGERED;
+                break;
+            case 101815: // Pulverize gobject
+                spellInfo->AttributesEx4 |= SPELL_ATTR4_TRIGGERED;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_20_YARDS);
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            // Echo of Jaina
+            case 101812: // Blink
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_DUMMY;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            // Murozond
+            case 102364: // Blessing of Bronze Dragons
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                break;
+            // ENDOF END TIME SPELLS
+            // Well of Eternity (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // WELL OF_ ETERNITY SPELLS
+            //
+            // Trash
+            case 108474: // Crushing Leap
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 0;
+                break;
+            case 105720: // Demon Grip
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 102937: // Demon Grip Root
+                spellInfo->Effects[EFFECT_0].BasePoints = -99;
+                break;
+            // Perotharn
+            case 105496: // Track player
+                spellInfo->Speed = SPEED_CHARGE;
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 107536: // Punishing Flame dmg
+                spellInfo->Effects[EFFECT_0].TargetB = TARGET_UNIT_SRC_AREA_ENEMY;
+                break;
+            // Queen Azshara
+            case 102478: // Ice Fling
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 103241: // Total Obedience
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_INSTAKILL;
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = 0;
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                spellInfo->Effects[EFFECT_1].ApplyAuraName = 0;
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                spellInfo->Effects[EFFECT_2].ApplyAuraName = 0;
+                break;
+            // Mannoroth
+            case 104648: // Nether Portal
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_3_YARDS);
+                break;
+            case 104678: // Debilitating Flay
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 105073: // Wrath of Elune
+                spellInfo->MaxAffectedTargets = 3;
+                break;
+            case 105054: // Summon Felhound
+            case 105058: // Summon Felguard
+            case 105059: // Summon Devastator
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DB;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 105523: // Magistrike Arc
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            // ENDOF WELL OF ETERNITY SPELLS
+            // Hour of Twilight (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // HOUR OF TWILIGHT
+            //
+            case 102475: // thrall lava burst
+            case 104130: // thrall lightning chain
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ENEMY;
+                spellInfo->Effects[EFFECT_0].TargetB = 0;
+                break;
+            case 103905: // Molten Fury
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                spellInfo->AttributesEx6 |= SPELL_ATTR6_CAN_TARGET_UNTARGETABLE;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            // ENDOF HOUR OF TWILIGHT
+            // Hour of Twilight, bosses (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // HOUR OF TWILIGHT SPELLS
+            //
+            // Arcurion
+            case 102480: // Icy Boulder aoe
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            // Archbishop Benedictus
+            case 103600: // Purifying Light targeting
+            case 103768: // Corrupting Twilight targeting
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[EFFECT_1].TargetB = 0;
+                break;
+            case 103648: // Purifying Blast
+            case 103776: // Twilight Bolt
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            case 102915: // Shroud of Luminosity
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            // ENDOF HOUR OF TWILIGHT SPELLS
+            // Stormstout Brewery (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 106847: // Barrel Toss
+                spellInfo->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_DEST_AREA_ENEMY);
+                spellInfo->Effects[0].RadiusEntry = sSpellRadiusStore.LookupEntry(16);
+                break;
+            case 106614: // Barrel Ride
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                spellInfo->Effects[EFFECT_2].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                break;
+            case 94465: // Brew Barrel Aura Canceller
+            case 106647: // Rolling Barrel Cosmetic
+                spellInfo->AttributesEx6 |= SPELL_ATTR6_CASTABLE_WHILE_ON_VEHICLE;
+                break;
+            // Terrace of Endless Spring (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 117230: // Overpowered
+                spellInfo->Effects[0].Effect = SPELL_EFFECT_APPLY_AURA;
+                break;
+            case 125736: // Night Terrors (missile)
+                spellInfo->Effects[0].Effect = SPELL_EFFECT_DUMMY;
+                break;
+            case 117999: // Light of Wall Buff
+            case 117866: // Champion of the Light
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_DONT_SAVE_AURA_TO_DB;
+                break;
+            // Isle of Thunder (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 140244: // Lightning Crack
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_TARGET_SELF;
+                break;
+            case 137263: // Jump on pterrorwing
+                spellInfo->Effects[EFFECT_1].ApplyAuraName = SPELL_AURA_DUMMY;
+                break;
+            case 140639: // Infiltrating Stormsea
+                spellInfo->AttributesEx |= SPELL_ATTR1_CANT_TARGET_SELF;
+                break;
+            case 139221: // Blood Drip
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(1); // 10 secs
+                break;
+            case 137889: // Siphon Essence (conditions doesn`t work anyway)
+                spellInfo->Effects[EFFECT_1].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_SUMMONER);
+                break;
+            case 140001: // Event Cleanup (unk effect 426)
+                spellInfo->Effects[EFFECT_0].Effect = 0;
+                break;
+            // Timeless Isle (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // TIMELESS ISLE
+            //
+            case 144539: // Jadefire Wall Damage
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 144545: // Jadefire Bolt Selector
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 144640: // Leap
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 0;
+                break;
+            // ENDOF TIMELESS ISLE
+            // Stormstout Brewery, the rest (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 106768: // Brew Barrel Periodic Trigger
+                spellInfo->Effects[EFFECT_0].Effect = 0;
+                break;
+            case 106808: // Ground Pound
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CHANNELED_2;
+                break;
+            // STORMSTOUT BREWERY ENDOF
+            // Scenarios (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            // SCENARIOS:
+            //
+            case 131641: // Rain of Sha
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_10_YARDS);
+                break;
+            case 125510: // Speed of Jinja
+                spellInfo->Effects[EFFECT_0].Effect = 0;
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CHANNELED_2;
+                break;
+            case 121886: // Throw Keg in Cauldron
+            case 141812: // Cannon Launch
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_DEST;
+                break;
+            case 121872: // Cleaver Toss
+                spellInfo->Attributes &= ~SPELL_ATTR0_LEVEL_DAMAGE_CALCULATION;
+                break;
+            case 133556: // Bombard
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            case 133557: // Bombard damage
+                spellInfo->Attributes |= SPELL_ATTR0_LEVEL_DAMAGE_CALCULATION;
+                break;
+            case 122142: // Earth Shattering
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            case 120349: // Fire Trap
+            case 123800: // Lightning Trap
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                break;
+            case 134985: // Meet the scout (Show`s like DB_TARGET, not nearby entry in sniff data)
+            case 134996: // Meet the scout
+            case 134089: // Meet the scout (Horde)
+            case 136170: // Meet the scout
+                spellInfo->Effects[0].TargetA = TARGET_DEST_DB;
+                break;
+            case 142139: // Stone Rain
+                spellInfo->Effects[EFFECT_0].BasePoints = 32500;
+                break;
+            case 139186: // Eternal Banishment (seems like not summoner, static spawn)
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_1].TargetA = TARGET_UNIT_TARGET_ANY;
+                spellInfo->Effects[EFFECT_2].TargetA = TARGET_UNIT_TARGET_ANY;
+                break;
+            case 134210: // Memory of Relicvary
+                spellInfo->AreaGroupId = 0; // wrong section, shouldn`t require black temple map
+                break;
+            case 125564: // Whirlpool
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 0;
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 132776: // Summon Rope Swing
+            case 132787: // Summon Net Climber
+                spellInfo->Effects[EFFECT_0].TargetA = TARGET_UNIT_CASTER; // should have same like 141133 for corrent work
+                break;
+            case 144374: // Invoke Lava
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 142629: // Banana Storm Eff
+            case 142191: // Amber Globule Detonation
+            case 133156: // Electric Field
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
+                break;
+            case 142238: // Heal Illusion
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            // ENDOF SCENARIOS:
+            // Mogu'shan Vaults, the rest (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 116272: // Banishment
+                spellInfo->Effects[EFFECT_0].MiscValue = 6; // Set Phase to 6
+                break;
+            case 20005: // Chilled
+                spellInfo->Mechanic = MECHANIC_SNARE;
+                break;
+            case 89640: // Water Spirit
+                spellInfo->Effects[EFFECT_0].BasePoints = 5000;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_DONE_BONUS;
+                break;
+            case 130649: // Life Spirit
+                spellInfo->Effects[EFFECT_0].BasePoints = 20000;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_DONE_BONUS;
+                break;
+            // ENDOF MOGU'SHAN VAULT
+            // Terrace of Endless Spring, the rest (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 123461: //Get Away!
+                /*spellInfo->Effects[2].Effect = SPELL_EFFECT_APPLY_AURA;
+                spellInfo->Effects[2].ApplyAuraName = SPELL_AURA_APPLY_CREATURE_IMMUNITIES;
+                spellInfo->Effects[2].MiscValue = 1614;
+                spellInfo->Effects[2].MiscValueB = 0;
+                spellInfo->Effects[2].TargetA = TARGET_UNIT_CASTER;
+                spellInfo->Effects[2].TargetB = 0;*/
+                break;
+            case 119841: // Fearless
+                spellInfo->Effects[0].TargetB = TARGET_DEST_DB;
+                spellInfo->Effects[1].TargetB = TARGET_DEST_DB;
+                break;
+            case 117988: // Defiled Ground
+                spellInfo->Effects[0].Effect = 0;
+                spellInfo->Effects[1].Mechanic = MECHANIC_NONE;
+                break;
+            case 117163: // Water bolt
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CANT_CRIT;
+                break;
+            case 122777: // Nightmares [idk, seems like not 8]
+                spellInfo->Effects[EFFECT_0].MaxRadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_7_YARDS);
+                spellInfo->Effects[EFFECT_1].MaxRadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_7_YARDS);
+                break;
+            case 122718: // Force and Ferve
+                spellInfo->Attributes |= SPELL_ATTR0_IMPOSSIBLE_DODGE_PARRY_BLOCK;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_IGNORE_HIT_RESULT;
+                spellInfo->AttributesEx4 |= SPELL_ATTR4_IGNORE_RESISTANCES;
+                spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
+                break;
+            // ENDOF TERRACE OF ENDLESS SPRING
+            // Siege of Niuzao Temple (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 119990: // Summon Sappling
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(0);
+                break;
+            case 120095: // Detonate Visual
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            case 120270: // Drain Barrel (Top)
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ENTRY);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(0);
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_10_YARDS);
+                spellInfo->Effects[EFFECT_1].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ENTRY);
+                spellInfo->Effects[EFFECT_1].TargetB = SpellImplicitTargetInfo(0);
+                spellInfo->Effects[EFFECT_1].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_10_YARDS);
+                spellInfo->ExplicitTargetMask = TARGET_FLAG_UNIT_MASK;
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(285); // 1s
+                break;
+            case 124277: // Blade Rush Summon forcecast
+            case 120561: // Bombard
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 121442: // Caustic Pitch
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_DEST_DEST);
+                spellInfo->ExplicitTargetMask = TARGET_FLAG_DEST_LOCATION;
+                break;
+            case 121448: // Encased in Resin
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_APPLY_AURA;
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_MOD_STUN;
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(0);
+                spellInfo->ExplicitTargetMask = TARGET_FLAG_UNIT_MASK;
+                break;
+            case 122376: // Barrel Drop
+                spellInfo->AttributesEx6 |= SPELL_ATTR6_CASTABLE_WHILE_ON_VEHICLE;
+                break;
+            //
+            // ZUL'GURUB SPELLS (LoA's corrections; its scripts are the ones ported here)
+            //
+            // Venoxis
+            case 96489: // Toxic Explosion
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(14);
+                break;
+            case 96560: // Word of Hethiss
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(13);
+                break;
+            case 96842: // Bloodvenom
+                spellInfo->MaxAffectedTargets = 3;
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(41);
+                break;
+            case 96638: // Bloodvenom dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(26);
+                break;
+            case 96685: // Venomous Infusion dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(7);
+                break;
+            case 96475: // Toxic Link
+                spellInfo->MaxAffectedTargets = 2;
+                break;
+            case 96476: // Toxic Link dummy
+                spellInfo->MaxAffectedTargets = 1;
+                spellInfo->TargetAuraSpell = 96477;
+                break;
+            // Zanzil
+            case 96319:
+            case 96316:
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_DUMMY;
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = 0;
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo();
+                spellInfo->Effects[EFFECT_1].Effect = 0;
+                break;
+            case 96342: // Pursuit
+                spellInfo->Effects[EFFECT_2].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 96914: // Zanzil Fire
+                spellInfo->Effects[EFFECT_0].Effect = SPELL_EFFECT_APPLY_AURA;
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_MOD_STUN;
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo();
+                break;
+            // Kilnara
+            case 96457: // Wall of Agony
+                spellInfo->AttributesEx &= ~SPELL_ATTR1_CHANNELED_1;
+                break;
+            case 96909: // Wail of Sorrow
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                break;
+            case 96422: // Tears of Blood dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(32);
+                break;
+            case 97355: // Gaping Wound jump
+            case 97357: // Gaping Wound dmg
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo();
+                spellInfo->Effects[EFFECT_1].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
+                spellInfo->Effects[EFFECT_1].TargetB = SpellImplicitTargetInfo();
+                break;
+            case 98238: // Rat Lure
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(10);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ENTRY);
+                break;
+            // Jin'do the Godbreaker
+            case 96689: // Spirit World aura
+                // LoA also set the phase effect's MiscValue to its phase mask 2. SkyFire phases by id and the
+                // DBC value (MiscValueB 173) is already right; both effects must reach the players, though.
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ENEMY);
+                spellInfo->Effects[EFFECT_1].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ENEMY);
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_IGNORE_HIT_RESULT;
+                break;
+            case 97022: // Hakkar's Chains
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo();
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                spellInfo->ChannelInterruptFlags = 0;
+                break;
+            case 97172: // Shadows of Hakkar
+            case 97198: // Body Slam
+                spellInfo->InterruptFlags &= ~SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 97597: // Spirit Warrior's Gaze
+            case 97158: // Shadow Spike target
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_ONLY_TARGET_PLAYERS;
+                spellInfo->MaxAffectedTargets = 1;
+                break;
+            case 97152: // Summon Spirit target
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(33);
+                break;
+            case 96964: // Sunder Rift
+                spellInfo->DurationEntry = sSpellDurationStore.LookupEntry(18);
+                break;
+            case 96970: // Sunder Rift
+                spellInfo->ProcChance = 100;
+                break;
+            case 97320: // Sunder Rift
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_SRC_CASTER);
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_SRC_AREA_ALLY);
+                spellInfo->InterruptFlags = 0;
+                break;
+            //
+            // ZUL'AMAN SPELLS (LoA's corrections)
+            //
+            case 43648: // Akil'zon: Electrical Storm
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_MOD_STUN;
+                break;
+            case 42471: // Jan'alai: Hatch Eggs
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(10);
+                spellInfo->MaxAffectedTargets = 3;
+                break;
+            case 42630: // Jan'alai: Fire Bomb dmg
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(15);
+                break;
+            case 43140: // Jan'alai: Flame Breath
+                spellInfo->InterruptFlags &= ~SPELL_INTERRUPT_FLAG_INTERRUPT;
+                spellInfo->ChannelInterruptFlags &= ~SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 97505: // Halazzi: Refreshing Stream heal
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(8);
+                break;
+            case 44132: // Hex Lord Malacrass: Drain Power
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 43095: // Hex Lord Malacrass: Creeping Paralysis
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(12);
+                break;
+            case 43121: // Hex Lord Malacrass: Feather Storm
+                spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(7);
+                break;
+            case 43550: // Hex Lord Malacrass: Mind Control
+                spellInfo->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
+                break;
+            default:
+                break;
+        }
+
+        // Class spell corrections from Legends of Azeroth Pandaria's LoadSpellInfoCorrections (C8).
+        // Only data fixes that stand on their own; LoA's corrections that rewrite effects for its own
+        // scripts (effect -> dummy, new trigger spells, aura type swaps) are left for the C2 script ports.
+        switch (spellInfo->Id)
+        {
+            // ---- Damage/heal already computed by a script: don't add spell power and modifiers again ----
+            case 88767:  // Fulmination (Lightning Shield damage x charges)
+            case 83077:  // Improved Serpent Sting (share of the DoT)
+            case 86678:  // Light of the Ancient Kings (share of the heal)
+            case 101024: // Glyph of Ferocious Bite (heal)
+            case 122233: // Crimson Tempest (DoT from the hit)
+            case 146585: // Execution Sentence (dispel)
+            case 55533:  // Glyph of Healing Wave (share of the heal)
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_DONE_BONUS;
+                break;
+
+            // ---- Warlock ----
+            case 686:    // Shadow Bolt: both damage effects carry the base damage; merge so it hits once
+                spellInfo->Effects[EFFECT_0].BonusMultiplier = spellInfo->Effects[EFFECT_2].BonusMultiplier;
+                spellInfo->Effects[EFFECT_2].Effect = 0;
+                break;
+            case 108505: // Archimonde's Darkness
+                spellInfo->AttributesEx8 |= SPELL_ATTR8_AURA_SEND_AMOUNT;
+                break;
+            case 80240:  // Havoc: also covers Curse of the Elements
+                spellInfo->Effects[EFFECT_1].SpellClassMask[1] |= 0x200;
+                break;
+            case 108371: // Harvest Life: increases DoT damage
+                spellInfo->Effects[EFFECT_0].MiscValue = SPELLMOD_DOT;
+                break;
+            case 6203:   // Soulstone: can be cast on a dead player (battle resurrection)
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_DEAD;
+                break;
+            case 108503: // Grimoire of Sacrifice
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(13);
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 113896: // Demonic Gateway
+            case 120729: // Demonic Gateway
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+
+            // ---- Priest ----
+            case 47753:  // Divine Aegis
+            case 121148: // Cascade
+            case 127629: // Cascade
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 120840: // Cascade
+            case 127631: // Cascade
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                spellInfo->Attributes |= SPELL_ATTR0_UNAFFECTED_BY_INVULNERABILITY;
+                break;
+            case 113792: // Psychic Terror (Psyfiend): interruptible
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 91724:  // Spell Warding: not removed by changing map
+                spellInfo->AuraInterruptFlags &= ~AURA_INTERRUPT_FLAG_CHANGE_MAP;
+                break;
+            case 137323: // Lucidity
+                spellInfo->Effects[EFFECT_0].SpellClassMask[2] |= 0x00400000;
+                break;
+
+            // ---- Druid ----
+            case 124988: // Nature's Vigil
+            case 145153: // Dream of Cenarius
+                spellInfo->Effects[EFFECT_0].RealPointsPerLevel = 0.0f;
+                break;
+            case 52610:  // Savage Roar
+            case 127538: // Savage Roar
+                spellInfo->AttributesEx8 |= SPELL_ATTR8_DONT_RESET_PERIODIC_TIMER;
+                break;
+            case 16931:  // Thick Hide
+                spellInfo->Effects[EFFECT_3].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 110788: // Cloak of Shadows (Symbiosis)
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 110790;
+                break;
+            case 110790: // Cloak of Shadows (Symbiosis)
+                spellInfo->AttributesEx |= SPELL_ATTR1_DISPEL_AURAS_ON_IMMUNITY;
+                break;
+            case 81022:  // Stampede
+                spellInfo->Attributes |= SPELL_ATTR0_UNAFFECTED_BY_INVULNERABILITY;
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_DEATH_PERSISTENT;
+                break;
+            case 100977: // Harmony: also covers Cenarion Ward
+                spellInfo->Effects[EFFECT_0].SpellClassMask[3] |= 0x00000400;
+                break;
+            case 102791: // Wild Mushroom: Bloom
+            case 102792: // Wild Mushroom: Bloom
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 126450: // Clash (Symbiosis)
+                spellInfo->Speed = 42.0f; // SPEED_CHARGE
+                break;
+
+            // ---- Rogue ----
+            case 22482:  // Blade Flurry: doesn't hit dead targets
+                spellInfo->AttributesEx2 &= ~SPELL_ATTR2_CAN_TARGET_DEAD;
+                break;
+            case 58423:  // Relentless Strikes: also Envenom
+                spellInfo->Effects[EFFECT_0].SpellClassMask[1] |= 0x8;
+                break;
+            case 2094:   // Blind
+            case 5374:   // Mutilate
+                spellInfo->Attributes |= SPELL_ATTR0_IMPOSSIBLE_DODGE_PARRY_BLOCK;
+                break;
+            case 31224:  // Cloak of Shadows
+            case 39666:  // Cloak of Shadows
+                spellInfo->Effects[EFFECT_1].TriggerSpell = 81549;
+                break;
+            case 81549:  // Cloak of Shadows
+            case 61851:  // Killing Spree
+                spellInfo->AttributesEx |= SPELL_ATTR1_DISPEL_AURAS_ON_IMMUNITY;
+                break;
+            case 57840:  // Killing Spree
+                spellInfo->AttributesEx6 |= SPELL_ATTR6_CAN_TARGET_INVISIBLE;
+                break;
+            case 57841:  // Killing Spree
+            case 57842:  // Killing Spree Off-Hand
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(13);
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 61249:  // Improved Recuperate
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 137619: // Marked for Death
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+
+            // ---- Hunter ----
+            case 1130:   // Hunter's Mark
+            case 56303:  // Hunter's Mark
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
+                break;
+            case 3355:   // Freezing Trap
+            case 13812:  // Explosive Trap
+            case 45145:  // Snake Trap
+            case 57879:  // Snake Trap
+            case 63487:  // Ice Trap
+                spellInfo->AttributesEx6 |= SPELL_ATTR6_CAN_TARGET_INVISIBLE;
+                break;
+            case 118253: // Serpent Sting
+            case 120699: // Lynx Rush
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(13);
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 53271:  // Master's Call
+            case 54114:  // Heart of the Phoenix
+            case 120761: // Glaive Toss
+            case 121414: // Glaive Toss
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 128997: // Spirit Beast Blessing
+                spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+
+            // ---- Mage ----
+            case 15850:  // Chilled
+            case 16927:  // Chilled
+                spellInfo->Mechanic = MECHANIC_SNARE;
+                break;
+            case 146659: // Glyph of Rapid Displacement
+                spellInfo->AttributesEx8 |= SPELL_ATTR8_AURA_SEND_AMOUNT;
+                break;
+            case 82691:  // Ring of Frost
+                spellInfo->AttributesEx |= (SPELL_ATTR1_CANT_BE_REFLECTED | SPELL_ATTR1_CANT_BE_REDIRECTED);
+                break;
+            case 31687:  // Summon Water Elemental: interruptible
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 115611: // Temporal Ripples
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CANT_CRIT;
+                spellInfo->Effects[EFFECT_0].RealPointsPerLevel = 0.0f;
+                break;
+            case 146557: // Frozen Thoughts
+                spellInfo->Effects[EFFECT_0].SpellClassMask[0] |= 0x00020220;
+                spellInfo->Effects[EFFECT_0].SpellClassMask[1] |= 0x00001000;
+                break;
+
+            // ---- Paladin ----
+            case 2812:   // Denounce: target must be in front
+                spellInfo->FacingCasterFlags |= SPELL_FACING_FLAG_INFRONT;
+                break;
+            case 20066:  // Repentance: interruptible
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
+                break;
+            case 54957:  // Glyph of Flash of Light: also Eternal Flame
+                spellInfo->Effects[EFFECT_0].SpellClassMask[2] |= 0x02000000;
+                break;
+            case 26023:  // Pursuit of Justice
+                spellInfo->Effects[EFFECT_5].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+
+            // ---- Shaman ----
+            case 45284:  // Lightning Bolt (Elemental Overload): affected by Lightning Bolt modifiers
+                spellInfo->SpellFamilyFlags[0] |= 0x1;
+                break;
+            case 45297:  // Chain Lightning (Elemental Overload): affected by Chain Lightning modifiers
+                spellInfo->SpellFamilyFlags[0] |= 0x2;
+                break;
+            case 5672:   // Healing Stream (totem heal)
+            case 114941: // Healing Tide (totem heal)
+                spellInfo->AttributesEx5 |= SPELL_ATTR5_HASTE_AFFECT_DURATION;
+                break;
+            case 16213:  // Purification: also Earth Shield heals
+                spellInfo->Effects[EFFECT_0].SpellClassMask[2] |= 0x40;
+                break;
+
+            // ---- Monk ----
+            case 116023: // Sparring
+            case 123332: // Crackling Jade Lightning Chi Proc Driver
+                spellInfo->AuraInterruptFlags &= ~AURA_INTERRUPT_FLAG_CAST;
+                break;
+            case 147364: // Rapid Rolling
+                spellInfo->StackAmount = 0;
+                break;
+            case 122235: // Clash
+                spellInfo->Speed = 42.0f; // SPEED_CHARGE
+                break;
+            case 119607: // Renewing Mist (jump)
+                spellInfo->Effects[EFFECT_1].RadiusEntry = spellInfo->Effects[EFFECT_1].MaxRadiusEntry;
+                break;
+            case 132464: // Chi Wave
+            case 132467: // Chi Wave
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
+                break;
+            case 116330: // Dizzying Haze: the snare isn't a separate mechanic
+                spellInfo->Effects[EFFECT_1].Mechanic = MECHANIC_NONE;
+                break;
+            case 117666: // Legacy of the Emperor
+            case 125950: // Soothing Mist (statue)
+            case 125962: // Soothing Mist <Statue> Trigger
+            case 124280: // Touch of Karma (damage)
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 117667: // Legacy of the Emperor
+                spellInfo->RangeEntry = sSpellRangeStore.LookupEntry(13);
+                spellInfo->AttributesEx2 |= SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            case 125883: // Zen Flight: broken by attacking, not by immunity
+                spellInfo->AuraInterruptFlags |= AURA_INTERRUPT_FLAG_MELEE_ATTACK;
+                spellInfo->AuraInterruptFlags &= ~AURA_INTERRUPT_FLAG_IMMUNE_OR_LOST_SELECTION;
+                break;
+            case 134563: // Healing Elixirs
+                spellInfo->Attributes |= SPELL_ATTR0_UNAFFECTED_BY_INVULNERABILITY;
+                break;
+
+            // ---- Death Knight ----
+            case 108201: // Desecrated Ground: usable while feared, stunned or confused
+                spellInfo->AttributesEx5 |= SPELL_ATTR5_USABLE_WHILE_CONFUSED | SPELL_ATTR5_USABLE_WHILE_FEARED | SPELL_ATTR5_USABLE_WHILE_STUNNED;
+                break;
+            case 58673:  // Glyph of Icebound Fortitude
+                spellInfo->Effects[EFFECT_1].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
+                break;
+            case 51963:  // Gargoyle Strike: interruptible
+                spellInfo->InterruptFlags |= SPELL_INTERRUPT_FLAG_INTERRUPT;
                 break;
             default:
                 break;

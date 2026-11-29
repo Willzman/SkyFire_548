@@ -14,6 +14,7 @@
 #include "Authentication/AuthDefines.h"
 #include "AddonMgr.h"
 #include <atomic>
+#include <functional>
 #include "Common.h"
 #include "DatabaseEnv.h"
 #include "Object.h"
@@ -315,6 +316,10 @@ public:
     void SetBot(bool on) { m_isBot = on; }
     bool IsBot() const { return m_isBot; }
 
+    // Sees every packet sent to this session, including socketless ones.
+    typedef std::function<void(WorldPacket const&)> PacketObserver;
+    void SetPacketObserver(PacketObserver observer) { m_packetObserver = std::move(observer); }
+
     // How much of the map update a socket bot should pay for. The playerbots
     // module sets this; Map::Update skips creature-cell visits (and, when
     // dormant, Player::Update) so empty zones do not tick.
@@ -413,8 +418,8 @@ public:
 
     // TODO: trainer hello
     void HandleTrainerListOpcode(WorldPacket& recvPacket);
-    void SendTrainerList(uint64 guid);
-    void SendTrainerList(uint64 guid, std::string const& strTitle);
+    void SendTrainerList(uint64 guid, uint32 trainerSkill = 0);
+    void SendTrainerList(uint64 guid, std::string const& strTitle, uint32 trainerSkill = 0);
 
     // vendor hello
     void HandleListInventoryOpcode(WorldPacket& recvPacket);
@@ -918,12 +923,15 @@ public:                                                 // opcodes handlers
     void HandleGetChannelMemberCount(WorldPacket& recvPacket);
 
     void HandleCompleteCinematic(WorldPacket& recvPacket);
+    void HandleCompleteMovie(WorldPacket& recvPacket);
     void HandleNextCinematicCamera(WorldPacket& recvPacket);
 
     void HandlePageTextQueryOpcode(WorldPacket& recvPacket);
     void SendPageText(ObjectGuid GameObjectGUID);
 
     void HandleSceneCompleted(WorldPacket& recvPacket);
+    void HandleScenePlaybackCanceled(WorldPacket& recvPacket);
+    void HandleSceneTriggerEvent(WorldPacket& recvPacket);
 
     void HandleTutorialFlag(WorldPacket& recvData);
     void HandleTutorialClear(WorldPacket& recvData);
@@ -960,6 +968,7 @@ public:                                                 // opcodes handlers
     void HandleBattlefieldListOpcode(WorldPacket& recvData);
     void HandleBattlefieldLeaveOpcode(WorldPacket& recvData);
     void HandleBattlemasterJoinArena(WorldPacket& recvData);
+    void HandleBattlemasterJoinRated(WorldPacket& recvData);
     void HandleReportPvPAFK(WorldPacket& recvData);
     void HandleRequestPvpOptions(WorldPacket& recvData);
     void HandleRequestPvpReward(WorldPacket& recvData);
@@ -982,6 +991,7 @@ public:                                                 // opcodes handlers
 
     // Battlefield
     void HandleBattlefieldRatedInfoRequest(WorldPacket& recvData);
+    void SendRatedPvpInfo();                                // SMSG_BATTLEFIELD_RATED_INFO from the rated PvP store
     void SendBfInvitePlayerToWar(uint64 guid, uint32 zoneId, uint32 time);
     void SendBfInvitePlayerToQueue(uint64 guid);
     void SendBfQueueInviteResponse(uint64 guid, uint32 zoneId, bool canQueue = true, bool full = false);
@@ -1010,6 +1020,8 @@ public:                                                 // opcodes handlers
     void HandleGetChallengeModeRewards(WorldPacket& recvData);
     void HandleChallengeModeRequestLeaders(WorldPacket& recvData);
     void HandleChallengeModeRequestMapStats(WorldPacket& recvData);
+    void HandleResetChallengeMode(WorldPacket& recvData);
+    void SendChallengeModeMapStatsUpdate(uint32 mapId);
 
     void SendLfgUpdateStatus(lfg::LfgUpdateData const& updateData, bool party, uint64 queueGuidOverride = 0, uint8 queueIdOverride = 0, uint32 joinTimeOverride = 0);
     void SendLfgRoleChosen(uint64 guid, uint8 roles);
@@ -1185,6 +1197,8 @@ public:                                                 // opcodes handlers
 
 private:
     void InitializeQueryCallbackParameters();
+    uint64 _trainerGuid = 0;
+    uint32 _trainerSkill = 0;
     void ProcessQueryCallbacks();
 
     PreparedQueryResultFuture _charEnumCallback;
@@ -1281,6 +1295,7 @@ private:
     bool m_playerRecentlyLogout;
     bool m_playerSave;
     bool m_isBot;                                       // socketless session owned by a module
+    PacketObserver m_packetObserver;
     BotActivity m_botActivity;
     uint32 m_botSlowAccumulator;
     uint32 m_botSlowInterval;

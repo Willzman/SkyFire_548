@@ -11,6 +11,7 @@
 #include "AchievementMgr.h"
 #include "AddonMgr.h"
 #include "ArenaTeamMgr.h"
+#include "RatedPvp.h"
 #include "AuctionHouseMgr.h"
 #include "BattlefieldMgr.h"
 #include "BattlegroundMgr.h"
@@ -40,6 +41,7 @@
 #include "GuildMgr.h"
 #include "InstanceSaveMgr.h"
 #include "ItemEnchantmentMgr.h"
+#include "KillReward.h"
 #include "Language.h"
 #include "LegacyTransportSupport.h"
 #include "LFGMgr.h"
@@ -131,9 +133,7 @@ World::~World()
         m_sessions.erase(m_sessions.begin());
     }
 
-    CliCommandHolder* command = NULL;
-    while (cliCmdQueue.next(command))
-        delete command;
+    CloseCliCommands();
 
     VMAP::VMapFactory::clear();
     MMAP::MMapFactory::clear();
@@ -500,6 +500,7 @@ void World::LoadConfigSettings(bool reload)
     setRate(Rates::RATE_XP_KILL, sConfigMgr->GetFloatDefault("Rate.XP.Kill", 1.0f));
     setRate(Rates::RATE_XP_QUEST, sConfigMgr->GetFloatDefault("Rate.XP.Quest", 1.0f));
     setRate(Rates::RATE_XP_EXPLORE, sConfigMgr->GetFloatDefault("Rate.XP.Explore", 1.0f));
+    setRate(Rates::RATE_XP_PET_BATTLE_PLAYER, sConfigMgr->GetFloatDefault("Rate.XP.PetBattlePlayer", 1.0f));
     setRate(Rates::RATE_REPAIRCOST, sConfigMgr->GetFloatDefault("Rate.RepairCost", 1.0f));
     if (getRate(Rates::RATE_REPAIRCOST) < 0.0f)
     {
@@ -1247,7 +1248,13 @@ void World::LoadConfigSettings(bool reload)
     SF_LOG_INFO("server.loading", "VMap support included. LineOfSight: %i, getHeight: %i, indoorCheck: %i", enableLOS, enableHeight, enableIndoor);
     SF_LOG_INFO("server.loading", "VMap data directory is: %svmaps", m_dataPath.c_str());
 
-    setIntConfig(WorldIntConfigs::CONFIG_MAX_WHO, sConfigMgr->GetIntDefault("MaxWhoListReturns", 49));
+    int32 maxWhoListReturns = sConfigMgr->GetIntDefault("MaxWhoListReturns", 49);
+    if (maxWhoListReturns < 0 || maxWhoListReturns > 50)
+    {
+        SF_LOG_ERROR("server.loading", "MaxWhoListReturns (%i) must be between 0 and 50. Using 49.", maxWhoListReturns);
+        maxWhoListReturns = 49;
+    }
+    setIntConfig(WorldIntConfigs::CONFIG_MAX_WHO, maxWhoListReturns);
     SetBoolConfig(WorldBoolConfigs::CONFIG_START_ALL_SPELLS, sConfigMgr->GetBoolDefault("PlayerStart.AllSpells", false));
     if (GetBoolConfig(WorldBoolConfigs::CONFIG_START_ALL_SPELLS))
         SF_LOG_WARN("server.loading", "PlayerStart.AllSpells enabled - may not function as intended!");
@@ -1291,6 +1298,39 @@ void World::LoadConfigSettings(bool reload)
 
     // Dungeon finder
     setIntConfig(WorldIntConfigs::CONFIG_LFG_OPTIONSMASK, sConfigMgr->GetIntDefault("DungeonFinder.OptionsMask", 1));
+
+    // Smaller dungeon finder groups: dungeons and Raid Finder start at 3 by default
+    // (with DungeonFinder.RequireRoles, still a tank, a healer and a damage player).
+    int32 lfgDungeonMinPlayers = sConfigMgr->GetIntDefault("DungeonFinder.Dungeon.MinPlayers", 3);
+    if (lfgDungeonMinPlayers < 1 || lfgDungeonMinPlayers > 5)
+    {
+        SF_LOG_ERROR("server.loading", "DungeonFinder.Dungeon.MinPlayers (%i) must be in range 1..5. Set to 3.", lfgDungeonMinPlayers);
+        lfgDungeonMinPlayers = 3;
+    }
+    setIntConfig(WorldIntConfigs::CONFIG_LFG_DUNGEON_MIN_PLAYERS, uint32(lfgDungeonMinPlayers));
+
+    int32 lfgScenarioMinPlayers = sConfigMgr->GetIntDefault("DungeonFinder.Scenario.MinPlayers", 3);
+    if (lfgScenarioMinPlayers < 1 || lfgScenarioMinPlayers > 3)
+    {
+        SF_LOG_ERROR("server.loading", "DungeonFinder.Scenario.MinPlayers (%i) must be in range 1..3. Set to 3.", lfgScenarioMinPlayers);
+        lfgScenarioMinPlayers = 3;
+    }
+    setIntConfig(WorldIntConfigs::CONFIG_LFG_SCENARIO_MIN_PLAYERS, uint32(lfgScenarioMinPlayers));
+
+    int32 lfgRaidFinderMinPlayers = sConfigMgr->GetIntDefault("DungeonFinder.RaidFinder.MinPlayers", 3);
+    if (lfgRaidFinderMinPlayers < 1 || lfgRaidFinderMinPlayers > 25)
+    {
+        SF_LOG_ERROR("server.loading", "DungeonFinder.RaidFinder.MinPlayers (%i) must be in range 1..25. Set to 3.", lfgRaidFinderMinPlayers);
+        lfgRaidFinderMinPlayers = 3;
+    }
+    setIntConfig(WorldIntConfigs::CONFIG_LFG_RAID_FINDER_MIN_PLAYERS, uint32(lfgRaidFinderMinPlayers));
+
+    SetBoolConfig(WorldBoolConfigs::CONFIG_LFG_DUNGEON_IGNORE_ROLES, sConfigMgr->GetBoolDefault("DungeonFinder.Dungeon.IgnoreRoles", false));
+    SetBoolConfig(WorldBoolConfigs::CONFIG_LFG_SOLO_QUEUE, sConfigMgr->GetBoolDefault("DungeonFinder.SoloQueue.Enable", false));
+    SetBoolConfig(WorldBoolConfigs::CONFIG_LFG_REQUIRE_ROLES, sConfigMgr->GetBoolDefault("DungeonFinder.RequireRoles", true));
+
+    // Challenge mode dungeons: equipped items above this item level count as this level (0 = off)
+    setIntConfig(WorldIntConfigs::CONFIG_CHALLENGE_MODE_ITEM_LEVEL_CAP, uint32(std::max(0, sConfigMgr->GetIntDefault("ChallengeMode.ItemLevelCap", 463))));
 
     // DBC_ItemAttributes
     SetBoolConfig(WorldBoolConfigs::CONFIG_DBC_ENFORCE_ITEM_ATTRIBUTES, sConfigMgr->GetBoolDefault("DBC.EnforceItemAttributes", true));
@@ -1463,6 +1503,9 @@ void World::SetInitialWorldSettings()
 
     SF_LOG_INFO("server.loading", "Loading SpellInfo store...");
     sSpellMgr->LoadSpellInfoStore();
+
+    SF_LOG_INFO("server.loading", "Loading spell difficulties...");
+    sSpellMgr->LoadSpellDifficulties();
 
     SF_LOG_INFO("server.loading", "Loading SpellInfo corrections...");
     sSpellMgr->LoadSpellInfoCorrections();
@@ -1681,7 +1724,14 @@ void World::SetInitialWorldSettings()
     sLFGMgr->LoadLFGDungeons();
 
     SF_LOG_INFO("server.loading", "Loading Dungeon boss data...");
+    SF_LOG_INFO("server.loading", "Loading rated PvP ratings...");
+    sRatedPvpMgr->LoadFromDB();
+
     sObjectMgr->LoadInstanceEncounters();
+
+    SF_LOG_INFO("server.loading", "Loading Challenge Mode records and rewards...");
+    sObjectMgr->LoadChallengeRewards();
+    sObjectMgr->LoadRealmCompletedChallenges();
 
     SF_LOG_INFO("server.loading", "Loading LFG rewards...");
     sLFGMgr->LoadRewards();
@@ -1729,6 +1779,9 @@ void World::SetInitialWorldSettings()
 
     // Loot tables
     LoadLootTables();
+
+    SF_LOG_INFO("server.loading", "Loading creature kill currency...");
+    Skyfire::KillReward::LoadCreatureLootCurrency();          // must be after LoadCreatureTemplates()
 
     SF_LOG_INFO("server.loading", "Loading Skill Discovery Table...");
     LoadSkillDiscoveryTable();
@@ -1812,6 +1865,9 @@ void World::SetInitialWorldSettings()
 
     SF_LOG_INFO("server.loading", "Loading World States...");              // must be loaded before battleground, outdoor PvP and conditions
     LoadWorldStates();
+
+    SF_LOG_INFO("server.loading", "Checking for the end of the arena season...");
+    sRatedPvpMgr->CheckSeasonEnd();
 
     SF_LOG_INFO("server.loading", "Loading Terrain Phase definitions...");
     sObjectMgr->LoadTerrainPhaseInfo();
@@ -2879,12 +2935,40 @@ void World::UpdateSessions(uint32 diff)
 }
 
 // This handles the issued and queued CLI commands
+namespace
+{
+    void RejectCliCommand(CliCommandHolder* command)
+    {
+        if (command->m_print)
+            command->m_print(command->m_callbackArg, "Server is shutting down; command was not executed.\n");
+        if (command->m_commandFinished)
+            command->m_commandFinished(command->m_callbackArg, false);
+        delete command;
+    }
+}
+
+void World::QueueCliCommand(CliCommandHolder* command)
+{
+    if (!cliCmdQueue.try_add(command))
+        RejectCliCommand(command);
+}
+
+void World::CloseCliCommands()
+{
+    // Producers either enqueue before cancel (and are drained below), or are
+    // rejected by try_add. No callback can be stranded after the world exits.
+    cliCmdQueue.cancel();
+    CliCommandHolder* command = nullptr;
+    while (cliCmdQueue.next(command))
+        RejectCliCommand(command);
+}
+
 void World::ProcessCliCommands()
 {
     CliCommandHolder::Print* zprint = NULL;
     void* callbackArg = NULL;
     CliCommandHolder* command = NULL;
-    while (cliCmdQueue.next(command))
+    while (!IsStopped() && cliCmdQueue.next(command))
     {
         SF_LOG_INFO("misc", "CLI command under processing...");
         zprint = command->m_print;
@@ -3202,6 +3286,7 @@ void World::ResetDailyQuests()
 void World::ResetCurrencyWeekCap()
 {
     CharacterDatabase.Execute("UPDATE `character_currency` SET `weekly_quantity` = 0");
+    sRatedPvpMgr->ResetWeek();                                    // rated PvP week stats reset with the conquest cap
 
     for (SessionMap::const_iterator itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
         if (itr->second->GetPlayer())

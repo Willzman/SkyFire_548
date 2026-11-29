@@ -592,6 +592,7 @@ Spell::Spell(Unit* caster, SpellInfo const* info, TriggerCastFlags triggerFlags,
     itemTarget = NULL;
     gameObjTarget = NULL;
     focusObject = NULL;
+    m_focusObjectGUID = 0;
     m_cast_count = 0;
     m_glyphIndex = 0;
     m_researchData = NULL;
@@ -1081,8 +1082,12 @@ void Spell::SelectImplicitNearbyTargets(SpellEffIndex effIndex, SpellImplicitTar
                 AddGOTarget(gobjTarget, effMask);
             break;
         case TARGET_OBJECT_TYPE_DEST:
-            m_targets.SetDst(*target);
+        {
+            SpellDestination dest(*target);
+            CallScriptDestinationTargetSelectHandlers(dest, effIndex, targetType);
+            m_targets.SetDst(dest);
             break;
+        }
         default:
             ASSERT(false && "Spell::SelectImplicitNearbyTargets: received not implemented target object type");
             break;
@@ -1173,6 +1178,19 @@ void Spell::SelectImplicitAreaTargets(SpellEffIndex effIndex, SpellImplicitTarge
     }
     if (!referer)
         return;
+
+    // Raid buffs: a target outside the caster's party or raid gets the buff alone
+    if (targetType.GetTarget() == TARGET_UNIT_TARGET_PARTY_TARGET_RAID)
+    {
+        if (Unit* explicitTarget = m_targets.GetUnitTarget())
+        {
+            if (explicitTarget != m_caster && !m_caster->IsInRaidWith(explicitTarget))
+            {
+                AddUnitTarget(explicitTarget, effMask, false);
+                return;
+            }
+        }
+    }
 
     Position const* center = NULL;
     switch (targetType.GetReferenceType())
@@ -2069,7 +2087,7 @@ void Spell::SearchChainTargets(std::list<WorldObject*>& targets, uint32 chainTar
                 if (Unit* unitTarget = (*itr)->ToUnit())
                 {
                     uint32 deficit = unitTarget->GetMaxHealth() - unitTarget->GetHealth();
-                    if ((deficit > maxHPDeficit || foundItr == tempTargets.end()) && target->IsWithinDist(unitTarget, jumpRadius) && target->IsWithinLOSInMap(unitTarget))
+                    if ((deficit > maxHPDeficit || foundItr == tempTargets.end()) && target->IsWithinDist(unitTarget, jumpRadius) && target->IsWithinLOSInMap(unitTarget, VMAP::ModelIgnoreFlags::M2))
                     {
                         foundItr = itr;
                         maxHPDeficit = deficit;
@@ -2084,10 +2102,10 @@ void Spell::SearchChainTargets(std::list<WorldObject*>& targets, uint32 chainTar
             {
                 if (foundItr == tempTargets.end())
                 {
-                    if ((!isBouncingFar || target->IsWithinDist(*itr, jumpRadius)) && target->IsWithinLOSInMap(*itr))
+                    if ((!isBouncingFar || target->IsWithinDist(*itr, jumpRadius)) && target->IsWithinLOSInMap(*itr, VMAP::ModelIgnoreFlags::M2))
                         foundItr = itr;
                 }
-                else if (target->GetDistanceOrder(*itr, *foundItr) && target->IsWithinLOSInMap(*itr))
+                else if (target->GetDistanceOrder(*itr, *foundItr) && target->IsWithinLOSInMap(*itr, VMAP::ModelIgnoreFlags::M2))
                     foundItr = itr;
             }
         }
@@ -2633,7 +2651,8 @@ void Spell::DoAllEffectOnTarget(TargetInfo* target)
 
     if (missInfo != SPELL_MISS_EVADE && !m_caster->IsFriendlyTo(unit) && (!m_spellInfo->IsPositive() || m_spellInfo->HasEffect(SPELL_EFFECT_DISPEL)))
     {
-        m_caster->CombatStart(unit, !(m_spellInfo->AttributesEx & SPELL_ATTR1_NO_THREAT || m_spellInfo->AttributesEx3 & SPELL_ATTR3_NO_INITIAL_AGGRO));
+        m_caster->CombatStart(unit, !(m_spellInfo->AttributesEx & SPELL_ATTR1_NO_THREAT || m_spellInfo->AttributesEx3 & SPELL_ATTR3_NO_INITIAL_AGGRO
+            || m_spellInfo->AttributesCu & SPELL_ATTR0_CU_DONT_SET_IN_COMBAT_STATE));
 
         if (m_spellInfo->AttributesCu & SPELL_ATTR0_CU_AURA_CC)
             if (!unit->IsStandState())
@@ -3068,7 +3087,7 @@ void Spell::prepare(SpellCastTargets const* targets, AuraEffect const* triggered
     if (m_caster->GetTypeId() == TypeID::TYPEID_PLAYER)
         m_caster->ToPlayer()->SetSpellModTakingSpell(this, true);
 
-    uint32 tmpPowerCost = 0;
+    int32 tmpPowerCost = 0;
     uint32 tmpPeriodicPowerCost = 0;
     bool foundSpellPower = false;
     for (uint32 i = 0; i < sSpellPowerStore.GetNumRows(); ++i)
@@ -3108,7 +3127,7 @@ void Spell::prepare(SpellCastTargets const* targets, AuraEffect const* triggered
             maxPowerForCost
         };
         Skyfire::Spells::SpellPowerCostCalculationResult costResult = Skyfire::Spells::CalculateSpellPowerCosts(costData);
-        tmpPowerCost = costResult.PowerCost;
+        tmpPowerCost = int32(costResult.PowerCost);
         tmpPeriodicPowerCost = costResult.PeriodicPowerCost;
 
         switch (costResult.Status)
@@ -3135,7 +3154,7 @@ void Spell::prepare(SpellCastTargets const* targets, AuraEffect const* triggered
                 GtNPCManaCostScalerEntry const* spellScaler = sGtNPCManaCostScalerStore.LookupEntry(m_spellInfo->SpellLevel - 1);
                 GtNPCManaCostScalerEntry const* casterScaler = sGtNPCManaCostScalerStore.LookupEntry(m_caster->getLevel() - 1);
                 if (spellScaler && casterScaler)
-                    tmpPowerCost = Skyfire::Spells::ScaleNpcSpellPowerCost(tmpPowerCost, casterScaler->ratio, spellScaler->ratio);
+                    tmpPowerCost = int32(Skyfire::Spells::ScaleNpcSpellPowerCost(uint32(std::max(0, tmpPowerCost)), casterScaler->ratio, spellScaler->ratio));
             }
         }
 
@@ -3170,7 +3189,7 @@ void Spell::prepare(SpellCastTargets const* targets, AuraEffect const* triggered
         {
             // If power type - health drain all
             if (m_powerType == POWER_HEALTH)
-                tmpPowerCost = m_caster->GetHealth();
+                tmpPowerCost = int32(m_caster->GetHealth());
             // Else drain all power
             if (spellPower->powerType < MAX_POWERS)
             {
@@ -3191,7 +3210,9 @@ void Spell::prepare(SpellCastTargets const* targets, AuraEffect const* triggered
         m_powerType = m_caster->getPowerType();
 
     // Fill cost data (not use power for item casts)
-    m_powerCost = (m_CastItem || m_darkSimulacrum) ? 0 : tmpPowerCost;
+    // A dead caster pays nothing: Ghost Wolf as a ghost (Glyph of Spirit Wolf). As in Legends of Azeroth.
+    // Percent cost mods add up, so two big reductions together (Berserk and Clearcasting) go below zero
+    m_powerCost = (m_CastItem || m_darkSimulacrum || !m_caster->IsAlive()) ? 0 : std::max(0, tmpPowerCost);
     m_periodicPowerCost = m_darkSimulacrum ? 0 : tmpPeriodicPowerCost;
 
 
@@ -3389,6 +3410,7 @@ void Spell::cast(bool skipCheck)
         // This prevents spells such as Hunter's Mark from triggering pet attack
         // Stampede extras are controlled Pets but not GetPet() — notify them too.
         if (this->GetSpellInfo()->DmgClass != SPELL_DAMAGE_CLASS_NONE &&
+            !(m_spellInfo->AttributesCu & SPELL_ATTR0_CU_DONT_SET_IN_COMBAT_STATE) &&
             (m_targets.GetTargetMask() & TARGET_FLAG_UNIT))
         {
             if (Unit* attacked = m_targets.GetObjectTarget()->ToUnit())
@@ -4014,24 +4036,16 @@ void Spell::SendCastResult(Player* caster, SpellInfo const* spellInfo, uint8 cas
         static_cast<uint32>(customError),
         static_cast<uint32>(opcode));
 
-    WorldPacket data(opcode, (4 + 1 + 1));
-    data << uint32(spellInfo->Id);
-    data << uint32(result);                                  // problem
-    data << uint8(cast_count);
-
-    size_t pos = data.bitwpos();
-    data.WriteBit(1);
-    data.WriteBit(1);
-    data.FlushBits();
-
-    size_t dataPos = data.wpos();
+    // arg1 is the value the client formats into the error text (focus, area, item...), arg2 the secondary one
+    std::optional<uint32> arg1;
+    std::optional<uint32> arg2;
     switch (result)
     {
         case SpellCastResult::SPELL_FAILED_NOT_READY:
-            data << uint32(0);                              // unknown (value 1 update cooldowns on client flag)
+            arg1 = 0;                                       // unknown (value 1 update cooldowns on client flag)
             break;
         case SpellCastResult::SPELL_FAILED_REQUIRES_SPELL_FOCUS:
-            data << uint32(spellInfo->RequiresSpellFocus);  // SpellFocusObject.dbc id
+            arg1 = spellInfo->RequiresSpellFocus;           // SpellFocusObject.dbc id
             break;
         case SpellCastResult::SPELL_FAILED_REQUIRES_AREA:   // AreaTable.dbc id
             // hardcode areas limitation case
@@ -4039,37 +4053,37 @@ void Spell::SendCastResult(Player* caster, SpellInfo const* spellInfo, uint8 cas
             {
                 case 41617:                                 // Cenarion Mana Salve
                 case 41619:                                 // Cenarion Healing Salve
-                    data << uint32(3905);
+                    arg1 = 3905;
                     break;
                 case 41618:                                 // Bottled Nethergon Energy
                 case 41620:                                 // Bottled Nethergon Vapor
-                    data << uint32(3842);
+                    arg1 = 3842;
                     break;
                 case 45373:                                 // Bloodberry Elixir
-                    data << uint32(4075);
+                    arg1 = 4075;
                     break;
                 default:                                    // default case (don't must be)
-                    data << uint32(0);
+                    arg1 = 0;
                     break;
             }
             break;
         case SpellCastResult::SPELL_FAILED_TOTEMS:
             if (spellInfo->Totem[0])
-                data << uint32(spellInfo->Totem[0]);
+                arg1 = spellInfo->Totem[0];
             if (spellInfo->Totem[1])
-                data << uint32(spellInfo->Totem[1]);
+                arg2 = spellInfo->Totem[1];
             break;
         case SpellCastResult::SPELL_FAILED_TOTEM_CATEGORY:
             if (spellInfo->TotemCategory[0])
-                data << uint32(spellInfo->TotemCategory[0]);
+                arg1 = spellInfo->TotemCategory[0];
             if (spellInfo->TotemCategory[1])
-                data << uint32(spellInfo->TotemCategory[1]);
+                arg2 = spellInfo->TotemCategory[1];
             break;
         case SpellCastResult::SPELL_FAILED_EQUIPPED_ITEM_CLASS:
         case SpellCastResult::SPELL_FAILED_EQUIPPED_ITEM_CLASS_MAINHAND:
         case SpellCastResult::SPELL_FAILED_EQUIPPED_ITEM_CLASS_OFFHAND:
-            data << uint32(spellInfo->EquippedItemClass);
-            data << uint32(spellInfo->EquippedItemSubClassMask);
+            arg1 = spellInfo->EquippedItemClass;
+            arg2 = spellInfo->EquippedItemSubClassMask;
             break;
         case SpellCastResult::SPELL_FAILED_TOO_MANY_OF_ITEM:
         {
@@ -4079,31 +4093,31 @@ void Spell::SendCastResult(Player* caster, SpellInfo const* spellInfo, uint8 cas
                     item = spellInfo->Effects[eff].ItemType;
             ItemTemplate const* proto = sObjectMgr->GetItemTemplate(item);
             if (proto && proto->ItemLimitCategory)
-                data << uint32(proto->ItemLimitCategory);
+                arg1 = proto->ItemLimitCategory;
             break;
         }
         case SpellCastResult::SPELL_FAILED_PREVENTED_BY_MECHANIC:
-            data << uint32(spellInfo->GetAllEffectsMechanicMask());  // SpellMechanic.dbc id
+            arg1 = spellInfo->GetAllEffectsMechanicMask();  // SpellMechanic.dbc id
             break;
         case SpellCastResult::SPELL_FAILED_NEED_EXOTIC_AMMO:
-            data << uint32(spellInfo->EquippedItemSubClassMask); // seems correct...
+            arg1 = spellInfo->EquippedItemSubClassMask;     // seems correct...
             break;
         case SpellCastResult::SPELL_FAILED_NEED_MORE_ITEMS:
-            data << uint32(0);                              // Item id
-            data << uint32(0);                              // Item count?
+            arg1 = 0;                                       // Item id
+            arg2 = 0;                                       // Item count?
             break;
         case SpellCastResult::SPELL_FAILED_MIN_SKILL:
-            data << uint32(0);                              // SkillLine.dbc id
-            data << uint32(0);                              // required skill value
+            arg1 = 0;                                       // SkillLine.dbc id
+            arg2 = 0;                                       // required skill value
             break;
         case SpellCastResult::SPELL_FAILED_FISHING_TOO_LOW:
-            data << uint32(0);                              // required fishing skill
+            arg1 = 0;                                       // required fishing skill
             break;
         case SpellCastResult::SPELL_FAILED_CUSTOM_ERROR:
-            data << uint32(customError);
+            arg1 = customError;
             break;
         case SpellCastResult::SPELL_FAILED_SILENCED:
-            data << uint32(0);                              // Unknown
+            arg1 = 0;                                       // Unknown
             break;
         case SpellCastResult::SPELL_FAILED_REAGENTS:
         {
@@ -4123,7 +4137,7 @@ void Spell::SendCastResult(Player* caster, SpellInfo const* spellInfo, uint8 cas
                 }
             }
 
-            data << uint32(missingItem);  // first missing item
+            arg1 = missingItem;                             // first missing item
             break;
         }
         // TODO: SPELL_FAILED_NOT_STANDING
@@ -4131,13 +4145,20 @@ void Spell::SendCastResult(Player* caster, SpellInfo const* spellInfo, uint8 cas
             break;
     }
 
-    if (int32 diff = data.wpos() - dataPos)
-    {
-        if ((diff / 4) == 1)
-            data.PutBits(pos, 0, 1);
-        else
-            data.PutBits(pos, 0, 2); // 1 and 1
-    }
+    // Both opcodes share one layout; the client reads the arg2 bit and value before arg1's
+    WorldPacket data(opcode, 4 + 4 + 1 + 1 + 4 + 4);
+    data << uint32(spellInfo->Id);
+    data << uint32(result);
+    data << uint8(cast_count);
+    data.WriteBit(!arg2);
+    data.WriteBit(!arg1);
+    data.FlushBits();
+
+    if (arg2)
+        data << uint32(*arg2);
+    if (arg1)
+        data << uint32(*arg1);
+
     caster->GetSession()->SendPacket(&data);
 }
 
@@ -5535,8 +5556,14 @@ void Spell::TakeRunePower(bool didHit)
 
     // you can gain some runic power when use runes
     if (didHit)
+    {
         if (int32 rp = int32(runeCostData->runePowerGain * sWorld->getRate(Rates::RATE_POWER_RUNICPOWER_INCOME)))
+        {
+            // SPELL_AURA_MOD_RUNE_REGEN_SPEED (329): runic power gained % (Frost Presence +20%), as in LoA
+            AddPct(rp, player->GetTotalAuraModifier(SPELL_AURA_MOD_RUNE_REGEN_SPEED));
             player->ModifyPower(POWER_RUNIC_POWER, int32(rp));
+        }
+    }
 }
 
 void Spell::TakeReagents()
@@ -5616,8 +5643,11 @@ void Spell::HandleThreatSpells()
 
     for (std::list<TargetInfo>::iterator ihit = m_UniqueTargetInfo.begin(); ihit != m_UniqueTargetInfo.end(); ++ihit)
     {
+        // A spell that did not land still puts the caster on the threat list, with no threat. A creature with an
+        // empty threat list evades at once, which a missed or resisted taunt could trigger.
+        float threatToAdd = threat;
         if (ihit->missCondition != SPELL_MISS_NONE)
-            continue;
+            threatToAdd = 0.0f;
 
         Unit* target = ObjectAccessor::GetUnit(*m_caster, ihit->targetGUID);
         if (!target)
@@ -5625,14 +5655,14 @@ void Spell::HandleThreatSpells()
 
         // positive spells distribute threat among all units that are in combat with target, like healing
         if (m_spellInfo->_IsPositiveSpell())
-            target->getHostileRefManager().threatAssist(m_caster, threat, m_spellInfo);
+            target->getHostileRefManager().threatAssist(m_caster, threatToAdd, m_spellInfo);
         // for negative spells threat gets distributed among affected targets
         else
         {
             if (!target->CanHaveThreatList())
                 continue;
 
-            target->AddThreat(m_caster, threat, m_spellInfo->GetSchoolMask(), m_spellInfo);
+            target->AddThreat(m_caster, threatToAdd, m_spellInfo->GetSchoolMask(), m_spellInfo);
         }
     }
     SF_LOG_DEBUG("spells", "Spell %u, added an additional %f threat for %s %u target(s)", m_spellInfo->Id, threat, m_spellInfo->_IsPositiveSpell() ? "assisting" : "harming", uint32(m_UniqueTargetInfo.size()));
@@ -5865,7 +5895,7 @@ SpellCastResult Spell::CheckCast(bool strict)
             }
 
             if (m_caster->GetEntry() != WORLD_TRIGGER) // Ignore LOS for gameobjects casts (wrongly casted by a trigger)
-                if (!(m_spellInfo->AttributesEx2 & SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS) && !DisableMgr::IsDisabledFor(DISABLE_TYPE_SPELL, m_spellInfo->Id, NULL, SPELL_DISABLE_LOS) && !m_caster->IsWithinLOSInMap(target))
+                if (!(m_spellInfo->AttributesEx2 & SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS) && !DisableMgr::IsDisabledFor(DISABLE_TYPE_SPELL, m_spellInfo->Id, NULL, SPELL_DISABLE_LOS) && !m_caster->IsWithinLOSInMap(target, VMAP::ModelIgnoreFlags::M2))
                     return SpellCastResult::SPELL_FAILED_LINE_OF_SIGHT;
 
             // Smoke Bomb / similar: interfere targeting between inside and outside cloud
@@ -5881,7 +5911,7 @@ SpellCastResult Spell::CheckCast(bool strict)
         float x, y, z;
         m_targets.GetDstPos()->GetPosition(x, y, z);
 
-        if (!(m_spellInfo->AttributesEx2 & SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS) && !DisableMgr::IsDisabledFor(DISABLE_TYPE_SPELL, m_spellInfo->Id, NULL, SPELL_DISABLE_LOS) && !m_caster->IsWithinLOS(x, y, z))
+        if (!(m_spellInfo->AttributesEx2 & SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS) && !DisableMgr::IsDisabledFor(DISABLE_TYPE_SPELL, m_spellInfo->Id, NULL, SPELL_DISABLE_LOS) && !m_caster->IsWithinLOS(x, y, z, VMAP::ModelIgnoreFlags::M2))
             return SpellCastResult::SPELL_FAILED_LINE_OF_SIGHT;
     }
 
@@ -5941,7 +5971,9 @@ SpellCastResult Spell::CheckCast(bool strict)
     if (m_spellInfo->RequiresSpellFocus && !(m_spellInfo->Id == SPELL_DARKMOON_RING_TOSS_THROW && m_caster->HasAura(SPELL_DARKMOON_RING_TOSS_ACTION)))
     {
         focusObject = SearchSpellFocus();
-        if (!focusObject)
+        if (focusObject)
+            m_focusObjectGUID = focusObject->GetGUID();
+        else
             return SpellCastResult::SPELL_FAILED_REQUIRES_SPELL_FOCUS;
     }
 
@@ -6642,10 +6674,12 @@ SpellCastResult Spell::CheckCasterAuras() const
         prevented_reason = SpellCastResult::SPELL_FAILED_CONFUSED;
     else if (unitflag & UNIT_FLAG_FLEEING && !(m_spellInfo->AttributesEx5 & SPELL_ATTR5_USABLE_WHILE_FEARED))
         prevented_reason = SpellCastResult::SPELL_FAILED_FLEEING;
-    else if (unitflag & UNIT_FLAG_SILENCED && m_spellInfo->PreventionType == SPELL_PREVENTION_TYPE_SILENCE)
+    else if (unitflag & UNIT_FLAG_SILENCED && (m_spellInfo->PreventionType & SPELL_PREVENTION_TYPE_SILENCE))
         prevented_reason = SpellCastResult::SPELL_FAILED_SILENCED;
-    else if (unitflag & UNIT_FLAG_PACIFIED && m_spellInfo->PreventionType == SPELL_PREVENTION_TYPE_PACIFY)
+    else if (unitflag & UNIT_FLAG_PACIFIED && (m_spellInfo->PreventionType & SPELL_PREVENTION_TYPE_PACIFY))
         prevented_reason = SpellCastResult::SPELL_FAILED_PACIFIED;
+    else if ((m_spellInfo->PreventionType & SPELL_PREVENTION_TYPE_NO_ACTIONS) && m_caster->HasAuraType(SPELL_AURA_MOD_NO_ACTIONS))
+        prevented_reason = SpellCastResult::SPELL_FAILED_NO_ACTIONS;
 
     // Attr must make flag drop spell totally immune from all effects
     if (prevented_reason != SpellCastResult::SPELL_CAST_OK)
@@ -6688,9 +6722,9 @@ SpellCastResult Spell::CheckCasterAuras() const
                             case SPELL_AURA_MOD_SILENCE:
                             case SPELL_AURA_MOD_PACIFY:
                             case SPELL_AURA_MOD_PACIFY_SILENCE:
-                                if (m_spellInfo->PreventionType == SPELL_PREVENTION_TYPE_PACIFY)
+                                if ((m_spellInfo->PreventionType & SPELL_PREVENTION_TYPE_PACIFY))
                                     return SpellCastResult::SPELL_FAILED_PACIFIED;
-                                else if (m_spellInfo->PreventionType == SPELL_PREVENTION_TYPE_SILENCE)
+                                else if ((m_spellInfo->PreventionType & SPELL_PREVENTION_TYPE_SILENCE))
                                     return SpellCastResult::SPELL_FAILED_SILENCED;
                                 break;
                             default: break;
@@ -7418,6 +7452,10 @@ void Spell::UpdatePointers()
             m_originalCaster = NULL;
     }
 
+    // the focus object can be deleted between cast start and launch
+    if (m_focusObjectGUID)
+        focusObject = ObjectAccessor::GetGameObject(*m_caster, m_focusObjectGUID);
+
     if (m_castItemGUID && m_caster->GetTypeId() == TypeID::TYPEID_PLAYER)
         m_CastItem = m_caster->ToPlayer()->GetItemByGuid(m_castItemGUID);
 
@@ -7482,7 +7520,7 @@ bool Spell::CheckEffectTarget(Unit const* target, uint32 eff) const
             break;
     }
 
-    if (IsTriggered() || m_spellInfo->AttributesEx2 & SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS || DisableMgr::IsDisabledFor(DISABLE_TYPE_SPELL, m_spellInfo->Id, NULL, SPELL_DISABLE_LOS))
+    if ((IsTriggered() && !(m_spellInfo->AttributesCu & SPELL_ATTR0_CU_ALWAYS_CHECK_LOS)) || m_spellInfo->AttributesEx2 & SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS || DisableMgr::IsDisabledFor(DISABLE_TYPE_SPELL, m_spellInfo->Id, NULL, SPELL_DISABLE_LOS))
         return true;
 
     /// @todo shit below shouldn't be here, but it's temporary
@@ -7491,7 +7529,7 @@ bool Spell::CheckEffectTarget(Unit const* target, uint32 eff) const
     {
         case SPELL_EFFECT_RESURRECT_NEW:
             // player far away, maybe his corpse near?
-            if (target != m_caster && !target->IsWithinLOSInMap(m_caster))
+            if (target != m_caster && !target->IsWithinLOSInMap(m_caster, VMAP::ModelIgnoreFlags::M2))
             {
                 if (!m_targets.GetCorpseTargetGUID())
                     return false;
@@ -7503,7 +7541,7 @@ bool Spell::CheckEffectTarget(Unit const* target, uint32 eff) const
                 if (target->GetGUID() != corpse->GetOwnerGUID())
                     return false;
 
-                if (!corpse->IsWithinLOSInMap(m_caster))
+                if (!corpse->IsWithinLOSInMap(m_caster, VMAP::ModelIgnoreFlags::M2))
                     return false;
             }
 
@@ -7516,7 +7554,7 @@ bool Spell::CheckEffectTarget(Unit const* target, uint32 eff) const
                 caster = m_caster->GetMap()->GetGameObject(m_originalCasterGUID);
             if (!caster)
                 caster = m_caster;
-            if (target != m_caster && !target->IsWithinLOSInMap(caster))
+            if (target != m_caster && !target->IsWithinLOSInMap(caster, VMAP::ModelIgnoreFlags::M2))
                 return false;
             break;
     }
@@ -7538,7 +7576,8 @@ bool Spell::IsAutoActionResetSpell() const
 bool Spell::IsNeedSendToClient() const
 {
     return m_spellInfo->SpellVisual[0] || m_spellInfo->SpellVisual[1] || m_spellInfo->IsChanneled() ||
-        (m_spellInfo->AttributesEx8 & SPELL_ATTR8_AURA_SEND_AMOUNT) || m_spellInfo->Speed > 0.0f || (!m_triggeredByAuraSpell && !IsTriggered());
+        (m_spellInfo->AttributesEx8 & SPELL_ATTR8_AURA_SEND_AMOUNT) || m_spellInfo->Speed > 0.0f || (!m_triggeredByAuraSpell && !IsTriggered()) ||
+        (m_spellInfo->AttributesCu & SPELL_ATTR0_CU_ALWAYS_SEND_TO_CLIENT);
 }
 
 bool Spell::HaveTargetsForEffect(uint8 effect) const
@@ -7881,7 +7920,7 @@ void Spell::ApplySmartHeal(Unit const* caster, std::list<WorldObject*>& targets,
     targets.remove_if([=](WorldObject const* target)
     {
         Unit const* unit = target->ToUnit();
-        if (!ignoreLos && !unit->IsWithinLOS(losPos->GetPositionX(), losPos->GetPositionY(), losPos->GetPositionZ()))
+        if (!ignoreLos && !unit->IsWithinLOS(losPos->GetPositionX(), losPos->GetPositionY(), losPos->GetPositionZ(), VMAP::ModelIgnoreFlags::M2))
             return true;
 
         if (unit->GetMap()->IsDungeon())
@@ -8323,16 +8362,40 @@ void Spell::TriggerGlobalCooldown()
     // but as tests show are not affected by any spell mods.
     if (m_spellInfo->StartRecoveryTime >= MIN_GCD && m_spellInfo->StartRecoveryTime <= MAX_GCD)
     {
-        // gcd modifier auras are applied only to own spells and only players have such mods
-        if (m_caster->GetTypeId() == TypeID::TYPEID_PLAYER)
-            m_caster->ToPlayer()->ApplySpellMod(m_spellInfo->Id, SPELLMOD_GLOBAL_COOLDOWN, gcd, this);
+        // MoP: spell haste only shortens the 1.5 s spell GCD (category 133). Melee, ranged and
+        // energy/focus abilities keep their GCD unless an aura 417 (SPELL_AURA_MOD_GLOBAL_COOLDOWN_BY_HASTE,
+        // in 5.4.8 only Sanctity of Battle, Retribution) applies their haste to it.
+        // Ported from Legends of Azeroth Pandaria (Spell::TriggerGlobalCooldown); check ripped from the client.
+        if (m_spellInfo->StartRecoveryCategory == 133 &&
+            m_spellInfo->StartRecoveryTime == 1500 &&
+            m_spellInfo->DmgClass != SPELL_DAMAGE_CLASS_MELEE &&
+            m_spellInfo->DmgClass != SPELL_DAMAGE_CLASS_RANGED &&
+            !(m_spellInfo->Attributes & (SPELL_ATTR0_REQ_AMMO | SPELL_ATTR0_ABILITY)))
+            gcd = int32(m_caster->GetFloatValue(UNIT_FIELD_MOD_CASTING_SPEED) * 1500.0f);
 
-        // Apply haste rating
-        gcd = int32(float(gcd) * m_caster->GetFloatValue(UNIT_FIELD_MOD_CASTING_SPEED));
+        Unit::AuraEffectList const& gcdByHaste = m_caster->GetAuraEffectsByType(SPELL_AURA_417);
+        for (Unit::AuraEffectList::const_iterator itr = gcdByHaste.begin(); itr != gcdByHaste.end(); ++itr)
+        {
+            if (!(*itr)->IsAffectingSpell(m_spellInfo))
+                continue;
+
+            // Melee haste (ranged for hunters) as a time multiplier, below 1.0 when hasted
+            float hasteMod = m_caster->GetFloatValue(m_caster->getClass() == CLASS_HUNTER ? UNIT_FIELD_MOD_RANGED_HASTE : UNIT_FIELD_MOD_HASTE);
+            if (hasteMod <= 0.0f)
+                continue;
+            float hastePct = (1.0f - CalculatePct(hasteMod, (*itr)->GetAmount())) * 100.0f;
+            AddPct(gcd, -hastePct);
+        }
+
         if (gcd < MIN_GCD)
             gcd = MIN_GCD;
         else if (gcd > MAX_GCD)
             gcd = MAX_GCD;
+
+        // gcd modifier auras are applied only to own spells and only players have such mods
+        // (after the clamp, so spell mods such as Adrenaline Rush can take it below 1 s)
+        if (m_caster->GetTypeId() == TypeID::TYPEID_PLAYER)
+            m_caster->ToPlayer()->ApplySpellMod(m_spellInfo->Id, SPELLMOD_GLOBAL_COOLDOWN, gcd, this);
     }
 
     // Only players or controlled units have global cooldown

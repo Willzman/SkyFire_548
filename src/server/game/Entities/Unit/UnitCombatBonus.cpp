@@ -66,7 +66,7 @@ namespace
     }
 }
 
-uint32 Unit::SpellDamageBonusDone(Unit* victim, SpellInfo const* spellProto, uint32 pdamage, DamageEffectType damagetype, uint32 stack) const
+uint32 Unit::SpellDamageBonusDone(Unit* victim, SpellInfo const* spellProto, uint32 pdamage, DamageEffectType damagetype, uint32 stack, int8 effIndex) const
 {
     if (!spellProto || !victim || damagetype == DIRECT_DAMAGE)
         return pdamage;
@@ -83,7 +83,7 @@ uint32 Unit::SpellDamageBonusDone(Unit* victim, SpellInfo const* spellProto, uin
     // For totems get damage bonus from owner
     if (GetTypeId() == TypeID::TYPEID_UNIT && ToCreature()->IsTotem())
         if (Unit* owner = GetOwner())
-            return owner->SpellDamageBonusDone(victim, spellProto, pdamage, damagetype);
+            return owner->SpellDamageBonusDone(victim, spellProto, pdamage, damagetype, stack, effIndex);
 
     // Done total percent damage auras
     float DoneTotalMod = 1.0f;
@@ -259,7 +259,7 @@ uint32 Unit::SpellDamageBonusDone(Unit* victim, SpellInfo const* spellProto, uin
     if (DoneAdvertisedBenefit)
     {
         if (!bonus || coeff < 0)
-            coeff = CalculateDefaultCoefficient(spellProto, damagetype) * int32(stack);
+            coeff = GetSpellBonusMultiplier(spellProto, damagetype, false, effIndex);
 
         float factorMod = CalculateLevelPenalty(spellProto) * stack;
 
@@ -278,14 +278,14 @@ uint32 Unit::SpellDamageBonusDone(Unit* victim, SpellInfo const* spellProto, uin
     {
         modOwner->ApplySpellMod(spellProto->Id, damagetype == DOT ? SPELLMOD_DOT : SPELLMOD_DAMAGE, tmpDamage);
 
-        if (IsPvpPowerTarget(victim))
+        if (IsPvpPowerTarget(victim) && !(spellProto->AttributesCu & SPELL_ATTR0_CU_IGNORE_PVP_POWER))
             AddPct(tmpDamage, modOwner->GetFloatValue(PLAYER_FIELD_PVP_POWER_DAMAGE));
     }
 
     return uint32(std::max(tmpDamage, 0.0f));
 }
 
-uint32 Unit::SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 pdamage, DamageEffectType damagetype, uint32 stack) const
+uint32 Unit::SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 pdamage, DamageEffectType damagetype, uint32 stack, int8 effIndex) const
 {
     if (!spellProto || damagetype == DIRECT_DAMAGE)
         return pdamage;
@@ -351,7 +351,7 @@ uint32 Unit::SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, ui
     if (TakenAdvertisedBenefit)
     {
         if (!bonus || coeff < 0)
-            coeff = CalculateDefaultCoefficient(spellProto, damagetype) * int32(stack);
+            coeff = GetSpellBonusMultiplier(spellProto, damagetype, false, effIndex);
 
         float factorMod = CalculateLevelPenalty(spellProto) * stack;
         // level penalty still applied on Taken bonus - is it blizzlike?
@@ -384,15 +384,19 @@ uint32 Unit::SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, ui
     return uint32(std::max(tmpDamage, 0.0f));
 }
 
-uint32 Unit::SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack) const
+uint32 Unit::SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack, int8 effIndex) const
 {
     // For totems get healing bonus from owner (statue isn't totem in fact)
     if (GetTypeId() == TypeID::TYPEID_UNIT && IsTotem())
         if (Unit* owner = GetOwner())
-            return owner->SpellHealingBonusDone(victim, spellProto, healamount, damagetype, stack);
+            return owner->SpellHealingBonusDone(victim, spellProto, healamount, damagetype, stack, effIndex);
 
     // No bonus healing for potion spells
     if (spellProto->SpellFamilyName == SPELLFAMILY_POTION)
+        return healamount;
+
+    // Heals whose amount a script already calculated (e.g. a share of another heal), as for damage (C8, as in LoA)
+    if (spellProto->AttributesEx3 & SPELL_ATTR3_NO_DONE_BONUS)
         return healamount;
 
     float DoneTotalMod = 1.0f;
@@ -463,7 +467,7 @@ uint32 Unit::SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, ui
     else
     {
         // No bonus healing for SPELL_DAMAGE_CLASS_NONE class spells by default
-        if (spellProto->DmgClass == SPELL_DAMAGE_CLASS_NONE)
+        if (spellProto->DmgClass == SPELL_DAMAGE_CLASS_NONE && GetSpellBonusMultiplier(spellProto, damagetype, true, effIndex) == 0.0f)
             return healamount;
     }
 
@@ -471,7 +475,7 @@ uint32 Unit::SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, ui
     if (DoneAdvertisedBenefit)
     {
         if (!bonus || coeff < 0)
-            coeff = CalculateDefaultCoefficient(spellProto, damagetype) * int32(stack) * 1.88f;  // As wowwiki says: C = (Cast Time / 3.5) * 1.88 (for healing spells)
+            coeff = GetSpellBonusMultiplier(spellProto, damagetype, true, effIndex);
 
         factorMod *= CalculateLevelPenalty(spellProto) * stack;
 
@@ -506,14 +510,14 @@ uint32 Unit::SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, ui
     {
         modOwner->ApplySpellMod(spellProto->Id, damagetype == DOT ? SPELLMOD_DOT : SPELLMOD_DAMAGE, heal);
 
-        if (IsPvpPowerTarget(victim))
+        if (IsPvpPowerTarget(victim) && !(spellProto->AttributesCu & SPELL_ATTR0_CU_IGNORE_PVP_POWER))
             AddPct(heal, modOwner->GetFloatValue(PLAYER_FIELD_PVP_POWER_HEALING));
     }
 
     return uint32(std::max(heal, 0.0f));
 }
 
-uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack) const
+uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack, int8 effIndex) const
 {
     float TakenTotalMod = 1.0f;
 
@@ -529,6 +533,10 @@ uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, u
     // Tenacity increase healing % taken
     if (AuraEffect const* Tenacity = GetAuraEffect(58549, 0))
         AddPct(TakenTotalMod, Tenacity->GetAmount());
+
+    // Mastery: Deep Healing, lower health targets are healed for more
+    if (int32 deepHealing = caster->GetCharmerOrOwnerOrSelf()->GetMaxPositiveAuraModifier(SPELL_AURA_MOD_HEALING_PCT_BY_TARGET_HEALTH_PCT))
+        AddPct(TakenTotalMod, deepHealing * (100.0f - std::floor(GetHealthPct())) / 100.0f);
 
     // Healing Done
     int32 TakenTotal = 0;
@@ -554,7 +562,7 @@ uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, u
     else
     {
         // No bonus healing for SPELL_DAMAGE_CLASS_NONE class spells by default
-        if (spellProto->DmgClass == SPELL_DAMAGE_CLASS_NONE)
+        if (spellProto->DmgClass == SPELL_DAMAGE_CLASS_NONE && GetSpellBonusMultiplier(spellProto, damagetype, true, effIndex) == 0.0f)
         {
             healamount = uint32(std::max((float(healamount) * TakenTotalMod), 0.0f));
             return healamount;
@@ -565,7 +573,7 @@ uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, u
     if (TakenAdvertisedBenefit)
     {
         if (!bonus || coeff < 0)
-            coeff = CalculateDefaultCoefficient(spellProto, damagetype) * int32(stack) * 1.88f;  // As wowwiki says: C = (Cast Time / 3.5) * 1.88 (for healing spells)
+            coeff = GetSpellBonusMultiplier(spellProto, damagetype, true, effIndex);
 
         factorMod *= CalculateLevelPenalty(spellProto) * int32(stack);
         if (Player* modOwner = GetSpellModOwner())
@@ -711,7 +719,7 @@ uint32 Unit::MeleeDamageBonusDone(Unit* victim, uint32 pdamage, WeaponAttackType
         if (spellProto)
             modOwner->ApplySpellMod(spellProto->Id, SPELLMOD_DAMAGE, tmpDamage);
 
-        if (IsPvpPowerTarget(victim))
+        if (IsPvpPowerTarget(victim) && !(spellProto && (spellProto->AttributesCu & SPELL_ATTR0_CU_IGNORE_PVP_POWER)))
             AddPct(tmpDamage, modOwner->GetFloatValue(PLAYER_FIELD_PVP_POWER_DAMAGE));
     }
 
@@ -776,6 +784,14 @@ uint32 Unit::MeleeDamageBonusTaken(Unit* attacker, uint32 pdamage, WeaponAttackT
                 if (mechanicMask & uint32(1 << ((*i)->GetMiscValue())))
                     AddPct(TakenTotalMod, (*i)->GetAmount());
         }
+    }
+    else
+    {
+        // Auto attacks: SPELL_AURA_343 (auto-attack damage taken from the caster: Vendetta, Sanguinary Vein), as in LoA
+        AuraEffectList const& autoAttackTaken = GetAuraEffectsByType(SPELL_AURA_343);
+        for (AuraEffectList::const_iterator i = autoAttackTaken.begin(); i != autoAttackTaken.end(); ++i)
+            if ((*i)->GetCasterGUID() == attacker->GetGUID())
+                AddPct(TakenTotalMod, (*i)->GetAmount());
     }
 
     // .. taken pct: dummy auras
@@ -854,4 +870,82 @@ float Unit::GetAPMultiplier(WeaponAttackType attType, bool normalized)
         default:
             return Weapon->GetTemplate()->SubClass == ITEM_SUBCLASS_WEAPON_DAGGER ? 1.7f : 2.4f;
     }
+}
+
+// Absorb shield bonuses (C11). Ported from Legends of Azeroth Pandaria's Unit::SpellAbsorbBonusDone.
+// addSpellPower: add the caster's spell power (and attack power) using spell_bonus_data.direct_bonus,
+//   falling back to the DBC coefficient like heals do (SkyFire convention: -1 = DBC, 0 = no bonus).
+//   Off for absorbs whose aura script computes the amount, because those scripts add their own.
+// applyAbsorbPct: PvP power (healing) and the target's absorb % auras (421: Battle Fatigue in PvP,
+//   Spirit of Chi-Ji).
+// Absorbs made from another heal or hit (Divine Aegis, Illuminated Healing, Angelic Bulwark, Blood Shield,
+// Spirit Shell, Touch of Karma) already include those bonuses and are left unchanged, as in LoA.
+int32 Unit::SpellAbsorbBonusDone(Unit* victim, SpellInfo const* spellProto, uint8 effIndex, int32 absorbAmount, bool addSpellPower, bool applyAbsorbPct) const
+{
+    if (!spellProto || absorbAmount <= 0 || effIndex >= MAX_SPELL_EFFECTS)
+        return absorbAmount;
+
+    // Totems use their owner's bonuses
+    if (GetTypeId() == TypeID::TYPEID_UNIT && IsTotem())
+        if (Unit* owner = GetOwner())
+            return owner->SpellAbsorbBonusDone(victim, spellProto, effIndex, absorbAmount, addSpellPower, applyAbsorbPct);
+
+    switch (spellProto->Id)
+    {
+        case 47753:  // Divine Aegis
+        case 86273:  // Illuminated Healing
+        case 114214: // Angelic Bulwark
+        case 77535:  // Blood Shield
+        case 114908: // Spirit Shell
+        case 122470: // Touch of Karma
+            return absorbAmount;
+        default:
+            break;
+    }
+
+    float absorb = float(absorbAmount);
+
+    if (addSpellPower && !(spellProto->AttributesEx3 & SPELL_ATTR3_NO_DONE_BONUS))
+    {
+        float coeff = -1.0f;
+        float apCoeff = 0.0f;
+        if (SpellBonusEntry const* bonus = sSpellMgr->GetSpellBonusData(spellProto->Id))
+        {
+            coeff = bonus->direct_damage;
+            apCoeff = bonus->ap_bonus;
+        }
+
+        if (coeff < 0.0f)
+            coeff = spellProto->Effects[effIndex].BonusMultiplier;
+
+        if (coeff > 0.0f)
+        {
+            if (int32 spellPower = SpellBaseHealingBonusDone(spellProto->GetSchoolMask()))
+            {
+                if (Player* modOwner = GetSpellModOwner())
+                {
+                    coeff *= 100.0f;
+                    modOwner->ApplySpellMod(spellProto->Id, SPELLMOD_BONUS_MULTIPLIER, coeff);
+                    coeff /= 100.0f;
+                }
+
+                absorb += spellPower * coeff;
+            }
+        }
+
+        if (apCoeff > 0.0f)
+            absorb += apCoeff * GetTotalAttackPowerValue(WeaponAttackType::BASE_ATTACK);
+    }
+
+    if (applyAbsorbPct)
+    {
+        if (Player* modOwner = GetSpellModOwner())
+            if (IsPvpPowerTarget(victim))
+                AddPct(absorb, modOwner->GetFloatValue(PLAYER_FIELD_PVP_POWER_HEALING));
+
+        if (victim)
+            absorb *= victim->GetTotalAuraMultiplier(SPELL_AURA_MOD_ABSORPTION_PCT);
+    }
+
+    return int32(std::max(absorb, 0.0f));
 }

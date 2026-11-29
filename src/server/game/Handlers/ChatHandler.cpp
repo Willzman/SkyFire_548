@@ -4,6 +4,7 @@
 */
 
 #include "AccountMgr.h"
+#include "BugReportHandler.h"
 #include "CellImpl.h"
 #include "ChannelMgr.h"
 #include "Chat.h"
@@ -14,6 +15,7 @@
 #include "Guild.h"
 #include "GuildMgr.h"
 #include "Language.h"
+#include "LFGMgr.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
@@ -218,6 +220,8 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
     }
     else
         lang = Language::LANG_UNIVERSAL;
+
+    sScriptMgr->BeforeTeamChat(sender, type, lang);
 
     if (sender->HasAura(1852) && type != ChatMsg::CHAT_MSG_WHISPER)
     {
@@ -465,7 +469,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
                 }
             }
 
-            if (ChannelMgr* cMgr = ChannelMgr::forTeam(_player->GetTeam()))
+            if (ChannelMgr* cMgr = ChannelMgr::forTeam(_player->GetNativeTeam()))
             {
                 if (Channel* chn = cMgr->GetChannel(channel, _player))
                 {
@@ -603,6 +607,55 @@ void WorldSession::HandleAddonMessagechatOpcode(WorldPacket& recvData)
 
     if (prefix.empty() || prefix.length() > 16)
         return;
+
+    // The SoloQueue addon (shipped with the launcher) whispers itself with this
+    // prefix: "PING" asks whether the realm has solo queue, "QUEUE" asks for the
+    // next dungeon finder join to be a Solo one, "DUO" for a Duo one (alone: matched
+    // with one other Duo player; in a group of 2, as leader: just the pair),
+    // "CANCEL" drops that request. The reply goes back the same way.
+    if (type == ChatMsg::CHAT_MSG_WHISPER && prefix == "SFSOLO")
+    {
+        std::string reply;
+        if (!sWorld->GetBoolConfig(WorldBoolConfigs::CONFIG_LFG_SOLO_QUEUE))
+            reply = "OFF";
+        else if (message == "PING")
+            reply = "ON";
+        else if (message == "CANCEL")
+            sLFGMgr->ConsumeSoloQueueRequest(sender->GetGUID());
+        else if (message == "QUEUE")
+        {
+            if (sender->GetGroup())
+                reply = "GROUP";
+            else
+            {
+                sLFGMgr->RequestSoloQueue(sender->GetGUID(), 1);
+                reply = "READY";
+            }
+        }
+        else if (message == "DUO")
+        {
+            Group* group = sender->GetGroup();
+            if (group && (group->GetMembersCount() != 2 || !group->IsLeader(sender->GetGUID())))
+                reply = "DUOGROUP";
+            else
+            {
+                sLFGMgr->RequestSoloQueue(sender->GetGUID(), 2);
+                reply = "READY";
+            }
+        }
+
+        if (!reply.empty())
+            sender->WhisperAddon(reply, prefix, sender);
+        return;
+    }
+
+    // The Bug Report addon (shipped with the launcher) whispers itself its
+    // reports, in pieces; see BugReportHandler.cpp.
+    if (type == ChatMsg::CHAT_MSG_WHISPER && prefix == BUG_REPORT_ADDON_PREFIX)
+    {
+        BugReport::HandleAddonMessage(sender, message);
+        return;
+    }
 
     // Logging enabled?
     if (sWorld->GetBoolConfig(WorldBoolConfigs::CONFIG_CHATLOG_ADDON))

@@ -18,7 +18,9 @@ EndScriptData */
 
 enum Misc
 {
-    MAX_ENCOUNTER           = 6
+    MAX_ENCOUNTER           = 6,
+    MAX_POSTBOXES           = 6,
+    POSTBOXES_FOR_MALOWN    = 3
 };
 
 enum InstanceEvents
@@ -54,9 +56,13 @@ class instance_stratholme : public InstanceMapScript
             uint64 portElderGUID;
 
             uint64 baronGUID;
+            uint64 malownGUID;
             uint64 ysidaTriggerGUID;
+            uint32 postboxMask;
+            uint8 postboxCount;
             std::set<uint64> crystalsGUID;
             std::set<uint64> abomnationGUID;
+            std::set<uint64> qBrotherhoodGUID;
             EventMap events;
 
             void Initialize() OVERRIDE
@@ -79,9 +85,13 @@ class instance_stratholme : public InstanceMapScript
                 portElderGUID = 0;
 
                 baronGUID = 0;
+                malownGUID = 0;
                 ysidaTriggerGUID = 0;
+                postboxMask = 0;
+                postboxCount = 0;
                 crystalsGUID.clear();
                 abomnationGUID.clear();
+                qBrotherhoodGUID.clear();
             }
 
             bool StartSlaugtherSquare()
@@ -120,6 +130,9 @@ class instance_stratholme : public InstanceMapScript
                     case NPC_BARON:
                         baronGUID = creature->GetGUID();
                         break;
+                    case NPC_POSTMASTER_MALOWN:
+                        malownGUID = creature->GetGUID();
+                        break;
                     case NPC_YSIDA_TRIGGER:
                         ysidaTriggerGUID = creature->GetGUID();
                         break;
@@ -130,6 +143,37 @@ class instance_stratholme : public InstanceMapScript
                     case NPC_ABOM_VENOM:
                         abomnationGUID.insert(creature->GetGUID());
                         break;
+                    case NPC_COMMANDER_ELIGOR:
+                    case NPC_PACKMASTER_STONEBRUISER:
+                    case NPC_WILHELM:
+                        // the copies past the main gate only show up once Balnazzar is dead
+                        if (creature->GetPositionY() > -3364.41f)
+                        {
+                            qBrotherhoodGUID.insert(creature->GetGUID());
+                            creature->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
+                            creature->SetVisible(false);
+                        }
+                        break;
+                }
+            }
+
+            void OnUnitDeath(Unit* unit) OVERRIDE
+            {
+                if (unit->GetTypeId() != TypeID::TYPEID_UNIT || unit->GetEntry() != NPC_BALNAZZAR)
+                    return;
+
+                for (uint64 guid : qBrotherhoodGUID)
+                {
+                    if (Creature* questgiver = instance->GetCreature(guid))
+                    {
+                        if (questgiver->GetEntry() == NPC_WILHELM)
+                        {
+                            questgiver->SetVisible(true);
+                            questgiver->SetFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
+                        }
+                        else if (questgiver->AI())
+                            questgiver->AI()->DoAction(ACTION_BALNAZZAR);
+                    }
                 }
             }
 
@@ -318,6 +362,15 @@ class instance_stratholme : public InstanceMapScript
                         if (data == DONE)
                             HandleGameObject(portGauntletGUID, true);
                         EncounterState[5] = data;
+                        break;
+                    case TYPE_POSTBOX:
+                        // data is the number of the postbox that was opened, 1 to 6, each counts once
+                        if (data < 1 || data > MAX_POSTBOXES || (postboxMask & (1u << data)))
+                            break;
+
+                        postboxMask |= 1u << data;
+                        if (++postboxCount == POSTBOXES_FOR_MALOWN && !malownGUID)
+                            instance->SummonCreature(NPC_POSTMASTER_MALOWN, MalownSpawnPos);
                         break;
                     case TYPE_SH_AELMAR:
                         IsSilverHandDead[0] = (data) ? true : false;

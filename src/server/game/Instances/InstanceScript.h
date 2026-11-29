@@ -23,8 +23,46 @@ class Player;
 class GameObject;
 class Creature;
 
+struct ChallengeDungeonData;
+struct RealmCompletedChallenge;
+
 typedef std::set<GameObject*> DoorSet;
 typedef std::set<Creature*> MinionSet;
+
+// Challenge medals shown in the scenario frame (Proving Grounds).
+enum ChallengeMedals
+{
+    MedalTypeNone,
+    MedalTypeBronze,
+    MedalTypeSilver,
+    MedalTypeGold,
+    MaxMedalType,
+};
+
+// Timer ids of SMSG_START_ELAPSED_TIMER / SMSG_STOP_ELAPSED_TIMER.
+enum InstanceTimerTypes
+{
+    TIMER_PVP,
+    TIMER_CHALLENGE,
+    TIMER_SCENARIO,
+};
+
+// One criteria update for SMSG_SCENARIO_PROGRESS_UPDATE.
+struct CriteriaProgressData
+{
+    CriteriaProgressData(uint32 id, uint64 quantity, uint64 instanceGuid, uint32 date, uint32 startTime, uint8 flags)
+        : InstanceGuid(instanceGuid), Quantity(quantity), Id(id), Date(date), TimeFromStart(startTime),
+        TimeFromCreate(startTime), Flags(flags) { }
+    CriteriaProgressData() { }
+
+    uint64 InstanceGuid = 0;
+    uint64 Quantity = 0;
+    uint32 Id = 0;
+    uint32 Date = 0;
+    uint32 TimeFromStart = 0;
+    uint32 TimeFromCreate = 0;
+    uint8 Flags = 0;
+};
 
 enum EncounterFrameType
 {
@@ -148,6 +186,8 @@ public:
     //Called when a player successfully enters the instance.
     virtual void OnPlayerEnter(Player* /*player*/) { }
     virtual void OnPlayerLeave(Player* /*player*/) { }
+    // Called when a player's client ends a movie (CMSG_COMPLETE_MOVIE) inside the instance.
+    virtual void OnMovieEnded(Player* /*player*/) { }
 
     //Handle open / close objects
     //use HandleGameObject(0, boolen, GO); in OnObjectCreate in instance scripts
@@ -179,6 +219,31 @@ public:
     // Remove Auras due to Spell on all players in instance
     void DoRemoveAurasDueToSpellOnPlayers(uint32 spell);
 
+    // Complete an LFG dungeon for the group in the instance (for encounters that have no creature credit)
+    void DoFinishLFGDungeon(uint32 dungeonId);
+
+    // Scenarios: the scenario of this map (from LfgDungeons.dbc unless set) and its instance GUID.
+    void SetScenarioId(uint32 newScenarioId) { scenarioId = newScenarioId; scenarioIdKnown = true; }
+    uint32 GetScenarioId() const;
+    uint64 GetScenarioGUID() const;
+    // Criteria progress for every player in the instance, or only player.
+    void SendScenarioProgressUpdate(CriteriaProgressData const& data, Player* player = NULL);
+    // Countdown frame (SMSG_START_TIMER, TIMER_CHALLENGE) of time seconds for every player in the instance.
+    void SendChallengeStartTimer(uint32 time);
+    // Elapsed timer frame (TIMER_SCENARIO / TIMER_CHALLENGE) for every player in the instance.
+    void SendChallengeStartElapsedTimer(uint32 timerId, uint32 time);
+    void SendChallengeStopElapsedTimer(uint32 timerId, bool keepTimer = false);
+
+    // Challenge modes (ported from Legends of Azeroth Pandaria 5.4.8, GPL v2; see ChallengeMode.cpp). The core drives
+    // them for every challenge-difficulty instance of the nine dungeons that have one: no dungeon script needs to.
+    bool IsChallengeModeStarted() const { return challengeStarted; }
+    bool IsChallengeModeCompleted() const { return challengeCompleted; }
+    uint32 GetChallengeTime() const { return challengeTime; }
+    void SetChallengeModeStarted();                         // the Challenger's Orb
+    void UpdateChallengeMode(uint32 diff);                  // from InstanceMap::Update
+    void OnChallengePlayerEnter(Player* player);            // from InstanceMap::AddPlayerToMap
+    void OnChallengeGameObjectCreate(GameObject* go);       // the start doors
+    void OnChallengeCreatureDeath(Creature* creature);      // the "enemies defeated" counter
     // Cast spell on all players in instance
     void DoCastSpellOnPlayers(uint32 spell);
 
@@ -236,7 +301,28 @@ private:
     DoorInfoMap doors;
     MinionInfoMap minions;
     uint32 completedEncounters; // completed encounter mask, bit indexes are DungeonEncounter.dbc boss numbers, used for packets
-};
+    mutable uint32 scenarioId = 0;
+    mutable bool scenarioIdKnown = false;
+
+    // Challenge modes
+    ChallengeDungeonData const* GetChallengeData() const;
+    void OnChallengeBossDone(uint32 bossId);
+    void TryCompleteChallenge();
+    void SendChallengeNewPlayerRecord();
+    void SendChallengeModeComplete(uint32 money, uint32 valor);
+    void SaveChallengeDatasIfNeeded();
+    void SaveNewGroupChallenge(uint32 guildId = 0);
+    void RewardChallengers(uint32& money, uint32& valor);
+    void RewardNewRealmRecord(RealmCompletedChallenge const* oldChallenge);
+
+    std::vector<uint64> challengeDoorGuids;
+    uint32 challengeStartDelay = 0;
+    uint32 challengeTime = 0;
+    uint32 challengeEnemies = 0;
+    uint32 challengeBossesDone = 0;                         // bit per entry of the dungeon's boss list
+    uint8 challengeMedal = 0;                               // ChallengeMedals
+    bool challengeStarted = false;
+    bool challengeCompleted = false;};
 
 template<class AI, class T>
 AI* GetInstanceAI(T* obj, char const* scriptName)

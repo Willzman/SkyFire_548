@@ -2427,9 +2427,9 @@ void Map::GetZoneAndAreaIdByAreaFlag(uint32& zoneid, uint32& areaid, uint16 area
     zoneid = entry ? ((entry->m_ParentAreaID != 0) ? entry->m_ParentAreaID : entry->m_ID) : 0;
 }
 
-bool Map::isInLineOfSight(float x1, float y1, float z1, float x2, float y2, float z2, uint32 phasemask) const
+bool Map::isInLineOfSight(float x1, float y1, float z1, float x2, float y2, float z2, uint32 phasemask, VMAP::ModelIgnoreFlags ignoreFlags) const
 {
-    return VMAP::VMapFactory::createOrGetVMapManager()->isInLineOfSight(GetId(), x1, y1, z1, x2, y2, z2)
+    return VMAP::VMapFactory::createOrGetVMapManager()->isInLineOfSight(GetId(), x1, y1, z1, x2, y2, z2, ignoreFlags)
         && _dynamicTree.isInLineOfSight(x1, y1, z1, x2, y2, z2, phasemask);
 }
 
@@ -3065,7 +3065,10 @@ bool InstanceMap::AddPlayerToMap(Player* player)
     Map::AddPlayerToMap(player);
 
     if (i_data)
+    {
         i_data->OnPlayerEnter(player);
+        i_data->OnChallengePlayerEnter(player);
+    }
 
     return true;
 }
@@ -3075,7 +3078,10 @@ void InstanceMap::Update(const uint32 t_diff)
     Map::Update(t_diff);
 
     if (i_data)
+    {
         i_data->Update(t_diff);
+        i_data->UpdateChallengeMode(t_diff);
+    }
 }
 
 void InstanceMap::RemovePlayerFromMap(Player* player, bool remove)
@@ -3254,6 +3260,7 @@ bool Map::IsHeroic() const
             case DIFFICULTY_25MAN_HEROIC:
             case DIFFICULTY_HEROIC:
             case DIFFICULTY_SCE_HEROIC:
+            case DIFFICULTY_CHALLENGE:          // challenge modes run on the heroic dungeon (as LoA's IsHeroic)
                 return true;
             default:
                 return false;
@@ -3301,6 +3308,18 @@ uint32 InstanceMap::GetMaxResetDelay() const
 {
     MapDifficulty const* mapDiff = GetMapDifficulty();
     return mapDiff ? mapDiff->resetTime : 0;
+}
+
+bool InstanceMap::IsLFGMap() const
+{
+    PlayerList const& playerList = GetPlayers();
+    for (PlayerList::const_iterator itr = playerList.begin(); itr != playerList.end(); ++itr)
+        if (Player* player = itr->GetSource())
+            if (Group* group = player->GetGroup())
+                if (group->isLFGGroup())
+                    return true;
+
+    return false;
 }
 
 /* ******* Battleground Instance Maps ******* */

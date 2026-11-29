@@ -14,6 +14,7 @@
 #include "Battleground.h"
 #include "Cell.h"
 #include "CellImpl.h"
+#include "Containers.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "Group.h"
@@ -951,7 +952,8 @@ class spell_gen_clone : public SpellScriptLoader
                 else
                 {
                     // MoP clone spells (e.g. 45204) put SCRIPT_EFFECT on EFFECT_2.
-                    OnEffectHitTarget += SpellEffectFn(spell_gen_clone_SpellScript::HandleScriptEffect, EFFECT_1, SPELL_EFFECT_SCRIPT_EFFECT);
+                    if (m_scriptSpellId != 45204)   // effect 1 of 45204 is an aura
+                        OnEffectHitTarget += SpellEffectFn(spell_gen_clone_SpellScript::HandleScriptEffect, EFFECT_1, SPELL_EFFECT_SCRIPT_EFFECT);
                     OnEffectHitTarget += SpellEffectFn(spell_gen_clone_SpellScript::HandleScriptEffect, EFFECT_2, SPELL_EFFECT_SCRIPT_EFFECT);
                 }
             }
@@ -3765,8 +3767,368 @@ class spell_gen_override_display_power : public SpellScriptLoader
         }
 };
 
+// The next three scripts are ported from Legends-of-Azeroth-Pandaria-5.4.8 (GPL v2+), spell_generic.cpp.
+
+enum SeaforiumSpells
+{
+    SPELL_PLANT_CHARGES_CREDIT_ACHIEVEMENT  = 60937
+};
+
+// 52408 - Seaforium Blast
+class spell_gen_seaforium_blast : public SpellScriptLoader
+{
+    public:
+        spell_gen_seaforium_blast() : SpellScriptLoader("spell_gen_seaforium_blast") { }
+
+        class spell_gen_seaforium_blast_SpellScript : public SpellScript
+        {
+            PrepareSpellScript(spell_gen_seaforium_blast_SpellScript);
+
+            bool Validate(SpellInfo const* /*spellInfo*/) override
+            {
+                return sSpellMgr->GetSpellInfo(SPELL_PLANT_CHARGES_CREDIT_ACHIEVEMENT) != NULL;
+            }
+
+            bool Load() override
+            {
+                // OriginalCaster is always available in Spell::prepare
+                return GetOriginalCaster() && GetOriginalCaster()->GetTypeId() == TypeID::TYPEID_PLAYER;
+            }
+
+            void AchievementCredit(SpellEffIndex /*effIndex*/)
+            {
+                // but in effect handling OriginalCaster can become NULL
+                if (Unit* originalCaster = GetOriginalCaster())
+                    if (GameObject* go = GetHitGObj())
+                        if (go->GetGOInfo()->type == GAMEOBJECT_TYPE_DESTRUCTIBLE_BUILDING)
+                            originalCaster->CastSpell(originalCaster, SPELL_PLANT_CHARGES_CREDIT_ACHIEVEMENT, true);
+            }
+
+            void Register() override
+            {
+                OnEffectHitTarget += SpellEffectFn(spell_gen_seaforium_blast_SpellScript::AchievementCredit, EFFECT_1, SPELL_EFFECT_GAMEOBJECT_DAMAGE);
+            }
+        };
+
+        SpellScript* GetSpellScript() const override
+        {
+            return new spell_gen_seaforium_blast_SpellScript();
+        }
+};
+
+enum Replenishment
+{
+    SPELL_REPLENISHMENT             = 57669,
+    SPELL_INFINITE_REPLENISHMENT    = 61782
+};
+
+// 57669 - Replenishment
+class spell_gen_replenishment : public SpellScriptLoader
+{
+    public:
+        spell_gen_replenishment() : SpellScriptLoader("spell_gen_replenishment") { }
+
+        class spell_gen_replenishment_AuraScript : public AuraScript
+        {
+            PrepareAuraScript(spell_gen_replenishment_AuraScript);
+
+            bool Validate(SpellInfo const* /*spellInfo*/) override
+            {
+                return sSpellMgr->GetSpellInfo(SPELL_REPLENISHMENT) != NULL;
+            }
+
+            bool Load() override
+            {
+                return GetUnitOwner()->GetPower(POWER_MANA) != 0;
+            }
+
+            void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& /*canBeRecalculated*/)
+            {
+                switch (GetSpellInfo()->Id)
+                {
+                    case SPELL_REPLENISHMENT:
+                        amount = int32(GetUnitOwner()->GetMaxPower(POWER_MANA) * 0.002f);
+                        break;
+                    case SPELL_INFINITE_REPLENISHMENT:
+                        amount = int32(GetUnitOwner()->GetMaxPower(POWER_MANA) * 0.0025f);
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            void Register() override
+            {
+                DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_gen_replenishment_AuraScript::CalculateAmount, EFFECT_0, SPELL_AURA_PERIODIC_ENERGIZE);
+            }
+        };
+
+        AuraScript* GetAuraScript() const override
+        {
+            return new spell_gen_replenishment_AuraScript();
+        }
+};
+
+// 73979 - Searching for Artifacts (archaeology find): skill-up once per player per find
+class spell_gen_searching_for_artifacts : public SpellScriptLoader
+{
+    public:
+        spell_gen_searching_for_artifacts() : SpellScriptLoader("spell_gen_searching_for_artifacts") { }
+
+        class spell_gen_searching_for_artifacts_SpellScript : public SpellScript
+        {
+            PrepareSpellScript(spell_gen_searching_for_artifacts_SpellScript);
+
+            void HandleSkillUpdate(SpellEffIndex /*effIndex*/)
+            {
+                if (Player* player = GetCaster()->ToPlayer())
+                    if (GameObject* go = GetHitGObj())
+                        if (!go->IsInSkillupList(player->GetGUIDLow()) && player->UpdateCraftSkill(GetSpellInfo()->Id))
+                            go->AddToSkillupList(player->GetGUIDLow());
+            }
+
+            void Register() override
+            {
+                OnEffectHitTarget += SpellEffectFn(spell_gen_searching_for_artifacts_SpellScript::HandleSkillUpdate, EFFECT_0, SPELL_EFFECT_OPEN_LOCK);
+            }
+        };
+
+        SpellScript* GetSpellScript() const override
+        {
+            return new spell_gen_searching_for_artifacts_SpellScript();
+        }
+};
+
+// 84839 - Vengeance (Paladin), 84840 - Vengeance (Druid, Bear Form only), 93098 - Vengeance (Warrior),
+// 93099 - Vengeance (Death Knight), 120267 - Vengeance (Monk)
+// Tanks gain attack power from damage taken (132365, 20 s). Ported from Legends of Azeroth Pandaria's
+// spell_common_vengeance (C2):
+//  - each hit from a non-player adds 1.5% of its unmitigated damage (crits count as 1.5x the hit,
+//    spell damage 2.5x), plus what is left of the current buff;
+//  - with several attackers, the Nth strongest one in the last 5 s gives 1/N;
+//  - at least 66% of the equilibrium for that attacker's damage rate; capped at max health.
+// SkyFire's proc damage is after armor, so melee damage is scaled back up by the armor reduction.
+class spell_gen_vengeance : public SpellScriptLoader
+{
+public:
+    spell_gen_vengeance() : SpellScriptLoader("spell_gen_vengeance") { }
+
+    class spell_gen_vengeance_AuraScript : public AuraScript
+    {
+        PrepareAuraScript(spell_gen_vengeance_AuraScript);
+
+        enum { SPELL_VENGEANCE_BUFF = 132365 };
+
+        struct AttackerInfo
+        {
+            uint32 lastDamage;
+            uint32 lastTime;
+        };
+
+        bool Validate(SpellInfo const* /*spellInfo*/) OVERRIDE
+        {
+            return sSpellMgr->GetSpellInfo(SPELL_VENGEANCE_BUFF) != NULL;
+        }
+
+        bool CheckProc(ProcEventInfo& eventInfo)
+        {
+            Unit* owner = GetUnitOwner();
+            if (GetId() == 84840 && owner->GetShapeshiftForm() != FORM_BEAR)
+                return false;
+
+            Unit* actor = eventInfo.GetActor();
+            if (!actor || actor == owner || actor->GetCharmerOrOwnerPlayerOrPlayerItself())
+                return false;
+
+            DamageInfo* damageInfo = eventInfo.GetDamageInfo();
+            return damageInfo && (damageInfo->GetDamage() + damageInfo->GetAbsorb() + damageInfo->GetBlock() + damageInfo->GetResist()) > 0;
+        }
+
+        void HandleProc(AuraEffect const* /*aurEff*/, ProcEventInfo& eventInfo)
+        {
+            PreventDefaultAction();
+
+            Unit* owner = GetUnitOwner();
+            Unit* actor = eventInfo.GetActor();
+            DamageInfo* damageInfo = eventInfo.GetDamageInfo();
+            SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
+
+            float damage = float(damageInfo->GetDamage());
+            // Undo armor for physical hits
+            if (damageInfo->GetSchoolMask() & SPELL_SCHOOL_MASK_NORMAL)
+            {
+                uint32 const probe = 100000;
+                uint32 const reduced = actor->CalcArmorReducedDamage(owner, probe, spellInfo, damageInfo->GetAttackType());
+                if (reduced > 0 && reduced < probe)
+                    damage *= float(probe) / float(reduced);
+            }
+            damage += float(damageInfo->GetAbsorb() + damageInfo->GetBlock() + damageInfo->GetResist());
+            if (damage <= 0.0f)
+                return;
+
+            float const vengPct = 0.015f;
+
+            // Rank this attacker among those that hit in the last 5 seconds
+            uint32 const now = getMSTime();
+            AttackerInfo& attacker = _attackers[actor->GetGUID()];
+            attacker.lastDamage = uint32(damage);
+            attacker.lastTime = now;
+            uint32 place = 1;
+            for (std::map<uint64, AttackerInfo>::iterator itr = _attackers.begin(); itr != _attackers.end();)
+            {
+                if (getMSTimeDiff(itr->second.lastTime, now) > 5 * IN_MILLISECONDS)
+                {
+                    _attackers.erase(itr++);
+                    continue;
+                }
+                if (itr->second.lastDamage > uint32(damage))
+                    ++place;
+                ++itr;
+            }
+
+            if (eventInfo.GetHitMask() & PROC_EX_CRITICAL_HIT)
+                damage *= 1.5f;
+
+            float amount = damage * vengPct / float(place);
+            if (spellInfo)
+                amount *= 2.5f;
+
+            if (AuraEffect const* vengeance = owner->GetAuraEffect(SPELL_VENGEANCE_BUFF, EFFECT_0))
+                if (int32 maxDuration = vengeance->GetBase()->GetMaxDuration())
+                    amount += float(vengeance->GetAmount()) * vengeance->GetBase()->GetDuration() / float(maxDuration);
+
+            float attackFrequency = 1.0f / 60.0f;
+            if (!spellInfo)
+            {
+                float const swing = actor->GetFloatValue(UNIT_FIELD_ATTACK_ROUND_BASE_TIME) / 1000.0f;
+                if (swing > 0.0f)
+                    attackFrequency = 1.0f / swing;
+            }
+            float const equilibrium = damage * vengPct * attackFrequency * 20.0f;
+            amount = std::max(amount, equilibrium * 0.66f);
+            amount = std::min(amount, float(owner->GetMaxHealth()));
+
+            owner->CastSpell(owner, SPELL_VENGEANCE_BUFF, true);
+            if (Aura* vengeance = owner->GetAura(SPELL_VENGEANCE_BUFF))
+            {
+                if (AuraEffect* ap = vengeance->GetEffect(EFFECT_0))
+                    ap->ChangeAmount(int32(amount));
+                if (AuraEffect* rangedAp = vengeance->GetEffect(EFFECT_1))
+                    rangedAp->ChangeAmount(int32(amount));
+                vengeance->RefreshDuration();
+            }
+        }
+
+        void Register() OVERRIDE
+        {
+            DoCheckProc += AuraCheckProcFn(spell_gen_vengeance_AuraScript::CheckProc);
+            OnEffectProc += AuraEffectProcFn(spell_gen_vengeance_AuraScript::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+        }
+
+    private:
+        std::map<uint64, AttackerInfo> _attackers;
+    };
+
+    AuraScript* GetAuraScript() const OVERRIDE
+    {
+        return new spell_gen_vengeance_AuraScript();
+    }
+};
+
+// 111631 - Wrack Soul (Instructor Chillheart)
+class spell_gen_chillheart_wrack_soul : public SpellScriptLoader
+{
+public:
+    spell_gen_chillheart_wrack_soul() : SpellScriptLoader("spell_gen_chillheart_wrack_soul") { }
+
+    class spell_gen_chillheart_wrack_soul_AuraScript : public AuraScript
+    {
+        PrepareAuraScript(spell_gen_chillheart_wrack_soul_AuraScript);
+
+        void AfterRemove(AuraEffect const* aurEff, AuraEffectHandleModes /*mode*/)
+        {
+            if (GetTargetApplication()->GetRemoveMode() != AURA_REMOVE_BY_EXPIRE)
+                return;
+
+            Unit* target = GetTarget();
+            Unit* caster = GetCaster();
+            if (!target->IsAlive() || target->GetTypeId() != TypeID::TYPEID_PLAYER || !caster)
+                return;
+
+            Creature* chillheart = caster->ToCreature();
+            if (!chillheart || chillheart->GetEntry() != 58633 || !chillheart->IsAlive() ||
+                !chillheart->IsInCombat() || chillheart->IsInEvadeMode())
+                return;
+
+            std::list<Player*> players;
+            target->GetPlayerListInGrid(players, 200.0f);
+            players.remove_if([target, caster, this](Player* player)
+            {
+                return player == target || !player->IsAlive() || player->IsGameMaster() ||
+                    !target->IsInPartyWith(player) || player->HasAura(GetId()) ||
+                    !caster->IsValidAttackTarget(player);
+            });
+
+            if (players.empty())
+                return;
+
+            Skyfire::Containers::RandomResizeList(players, 1);
+            // Player-to-player negative projectiles are rejected as friendly hits by the core.
+            // Recast from Chillheart to preserve hostile targeting and damage attribution.
+            chillheart->CastSpell(players.front(), GetId(), true, nullptr, aurEff);
+        }
+
+        void Register() override
+        {
+            AfterEffectRemove += AuraEffectRemoveFn(spell_gen_chillheart_wrack_soul_AuraScript::AfterRemove,
+                EFFECT_0, SPELL_AURA_PERIODIC_DAMAGE, AURA_EFFECT_HANDLE_REAL);
+        }
+    };
+
+    AuraScript* GetAuraScript() const override
+    {
+        return new spell_gen_chillheart_wrack_soul_AuraScript();
+    }
+};
+
+// 138333 - Ra-den: Murderous Strike
+class spell_gen_raden_murderous_strike : public SpellScriptLoader
+{
+public:
+    spell_gen_raden_murderous_strike() : SpellScriptLoader("spell_gen_raden_murderous_strike") { }
+
+    class spell_gen_raden_murderous_strike_AuraScript : public AuraScript
+    {
+        PrepareAuraScript(spell_gen_raden_murderous_strike_AuraScript);
+
+        void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& canBeRecalculated)
+        {
+            // Snapshot current health once; later healing must not increase the ticks.
+            amount = int32(GetUnitOwner()->GetHealth());
+            canBeRecalculated = false;
+        }
+
+        void Register() override
+        {
+            DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_gen_raden_murderous_strike_AuraScript::CalculateAmount,
+                EFFECT_1, SPELL_AURA_PERIODIC_DAMAGE);
+        }
+    };
+
+    AuraScript* GetAuraScript() const override
+    {
+        return new spell_gen_raden_murderous_strike_AuraScript();
+    }
+};
+
 void AddSC_generic_spell_scripts()
 {
+    new spell_gen_vengeance();
+    new spell_gen_seaforium_blast();
+    new spell_gen_replenishment();
+    new spell_gen_searching_for_artifacts();
+    new spell_gen_raden_murderous_strike();
+    new spell_gen_chillheart_wrack_soul();
     new spell_gen_burn_constriction_totem();
     new spell_gen_rice_pudding();
     new spell_gen_rock_jump_a();

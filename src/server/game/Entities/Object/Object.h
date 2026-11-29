@@ -7,12 +7,14 @@
 #define SF_OBJECT_H
 
 #include "Common.h"
+#include "Duration.h"
 #include "GridReference.h"
 #include "Map.h"
 #include "MapObjectCellMoveState.h"
 #include "ObjectDefines.h"
 #include "UpdateMask.h"
 
+#include <G3D/Quat.h>
 #include <set>
 #include <sstream>
 #include <string>
@@ -348,6 +350,11 @@ struct Position
         if (pos)
             pos->Relocate(m_positionX, m_positionY, m_positionZ, m_orientation);
     }
+    // Value-returning form used by scripts ported from TrinityCore-style cores
+    Position GetPosition() const
+    {
+        return Position(*this);
+    }
 
     Position::PositionXYZStreamer PositionXYZStream()
     {
@@ -621,13 +628,25 @@ public:
 
     void GetNearPoint2D(float& x, float& y, float distance, float absAngle) const;
     void GetNearPoint(WorldObject const* searcher, float& x, float& y, float& z, float searcher_size, float distance2d, float absAngle) const;
+    void GetNearPoint(WorldObject const* searcher, float& x, float& y, float& z, float distance2d, float absAngle) const
+    {
+        GetNearPoint(searcher, x, y, z, searcher ? searcher->GetObjectSize() : 0.0f, distance2d, absAngle);
+    }
     void GetClosePoint(float& x, float& y, float& z, float size, float distance2d = 0, float angle = 0) const;
     void MovePosition(Position& pos, float dist, float angle);
     void GetNearPosition(Position& pos, float dist, float angle);
+    // Value-returning form used by scripts ported from TrinityCore-style cores
+    Position GetNearPosition(float dist, float angle)
+    {
+        Position pos;
+        GetNearPosition(pos, dist, angle);
+        return pos;
+    }
     void MovePositionToFirstCollision(Position& pos, float dist, float angle);
     void MovePositionToFirstCollosionBySteps(Position& pos, float dist, float angle, float heightCheckInterval = 2.0f, bool allowInAir = false);
     void GetFirstCollisionPosition(Position& pos, float dist, float angle);
     void GetRandomNearPosition(Position& pos, float radius);
+    Position GetRandomNearPosition(float radius);
     void GetContactPoint(WorldObject const* obj, float& x, float& y, float& z, float distance2d = CONTACT_DISTANCE) const;
 
     float GetObjectSize() const;
@@ -652,7 +671,7 @@ public:
     std::set<uint32> const& GetWorldMapSwaps() const { return _worldMapSwaps; }
     void RebuildTerrainSwaps();
     void RebuildWorldMapAreaSwaps();
-    void UpdateAreaPhase();
+    bool UpdateAreaPhase(bool update = true);
 
     bool InSamePhase(WorldObject const* obj) const;
     bool InSamePhase(uint32 phasemask) const { return (GetPhaseMask() & phasemask); }
@@ -684,8 +703,8 @@ public:
     // use only if you will sure about placing both object at same map
     bool IsWithinDist(WorldObject const* obj, float dist2compare, bool is3D = true) const;
     bool IsWithinDistInMap(WorldObject const* obj, float dist2compare, bool is3D = true) const;
-    bool IsWithinLOS(float x, float y, float z) const;
-    bool IsWithinLOSInMap(WorldObject const* obj) const;
+    bool IsWithinLOS(float x, float y, float z, VMAP::ModelIgnoreFlags ignoreFlags = VMAP::ModelIgnoreFlags::Nothing) const;
+    bool IsWithinLOSInMap(WorldObject const* obj, VMAP::ModelIgnoreFlags ignoreFlags = VMAP::ModelIgnoreFlags::Nothing) const;
     bool GetDistanceOrder(WorldObject const* obj1, WorldObject const* obj2, bool is3D = true) const;
     bool IsInRange(WorldObject const* obj, float minRange, float maxRange, bool is3D = true) const;
     bool IsInRange2d(float x, float y, float minRange, float maxRange) const;
@@ -712,7 +731,7 @@ public:
     void MonsterTextEmote(int32 textId, WorldObject const* target, bool IsBossEmote = false);
     void MonsterWhisper(int32 textId, Player const* target, bool IsBossWhisper = false);
 
-    void PlayDistanceSound(uint32 sound_id, Player* target);
+    void PlayDistanceSound(uint32 sound_id, Player* target = NULL);
     void PlayDirectSound(uint32 sound_id, Player* target = NULL);
 
     void SendObjectDeSpawnAnim(uint64 guid);
@@ -724,6 +743,11 @@ public:
     float GetVisibilityRange() const;
     float GetSightRange(WorldObject const* target = NULL) const;
     bool CanSeeOrDetect(WorldObject const* obj, bool ignoreStealth = false, bool distanceCheck = false) const;
+
+    bool IsPrivateObject() const { return _privateObjectOwner != 0; }
+    uint64 GetPrivateObjectOwner() const { return _privateObjectOwner; }
+    void SetPrivateObjectOwner(uint64 owner) { _privateObjectOwner = owner; }
+    bool CheckPrivateObjectOwnerVisibility(WorldObject const* seer) const;
 
     FlaggedValuesArray32<int32, uint32, StealthType, TOTAL_STEALTH_TYPES> m_stealth;
     FlaggedValuesArray32<int32, uint32, StealthType, TOTAL_STEALTH_TYPES> m_stealthDetect;
@@ -751,7 +775,16 @@ public:
 
     TempSummon* SummonCreature(uint32 id, Position const& pos, TempSummonType spwtype = TempSummonType::TEMPSUMMON_MANUAL_DESPAWN, uint32 despwtime = 0, uint32 vehId = 0) const;
     TempSummon* SummonCreature(uint32 id, float x, float y, float z, float ang = 0, TempSummonType spwtype = TempSummonType::TEMPSUMMON_MANUAL_DESPAWN, uint32 despwtime = 0) const;
+    TempSummon* SummonCreature(uint32 id, Position const& pos, TempSummonType spwtype, Milliseconds despwtime, uint32 vehId = 0) const
+    {
+        return SummonCreature(id, pos, spwtype, uint32(despwtime.count()), vehId);
+    }
+    TempSummon* SummonCreature(uint32 id, float x, float y, float z, float ang, TempSummonType spwtype, Milliseconds despwtime) const
+    {
+        return SummonCreature(id, x, y, z, ang, spwtype, uint32(despwtime.count()));
+    }
     GameObject* SummonGameObject(uint32 entry, float x, float y, float z, float ang, float rotation0, float rotation1, float rotation2, float rotation3, uint32 respawnTime);
+    GameObject* SummonGameObject(uint32 entry, float x, float y, float z, float ang, G3D::Quat const& rotation, uint32 respawnTime);
     Creature* SummonTrigger(float x, float y, float z, float ang, uint32 dur, CreatureAI* (*GetAI)(Creature*) = NULL);
     void SummonCreatureGroup(uint8 group, std::list<TempSummon*>* list = NULL);
 
@@ -762,6 +795,7 @@ public:
 
     void GetGameObjectListWithEntryInGrid(std::list<GameObject*>& lList, uint32 uiEntry, float fMaxSearchRange) const;
     void GetCreatureListWithEntryInGrid(std::list<Creature*>& lList, uint32 uiEntry, float fMaxSearchRange) const;
+    void GetCreatureListWithEntryInGridAppend(std::list<Creature*>& lList, uint32 uiEntry, float fMaxSearchRange) const;
     void GetPlayerListInGrid(std::list<Player*>& lList, float fMaxSearchRange) const;
 
     void DestroyForNearbyPlayers();
@@ -846,6 +880,7 @@ private:
 
     uint16 m_notifyflags;
     uint16 m_executed_notifies;
+    uint64 _privateObjectOwner;
     virtual bool _IsWithinDist(WorldObject const* obj, float dist2compare, bool is3D) const;
 
     bool CanNeverSee(WorldObject const* obj) const;

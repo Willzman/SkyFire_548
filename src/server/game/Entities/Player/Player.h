@@ -17,6 +17,7 @@
 #include "PetDefines.h"
 #include "PlayerTaxi.h"
 #include "QuestDef.h"
+#include "SceneMgr.h"
 #include "SpellMgr.h"
 #include "Unit.h"
 #include "WorldSession.h"
@@ -51,7 +52,6 @@ struct SpellResearchData;
 typedef std::deque<Mail*> PlayerMails;
 
 #define PLAYER_MAX_SKILLS           128
-#define PLAYER_MAX_DAILY_QUESTS     750
 #define PLAYER_EXPLORED_ZONES_SIZE  200
 
 struct ActionButtonPACKET
@@ -394,6 +394,18 @@ struct ActionButton
 
 typedef std::map<uint8, ActionButton> ActionButtonList;
 
+// Challenge mode record of one map (ported from Legends of Azeroth Pandaria 5.4.8)
+struct CompletedChallenge
+{
+    CompletedChallenge() : BestTime(0), LastTime(0), BestMedal(0), BestMedalDate(0) { }
+
+    uint32 BestTime;        // milliseconds
+    uint32 LastTime;        // milliseconds
+    uint8 BestMedal;        // ChallengeMedals
+    uint32 BestMedalDate;   // unix time
+};
+
+typedef std::map<uint32 /*mapId*/, CompletedChallenge> CompletedChallengesMap;
 struct PlayerCreateInfoItem
 {
     PlayerCreateInfoItem(uint32 id, uint32 amount) : item_id(id), item_amount(amount) { }
@@ -923,6 +935,8 @@ enum PlayerLoginQueryIndex
     PLAYER_LOGIN_QUERY_LOAD_RESEARCH_HISTORY = 40,
     PLAYER_LOGIN_QUERY_LOAD_RESEARCH_PROJECTS = 41,
     PLAYER_LOGIN_QUERY_LOAD_DEATH_GATE_RETURN,
+    PLAYER_LOGIN_QUERY_LOAD_COMPLETED_CHALLENGES,
+    PLAYER_LOGIN_QUERY_LOAD_TRANSPORT_RECOVERY,
     MAX_PLAYER_LOGIN_QUERY
 };
 
@@ -1091,7 +1105,7 @@ public:                                                 // constructors
     Item* GetItem(TradeSlots slot) const;
     bool HasItem(uint64 itemGuid) const;
     TradeSlots GetTradeSlotForItem(uint64 itemGuid) const;
-    void SetItem(TradeSlots slot, Item* item);
+    void SetItem(TradeSlots slot, Item* item, bool update = false);
 
     uint32 GetSpell() const
     {
@@ -1369,8 +1383,8 @@ public:
     {
         m_taxi.InitTaxiNodes(getRace(), getClass(), getLevel());
     }
-    bool ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature* npc = NULL, uint32 spellid = 0);
-    bool ActivateTaxiPathTo(uint32 taxi_path_id, uint32 spellid = 0);
+    bool ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature* npc = NULL, uint32 spellid = 0, bool free = false);
+    bool ActivateTaxiPathTo(uint32 taxi_path_id, uint32 spellid = 0, bool free = false);
     void CleanupAfterTaxiFlight();
     void ContinueTaxiFlight();
     // mount_id can be used in scripting calls
@@ -1419,6 +1433,8 @@ public:
     void InitStatsForLevel(bool reapplyMods = false);
     // Drops spells of the class's other specializations
     void RemoveSpecializationSpells();
+    // Grimoire of Service (108501): keeps the five Grimoire summon spells in step with the talent and spec
+    void UpdateGrimoireOfServiceSpells();
 
     // .cheat command related
     bool GetCommandStatus(uint32 command) const
@@ -1522,6 +1538,7 @@ public:
     void TextEmote(std::string const& text);
     /// Handles whispers from Addons and players based on sender, receiver's guid and language.
     void Whisper(std::string const& text, const Language language, uint64 receiver);
+    void Whisper(std::string const& text, const Language language, Player* receiver) { Whisper(text, language, receiver->GetGUID()); }
     void WhisperAddon(std::string const& text, std::string const& prefix, Player* receiver);
 
     /*********************************************************/
@@ -1623,7 +1640,9 @@ public:
 
     void SetLootSpecialization(uint32 specialization);
     uint32 GetLootSpecialization() const { return GetUInt32Value(PLAYER_FIELD_LOOT_SPEC_ID); }
-    uint32 GetLootSpecOrClassSpec() const;
+    // Personal loot filter: faction, class, race, the class's armor type from level 40, the weapon or
+    // armor skill, then the loot specialization (else the active one) against the item's specializations.
+    bool IsItemFitToSpecialization(ItemTemplate const* proto) const;
 
     /// send initialization of new currency for client
     void SendNewCurrency(uint32 id) const;
@@ -1699,9 +1718,19 @@ public:
     bool IsUseEquipedWeapon(bool mainhand) const;
     bool IsTwoHandUsed() const;
     void SendNewItem(Item* item, uint32 count, bool received, bool created, bool broadcast = false);
+    // Challenge modes: best and last time and medal per map (character_completed_challenges)
+    bool HasChallengeCompleted(uint32 mapId) const { return m_CompletedChallenges.find(mapId) != m_CompletedChallenges.end(); }
+    CompletedChallenge* GetCompletedChallenge(uint32 mapId)
+    {
+        CompletedChallengesMap::iterator itr = m_CompletedChallenges.find(mapId);
+        return itr != m_CompletedChallenges.end() ? &itr->second : NULL;
+    }
+    void AddCompletedChallenge(uint32 mapId, CompletedChallenge const& challenge) { m_CompletedChallenges.insert(std::make_pair(mapId, challenge)); }
+    CompletedChallengesMap const& GetCompletedChallenges() const { return m_CompletedChallenges; }
+    void _LoadCompletedChallenges(PreparedQueryResult result);
     bool BuyItemFromVendorSlot(uint64 vendorguid, uint32 vendorslot, uint32 item, uint8 count, uint8 bag, uint8 slot);
     bool BuyCurrencyFromVendorSlot(ObjectGuid VendorGUID, uint32 vendorSlot, uint32 currency, uint32 count);
-    bool _StoreOrEquipNewItem(uint32 vendorslot, uint32 item, uint8 count, uint8 bag, uint8 slot, int32 price, ItemTemplate const* pProto, Creature* pVendor, VendorItem const* crItem, bool bStore);
+    bool _StoreOrEquipNewItem(uint32 vendorslot, uint32 item, uint8 count, uint8 bag, uint8 slot, int64 price, ItemTemplate const* pProto, Creature* pVendor, VendorItem const* crItem, bool bStore);
 
     float GetReputationPriceDiscount(Creature const* creature) const;
 
@@ -1771,6 +1800,7 @@ public:
     bool CanTakeQuest(Quest const* quest, bool msg);
     bool CanAddQuest(Quest const* quest, bool msg);
     bool CanCompleteQuest(uint32 quest_id);
+    bool IsQuestObjectiveComplete(Quest const* quest, QuestObjective const& objective) const;
     bool CanCompleteRepeatableQuest(Quest const* quest);
     bool CanRewardQuest(Quest const* quest, bool msg);
     bool CanRewardQuest(Quest const* quest, uint32 reward, bool msg);
@@ -1805,6 +1835,7 @@ public:
     void RemoveRewardedQuest(uint32 quest_id);
 
     void SetDailyQuestStatus(uint32 quest_id);
+    bool IsDailyQuestDone(uint32 quest_id) const;
     void SetWeeklyQuestStatus(uint32 quest_id);
     void SetMonthlyQuestStatus(uint32 quest_id);
     void SetSeasonalQuestStatus(uint32 quest_id);
@@ -1956,6 +1987,12 @@ public:
     void SendTalentWipeConfirm(ObjectGuid guid, bool resetType);
     void ResetPetTalents();
     void RegenerateAll();
+
+    // RPPM proc history (C10): when each RPPM aura last tried and last managed to proc.
+    // Key: spell id * 4 + attack type (weapon enchants track each weapon on its own).
+    float GetRealPPMProcChance(SpellInfo const* spellInfo, uint32 historyKey) const;
+    void RppmProcAttempt(uint32 historyKey);
+    void RppmProcSuccess(uint32 historyKey);
     void Regenerate(Powers power);
     void RegenerateHealth();
     void setRegenTimerCount(uint32 time)
@@ -2100,6 +2137,9 @@ public:
     uint32 GetTalentResetTime() const { return _talentMgr->ResetTalentsTime; }
     void SetTalentResetTime(time_t time_) { _talentMgr->ResetTalentsTime = time_; }
     uint32 GetTalentSpecialization(uint8 spec) const { return _talentMgr->SpecInfo[spec].TalentTree; }
+    uint32 GetTalentSpecialization() const { return GetTalentSpecialization(GetActiveSpec()); }
+    static Roles GetRoleForGroup(uint32 specializationId);
+    Roles GetRoleForGroup() const { return GetRoleForGroup(GetTalentSpecialization()); }
     void SetTalentSpecialization(uint8 spec, uint32 tree) { _talentMgr->SpecInfo[spec].TalentTree = tree; }
     uint8 GetActiveSpec() const { return _talentMgr->ActiveSpec; }
     void SetActiveSpec(uint8 spec) { _talentMgr->ActiveSpec = spec; }
@@ -2141,6 +2181,7 @@ public:
         return GetUInt32Value(PLAYER_FIELD_GLYPH_SLOTS + slot);
     }
     void SetGlyph(uint8 slot, uint32 glyph);
+    void ApplyGlyphLearnedSpells(uint32 glyphSpellId, bool apply);
     uint32 GetGlyph(uint8 spec, uint8 slot) const
     {
         return _talentMgr->SpecInfo[spec].Glyphs[slot];
@@ -2343,15 +2384,10 @@ public:
     void SendDeclineGuildInvitation(std::string declinerName, bool autoDecline = false);
     static void RemovePetitionsAndSigns(uint64 guid, uint32 type);
 
-    uint32 GetArenaPersonalRating(uint8 /*slot*/) const
-    {
-        return 0;
-    }
+    uint32 GetArenaPersonalRating(uint8 slot) const;           // rated PvP store (RatedPvp.h); slot 3 = rated battleground
+    uint32 GetMaxArenaRating() const;                        // highest of 2v2, 3v3 and rated battleground (LoA)
 
-    uint32 GetRBGPersonalRating() const
-    {
-        return 0;
-    }
+    uint32 GetRBGPersonalRating() const { return GetArenaPersonalRating(3); }
 
     DifficultyID GetDifficulty(MapEntry const* mapEntry) const;
     DifficultyID GetDungeonDifficulty() const { return m_dungeonDifficulty; }
@@ -2385,6 +2421,7 @@ public:
     void UpdateSpellDamageAndHealingBonus();
     void ApplyRatingMod(CombatRating cr, int32 value, bool apply);
     void UpdateRating(CombatRating cr);
+    void UpdateHasteFromRating(CombatRating cr, int32 rating);
     void UpdateAllRatings();
     void UpdateMastery();
     void UpdatePvpPower();
@@ -2575,12 +2612,17 @@ public:
     static uint32 TeamForRace(uint8 race);
     uint32 GetTeam() const
     {
-        return m_team;
+        return m_temporaryTeam ? m_temporaryTeam : m_team;
     }
     TeamId GetTeamId() const
     {
-        return m_team == ALLIANCE ? TEAM_ALLIANCE : TEAM_HORDE;
+        return GetTeam() == ALLIANCE ? TEAM_ALLIANCE : TEAM_HORDE;
     }
+    uint32 GetNativeTeam() const { return m_team; }
+    TeamId GetNativeTeamId() const { return m_team == ALLIANCE ? TEAM_ALLIANCE : TEAM_HORDE; }
+    bool HasTemporaryTeam() const { return m_temporaryTeam != 0; }
+    void SetTemporaryTeam(TeamId team);
+    void ClearTemporaryTeam();
     void setFactionForRace(uint8 race);
 
     void InitDisplayIds();
@@ -2623,6 +2665,10 @@ public:
     {
         return m_battlePetMgr;
     }
+
+    SceneMgr& GetSceneMgr() { return m_sceneMgr; }
+    // True while this player is in a pet battle and the attacker is a creature no player controls.
+    bool IsShieldedByPetBattleFrom(Unit const* attacker) const;
 
     /*********************************************************/
     /***                  PVP SYSTEM                       ***/
@@ -2699,6 +2745,10 @@ public:
     void _ApplyItemMods(Item* item, uint8 slot, bool apply);
     void _RemoveAllItemMods();
     void _ApplyAllItemMods();
+    // Challenge mode dungeons cap the item level of equipped items (ChallengeMode.ItemLevelCap):
+    // re-applies the stats of the items the cap of the current map changes.
+    void UpdateItemLevelCap();
+    uint32 GetItemLevelCap() const { return m_itemLevelCap; }
     void _ApplyAllLevelScaleItemMods(bool apply);
     void _ApplyItemBonuses(ItemTemplate const* proto, uint8 slot, bool apply, bool only_level_scale = false);
     void _ApplyWeaponDamage(uint8 slot, ItemTemplate const* proto, ScalingStatValuesEntry const* ssv, bool apply);
@@ -2784,6 +2834,10 @@ public:
         return m_bgData.joinPos;
     }
     void SetBattlegroundEntryPoint();
+    void SetJoinPos(WorldLocation pos)
+    {
+        m_bgData.joinPos = pos;
+    }
 
     void SetBGTeam(uint32 team);
     uint32 GetBGTeam() const;
@@ -2936,6 +2990,7 @@ public:
 
     bool isUsingLfg();
     bool inRandomLfgDungeon();
+    bool IsUsingLfg(bool inProgressOnly = false);
 
     typedef std::set<uint32> DFQuestsDoneList;
     DFQuestsDoneList m_DFQuests;
@@ -3287,8 +3342,19 @@ protected:
     // Gamemaster whisper whitelist
     WhisperListContainer WhisperList;
     uint32 m_regenTimerCount;
+
+    struct RppmProcHistory
+    {
+        RppmProcHistory() : lastAttempt(0), lastSuccess(0), attempted(false), succeeded(false) { }
+        uint32 lastAttempt;   // getMSTime()
+        uint32 lastSuccess;
+        bool attempted;
+        bool succeeded;
+    };
+    std::map<uint32, RppmProcHistory> m_rppmHistory;
     uint32 m_holyPowerRegenTimerCount;
     uint32 m_chiPowerDegenTimerCount;
+    uint32 m_soulShardRegenTimerCount;
     uint32 m_focusRegenTimerCount;
     float m_powerFraction[MAX_POWERS_PER_CLASS];
     uint32 m_contestedPvPTimer;
@@ -3320,6 +3386,7 @@ protected:
     typedef std::set<uint32> SeasonalQuestSet;
     typedef UNORDERED_MAP<uint32, SeasonalQuestSet> SeasonalEventQuestMap;
     QuestSet m_timedquests;
+    QuestSet m_dailyquests;                             // daily quests rewarded since the last daily reset
     QuestSet m_weeklyquests;
     QuestSet m_monthlyquests;
     SeasonalEventQuestMap m_seasonalquests;
@@ -3384,6 +3451,7 @@ protected:
     void _SaveEquipmentSets(SQLTransaction& trans);
     void _SaveBGData(SQLTransaction& trans);
     WorldLocation m_deathGateReturn;
+    CompletedChallengesMap m_CompletedChallenges;
     void _SaveDeathGateReturn(SQLTransaction& trans);
     void _SaveGlyphs(SQLTransaction& trans);
     void _SaveTalents(SQLTransaction& trans);
@@ -3414,6 +3482,7 @@ protected:
     std::map<uint64 /*lootObjectGuid*/, uint64 /*objectGuid*/> m_lootObjects;
 
     uint32 m_team;
+    uint32 m_temporaryTeam = 0; // Runtime only; never serialized to characters.
     uint32 m_nextSave;
     time_t m_speakTime;
     uint32 m_speakCount;
@@ -3464,6 +3533,8 @@ protected:
 
     GlobalCooldownMgr m_GlobalCooldownMgr;
 
+    SceneMgr m_sceneMgr;
+
     PlayerTalentInfo* _talentMgr;
 
     ActionButtonList m_actionButtons;
@@ -3471,6 +3542,7 @@ protected:
 
     float m_auraBaseMod[BASEMOD_END][MOD_END];
     int16 m_baseRatingValue[MAX_COMBAT_RATING];
+    float m_appliedHasteRatingPct[3];                    // haste % currently applied from CR_HASTE_MELEE/RANGED/SPELL (see UpdateHasteFromRating)
     uint32 m_baseSpellPower;
     uint32 m_baseManaRegen;
     uint32 m_baseHealthRegen;
@@ -3629,6 +3701,7 @@ private:
     uint8 m_MirrorTimerFlags;
     uint8 m_MirrorTimerFlagsLast;
     bool m_isInWater;
+    bool m_isFlyingInCombat;
 
     // Guid of player who invited player to guild as last
     uint64 m_lastGuildInviterGUID;
@@ -3654,6 +3727,7 @@ private:
     SpellChargeMap m_spellCharges;
 
     uint32 m_ChampioningFaction;
+    uint32 m_itemLevelCap;
     uint8 m_ChampioningType;
 
     std::queue<uint32> m_timeSyncQueue;

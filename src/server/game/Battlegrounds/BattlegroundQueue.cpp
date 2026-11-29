@@ -7,6 +7,8 @@
 #include "ArenaTeamMgr.h"
 #include "BattlegroundMgr.h"
 #include "BattlegroundQueue.h"
+#include "RatedPvp.h"
+#include "ScriptMgr.h"
 #include "Chat.h"
 #include "Group.h"
 #include "Language.h"
@@ -128,6 +130,7 @@ GroupQueueInfo* BattlegroundQueue::AddGroup(Player* leader, Group* grp, Battlegr
     ginfo->JoinTime = getMSTime();
     ginfo->RemoveInviteTime = 0;
     ginfo->Team = leader->GetTeam();
+    ginfo->NativeTeam = leader->GetNativeTeam();
     ginfo->ArenaTeamRating = ArenaRating;
     ginfo->ArenaMatchmakerRating = MatchmakerRating;
     ginfo->OpponentsTeamRating = 0;
@@ -177,6 +180,8 @@ GroupQueueInfo* BattlegroundQueue::AddGroup(Player* leader, Group* grp, Battlegr
         {
             if (Battleground* bg = sBattlegroundMgr->GetBattlegroundTemplate(ginfo->BgTypeId))
             {
+                if (sScriptMgr->HandleBGQueueAnnounce(this, bg, leader, BracketID, bracketEntry->minLevel, bracketEntry->maxLevel))
+                    return ginfo;
                 char const* bgName = bg->GetName();
                 uint32 MinPlayers = bg->GetMinPlayersPerTeam();
                 uint32 qHorde = 0;
@@ -336,17 +341,10 @@ void BattlegroundQueue::RemovePlayer(uint64 guid, bool decreaseInvitedCount)
     // if player leaves queue and he is invited to rated arena match, then he have to lose
     if (group->IsInvitedToBGInstanceGUID && group->IsRated && decreaseInvitedCount)
     {
-        /*
-        if (ArenaTeam* at = sArenaTeamMgr->GetArenaTeamById(group->ArenaTeamId))
-        {
-            SF_LOG_DEBUG("bg.battleground", "UPDATING memberLost's personal arena rating for %u by opponents rating: %u", GUID_LOPART(guid), group->OpponentsTeamRating);
-            if (Player* player = ObjectAccessor::FindPlayer(guid))
-                at->MemberLost(player, group->OpponentsMatchmakerRating);
-            else
-                at->OfflineMemberLost(guid, group->OpponentsMatchmakerRating);
-            at->SaveToDB();
-        }
-        */
+        // the personal rating of the leaver drops against the opponents' matchmaker rating
+        if (Battleground* bg = sBattlegroundMgr->GetBattleground(group->IsInvitedToBGInstanceGUID, group->BgTypeId))
+            if (RatedPvpTeam* team = bg->GetRatedTeam(group->Team))
+                team->OfflineMemberLost(guid, group->OpponentsMatchmakerRating);
     }
 
     // remove group queue info if needed
@@ -744,7 +742,8 @@ void BattlegroundQueue::BattlegroundQueueUpdate(uint32 /*diff*/, BattlegroundTyp
             m_SelectionPools[TEAM_HORDE].Init();
 
             // call a function that does the job for us
-            FillPlayersToBG(bg, bracket_id);
+            if (!sScriptMgr->SelectBGGroups(this, bg, BracketID, 0, bg->GetMaxPlayersPerTeam(), true))
+                FillPlayersToBG(bg, bracket_id);
 
             // now everything is set, invite players
             for (GroupsQueueType::const_iterator citr = m_SelectionPools[TEAM_ALLIANCE].SelectedGroups.begin(); citr != m_SelectionPools[TEAM_ALLIANCE].SelectedGroups.end(); ++citr)
@@ -778,18 +777,22 @@ void BattlegroundQueue::BattlegroundQueueUpdate(uint32 /*diff*/, BattlegroundTyp
     uint32 MinPlayersPerTeam = bg_template->GetMinPlayersPerTeam();
     uint32 MaxPlayersPerTeam = bg_template->GetMaxPlayersPerTeam();
 
+    bool const ratedBG = bgTypeId == BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10;
     if (bg_template->isArena())
     {
         MaxPlayersPerTeam = arenaType;
         MinPlayersPerTeam = sBattlegroundMgr->isArenaTesting() ? 1 : arenaType;
     }
+    else if (ratedBG && sBattlegroundMgr->isTesting())
+        MinPlayersPerTeam = 1;
     else if (sBattlegroundMgr->isTesting())
         MinPlayersPerTeam = 1;
 
     m_SelectionPools[TEAM_ALLIANCE].Init();
     m_SelectionPools[TEAM_HORDE].Init();
 
-    if (bg_template->isBattleground())
+    bool customSelection = bg_template->isBattleground() && !ratedBG && sScriptMgr->SelectBGGroups(this, bg_template, BracketID, MinPlayersPerTeam, MaxPlayersPerTeam, false);
+    if (bg_template->isBattleground() && !ratedBG && !customSelection)
     {
         if (CheckPremadeMatch(bracket_id, MinPlayersPerTeam, MaxPlayersPerTeam))
         {
@@ -816,7 +819,8 @@ void BattlegroundQueue::BattlegroundQueueUpdate(uint32 /*diff*/, BattlegroundTyp
     if (!isRated)
     {
         // if there are enough players in pools, start new battleground or non rated arena
-        if (CheckNormalMatch(bg_template, bracket_id, MinPlayersPerTeam, MaxPlayersPerTeam)
+        if ((customSelection ? (m_SelectionPools[TEAM_ALLIANCE].GetPlayerCount() >= MinPlayersPerTeam && m_SelectionPools[TEAM_HORDE].GetPlayerCount() >= MinPlayersPerTeam)
+                             : CheckNormalMatch(bg_template, bracket_id, MinPlayersPerTeam, MaxPlayersPerTeam))
             || (bg_template->isArena() && CheckSkirmishForSameFaction(bracket_id, MinPlayersPerTeam)))
         {
             // we successfully created a pool
@@ -835,7 +839,7 @@ void BattlegroundQueue::BattlegroundQueueUpdate(uint32 /*diff*/, BattlegroundTyp
             bg2->StartBattleground();
         }
     }
-    else if (bg_template->isArena())
+    else if (bg_template->isArena() || ratedBG)              // rated arenas and rated battlegrounds: one premade group per side, matched by MMR
     {
         // found out the minimum and maximum ratings the newly added team should battle against
         // arenaRating is the rating of the latest joined team, or 0
@@ -945,6 +949,11 @@ void BattlegroundQueue::BattlegroundQueueUpdate(uint32 /*diff*/, BattlegroundTyp
 
             arena->SetArenaMatchmakerRating(ALLIANCE, aTeam->ArenaMatchmakerRating);
             arena->SetArenaMatchmakerRating(HORDE, hTeam->ArenaMatchmakerRating);
+            {
+                RatedPvpSlot slot = RatedPvpSlot(RatedPvpTeam::GetSlotByType(aTeam->ArenaType));
+                arena->SetRatedTeam(ALLIANCE, std::make_shared<RatedPvpTeam>(slot, aTeam));
+                arena->SetRatedTeam(HORDE, std::make_shared<RatedPvpTeam>(slot, hTeam));
+            }
             InviteGroupToBG(aTeam, arena, ALLIANCE);
             InviteGroupToBG(hTeam, arena, HORDE);
 

@@ -596,8 +596,8 @@ enum SpellAttr7
     //SPELL_ATTR7_SUMMON_TOTEM                     = 0x00000020, //  5 - (5.4.8 SPELL_ATTR7_CAN_BE_MULTICAST) Only Shaman totems.
     //SPELL_ATTR7_UNK6                             = 0x00000040, //  6 - (5.4.8 SPELL_ATTR7_DONT_CAUSE_SPELL_PUSHBACK) Dark Surge, Surge of Light, Burning Breath triggers (boss spells).
     //SPELL_ATTR7_UNK7                             = 0x00000080, //  7 - (5.4.8 SPELL_ATTR7_PREPARE_FOR_VEHICLE_CONTROL_END) 66218 (Launch) spell.
-    //SPELL_ATTR7_HORDE_ONLY                       = 0x00000100, //  8 Teleports, mounts and other spells.
-    //SPELL_ATTR7_ALLIANCE_ONLY                    = 0x00000200, //  9 Teleports, mounts and other spells.
+    SPELL_ATTR7_HORDE_ONLY = 0x00000100, //  8 Teleports, mounts and other spells.
+    SPELL_ATTR7_ALLIANCE_ONLY = 0x00000200, //  9 Teleports, mounts and other spells.
     SPELL_ATTR7_DISPEL_CHARGES = 0x00000400, // 10 Dispel and Spellsteal individual charges instead of whole aura.
     //SPELL_ATTR7_INTERRUPT_ONLY_NONPLAYER         = 0x00000800, // 11 Only non-player casts interrupt, though Feral Charge - Bear has it.
     //SPELL_ATTR7_UNK12                            = 0x00001000, // 12 unused in 5.4.8
@@ -730,6 +730,14 @@ enum SpellAttr10
     SPELL_ATTR10_UNK31                            = 0x80000000  // 31
 };
 */
+enum Roles
+{
+    ROLES_DEFAULT   = 0,
+    ROLES_HEALER    = 1,
+    ROLES_DPS       = 2,
+    ROLES_TANK      = 3,
+};
+
 enum Specializations
 {
     SPEC_NONE = 0,
@@ -1060,7 +1068,7 @@ enum SpellEffects
     SPELL_EFFECT_171 = 171, // Summons gamebject
     SPELL_EFFECT_RESURRECT_WITH_AURA = 172,
     SPELL_EFFECT_UNLOCK_GUILD_VAULT_TAB = 173, // Guild tab unlocked (guild perk)
-    SPELL_EFFECT_174 = 174,
+    SPELL_EFFECT_APPLY_AURA_ON_PET = 174, // the aura is applied to the pet of the unit that owns it
     SPELL_EFFECT_175 = 175, // Unused (4.3.4)
     SPELL_EFFECT_176 = 176, // Some kind of sanctuary effect (Vanish)
     SPELL_EFFECT_177 = 177,
@@ -1071,6 +1079,7 @@ enum SpellEffects
     SPELL_EFFECT_182 = 182,
     SPELL_EFFECT_HEAL_BATTLEPET_PCT = 200,
     SPELL_EFFECT_BATTLE_PET_UNLOCK = 201,
+    SPELL_EFFECT_REMOVE_AURA_2 = 203,
     TOTAL_SPELL_EFFECTS = 214,
 };
 
@@ -1783,13 +1792,15 @@ enum SpellDmgClass
     SPELL_DAMAGE_CLASS_RANGED = 3
 };
 
+// SpellCategories.dbc m_preventionType: bit flags in 5.4.8 (values 0 to 7 occur, e.g. Frostbolt 5)
 enum SpellPreventionType
 {
-    SPELL_PREVENTION_TYPE_NONE = 0,
-    SPELL_PREVENTION_TYPE_SILENCE = 1,
-    SPELL_PREVENTION_TYPE_PACIFY = 2,
-    SPELL_PREVENTION_TYPE_UNK = 3 // Only a few spells have this, but most of the should be interruptable.
+    SPELL_PREVENTION_TYPE_NONE       = 0,
+    SPELL_PREVENTION_TYPE_SILENCE    = 1,
+    SPELL_PREVENTION_TYPE_PACIFY     = 2,
+    SPELL_PREVENTION_TYPE_NO_ACTIONS = 4   // stopped by SPELL_AURA_MOD_NO_ACTIONS (Hex, Zen Flight)
 };
+
 
 enum GameobjectTypes
 {
@@ -4182,6 +4193,9 @@ enum BattlegroundQueueTypeId
     BATTLEGROUND_QUEUE_2v2 = 11,
     BATTLEGROUND_QUEUE_3v3 = 12,
     BATTLEGROUND_QUEUE_5v5 = 13,
+    BATTLEGROUND_QUEUE_SM = 14,
+    BATTLEGROUND_QUEUE_DG = 15,
+    BATTLEGROUND_QUEUE_RATED_10_VS_10 = 16,
     MAX_BATTLEGROUND_QUEUE_TYPES
 };
 

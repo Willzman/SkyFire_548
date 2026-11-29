@@ -20,7 +20,9 @@
 #include "Log.h"
 #include "Object.h"
 #include "Opcodes.h"
+#include "RatedPvp.h"
 #include "Player.h"
+#include "ScriptMgr.h"
 
 void WorldSession::HandleBattlemasterHelloOpcode(WorldPacket& recvData)
 {
@@ -198,6 +200,8 @@ void WorldSession::HandleBattlemasterJoinOpcode(WorldPacket& recvData)
             return;
 
         err = grp->CanJoinBattlegroundQueue(bg, bgQueueTypeId, 0, bg->GetMaxPlayersPerTeam(), false, 0);
+        if (err == GroupJoinBattlegroundResult::ERR_BATTLEGROUND_NONE && !sScriptMgr->CanJoinBG(_player, grp))
+            err = GroupJoinBattlegroundResult::ERR_BATTLEGROUND_JOIN_FAILED;
         isPremade = (grp->GetMembersCount() >= bg->GetMinPlayersPerTeam());
 
         BattlegroundQueue& bgQueue = sBattlegroundMgr->GetBattlegroundQueue(bgQueueTypeId);
@@ -251,86 +255,8 @@ void WorldSession::HandleBattlegroundPlayerPositionsOpcode(WorldPacket& /*recvDa
     if (!bg)                                                 // can't be received if player not in battleground
         return;
 
-    uint32 acount = 0;
-    uint32 hcount = 0;
-    Player* aplr = NULL;
-    Player* hplr = NULL;
-
-    if (uint64 guid = bg->GetFlagPickerGUID(TEAM_ALLIANCE))
-    {
-        aplr = ObjectAccessor::FindPlayer(guid);
-        if (aplr)
-            ++acount;
-    }
-
-    if (uint64 guid = bg->GetFlagPickerGUID(TEAM_HORDE))
-    {
-        hplr = ObjectAccessor::FindPlayer(guid);
-        if (hplr)
-            ++hcount;
-    }
-
-    ObjectGuid aguid = aplr ? aplr->GetGUID() : 0;
-    ObjectGuid hguid = hplr ? hplr->GetGUID() : 0;
-
-    WorldPacket data(SMSG_BATTLEFIELD_PLAYER_POSITIONS);
-
-    data.WriteBits(acount, 22);
-    for (uint8 i = 0; i < acount; i++)
-    {
-        data.WriteBit(aguid[3]);
-        data.WriteBit(aguid[5]);
-        data.WriteBit(aguid[1]);
-        data.WriteBit(aguid[6]);
-        data.WriteBit(aguid[7]);
-        data.WriteBit(aguid[0]);
-        data.WriteBit(aguid[2]);
-        data.WriteBit(aguid[4]);
-    }
-
-    data.WriteBits(hcount, 22);
-    for (uint8 i = 0; i < hcount; i++)
-    {
-        data.WriteBit(hguid[6]);
-        data.WriteBit(hguid[5]);
-        data.WriteBit(hguid[4]);
-        data.WriteBit(hguid[7]);
-        data.WriteBit(hguid[2]);
-        data.WriteBit(hguid[1]);
-        data.WriteBit(hguid[0]);
-        data.WriteBit(hguid[3]);
-    }
-
-    data.FlushBits();
-
-    for (uint8 i = 0; i < hcount; i++)
-    {
-        data.WriteByteSeq(hguid[2]);
-        data.WriteByteSeq(hguid[1]);
-        data << float(hplr->GetPositionY());
-        data.WriteByteSeq(hguid[5]);
-        data.WriteByteSeq(hguid[4]);
-        data.WriteByteSeq(hguid[7]);
-        data.WriteByteSeq(hguid[0]);
-        data.WriteByteSeq(hguid[6]);
-        data.WriteByteSeq(hguid[3]);
-        data << float(hplr->GetPositionX());
-    }
-
-    for (uint8 i = 0; i < acount; i++)
-    {
-        data.WriteByteSeq(aguid[6]);
-        data << float(aplr->GetPositionX());
-        data.WriteByteSeq(aguid[5]);
-        data.WriteByteSeq(aguid[3]);
-        data << float(aplr->GetPositionY());
-        data.WriteByteSeq(aguid[1]);
-        data.WriteByteSeq(aguid[7]);
-        data.WriteByteSeq(aguid[0]);
-        data.WriteByteSeq(aguid[2]);
-        data.WriteByteSeq(aguid[4]);
-    }
-
+    WorldPacket data;
+    bg->BuildFlagsPositionsPacket(&data);
     SendPacket(&data);
 }
 
@@ -645,7 +571,7 @@ void WorldSession::HandleBattlemasterJoinArena(WorldPacket& recvData)
     uint32 arenaRating = 0;
     uint32 matchmakerRating = 0;
 
-    uint8 arenatype = ArenaTeam::GetTypeBySlot(arenaslot);
+    uint8 arenatype = RatedPvpTeam::GetTypeBySlot(arenaslot);
 
     //check existance
     Battleground* bg = sBattlegroundMgr->GetBattlegroundTemplate(BattlegroundTypeId::BATTLEGROUND_AA);
@@ -676,19 +602,12 @@ void WorldSession::HandleBattlemasterJoinArena(WorldPacket& recvData)
     if (grp->GetLeaderGUID() != _player->GetGUID())
         return;
 
-    /*
-    uint32 ateamId = _player->GetArenaTeamId(arenaslot);
-    // check real arenateam existence only here (if it was moved to group->CanJoin .. () then we would ahve to get it twice)
-    ArenaTeam* at = sArenaTeamMgr->GetArenaTeamById(ateamId);
-    if (!at)
-    {
-        _player->GetSession()->SendNotInArenaTeamPacket(arenatype);
+    // MoP has no arena teams: the group's average personal rating and matchmaker rating for this bracket
+    if (arenaslot >= PVP_SLOT_RATED_BG)
         return;
-    }
-    */
-
-    arenaRating = 1;
-    matchmakerRating = 1;
+    RatedPvpTeam ratedTeam(RatedPvpSlot(arenaslot), grp);
+    arenaRating = std::max<uint32>(ratedTeam.GetRating(), 1);
+    matchmakerRating = ratedTeam.GetMatchmakerRating();
 
     BattlegroundQueue& bgQueue = sBattlegroundMgr->GetBattlegroundQueue(bgQueueTypeId);
 
@@ -791,4 +710,75 @@ void WorldSession::HandleRequestConquestFormulaConstants(WorldPacket& /*recvData
     data << float(1511.26);  // PvpCPBaseCoefficient
 
     SendPacket(&data);
+}
+
+// Rated battleground (10v10), ported from Legends of Azeroth Pandaria 5.4.8: the leader queues a group of ten;
+// two groups are matched by matchmaker rating like rated arenas and play a random battleground of BattleMasterList 100.
+void WorldSession::HandleBattlemasterJoinRated(WorldPacket& /*recvData*/)
+{
+    SF_LOG_DEBUG("network", "WORLD: CMSG_BATTLEMASTER_JOIN_RATED");
+
+    if (_player->InBattleground())
+        return;
+
+    Battleground* bg = sBattlegroundMgr->GetBattlegroundTemplate(BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10);
+    if (!bg)
+    {
+        SF_LOG_ERROR("network", "Battleground: template bg (rated 10 vs 10) not found");
+        return;
+    }
+
+    if (DisableMgr::IsDisabledFor(DISABLE_TYPE_BATTLEGROUND, uint32(BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10), NULL))
+        return;
+
+    BattlegroundTypeId bgTypeId = bg->GetTypeID();
+    BattlegroundQueueTypeId bgQueueTypeId = BattlegroundMgr::BGQueueTypeId(bgTypeId, 0);
+    PvPDifficultyEntry const* bracketEntry = GetBattlegroundBracketByLevel(bg->GetMapId(), _player->getLevel());
+    if (!bracketEntry)
+        return;
+
+    Group* grp = _player->GetGroup();
+    if (!grp || grp->GetLeaderGUID() != _player->GetGUID())
+        return;
+
+    RatedPvpTeam ratedTeam(PVP_SLOT_RATED_BG, grp);
+    uint32 rating = std::max<uint32>(ratedTeam.GetRating(), 1);
+    uint32 matchmakerRating = std::max<uint32>(ratedTeam.GetMatchmakerRating(), 1);
+
+    uint32 memberCount = sBattlegroundMgr->isTesting() ? 1 : bg->GetMaxPlayersPerTeam();
+    GroupJoinBattlegroundResult err = grp->CanJoinBattlegroundQueue(bg, bgQueueTypeId, memberCount, memberCount, true, 0);
+
+    BattlegroundQueue& bgQueue = sBattlegroundMgr->GetBattlegroundQueue(bgQueueTypeId);
+    GroupQueueInfo* ginfo = NULL;
+    uint32 avgTime = 0;
+    if (err == GroupJoinBattlegroundResult::ERR_BATTLEGROUND_NONE)
+    {
+        ginfo = bgQueue.AddGroup(_player, grp, bgTypeId, bracketEntry, 0, true, true, rating, matchmakerRating);
+        avgTime = bgQueue.GetAverageQueueWaitTime(ginfo, bracketEntry->GetBracketId());
+    }
+
+    for (GroupReference* itr = grp->GetFirstMember(); itr != NULL; itr = itr->next())
+    {
+        Player* member = itr->GetSource();
+        if (!member)
+            continue;
+
+        if (err != GroupJoinBattlegroundResult::ERR_BATTLEGROUND_NONE)
+        {
+            WorldPacket data;
+            sBattlegroundMgr->BuildStatusFailedPacket(&data, bg, _player, 0, err);
+            member->GetSession()->SendPacket(&data);
+            continue;
+        }
+
+        uint32 queueSlot = member->AddBattlegroundQueueId(bgQueueTypeId);
+        member->AddBattlegroundQueueJoinTime(bgTypeId, ginfo->JoinTime);
+
+        WorldPacket data;
+        sBattlegroundMgr->BuildBattlegroundStatusPacket(&data, bg, member, queueSlot, STATUS_WAIT_QUEUE, avgTime, ginfo->JoinTime, 0);
+        member->GetSession()->SendPacket(&data);
+    }
+
+    if (err == GroupJoinBattlegroundResult::ERR_BATTLEGROUND_NONE)
+        sBattlegroundMgr->ScheduleQueueUpdate(matchmakerRating, 0, bgQueueTypeId, bgTypeId, bracketEntry->GetBracketId());
 }

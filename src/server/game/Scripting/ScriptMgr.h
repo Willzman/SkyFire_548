@@ -18,6 +18,8 @@
 class AuctionHouseObject;
 class AuraScript;
 class Battleground;
+class BattlegroundQueue;
+class Battlefield;
 class BattlegroundMap;
 class Channel;
 class ChatCommand;
@@ -53,6 +55,7 @@ struct ConditionSourceInfo;
 struct Condition;
 struct ItemTemplate;
 struct MovementInfo;
+struct SceneTemplate;
 
 enum class PlayerMovementChange
 {
@@ -437,6 +440,9 @@ public:
     // Called when a player opens a gossip dialog with the gameobject.
     virtual bool OnGossipHello(Player* /*player*/, GameObject* /*go*/) { return false; }
 
+    // Called when a player reports the use of the gameobject
+    virtual bool OnReportUse(Player* /*player*/, GameObject* /*go*/) { return false; }
+
     // Called when a player selects a gossip item in the gameobject's gossip menu.
     virtual bool OnGossipSelect(Player* /*player*/, GameObject* /*go*/, uint32 /*sender*/, uint32 /*action*/) { return false; }
 
@@ -492,6 +498,27 @@ public:
     virtual IAreaTrigger* GetInterface() const { return NULL; }
 };
 
+class SceneScript : public ScriptObject
+{
+protected:
+    SceneScript(const char* name);
+
+public:
+    bool IsDatabaseBound() const FINAL { return true; }
+
+    // Called when a player start a scene
+    virtual void OnSceneStart(Player* /*player*/, uint32 /*sceneInstanceID*/, SceneTemplate const* /*sceneTemplate*/) { }
+
+    // Called when a player receive trigger from scene
+    virtual void OnSceneTriggerEvent(Player* /*player*/, uint32 /*sceneInstanceID*/, SceneTemplate const* /*sceneTemplate*/, std::string const& /*triggerName*/) { }
+
+    // Called when a scene is canceled
+    virtual void OnSceneCancel(Player* /*player*/, uint32 /*sceneInstanceID*/, SceneTemplate const* /*sceneTemplate*/) { }
+
+    // Called when a scene is completed
+    virtual void OnSceneComplete(Player* /*player*/, uint32 /*sceneInstanceID*/, SceneTemplate const* /*sceneTemplate*/) { }
+};
+
 class BattlegroundScript : public ScriptObject
 {
 protected:
@@ -502,6 +529,33 @@ public:
 
     // Should return a fully valid Battleground object for the type ID.
     virtual Battleground* GetBattleground() const = 0;
+};
+
+// Optional PvP extensions. Unhandled selection always uses the native queue logic.
+class PvPScript : public ScriptObject
+{
+protected:
+    explicit PvPScript(char const* name);
+public:
+    bool IsDatabaseBound() const override { return false; }
+    virtual bool SelectBGGroups(BattlegroundQueue*, Battleground*, uint8, uint32, uint32, bool) { return false; }
+    virtual bool CanJoinBG(Player*, Group*) { return true; }
+    virtual bool HandleBGQueueAnnounce(BattlegroundQueue*, Battleground*, Player*, uint8, uint32, uint32) { return false; }
+    virtual void BeforeBGAddPlayer(Battleground*, Player*) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void AfterBGAddPlayer(Battleground*, Player*) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void AfterBGRemovePlayer(Battleground*, Player*) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void BeforeBGStart(Battleground*) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void OnFactionUpdate(Player*) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void OnResurrect(Player*) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void BeforeTeamChat(Player*, ChatMsg, Language&) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void BeforeReputation(Player*, uint32&, int32&, bool) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void BeforeBFEnter(Battlefield*, Player*) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void BeforeBFJoin(Battlefield*, Player*, TeamId&) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void AfterBFJoin(Battlefield*, Player*, bool) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void AfterBFLeave(Battlefield*, Player*) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void BeforeBFEnd(Battlefield*) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void AfterBFEnd(Battlefield*) { /* Optional notification; the default leaves core behavior unchanged. */ }
+    virtual void OnBFKill(Battlefield*, Player*, Unit*) { /* Optional notification; the default leaves core behavior unchanged. */ }
 };
 
 class OutdoorPvPScript : public ScriptObject
@@ -522,6 +576,8 @@ protected:
     CommandScript(const char* name);
 
 public:
+    // Optional additions to an existing command tree after all scripts register.
+    virtual void ModifyCommands(std::vector<ChatCommand>&) const { /* No command additions by default. */ }
     // Should return a pointer to a valid command table (ChatCommand array) to be used by ChatHandler.
     virtual std::vector<ChatCommand> GetCommands() const = 0;
 };
@@ -912,6 +968,7 @@ public: /* Initialization */
     /* GameObjectScript */
     bool OnDummyEffect(Unit* caster, uint32 spellId, SpellEffIndex effIndex, GameObject* target);
     bool OnGossipHello(Player* player, GameObject* go);
+    bool OnReportUse(Player* player, GameObject* go);
     bool OnGossipSelect(Player* player, GameObject* go, uint32 sender, uint32 action);
     bool OnGossipSelectCode(Player* player, GameObject* go, uint32 sender, uint32 action, const char* code);
     bool OnQuestAccept(Player* player, GameObject* go, Quest const* quest);
@@ -930,8 +987,33 @@ public: /* Initialization */
     /* SpellAreaTriggerScript */
     IAreaTrigger* CreateAreaTriggerInterface(uint32 entry);
 
+    /* SceneScript */
+    void OnSceneStart(Player* player, uint32 sceneInstanceID, SceneTemplate const* sceneTemplate);
+    void OnSceneTrigger(Player* player, uint32 sceneInstanceID, SceneTemplate const* sceneTemplate, std::string const& triggerName);
+    void OnSceneCancel(Player* player, uint32 sceneInstanceID, SceneTemplate const* sceneTemplate);
+    void OnSceneComplete(Player* player, uint32 sceneInstanceID, SceneTemplate const* sceneTemplate);
+
     /* BattlegroundScript */
     Battleground* CreateBattleground(BattlegroundTypeId typeId);
+
+    bool SelectBGGroups(BattlegroundQueue*, Battleground*, uint8, uint32, uint32, bool) const;
+    bool CanJoinBG(Player*, Group*) const;
+    bool HandleBGQueueAnnounce(BattlegroundQueue*, Battleground*, Player*, uint8, uint32, uint32) const;
+    void BeforeBGAddPlayer(Battleground*, Player*) const;
+    void AfterBGAddPlayer(Battleground*, Player*) const;
+    void AfterBGRemovePlayer(Battleground*, Player*) const;
+    void BeforeBGStart(Battleground*) const;
+    void OnFactionUpdate(Player*) const;
+    void OnResurrect(Player*) const;
+    void BeforeTeamChat(Player*, ChatMsg, Language&) const;
+    void BeforeReputation(Player*, uint32&, int32&, bool) const;
+    void BeforeBFEnter(Battlefield*, Player*) const;
+    void BeforeBFJoin(Battlefield*, Player*, TeamId&) const;
+    void AfterBFJoin(Battlefield*, Player*, bool) const;
+    void AfterBFLeave(Battlefield*, Player*) const;
+    void BeforeBFEnd(Battlefield*) const;
+    void AfterBFEnd(Battlefield*) const;
+    void OnBFKill(Battlefield*, Player*, Unit*) const;
 
     /* OutdoorPvPScript */
     OutdoorPvP* CreateOutdoorPvP(OutdoorPvPData const* data);
@@ -1120,6 +1202,23 @@ struct atrigger_script : public SpellAreaTriggerScript
 {
     atrigger_script(char const* name) : SpellAreaTriggerScript(name) { }
     IAreaTrigger* GetInterface() const override { return new T(); }
+};
+
+// Registration helpers with the same names as Legends-of-Azeroth-Pandaria-5.4.8,
+// so ported scripts can keep `new spell_script<T>("name")` / `new aura_script<T>("name")`.
+// T is the SpellScript / AuraScript class itself (not a SpellScriptLoader).
+template <class T>
+struct spell_script : public SpellScriptLoader
+{
+    spell_script(char const* name) : SpellScriptLoader(name) { }
+    SpellScript* GetSpellScript() const override { return new T(); }
+};
+
+template <class T>
+struct aura_script : public SpellScriptLoader
+{
+    aura_script(char const* name) : SpellScriptLoader(name) { }
+    AuraScript* GetAuraScript() const override { return new T(); }
 };
 
 #endif

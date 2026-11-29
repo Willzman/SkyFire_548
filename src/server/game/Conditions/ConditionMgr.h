@@ -52,7 +52,7 @@ enum ConditionTypes
     CONDITION_QUEST_COMPLETE        = 28,                   // quest_id         0              0                  true if player has quest_id with all objectives complete, but not yet rewarded
     CONDITION_NEAR_CREATURE         = 29,                   // creature entry   distance       0                  true if there is a creature of entry in range
     CONDITION_NEAR_GAMEOBJECT       = 30,                   // gameobject entry distance       0                  true if there is a gameobject of entry in range
-    CONDITION_OBJECT_ENTRY          = 31,                   // TypeID           entry          0                  true if object is type TypeID and the entry is 0 or matches entry of the object
+    CONDITION_OBJECT_ENTRY          = 31,                   // TypeID           entry          spawn GUID         type must match; entry/GUID 0 are wildcards; spawn GUID applies to creatures/gameobjects
     CONDITION_TYPE_MASK             = 32,                   // TypeMask         0              0                  true if object is type object's TypeMask matches provided TypeMask
     CONDITION_RELATION_TO           = 33,                   // ConditionTarget  RelationType   0                  true if object is in given relation with object specified by ConditionTarget
     CONDITION_REACTION_TO           = 34,                   // ConditionTarget  rankMask       0                  true if object's reaction matches rankMask object specified by ConditionTarget
@@ -64,13 +64,14 @@ enum ConditionTypes
     CONDITION_IN_WATER              = 40,                   // 0                0              0                  true if unit in water
     CONDITION_UNUSED_41             = 41,                   // TC/LoA TERRAIN_SWAP — use CONDITION_TERRAIN_SWAP (39)
     CONDITION_STAND_STATE           = 42,                   // stateType        state          0                  true if unit matches sit/stand state (0,x: exact state x; 1,0: any standing; 1,1: any sitting)
-    CONDITION_UNUSED_43             = 43,                   // TC/LoA DAILY_QUEST_DONE — deferred until daily quest cooldown storage is restored
+    CONDITION_DAILY_QUEST_DONE      = 43,                   // quest id         0              0                  true if player has rewarded the daily quest since the last daily reset
     CONDITION_CHARMED               = 44,                   // 0                0              0                  true if unit is currently charmed
     CONDITION_PET_TYPE              = 45,                   // mask             0              0                  true if player has a pet of given type(s)
     CONDITION_TAXI                  = 46,                   // 0                0              0                  true if player is on taxi / in flight
     CONDITION_QUESTSTATE            = 47,                   // quest_id         state_mask     0                  true if player is in any of the provided quest states (1=none, 2=complete, 8=incomplete, 32=failed, 64=rewarded)
     CONDITION_QUEST_OBJECTIVE_PROGRESS = 48,                // objectiveId      0              progressValue      true if player has quest objective progress equal to ConditionValue3 (quest in log)
-    CONDITION_MAX                   = 49                    // MAX
+    CONDITION_SAI_PHASE             = 101,                  // phase            0              0                  true if the object's SmartAI event phase equals value1
+    CONDITION_MAX                   = 102                   // MAX
 };
 
 /*! Documentation on implementing a new ConditionSourceType:

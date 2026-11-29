@@ -13,12 +13,14 @@ EndScriptData */
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
 #include "Player.h"
+#include "auchenai_crypts.h"
 
 enum Spells
 {
     SPELL_INHIBITMAGIC          = 32264,
     SPELL_ATTRACTMAGIC          = 32265,
     SPELL_CARNIVOROUSBITE       = 36383,
+    SPELL_CARNIVOROUSBITE_H     = 39382,
 
     SPELL_FIERY_BLAST           = 32302,
 
@@ -49,7 +51,10 @@ public:
     {
         boss_shirrak_the_dead_watcherAI(Creature* creature) : ScriptedAI(creature)
         {
+            instance = creature->GetInstanceScript();
         }
+
+        InstanceScript* instance;
 
         uint32 Inhibitmagic_Timer;
         uint32 Attractmagic_Timer;
@@ -65,10 +70,22 @@ public:
             Carnivorousbite_Timer = 10000;
             FocusFire_Timer = 17000;
             FocusedTargetGUID = 0;
+
+            if (instance)
+                instance->SetBossState(DATA_SHIRRAK_THE_DEAD_WATCHER, NOT_STARTED);
         }
 
         void EnterCombat(Unit* /*who*/) OVERRIDE
-        { }
+        {
+            if (instance)
+                instance->SetBossState(DATA_SHIRRAK_THE_DEAD_WATCHER, IN_PROGRESS);
+        }
+
+        void JustDied(Unit* /*killer*/) OVERRIDE
+        {
+            if (instance)
+                instance->SetBossState(DATA_SHIRRAK_THE_DEAD_WATCHER, DONE);
+        }
 
         void JustSummoned(Creature* summoned) OVERRIDE
         {
@@ -123,7 +140,7 @@ public:
             //Carnivorousbite_Timer
             if (Carnivorousbite_Timer <= diff)
             {
-                DoCast(me, SPELL_CARNIVOROUSBITE);
+                DoCast(me, DUNGEON_MODE(SPELL_CARNIVOROUSBITE, SPELL_CARNIVOROUSBITE_H));
                 Carnivorousbite_Timer = 10000;
             } else Carnivorousbite_Timer -= diff;
 

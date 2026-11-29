@@ -91,6 +91,7 @@ bool AchievementCriteriaData::IsValid(CriteriaEntry const* criteria)
         case ACHIEVEMENT_CRITERIA_TYPE_USE_ITEM:                // only Children's Week achievements
         case ACHIEVEMENT_CRITERIA_TYPE_GET_KILLING_BLOWS:
         case ACHIEVEMENT_CRITERIA_TYPE_REACH_LEVEL:
+        case ACHIEVEMENT_CRITERIA_TYPE_EARNED_PVP_TITLE:        // type 74, alexkulya names it ON_LOGIN
             break;
         default:
             if (dataType != ACHIEVEMENT_CRITERIA_DATA_TYPE_SCRIPT)
@@ -268,6 +269,22 @@ bool AchievementCriteriaData::IsValid(CriteriaEntry const* criteria)
                 return false;
             }
             return true;
+        case ACHIEVEMENT_CRITERIA_DATA_TYPE_S_KNOWN_TITLE:
+            if (!sCharTitlesStore.LookupEntry(known_title.title_id))
+            {
+                SF_LOG_ERROR("sql.sql", "Table `achievement_criteria_data` (Entry: %u Type: %u) for data type ACHIEVEMENT_CRITERIA_DATA_TYPE_S_KNOWN_TITLE (%u) has unknown title_id in value1 (%u), ignored.",
+                    criteria->ID, criteria->type, dataType, known_title.title_id);
+                return false;
+            }
+            return true;
+        case ACHIEVEMENT_CRITERIA_DATA_TYPE_GAME_EVENT:
+            if (game_event.id < 1 || game_event.id >= sGameEventMgr->GetEventMap().size() || !sGameEventMgr->GetEventMap()[game_event.id].isValid())
+            {
+                SF_LOG_ERROR("sql.sql", "Table `achievement_criteria_data` (Entry: %u Type: %u) for data type ACHIEVEMENT_CRITERIA_DATA_TYPE_GAME_EVENT (%u) has unknown game_event in value1 (%u), ignored.",
+                    criteria->ID, criteria->type, dataType, game_event.id);
+                return false;
+            }
+            return true;
         default:
             SF_LOG_ERROR("sql.sql", "Table `achievement_criteria_data` (Entry: %u Type: %u) has data for non-supported data type (%u), ignored.", criteria->ID, criteria->type, dataType);
             return false;
@@ -372,6 +389,14 @@ bool AchievementCriteriaData::Meets(uint32 criteria_id, Player const* source, Un
                 return false;
             return pProto->ItemLevel >= equipped_item.item_level && pProto->Quality >= equipped_item.item_quality;
         }
+        case ACHIEVEMENT_CRITERIA_DATA_TYPE_S_KNOWN_TITLE:
+        {
+            // HasTitle takes the title's bit index, not its CharTitles id
+            CharTitlesEntry const* titleInfo = sCharTitlesStore.LookupEntry(known_title.title_id);
+            return titleInfo && source && const_cast<Player*>(source)->HasTitle(titleInfo);
+        }
+        case ACHIEVEMENT_CRITERIA_DATA_TYPE_GAME_EVENT:
+            return IsEventActive(game_event.id);
         default:
             break;
     }
@@ -1180,6 +1205,7 @@ void AchievementMgr<T>::UpdateAchievementCriteria(AchievementCriteriaTypes type,
             case ACHIEVEMENT_CRITERIA_TYPE_WIN_PET_BATTLE:
             case ACHIEVEMENT_CRITERIA_TYPE_REACH_BATTLE_PET_LEVEL:
             case ACHIEVEMENT_CRITERIA_TYPE_CAPTURE_BATTLE_PET2:
+            case ACHIEVEMENT_CRITERIA_TYPE_WIN_CHALLENGE_DUNGEON:
                 SetCriteriaProgress(achievementCriteria, 1, referencePlayer, PROGRESS_ACCUMULATE);
                 break;
                 // std case: increment at miscValue1
@@ -1436,11 +1462,16 @@ void AchievementMgr<T>::UpdateAchievementCriteria(AchievementCriteriaTypes type,
             case ACHIEVEMENT_CRITERIA_TYPE_REACH_GUILD_LEVEL:
                 SetCriteriaProgress(achievementCriteria, miscValue1, referencePlayer);
                 break;
+            case ACHIEVEMENT_CRITERIA_TYPE_EARNED_PVP_TITLE:
+                // Fired once at login. Meets() already ran above for criteria with rule rows; this
+                // lookup is the gate that keeps criteria without any rows inert.
+                if (sAchievementMgr->GetCriteriaDataSet(achievementCriteria))
+                    SetCriteriaProgress(achievementCriteria, 1, referencePlayer);
+                break;
                 // FIXME: not triggered in code as result, need to implement
             case ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_RAID:
             case ACHIEVEMENT_CRITERIA_TYPE_PLAY_ARENA:
             case ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK:
-            case ACHIEVEMENT_CRITERIA_TYPE_EARNED_PVP_TITLE:
             case ACHIEVEMENT_CRITERIA_TYPE_SPENT_GOLD_GUILD_REPAIRS:
             case ACHIEVEMENT_CRITERIA_TYPE_CRAFT_ITEMS_GUILD:
             case ACHIEVEMENT_CRITERIA_TYPE_CATCH_FROM_POOL:
@@ -1608,6 +1639,8 @@ bool AchievementMgr<T>::IsCompletedCriteriaForAchievement(CriteriaEntry const* c
         case ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_QUEST:
         case ACHIEVEMENT_CRITERIA_TYPE_LEARN_SPELL:
         case ACHIEVEMENT_CRITERIA_TYPE_EXPLORE_AREA:
+        case ACHIEVEMENT_CRITERIA_TYPE_WIN_CHALLENGE_DUNGEON:
+        case ACHIEVEMENT_CRITERIA_TYPE_EARNED_PVP_TITLE:
             return progress->counter >= 1;
         case ACHIEVEMENT_CRITERIA_TYPE_LEARN_SKILL_LEVEL:
             return progress->counter >= (criteriaTree->criteriaCount * 75);
@@ -2709,6 +2742,10 @@ bool AchievementMgr<T>::RequirementsSatisfied(CriteriaEntry const* achievementCr
             if (!miscValue1 || miscValue1 != achievementCriteria->cast_spell.spellID)
                 return false;
             break;
+        case ACHIEVEMENT_CRITERIA_TYPE_WIN_CHALLENGE_DUNGEON:
+            if (!miscValue1 || miscValue1 != achievementCriteria->win_challenge_dungeon.mapID)
+                return false;
+            break;
         case ACHIEVEMENT_CRITERIA_TYPE_LEARN_SPELL:
             if (miscValue1 && miscValue1 != achievementCriteria->learn_spell.spellID)
                 return false;
@@ -2900,6 +2937,10 @@ bool AchievementMgr<T>::AdditionalRequirementsSatisfied(CriteriaEntry const* cri
     if (!list)
         return true;
 
+    // A tree lists several difficulties only as alternatives, so one of them has to match.
+    bool difficultyRequired = false;
+    bool difficultyMatched = false;
+
     for (ModifierTreeEntryList::const_iterator iter = list->begin(); iter != list->end(); ++iter)
     {
         ModifierTreeEntry const* tree = (*iter);
@@ -3041,6 +3082,11 @@ bool AchievementMgr<T>::AdditionalRequirementsSatisfied(CriteriaEntry const* cri
                 if (!referencePlayer->GetGroup() || !referencePlayer->GetGroup()->IsGuildGroup(referencePlayer->GetGuildId(), referencePlayer))
                     return false;
                 break;
+            case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_DIFFICULTY_ID: // 68
+                difficultyRequired = true;
+                if (uint32(referencePlayer->GetMap()->GetDifficulty()) == reqValue)
+                    difficultyMatched = true;
+                break;
             case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_BATTLE_PET_FAMILY: // 78
                 if (reqValue >= 32 || !(uint32(miscValue2) & (uint32(1) << reqValue)))
                     return false;
@@ -3069,11 +3115,15 @@ bool AchievementMgr<T>::AdditionalRequirementsSatisfied(CriteriaEntry const* cri
                 if (miscValue1 != reqValue)
                     return false;
                 break;
+            case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_NEED_CHALLENGE_MEDAL: // 83, as in LoA
+                if (miscValue2 < reqValue)
+                    return false;
+                break;
             default:
                 break;
         }
     }
-    return true;
+    return !difficultyRequired || difficultyMatched;
 }
 
 char const* AchievementGlobalMgr::GetCriteriaTypeString(uint32 type)
@@ -3211,6 +3261,8 @@ char const* AchievementGlobalMgr::GetCriteriaTypeString(AchievementCriteriaTypes
             return "BE_SPELL_TARGET2";
         case ACHIEVEMENT_CRITERIA_TYPE_SPECIAL_PVP_KILL:
             return "SPECIAL_PVP_KILL";
+        case ACHIEVEMENT_CRITERIA_TYPE_WIN_CHALLENGE_DUNGEON:
+            return "WIN_CHALLENGE_DUNGEON";
         case ACHIEVEMENT_CRITERIA_TYPE_FISH_IN_GAMEOBJECT:
             return "FISH_IN_GAMEOBJECT";
         case ACHIEVEMENT_CRITERIA_TYPE_EARNED_PVP_TITLE:
@@ -3331,6 +3383,21 @@ template class AchievementMgr<Guild>;
 template class AchievementMgr<Player>;
 
 //==========================================================
+// Criteria.dbc numbers the timer start events differently from AchievementCriteriaTimedTypes, which is what
+// the spell hooks and the scripts start timers with, so these timed criteria never found their timer.
+static AchievementCriteriaTimedTypes GetTimedType(uint32 startEvent)
+{
+    switch (startEvent)
+    {
+        case 8:
+            return ACHIEVEMENT_TIMED_TYPE_SPELL_TARGET;
+        case 13:
+            return ACHIEVEMENT_TIMED_TYPE_EVENT;
+        default:
+            return AchievementCriteriaTimedTypes(startEvent);
+    }
+}
+
 void AchievementGlobalMgr::LoadAchievementCriteriaList()
 {
     uint32 oldMSTime = getMSTime();
@@ -3382,7 +3449,7 @@ void AchievementGlobalMgr::LoadAchievementCriteriaList()
         m_AchievementCriteriasByType[criteria->type].push_back(criteria);
 
         if (criteria->timeLimit)
-            m_AchievementCriteriasByTimedType[criteria->timedCriteriaStartType].push_back(criteria);
+            m_AchievementCriteriasByTimedType[GetTimedType(criteria->timedCriteriaStartType)].push_back(criteria);
     }
 
     SF_LOG_INFO("server.loading", ">> Loaded %u achievement criteria in %u ms", ++criterias, GetMSTimeDiffToNow(oldMSTime));

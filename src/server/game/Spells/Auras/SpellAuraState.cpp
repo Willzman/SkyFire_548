@@ -621,7 +621,7 @@ void AuraEffect::HandleAuraModShapeshift(AuraApplication const* aurApp, uint8 mo
         if (!target->CanUseAttackType(WeaponAttackType::BASE_ATTACK))
         {
             if (Item* pItem = target->ToPlayer()->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND))
-                target->ToPlayer()->_ApplyWeaponDamage(EQUIPMENT_SLOT_MAINHAND, pItem->GetTemplate(), NULL, apply);
+                target->ToPlayer()->_ApplyWeaponDamage(EQUIPMENT_SLOT_MAINHAND, pItem->GetStatTemplate(), NULL, apply);
         }
     }
 
@@ -703,6 +703,12 @@ void AuraEffect::HandleAuraTransform(AuraApplication const* aurApp, uint8 mode, 
                         if (Unit* caster = GetCaster())
                             if (caster->HasAura(Skyfire::Spells::GetGlyphOfPenguinAuraSpellId()))
                                 model_id = Skyfire::Spells::GetGlyphOfPenguinDisplayId();
+
+                    // Hex with Glyph of the Compy
+                    if (GetId() == 51514)
+                        if (Unit* caster = GetCaster())
+                            if (caster->HasAura(147785))
+                                model_id = 29454;
 
                     target->SetDisplayId(model_id);
 
@@ -945,7 +951,7 @@ void AuraEffect::HandleAuraModDisarm(AuraApplication const* aurApp, uint8 mode, 
 
             if (attacktype < WeaponAttackType::MAX_ATTACK)
             {
-                player->_ApplyWeaponDamage(slot, item->GetTemplate(), NULL, !apply);
+                player->_ApplyWeaponDamage(slot, item->GetStatTemplate(), NULL, !apply);
                 player->_ApplyWeaponDependentAuraMods(item, attacktype, !apply);
             }
         }
@@ -957,6 +963,22 @@ void AuraEffect::HandleAuraModDisarm(AuraApplication const* aurApp, uint8 mode, 
 
     if (target->GetTypeId() == TypeID::TYPEID_UNIT && target->ToCreature()->GetCurrentEquipmentId())
         target->UpdateDamagePhysical(attType);
+}
+
+// SPELL_AURA_MOD_NO_ACTIONS (321): Hex, Zen Flight, the toy controllers. Spells flagged
+// SPELL_PREVENTION_TYPE_NO_ACTIONS cannot be cast while it lasts (Spell::CheckCasterAuras);
+// here the ones already being cast are stopped. The client-side unit flag of later
+// clients is not set: its 5.4.8 value is not known.
+void AuraEffect::HandleAuraModNoActions(AuraApplication const* aurApp, uint8 mode, bool apply) const
+{
+    if (!(mode & AURA_EFFECT_HANDLE_REAL) || !apply)
+        return;
+
+    Unit* target = aurApp->GetTarget();
+    for (uint32 i = CURRENT_MELEE_SPELL; i < CURRENT_MAX_SPELL; ++i)
+        if (Spell* spell = target->GetCurrentSpell(CurrentSpellTypes(i)))
+            if ((spell->m_spellInfo->PreventionType & SPELL_PREVENTION_TYPE_NO_ACTIONS) && spell->m_spellInfo->Id != GetId())
+                target->InterruptSpell(CurrentSpellTypes(i), false);
 }
 
 void AuraEffect::HandleAuraModSilence(AuraApplication const* aurApp, uint8 mode, bool apply) const
@@ -974,7 +996,7 @@ void AuraEffect::HandleAuraModSilence(AuraApplication const* aurApp, uint8 mode,
         // Stop cast only spells vs PreventionType == SPELL_PREVENTION_TYPE_SILENCE
         for (uint32 i = CURRENT_MELEE_SPELL; i < CURRENT_MAX_SPELL; ++i)
             if (Spell* spell = target->GetCurrentSpell(CurrentSpellTypes(i)))
-                if (spell->m_spellInfo->PreventionType == SPELL_PREVENTION_TYPE_SILENCE)
+                if ((spell->m_spellInfo->PreventionType & SPELL_PREVENTION_TYPE_SILENCE))
                     // Stop spells on prepare or casting state
                     target->InterruptSpell(CurrentSpellTypes(i), false);
     }

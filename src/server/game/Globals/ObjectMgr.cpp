@@ -46,6 +46,7 @@
 #include "WaypointManager.h"
 #include "World.h"
 #include "DBCStores.h"
+#include <algorithm>
 
 ScriptMapMap sSpellScripts;
 ScriptMapMap sEventScripts;
@@ -1181,11 +1182,80 @@ CreatureModelInfo const* ObjectMgr::GetCreatureModelInfo(uint32 modelId)
     return NULL;
 }
 
+static std::string CreatureDisplayModelPath(CreatureDisplayInfoEntry const* display)
+{
+    CreatureModelDataEntry const* model = sCreatureModelDataStore.LookupEntry(display->ModelId);
+    if (!model || !model->ModelPath)
+        return std::string();
+
+    std::string path = model->ModelPath;
+    std::transform(path.begin(), path.end(), path.begin(), ::tolower);
+    return path;
+}
+
+// A display players never see: fully transparent, or drawn with the invisible stalker model.
+static bool IsInvisibleCreatureDisplay(uint32 displayId)
+{
+    CreatureDisplayInfoEntry const* display = sCreatureDisplayInfoStore.LookupEntry(displayId);
+    if (!display)
+        return false;
+
+    return !display->ModelAlpha || CreatureDisplayModelPath(display).find("invisiblestalker") != std::string::npos;
+}
+
+// The stand-in models triggers carry next to their invisible display.
+static bool IsPlaceholderCreatureDisplay(uint32 displayId)
+{
+    CreatureDisplayInfoEntry const* display = sCreatureDisplayInfoStore.LookupEntry(displayId);
+    if (!display)
+        return false;
+
+    std::string const path = CreatureDisplayModelPath(display);
+    for (char const* placeholder : { "\\infernal\\infernal.m2", "\\imp\\imp.m2", "\\rabbit\\rabbit.m2", "\\rocketchicken\\rocketchicken.m2", "\\pug\\pug.m2" })
+        if (path.size() >= strlen(placeholder) && path.compare(path.size() - strlen(placeholder), std::string::npos, placeholder) == 0)
+            return true;
+
+    return false;
+}
+
+// Triggers list a visible stand-in (an infernal, an imp, a rabbit...) next to their invisible display. A trigger, or a
+// template whose only visible displays are stand-ins, counts as one: players get its invisible display, GMs the stand-in.
+bool ObjectMgr::GetTriggerDisplays(CreatureTemplate const* cinfo, uint32& invisibleDisplay, uint32& visibleDisplay)
+{
+    invisibleDisplay = 0;
+    visibleDisplay = 0;
+    bool onlyPlaceholders = true;
+    for (uint32 displayId : { cinfo->Modelid1, cinfo->Modelid2, cinfo->Modelid3, cinfo->Modelid4 })
+    {
+        if (!displayId)
+            continue;
+
+        if (IsInvisibleCreatureDisplay(displayId))
+        {
+            if (!invisibleDisplay)
+                invisibleDisplay = displayId;
+            continue;
+        }
+
+        if (!visibleDisplay)
+            visibleDisplay = displayId;
+        if (!IsPlaceholderCreatureDisplay(displayId))
+            onlyPlaceholders = false;
+    }
+
+    return invisibleDisplay && (onlyPlaceholders || (cinfo->flags_extra & CREATURE_FLAG_EXTRA_TRIGGER));
+}
+
 uint32 ObjectMgr::ChooseDisplayId(CreatureTemplate const* cinfo, CreatureData const* data /*= NULL*/)
 {
     // Load creature model (display id)
     if (data && data->displayid)
         return data->displayid;
+
+    // A random pick would show a trigger's stand-in on half its spawns.
+    uint32 invisibleDisplay, visibleDisplay;
+    if (GetTriggerDisplays(cinfo, invisibleDisplay, visibleDisplay))
+        return invisibleDisplay;
 
     return cinfo->GetRandomValidModelId();
 }
@@ -1674,7 +1744,8 @@ void ObjectMgr::LoadCreatures()
             continue;
         }
 
-        if (data.spawnMask & ~spawnMasks[data.mapid])
+        // Transport maps have no MapDifficulty rows: their passengers carry the spawn mask of the map the transport is in
+        if ((mapEntry->Instanceable() || spawnMasks[data.mapid] != 0) && (data.spawnMask & ~spawnMasks[data.mapid]))
             SF_LOG_ERROR("sql.sql", "Table `creature` have creature (GUID: %u) that have wrong spawn mask %u including not supported difficulty modes for map (Id: %u) spawnMasks[data.mapid]: %u.", guid, data.spawnMask, data.mapid, spawnMasks[data.mapid]);
 
         bool ok = true;
@@ -2024,7 +2095,7 @@ void ObjectMgr::LoadGameobjects()
         }
         data.go_state = GOState(go_state);
 
-        data.spawnMask = fields[14].GetUInt8();
+        data.spawnMask = fields[14].GetUInt32();
 
         if (data.spawnMask & ~spawnMasks[data.mapid])
             SF_LOG_ERROR("sql.sql", "Table `gameobject` has gameobject (GUID: %u Entry: %u) that has wrong spawn mask %u including not supported difficulty modes for map (Id: %u), skip", guid, data.id, data.spawnMask, data.mapid);
@@ -2092,7 +2163,7 @@ void ObjectMgr::LoadGameobjects()
 
 void ObjectMgr::AddGameobjectToGrid(uint32 guid, GameObjectData const* data)
 {
-    uint8 mask = data->spawnMask;
+    uint32 mask = data->spawnMask;
     for (uint8 i = 0; mask != 0; i++, mask >>= 1)
     {
         if (mask & 1)
@@ -2106,7 +2177,7 @@ void ObjectMgr::AddGameobjectToGrid(uint32 guid, GameObjectData const* data)
 
 void ObjectMgr::RemoveGameobjectFromGrid(uint32 guid, GameObjectData const* data)
 {
-    uint8 mask = data->spawnMask;
+    uint32 mask = data->spawnMask;
     for (uint8 i = 0; mask != 0; i++, mask >>= 1)
     {
         if (mask & 1)
@@ -2523,6 +2594,10 @@ void ObjectMgr::LoadItemTemplates()
             itemTemplate.Spells[i].SpellCooldown = sparse->SpellCooldown[i];
             itemTemplate.Spells[i].SpellCategory = sparse->SpellCategory[i];
             itemTemplate.Spells[i].SpellCategoryCooldown = sparse->SpellCategoryCooldown[i];
+
+            // item-defined spell categories share cooldowns too (e.g. potions): register the spell in its category
+            if (itemTemplate.Spells[i].SpellId > 0 && itemTemplate.Spells[i].SpellCategory && sSpellStore.LookupEntry(itemTemplate.Spells[i].SpellId))
+                sSpellsByCategoryStore[itemTemplate.Spells[i].SpellCategory].insert(itemTemplate.Spells[i].SpellId);
         }
 
         itemTemplate.SpellPPMRate = 0.0f;
@@ -2680,6 +2755,10 @@ void ObjectMgr::LoadItemTemplates()
                 itemTemplate.Spells[i].SpellCooldown = fields[74 + 6 * i + 3].GetInt32();
                 itemTemplate.Spells[i].SpellCategory = uint32(fields[74 + 6 * i + 4].GetUInt16());
                 itemTemplate.Spells[i].SpellCategoryCooldown = fields[74 + 6 * i + 5].GetInt32();
+
+                // item-defined spell categories share cooldowns too (e.g. potions): register the spell in its category
+                if (itemTemplate.Spells[i].SpellId > 0 && itemTemplate.Spells[i].SpellCategory && sSpellStore.LookupEntry(itemTemplate.Spells[i].SpellId))
+                    sSpellsByCategoryStore[itemTemplate.Spells[i].SpellCategory].insert(itemTemplate.Spells[i].SpellId);
             }
 
             itemTemplate.SpellPPMRate = 0.0f;
@@ -5066,7 +5145,8 @@ void ObjectMgr::LoadInstanceEncounters()
                 continue;
         }
 
-        if (dungeonEncounter->difficulty == DIFFICULTY_NONE)
+        // The client lists the encounters of some 25 player only raids (Outland, Hyjal, Sunwell) under 10 player
+        if (dungeonEncounter->difficulty == DIFFICULTY_NONE || !GetMapDifficultyData(dungeonEncounter->mapId, DifficultyID(dungeonEncounter->difficulty)))
         {
             for (uint32 i = 0; i < 14; ++i)
             {
@@ -8350,6 +8430,12 @@ void ObjectMgr::LoadGossipMenuItems()
         gMenuItem.BoxMoney = fields[10].GetUInt32();
         gMenuItem.BoxText = fields[11].GetString();
         gMenuItem.BoxBroadcastTextID = fields[12].GetUInt32();
+        gMenuItem.TrainerSkill = fields[13].GetUInt32();
+        if (gMenuItem.TrainerSkill && (gMenuItem.OptionType != GOSSIP_OPTION_TRAINER || !sSkillLineStore.LookupEntry(gMenuItem.TrainerSkill)))
+        {
+            SF_LOG_ERROR("sql.sql", "Invalid TrainerSkill %u for gossip menu %u, option %u; skipping option", gMenuItem.TrainerSkill, gMenuItem.MenuID, gMenuItem.OptionID);
+            continue;
+        }
 
         if (gMenuItem.OptionIcon >= GOSSIP_ICON_MAX)
         {
@@ -9839,4 +9925,102 @@ SceneTemplate const* ObjectMgr::GetSceneTemplate(uint32 sceneId) const
         return NULL;
 
     return &citr->second;
+}
+
+// Challenge modes (ported from Legends of Azeroth Pandaria 5.4.8, GPL v2)
+void ObjectMgr::LoadRealmCompletedChallenges()
+{
+    uint32 oldMSTime = getMSTime();
+    uint32 count = 0;
+    m_GroupsCompletedChallenges.clear();
+    m_GuildsCompletedChallenges.clear();
+
+    //                                                  0         1              2                3             4              5              6             7              8             9
+    QueryResult result = CharacterDatabase.Query("SELECT map, attemptId, completion_time, completion_date, medal_earned, group_members, member_1_guid, member_1_spec, member_2_guid, member_2_spec, "
+    //                                              10             11             12             13             14             15
+        "member_3_guid, member_3_spec, member_4_guid, member_4_spec, member_5_guid, member_5_spec FROM group_completed_challenges");
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            RealmCompletedChallenge& challenge = m_GroupsCompletedChallenges[fields[0].GetUInt32()];
+            challenge.GuildId = 0;
+            challenge.AttemptId = fields[1].GetUInt32();
+            challenge.CompletionTime = fields[2].GetUInt32();
+            challenge.CompletionDate = fields[3].GetUInt32();
+            challenge.MedalEarned = fields[4].GetUInt8();
+            challenge.MembersCount = fields[5].GetUInt8();
+            for (uint8 i = 0; i < 5; ++i)
+            {
+                uint32 lowGuid = fields[6 + i * 2].GetUInt32();
+                challenge.Members[i].Guid = lowGuid ? MAKE_NEW_GUID(lowGuid, 0, HIGHGUID_PLAYER) : 0;
+                challenge.Members[i].SpecId = fields[7 + i * 2].GetUInt32();
+            }
+            ++count;
+        }
+        while (result->NextRow());
+    }
+
+    // Each guild's best group per map.
+    //                                         0      1         2             3                4               5             6              7             8              9             10
+    result = CharacterDatabase.Query("SELECT map, guildId, attemptId, completion_time, completion_date, medal_earned, guild_members, member_1_guid, member_1_spec, member_2_guid, member_2_spec, "
+    //                                  11             12             13             14             15             16
+        "member_3_guid, member_3_spec, member_4_guid, member_4_spec, member_5_guid, member_5_spec FROM guild_completed_challenges");
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            RealmCompletedChallenge& challenge = m_GuildsCompletedChallenges[(uint64(fields[0].GetUInt32()) << 32) | fields[1].GetUInt32()];
+            challenge.GuildId = fields[1].GetUInt32();
+            challenge.AttemptId = fields[2].GetUInt32();
+            challenge.CompletionTime = fields[3].GetUInt32();
+            challenge.CompletionDate = fields[4].GetUInt32();
+            challenge.MedalEarned = fields[5].GetUInt8();
+            challenge.MembersCount = fields[6].GetUInt8();
+            for (uint8 i = 0; i < 5; ++i)
+            {
+                uint32 lowGuid = fields[7 + i * 2].GetUInt32();
+                challenge.Members[i].Guid = lowGuid ? MAKE_NEW_GUID(lowGuid, 0, HIGHGUID_PLAYER) : 0;
+                challenge.Members[i].SpecId = fields[8 + i * 2].GetUInt32();
+            }
+            ++count;
+        }
+        while (result->NextRow());
+    }
+
+    SF_LOG_INFO("server.loading", ">> Loaded %u challenge mode records in %u ms", count, GetMSTimeDiffToNow(oldMSTime));
+}
+
+void ObjectMgr::LoadChallengeRewards()
+{
+    uint32 oldMSTime = getMSTime();
+    m_ChallengeRewardsMap.clear();
+
+    //                                               0       1            2             3            4           5            6              7            8         9          10
+    QueryResult result = WorldDatabase.Query("SELECT map, none_money, bronze_money, silver_money, gold_money, none_valor, bronze_valor, silver_valor, gold_valor, title, platinum_achievement FROM challenge_mode_rewards");
+    if (!result)
+    {
+        SF_LOG_INFO("server.loading", ">> Loaded 0 challenge mode rewards. DB table `challenge_mode_rewards` is empty.");
+        return;
+    }
+
+    do
+    {
+        Field* fields = result->Fetch();
+        uint32 mapId = fields[0].GetUInt32();
+        ChallengeReward& reward = m_ChallengeRewardsMap[mapId];
+        reward.MapId = mapId;
+        for (uint8 i = 0; i < 4; ++i)
+        {
+            reward.MoneyReward[i] = fields[1 + i].GetUInt32();
+            reward.ValorReward[i] = fields[5 + i].GetUInt32();
+        }
+        reward.TitleID = fields[9].GetUInt32();
+        reward.AchievementID = fields[10].GetUInt32();
+    }
+    while (result->NextRow());
+
+    SF_LOG_INFO("server.loading", ">> Loaded %u challenge mode rewards in %u ms", uint32(m_ChallengeRewardsMap.size()), GetMSTimeDiffToNow(oldMSTime));
 }

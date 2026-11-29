@@ -264,7 +264,6 @@ public:
                             if (target->HasAura(MASTERY_SPELL_IGNITE, caster->GetGUID()))
                             {
                                 bp += target->GetRemainingPeriodicAmount(caster->GetGUID(), MASTERY_SPELL_IGNITE, SPELL_AURA_PERIODIC_DAMAGE);
-                                bp = int32(bp * 0.66f);
                             }
 
                             caster->CastCustomSpell(target, MASTERY_SPELL_IGNITE, &bp, NULL, NULL, true);
@@ -384,10 +383,10 @@ public:
 
                                 break;
                             }
-                            // Chain Lightning
+                            // Chain Lightning rolls for every target the chain hits, so each roll has a third of the chance
                             case 421:
                             {
-                                float Mastery = caster->GetFloatValue(PLAYER_FIELD_MASTERY) * 2.0f;
+                                float Mastery = caster->GetFloatValue(PLAYER_FIELD_MASTERY) * 2.0f / 3.0f;
 
                                 if (roll_chance_f(Mastery))
                                     caster->CastSpell(unitTarget, MASTERY_SPELL_CHAIN_LIGHTNING, true);

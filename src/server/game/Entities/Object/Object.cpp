@@ -888,11 +888,9 @@ void Object::BuildDynamicValuesUpdate(uint8 updateType, ByteBuffer* data, Player
 
     // Dynamic Fields (5.0.5 MoP new fields)
     uint32 dynamicTabMask = 0;
-    std::vector<uint32> dynamicFieldsMask;
-    dynamicFieldsMask.resize(m_dynamicTab.size());
-
-    for (size_t i = 0; i < m_dynamicTab.size(); i++)
-        dynamicFieldsMask[i] = 0;
+    // Fill constructor instead of resize(): GCC 14 reports a false -Wstringop-overflow
+    // for vector<uint32>::resize() here.
+    std::vector<uint32> dynamicFieldsMask(m_dynamicTab.size(), 0u);
 
     for (size_t i = 0; i < m_dynamicChange.size(); i++)
     {
@@ -1561,7 +1559,7 @@ void MovementInfo::OutDebug()
 WorldObject::WorldObject(bool isWorldObject) : WorldLocation(),
 m_name(""), m_isActive(false), m_isWorldObject(isWorldObject), m_zoneScript(NULL),
 m_transport(NULL), m_currMap(NULL), m_InstanceId(0),
-m_phaseMask(PHASEMASK_NORMAL), m_notifyflags(0), m_executed_notifies(0)
+m_phaseMask(PHASEMASK_NORMAL), m_notifyflags(0), m_executed_notifies(0), _privateObjectOwner(0)
 {
     m_serverSideVisibility.SetValue(SERVERSIDE_VISIBILITY_GHOST, GHOST_VISIBILITY_ALIVE | GHOST_VISIBILITY_GHOST);
     m_serverSideVisibilityDetect.SetValue(SERVERSIDE_VISIBILITY_GHOST, GHOST_VISIBILITY_ALIVE);
@@ -1700,14 +1698,14 @@ bool WorldObject::_IsWithinDist(WorldObject const* obj, float dist2compare, bool
     return distsq < maxdist * maxdist;
 }
 
-bool WorldObject::IsWithinLOSInMap(const WorldObject* obj) const
+bool WorldObject::IsWithinLOSInMap(const WorldObject* obj, VMAP::ModelIgnoreFlags ignoreFlags) const
 {
     if (!IsInMap(obj))
         return false;
 
     float ox, oy, oz;
     obj->GetPosition(ox, oy, oz);
-    return IsWithinLOS(ox, oy, oz);
+    return IsWithinLOS(ox, oy, oz, ignoreFlags);
 }
 
 float WorldObject::GetDistance(const WorldObject* obj) const
@@ -1784,14 +1782,14 @@ bool WorldObject::IsWithinDistInMap(WorldObject const* obj, float dist2compare, 
     return obj && IsInMap(obj) && InSamePhase(obj) && _IsWithinDist(obj, dist2compare, is3D);
 }
 
-bool WorldObject::IsWithinLOS(float ox, float oy, float oz) const
+bool WorldObject::IsWithinLOS(float ox, float oy, float oz, VMAP::ModelIgnoreFlags ignoreFlags) const
 {
     /*float x, y, z;
     GetPosition(x, y, z);
     VMAP::IVMapManager* vMapManager = VMAP::VMapFactory::createOrGetVMapManager();
     return vMapManager->isInLineOfSight(GetMapId(), x, y, z+2.0f, ox, oy, oz+2.0f);*/
     if (IsInWorld())
-        return GetMap()->isInLineOfSight(GetPositionX(), GetPositionY(), GetPositionZ() + 2.f, ox, oy, oz + 2.f, GetPhaseMask());
+        return GetMap()->isInLineOfSight(GetPositionX(), GetPositionY(), GetPositionZ() + 2.f, ox, oy, oz + 2.f, GetPhaseMask(), ignoreFlags);
 
     return true;
 }
@@ -2157,6 +2155,22 @@ float WorldObject::GetSightRange(const WorldObject* target) const
     return 0.0f;
 }
 
+bool WorldObject::CheckPrivateObjectOwnerVisibility(WorldObject const* seer) const
+{
+    if (!IsPrivateObject())
+        return true;
+
+    if (_privateObjectOwner == seer->GetGUID() || _privateObjectOwner == seer->GetPrivateObjectOwner())
+        return true;
+
+    if (Player const* playerSeer = seer->ToPlayer())
+        if (Group const* group = playerSeer->GetGroup())
+            if (group->IsMember(_privateObjectOwner))
+                return true;
+
+    return false;
+}
+
 bool WorldObject::CanSeeOrDetect(WorldObject const* obj, bool ignoreStealth, bool distanceCheck) const
 {
     if (this == obj)
@@ -2167,6 +2181,9 @@ bool WorldObject::CanSeeOrDetect(WorldObject const* obj, bool ignoreStealth, boo
 
     if (obj->IsAlwaysVisibleFor(this) || CanAlwaysSee(obj))
         return true;
+
+    if (!obj->CheckPrivateObjectOwnerVisibility(this))
+        return false;
 
     bool corpseVisibility = false;
     if (distanceCheck)
@@ -2832,6 +2849,15 @@ GameObject* WorldObject::SummonGameObject(uint32 entry, float x, float y, float 
     return go;
 }
 
+GameObject* WorldObject::SummonGameObject(uint32 entry, float x, float y, float z, float ang, G3D::Quat const& rotation, uint32 respawnTime)
+{
+    // identity rotation: let the gameobject derive its rotation from the orientation
+    if (rotation.x == 0.0f && rotation.y == 0.0f && rotation.z == 0.0f && rotation.w == 1.0f)
+        return SummonGameObject(entry, x, y, z, ang, 0.0f, 0.0f, 0.0f, 0.0f, respawnTime);
+
+    return SummonGameObject(entry, x, y, z, ang, rotation.x, rotation.y, rotation.z, rotation.w, respawnTime);
+}
+
 Creature* WorldObject::SummonTrigger(float x, float y, float z, float ang, uint32 duration, CreatureAI* (*GetAI)(Creature*))
 {
     TempSummonType summonType = (duration == 0) ? TempSummonType::TEMPSUMMON_DEAD_DESPAWN : TempSummonType::TEMPSUMMON_TIMED_DESPAWN;
@@ -2931,6 +2957,11 @@ void WorldObject::GetCreatureListWithEntryInGrid(std::list<Creature*>& creatureL
     TypeContainerVisitor<Skyfire::CreatureListSearcher<Skyfire::AllCreaturesOfEntryInRange>, GridTypeMapContainer> visitor(searcher);
 
     cell.Visit(pair, visitor, *(this->GetMap()), *this, maxSearchRange);
+}
+
+void WorldObject::GetCreatureListWithEntryInGridAppend(std::list<Creature*>& creatureList, uint32 entry, float maxSearchRange) const
+{
+    GetCreatureListWithEntryInGrid(creatureList, entry, maxSearchRange);
 }
 
 void WorldObject::GetPlayerListInGrid(std::list<Player*>& playerList, float maxSearchRange) const
@@ -3171,6 +3202,13 @@ void WorldObject::GetRandomNearPosition(Position& pos, float radius)
 {
     GetPosition(&pos);
     MovePosition(pos, radius * (float)rand_norm(), (float)rand_norm() * static_cast<float>(2 * M_PI));
+}
+
+Position WorldObject::GetRandomNearPosition(float radius)
+{
+    Position pos;
+    GetRandomNearPosition(pos, radius);
+    return pos;
 }
 
 void WorldObject::GetContactPoint(const WorldObject* obj, float& x, float& y, float& z, float distance2d /*= CONTACT_DISTANCE*/) const
@@ -3492,7 +3530,7 @@ void WorldObject::RebuildWorldMapAreaSwaps()
                             _worldMapSwaps.insert(worldMapAreaId);
 }
 
-void WorldObject::UpdateAreaPhase()
+bool WorldObject::UpdateAreaPhase(bool update)
 {
     bool updateNeeded = false;
     PhaseInfo const& phases = sObjectMgr->GetAreaPhases();
@@ -3547,12 +3585,14 @@ void WorldObject::UpdateAreaPhase()
 
     // only update visibility and send packets if there was a change in the phase list
 
-    if (updateNeeded && GetTypeId() == TypeID::TYPEID_PLAYER && IsInWorld())
+    if (update && updateNeeded && GetTypeId() == TypeID::TYPEID_PLAYER && IsInWorld())
         ToPlayer()->GetSession()->SendSetPhaseShift(GetPhases(), GetTerrainSwaps(), GetWorldMapSwaps());
 
     // only update visibilty once, to prevent objects appearing for a moment while adding in multiple phases
-    if (updateNeeded && IsInWorld())
+    if (update && updateNeeded && IsInWorld())
         UpdateObjectVisibility();
+
+    return updateNeeded;
 }
 bool WorldObject::HasPhaseList(uint32 phase)
 {
@@ -3637,7 +3677,8 @@ bool WorldObject::InSamePhase(WorldObject const* obj) const
 
 void WorldObject::PlayDistanceSound(uint32 sound_id, Player* target)
 {
-    ObjectGuid TargetGUID = target->GetGUID();
+    // without a target the sound plays to everyone nearby, with the source standing in for the target
+    ObjectGuid TargetGUID = target ? target->GetGUID() : GetGUID();
     ObjectGuid SourceGUID = GetGUID();
 
     WorldPacket data(SMSG_PLAY_OBJECT_SOUND, 8 + 8 + 4);
@@ -3657,7 +3698,10 @@ void WorldObject::PlayDistanceSound(uint32 sound_id, Player* target)
     data.WriteGuidBytes(TargetGUID, 4);
     data.WriteGuidBytes(SourceGUID, 4, 7, 0, 6);
     data.WriteGuidBytes(TargetGUID, 0);
-    target->SendDirectMessage(&data);
+    if (target)
+        target->SendDirectMessage(&data);
+    else
+        SendMessageToSet(&data, true);
 }
 
 void WorldObject::PlayDirectSound(uint32 sound_id, Player* target /*= NULL*/)

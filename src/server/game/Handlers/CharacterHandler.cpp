@@ -7,6 +7,7 @@
 #include "ArenaTeam.h"
 #include "ArenaTeamMgr.h"
 #include "Battleground.h"
+#include "BugReportHandler.h"
 #include "CalendarMgr.h"
 #include "CharacterBoost.h"
 #include "Chat.h"
@@ -178,9 +179,17 @@ bool LoginQueryHolder::Initialize()
     stmt->setUInt32(0, lowGuid);
     res &= SetPreparedQuery(PLAYER_LOGIN_QUERY_LOAD_CUF_PROFILES, stmt);
 
+    stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_TRANSPORT_RECOVERY);
+    stmt->setUInt32(0, lowGuid);
+    res &= SetPreparedQuery(PLAYER_LOGIN_QUERY_LOAD_TRANSPORT_RECOVERY, stmt);
+
     stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_DEATH_GATE_RETURN);
     stmt->setUInt32(0, lowGuid);
     res &= SetPreparedQuery(PLAYER_LOGIN_QUERY_LOAD_DEATH_GATE_RETURN, stmt);
+
+    stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_COMPLETED_CHALLENGES);
+    stmt->setUInt32(0, lowGuid);
+    res &= SetPreparedQuery(PLAYER_LOGIN_QUERY_LOAD_COMPLETED_CHALLENGES, stmt);
 
     stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_CHARACTER_BGDATA);
     stmt->setUInt32(0, lowGuid);
@@ -1433,6 +1442,16 @@ void WorldSession::HandlePlayerLoginOpcode(WorldPacket& recvData)
         return;
     }
 
+    // The character may still be in the world from another session (for example one a module logs in without a
+    // client); loading it a second time would put the same character in the world twice.
+    if (ObjectAccessor::FindPlayer(playerGuid))
+    {
+        SF_LOG_ERROR("network", "Account (%u) tried to log in character (%u), which is already in the world.",
+            GetAccountId(), GUID_LOPART(playerGuid));
+        SendCharacterLoginFailed(ResponseCodes::CHAR_LOGIN_DUPLICATE_CHARACTER);
+        return;
+    }
+
     m_playerLoading = true;
     m_pendingPlayerLoginGuid = playerGuid;
 
@@ -1490,6 +1509,18 @@ void WorldSession::HandleLoadScreenOpcode(WorldPacket& recvPacket)
 void WorldSession::HandlePlayerLogin(LoginQueryHolder* holder)
 {
     uint64 playerGuid = holder->GetGuid();
+
+    // The character may have entered the world while the login queries ran.
+    if (ObjectAccessor::FindPlayer(playerGuid))
+    {
+        SF_LOG_ERROR("network", "Account (%u) finished loading character (%u), which is already in the world.",
+            GetAccountId(), GUID_LOPART(playerGuid));
+        SendCharacterLoginFailed(ResponseCodes::CHAR_LOGIN_DUPLICATE_CHARACTER);
+        delete holder;
+        m_playerLoading = false;
+        m_pendingPlayerLoginGuid = 0;
+        return;
+    }
 
     Player* pCurrChar = new Player(this);
     // for send server info and strings (config)
@@ -1840,10 +1871,17 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder* holder)
 
     m_playerLoading = false;
 
+    // Login-time achievement rules (known title, game event); needs the loaded player
+    pCurrChar->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_EARNED_PVP_TITLE, 1);
+
     if (pCurrChar->getClass() == CLASS_MONK)
         pCurrChar->CastSpell(pCurrChar, 103985, true); //Stance of White Tiger
 
     sScriptMgr->OnPlayerLogin(pCurrChar, firstLogin);
+
+    // "BUG-12, which you reported, has been fixed": set by the feedback worker
+    // when its GitHub issue is closed as completed.
+    BugReport::NotifyFixed(pCurrChar);
     delete holder;
 }
 

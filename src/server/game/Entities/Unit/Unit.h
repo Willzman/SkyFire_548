@@ -18,6 +18,7 @@
 #include "ThreatManager.h"
 
 #define WORLD_TRIGGER   12999
+#define HOSTILE_REF_CHECK_INTERVAL 2000
 
 enum SpellInterruptFlags
 {
@@ -1350,7 +1351,8 @@ enum ReactiveType
 #define MAX_TOTEM_SLOT      5
 #define SUMMON_SLOT_MINIPET 5
 #define SUMMON_SLOT_QUEST   6
-#define MAX_SUMMON_SLOT     7
+#define SUMMON_SLOT_TOTEM_EXTRA 7   // second totem of one element kept by Totemic Persistence (108284)
+#define MAX_SUMMON_SLOT     8
 
 #define MAX_GAMEOBJECT_SLOT 4
 
@@ -2310,6 +2312,7 @@ public:
 
     int32 GetTotalAuraModifier(AuraType auratype) const;
     float GetTotalAuraMultiplier(AuraType auratype) const;
+    float GetPowerRegenHasteMultiplier() const;        // energy/focus regen speed-up from haste (C12)
     int32 GetMaxPositiveAuraModifier(AuraType auratype) const;
     int32 GetMaxNegativeAuraModifier(AuraType auratype) const;
 
@@ -2575,13 +2578,15 @@ public:
     Unit* GetMeleeHitRedirectTarget(Unit* victim, SpellInfo const* spellInfo = NULL);
 
     int32 SpellBaseDamageBonusDone(SpellSchoolMask schoolMask) const;
+    float GetSpellPowerPctMultiplier() const;          // SPELL_AURA_MOD_SPELL_POWER_PCT (317), honouring same-effect spell groups
     int32 SpellBaseDamageBonusTaken(SpellSchoolMask schoolMask) const;
-    uint32 SpellDamageBonusDone(Unit* victim, SpellInfo const* spellProto, uint32 pdamage, DamageEffectType damagetype, uint32 stack = 1) const;
-    uint32 SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 pdamage, DamageEffectType damagetype, uint32 stack = 1) const;
+    uint32 SpellDamageBonusDone(Unit* victim, SpellInfo const* spellProto, uint32 pdamage, DamageEffectType damagetype, uint32 stack = 1, int8 effIndex = -1) const;
+    uint32 SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 pdamage, DamageEffectType damagetype, uint32 stack = 1, int8 effIndex = -1) const;
     int32 SpellBaseHealingBonusDone(SpellSchoolMask schoolMask) const;
     int32 SpellBaseHealingBonusTaken(SpellSchoolMask schoolMask) const;
-    uint32 SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack = 1) const;
-    uint32 SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack = 1) const;
+    uint32 SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack = 1, int8 effIndex = -1) const;
+    uint32 SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack = 1, int8 effIndex = -1) const;
+    int32 SpellAbsorbBonusDone(Unit* victim, SpellInfo const* spellProto, uint8 effIndex, int32 absorbAmount, bool addSpellPower, bool applyAbsorbPct) const;
 
     uint32 MeleeDamageBonusDone(Unit* pVictim, uint32 damage, WeaponAttackType attType, SpellInfo const* spellProto = NULL);
     uint32 MeleeDamageBonusTaken(Unit* attacker, uint32 pdamage, WeaponAttackType attType, SpellInfo const* spellProto = NULL);
@@ -2597,6 +2602,8 @@ public:
 
     uint32 GetCastingTimeForBonus(SpellInfo const* spellProto, DamageEffectType damagetype, uint32 CastingTime) const;
     float CalculateDefaultCoefficient(SpellInfo const* spellInfo, DamageEffectType damagetype) const;
+    // MoP spell-power coefficient from SpellEffect.dbc (BonusMultiplier); effIndex < 0 picks the damage or heal effect
+    float GetSpellBonusMultiplier(SpellInfo const* spellInfo, DamageEffectType damagetype, bool healing, int8 effIndex) const;
 
     uint32 GetRemainingPeriodicAmount(uint64 caster, uint32 spellId, AuraType auraType, uint8 effectIndex = 0) const;
 
@@ -2790,6 +2797,7 @@ public:
     {
         m_vehicle = vehicle;
     }
+    bool IsOnVehicle() const { return m_vehicle != NULL; }
     bool IsOnVehicle(const Unit* vehicle) const;
     Unit* GetVehicleBase()  const;
     Creature* GetVehicleCreatureBase() const;
@@ -3015,6 +3023,7 @@ protected:
 private:
     uint32 m_state;                                     // Even derived shouldn't modify
     uint32 m_CombatTimer;
+    uint32 m_hostileRefCheckTimer;
     TimeTrackerSmall m_movesplineTimer;
 
     Diminishing m_Diminishing;

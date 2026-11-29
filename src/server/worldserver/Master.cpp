@@ -288,6 +288,13 @@ namespace
             uint32(plan.BaselineUpdates.size()));
         return true;
     }
+
+    // Log only endpoint fields, never the raw connection string or password.
+    void LogDatabaseConnectError(char const* name, MySQLConnectionInfo const& info)
+    {
+        SF_LOG_ERROR("server.worldserver", "Cannot connect to %s database %s@%s:%s/%s", name,
+            info._user.c_str(), info._host.c_str(), info._port_or_socket.c_str(), info._database.c_str());
+    }
 }
 
 void WorldServerSignalHandler(int sigNum)
@@ -668,7 +675,7 @@ bool Master::_StartDB()
         ///- Initialize the world database
         if (!WorldDatabase.Open(dbString, asyncThreads, synchThreads))
         {
-            SF_LOG_ERROR("server.worldserver", "Cannot connect to world database %s", dbString.c_str());
+            LogDatabaseConnectError("world", worldSetupConnectionInfo);
             return false;
         }
     }
@@ -676,7 +683,7 @@ bool Master::_StartDB()
     {
         if (!WorldDatabase.Open(_dbHost, _dbPort, _dbUser, _dbPassword, _worldDB, asyncThreads, synchThreads))
         {
-            SF_LOG_ERROR("server.worldserver", "Cannot connect to world database %s, %s, %s, %s, %s", _dbHost, _dbPort, _dbUser, _dbPassword, _worldDB);
+            LogDatabaseConnectError("world", worldSetupConnectionInfo);
             return false;
         }
     }
@@ -715,7 +722,7 @@ bool Master::_StartDB()
         ///- Initialize the Character database
         if (!CharacterDatabase.Open(dbString, asyncThreads, synchThreads))
         {
-            SF_LOG_ERROR("server.worldserver", "Cannot connect to character database %s", dbString.c_str());
+            LogDatabaseConnectError("character", characterSetupConnectionInfo);
             return false;
         }
     }
@@ -724,7 +731,7 @@ bool Master::_StartDB()
         ///- Initialize the Character database
         if (!CharacterDatabase.Open(_dbHost, _dbPort, _dbUser, _dbPassword, _charactersDB, asyncThreads, synchThreads))
         {
-            SF_LOG_ERROR("server.worldserver", "Cannot connect to Character database%s, %s, %s, %s, %s", _dbHost, _dbPort, _dbUser, _dbPassword, _charactersDB);
+            LogDatabaseConnectError("character", characterSetupConnectionInfo);
             return false;
         }
     }
@@ -750,12 +757,16 @@ bool Master::_StartDB()
 
     synchThreads = uint8(sConfigMgr->GetIntDefault("LoginDatabase.SynchThreads", 1));
 
+    MySQLConnectionInfo loginConnectionInfo = _noUseConfigDatabaseInfo == false
+        ? MySQLConnectionInfo(dbString)
+        : MySQLConnectionInfo(_dbHost, _dbPort, _dbUser, _dbPassword, _authDB);
+
     if (_noUseConfigDatabaseInfo == false)
     {
         ///- Initialise the login database
         if (!LoginDatabase.Open(dbString, asyncThreads, synchThreads))
         {
-            SF_LOG_ERROR("server.worldserver", "Cannot connect to login database %s", dbString.c_str());
+            LogDatabaseConnectError("login", loginConnectionInfo);
             return false;
         }
     }
@@ -763,7 +774,7 @@ bool Master::_StartDB()
     {
         if (!LoginDatabase.Open(_dbHost, _dbPort, _dbUser, _dbPassword, _authDB, asyncThreads, synchThreads))
         {
-            SF_LOG_ERROR("server.worldserver", "Cannot connect to database%s %s, %s, %s, %s", _dbHost, _dbPort, _dbUser, _dbPassword, _authDB);
+            LogDatabaseConnectError("login", loginConnectionInfo);
             return false;
         }
     }

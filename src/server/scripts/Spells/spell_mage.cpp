@@ -591,7 +591,9 @@ public:
     }
 };
 
-// 56372 - Glyph of Ice Block
+// 45438 - Ice Block
+// Glyph of Ice Block (115723): when Ice Block ends, a free Frost Nova (115757) and a short spell
+// immunity (115760). Ported from Legends of Azeroth Pandaria (C2).
 class spell_mage_glyph_of_ice_block : public SpellScriptLoader
 {
 public:
@@ -601,33 +603,35 @@ public:
     {
         PrepareAuraScript(spell_mage_glyph_of_ice_block_AuraScript);
 
-        bool Validate(SpellInfo const* /*spellInfo*/) override
+        enum
         {
-            if (!sSpellMgr->GetSpellInfo(SPELL_MAGE_FROST_NOVA))
-                return false;
-            return true;
+            SPELL_MAGE_GLYPH_OF_ICE_BLOCK            = 115723,
+            SPELL_MAGE_GLYPH_OF_ICE_BLOCK_FROST_NOVA = 115757,
+            SPELL_MAGE_GLYPH_OF_ICE_BLOCK_IMMUNITY   = 115760,
+        };
+
+        bool Validate(SpellInfo const* /*spellInfo*/) OVERRIDE
+        {
+            return sSpellMgr->GetSpellInfo(SPELL_MAGE_GLYPH_OF_ICE_BLOCK_FROST_NOVA) && sSpellMgr->GetSpellInfo(SPELL_MAGE_GLYPH_OF_ICE_BLOCK_IMMUNITY);
         }
 
-        bool CheckProc(ProcEventInfo& /*eventInfo*/)
+        void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
         {
-            return GetTarget()->GetTypeId() == TypeID::TYPEID_PLAYER;
+            Unit* mage = GetTarget();
+            if (mage->GetTypeId() != TypeID::TYPEID_PLAYER || !mage->IsAlive() || !mage->HasAura(SPELL_MAGE_GLYPH_OF_ICE_BLOCK))
+                return;
+
+            mage->CastSpell(mage, SPELL_MAGE_GLYPH_OF_ICE_BLOCK_FROST_NOVA, true);
+            mage->CastSpell(mage, SPELL_MAGE_GLYPH_OF_ICE_BLOCK_IMMUNITY, true);
         }
 
-        void HandleEffectProc(AuraEffect const* /*aurEff*/, ProcEventInfo& /*eventInfo*/)
+        void Register() OVERRIDE
         {
-            PreventDefaultAction();
-            // Remove Frost Nova cooldown
-            GetTarget()->ToPlayer()->RemoveSpellCooldown(SPELL_MAGE_FROST_NOVA, true);
-        }
-
-        void Register() override
-        {
-            DoCheckProc += AuraCheckProcFn(spell_mage_glyph_of_ice_block_AuraScript::CheckProc);
-            OnEffectProc += AuraEffectProcFn(spell_mage_glyph_of_ice_block_AuraScript::HandleEffectProc, EFFECT_0, SPELL_AURA_DUMMY);
+            AfterEffectRemove += AuraEffectRemoveFn(spell_mage_glyph_of_ice_block_AuraScript::HandleRemove, EFFECT_0, SPELL_AURA_MOD_STUN, AURA_EFFECT_HANDLE_REAL);
         }
     };
 
-    AuraScript* GetAuraScript() const override
+    AuraScript* GetAuraScript() const OVERRIDE
     {
         return new spell_mage_glyph_of_ice_block_AuraScript();
     }
@@ -915,30 +919,20 @@ public:
             return true;
         }
 
-        bool Load() override
+        // The aura is applied while the cast launches, before the ring is summoned, so the ring is looked up
+        // on every tick and never kept
+        TempSummon* GetRingOfFrost()
         {
-            ringOfFrost = NULL;
-            return true;
-        }
-
-        void HandleEffectPeriodic(AuraEffect const* /*aurEff*/)
-        {
-            if (ringOfFrost)
-                if (GetMaxDuration() - (int32)ringOfFrost->GetTimer() >= sSpellMgr->GetSpellInfo(SPELL_MAGE_RING_OF_FROST_DUMMY)->GetDuration())
-                    GetTarget()->CastSpell(ringOfFrost->GetPositionX(), ringOfFrost->GetPositionY(), ringOfFrost->GetPositionZ(), SPELL_MAGE_RING_OF_FROST_FREEZE, true);
-        }
-
-        void Apply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
-        {
-            std::list<Creature*> MinionList;
-            // MoP summon creature entry is on the cast spell (113724) EFFECT_0, not this aura.
             SpellInfo const* summonInfo = sSpellMgr->GetSpellInfo(SPELL_MAGE_RING_OF_FROST_SUMMON);
             if (!summonInfo)
-                return;
+                return NULL;
 
+            std::list<Creature*> MinionList;
+            // MoP summon creature entry is on the cast spell (113724) EFFECT_0, not this aura.
             GetTarget()->GetAllMinionsByEntry(MinionList, summonInfo->Effects[EFFECT_0].MiscValue);
 
-            // Get the last summoned RoF, save it and despawn older ones
+            // Get the last summoned RoF and despawn older ones
+            TempSummon* ringOfFrost = NULL;
             for (std::list<Creature*>::iterator itr = MinionList.begin(); itr != MinionList.end(); ++itr)
             {
                 TempSummon* summon = (*itr)->ToTempSummon();
@@ -956,14 +950,20 @@ public:
                 else if (summon)
                     ringOfFrost = summon;
             }
+
+            return ringOfFrost;
         }
 
-        TempSummon* ringOfFrost;
+        void HandleEffectPeriodic(AuraEffect const* /*aurEff*/)
+        {
+            if (TempSummon* ringOfFrost = GetRingOfFrost())
+                if (GetMaxDuration() - (int32)ringOfFrost->GetTimer() >= sSpellMgr->GetSpellInfo(SPELL_MAGE_RING_OF_FROST_DUMMY)->GetDuration())
+                    GetTarget()->CastSpell(ringOfFrost->GetPositionX(), ringOfFrost->GetPositionY(), ringOfFrost->GetPositionZ(), SPELL_MAGE_RING_OF_FROST_FREEZE, true);
+        }
 
         void Register() override
         {
             OnEffectPeriodic += AuraEffectPeriodicFn(spell_mage_ring_of_frost_AuraScript::HandleEffectPeriodic, EFFECT_0, SPELL_AURA_PERIODIC_TRIGGER_SPELL);
-            OnEffectApply += AuraEffectApplyFn(spell_mage_ring_of_frost_AuraScript::Apply, EFFECT_0, SPELL_AURA_PERIODIC_TRIGGER_SPELL, AURA_EFFECT_HANDLE_REAL_OR_REAPPLY_MASK);
         }
     };
 
@@ -3573,7 +3573,7 @@ public:
                 if (spell->getState() != SPELL_STATE_CASTING && (spell->getState() != SPELL_STATE_PREPARING || spell->GetCastTime() <= 0))
                     continue;
 
-                if (spellInfo->PreventionType != SPELL_PREVENTION_TYPE_SILENCE && spellInfo->PreventionType != SPELL_PREVENTION_TYPE_UNK)
+                if (!(spellInfo->PreventionType & SPELL_PREVENTION_TYPE_SILENCE))
                     continue;
 
                 if ((i == CURRENT_GENERIC_SPELL && spellInfo->InterruptFlags & SPELL_INTERRUPT_FLAG_INTERRUPT)
@@ -4151,8 +4151,39 @@ public:
     }
 };
 
+// 111264 - Ice Ward
+// When an enemy strikes the warded target, all enemies around it are frozen in place (111340).
+// The aura is a dummy with a proc and one charge; nothing cast the nova.
+class spell_mage_ice_ward : public SpellScriptLoader
+{
+public:
+    spell_mage_ice_ward() : SpellScriptLoader("spell_mage_ice_ward") { }
+
+    class spell_mage_ice_ward_AuraScript : public AuraScript
+    {
+        PrepareAuraScript(spell_mage_ice_ward_AuraScript);
+
+        void HandleProc(AuraEffect const* aurEff, ProcEventInfo& /*eventInfo*/)
+        {
+            PreventDefaultAction();
+            GetTarget()->CastSpell(GetTarget(), 111340, true, NULL, aurEff, GetCasterGUID());
+        }
+
+        void Register() OVERRIDE
+        {
+            OnEffectProc += AuraEffectProcFn(spell_mage_ice_ward_AuraScript::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+        }
+    };
+
+    AuraScript* GetAuraScript() const OVERRIDE
+    {
+        return new spell_mage_ice_ward_AuraScript();
+    }
+};
+
 void AddSC_mage_spell_scripts()
 {
+    new spell_mage_ice_ward();
     new spell_mage_frostjaw(); // 5.4.8 18414
     new spell_mage_pyroblast(); // 5.4.8 18414
     new spell_mage_time_warp(); // 5.4.8 18414
