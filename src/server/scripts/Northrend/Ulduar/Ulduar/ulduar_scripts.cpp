@@ -488,10 +488,129 @@ public:
     }
 };
 
+enum FacelessHorror
+{
+    NPC_VOID_BEAST            = 33806,
+
+    SPELL_DEATH_GRIP          = 64429,
+    SPELL_SHADOW_CRASH_FH     = 63722,
+    SPELL_SUMMON_VOID_BEAST   = 63708,
+    SPELL_VOID_BARRIER        = 63710,
+
+    EVENT_DEATH_GRIP          = 1,
+    EVENT_SHADOW_CRASH_FH
+};
+
+// Faceless Horror - 33772 (before General Vezax): at 75, 50 and 25% it calls a Void Beast
+// and is shielded by Void Barrier until the beast dies
+class npc_faceless_horror : public CreatureScript
+{
+public:
+    npc_faceless_horror() : CreatureScript("npc_faceless_horror") { }
+
+    struct npc_faceless_horrorAI : public ScriptedAI
+    {
+        npc_faceless_horrorAI(Creature* creature) : ScriptedAI(creature), summons(creature) { }
+
+        void Reset() OVERRIDE
+        {
+            events.Reset();
+            summons.DespawnAll();
+            percentagesHandled[0] = false;
+            percentagesHandled[1] = false;
+            percentagesHandled[2] = false;
+        }
+
+        void EnterCombat(Unit* /*who*/) OVERRIDE
+        {
+            events.Reset();
+            events.ScheduleEvent(EVENT_DEATH_GRIP, urand(6000, 8000));
+            events.ScheduleEvent(EVENT_SHADOW_CRASH_FH, urand(2000, 4000));
+        }
+
+        void JustDied(Unit* /*killer*/) OVERRIDE
+        {
+            summons.DespawnAll();
+        }
+
+        void DamageTaken(Unit* /*who*/, uint32& damage) OVERRIDE
+        {
+            if (!percentagesHandled[0] && me->HealthBelowPctDamaged(75, damage))
+                Summon(0);
+            if (!percentagesHandled[1] && me->HealthBelowPctDamaged(50, damage))
+                Summon(1);
+            if (!percentagesHandled[2] && me->HealthBelowPctDamaged(25, damage))
+                Summon(2);
+        }
+
+        void JustSummoned(Creature* summon) OVERRIDE
+        {
+            summons.Summon(summon);
+        }
+
+        void SummonedCreatureDies(Creature* summon, Unit* /*killer*/) OVERRIDE
+        {
+            summons.Despawn(summon);
+            if (summon->GetEntry() == NPC_VOID_BEAST)
+                me->RemoveAurasDueToSpell(SPELL_VOID_BARRIER);
+        }
+
+        void UpdateAI(uint32 diff) OVERRIDE
+        {
+            if (!UpdateVictim())
+                return;
+
+            events.Update(diff);
+
+            if (me->HasUnitState(UNIT_STATE_CASTING))
+                return;
+
+            while (uint32 eventId = events.ExecuteEvent())
+            {
+                switch (eventId)
+                {
+                    case EVENT_DEATH_GRIP:
+                        if (Unit* target = SelectTarget(SELECT_TARGET_RANDOM, 0, SpellTargetSelector(me, SPELL_DEATH_GRIP)))
+                            DoCast(target, SPELL_DEATH_GRIP);
+                        events.ScheduleEvent(EVENT_DEATH_GRIP, urand(6000, 8000));
+                        break;
+                    case EVENT_SHADOW_CRASH_FH:
+                        if (Unit* target = SelectTarget(SELECT_TARGET_RANDOM, 0, SpellTargetSelector(me, SPELL_SHADOW_CRASH_FH)))
+                            DoCast(target, SPELL_SHADOW_CRASH_FH);
+                        events.ScheduleEvent(EVENT_SHADOW_CRASH_FH, urand(8000, 10000));
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            DoMeleeAttackIfReady();
+        }
+
+    private:
+        EventMap events;
+        SummonList summons;
+        bool percentagesHandled[3];
+
+        void Summon(uint8 index)
+        {
+            percentagesHandled[index] = true;
+            DoCast(me, SPELL_SUMMON_VOID_BEAST, true);
+            DoCast(me, SPELL_VOID_BARRIER, true);
+        }
+    };
+
+    CreatureAI* GetAI(Creature* creature) const OVERRIDE
+    {
+        return GetUlduarAI<npc_faceless_horrorAI>(creature);
+    }
+};
+
 } // namespace
 
 void AddSC_ulduar_scripts()
 {
+    new npc_faceless_horror();
     new npc_ironwork_cannon();
     new npc_ulduar_runeforged_sentry();
     new npc_ulduar_mechagnome_battletank();
