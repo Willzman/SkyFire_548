@@ -6,6 +6,7 @@
 set(scripts_STAT_SRCS
   ${scripts_STAT_SRCS}
   Kalimdor/zone_silithus.cpp
+  Kalimdor/zone_uldum.cpp
   Kalimdor/zone_moonglade.cpp
   Kalimdor/RazorfenDowns/razorfen_downs.cpp
   Kalimdor/RazorfenDowns/instance_razorfen_downs.cpp

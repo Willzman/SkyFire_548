@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-29
 
+- Deepholm and Uldum: more quests can be done. Deepholm's opening chain, quest order and several kill and use-item quests work, and in Uldum the Schnottz's Landing chapters show the right NPCs and a batch of quests that had no script give credit.
 - 52 more fixes from upstream SkyFire: spell focus objects for "use item here" quests in about 20 zones (Northrend, Outland, Tanaris, Un'Goro, Winterspring), missing quest NPCs (Tirisfal, Redridge, Duskwood, Eversong, Dustwallow, Howling Fjord), missing trash in the Underbog, the Botanica and Halls of Lightning, and boss fixes in Blackfathom Deeps, Gnomeregan, Mana-Tombs, Ahn'kahet, The Eye and Serpentshrine Cavern.
 - Silverpine Forest: the Forsaken Rear Guard quests work. The Orc Sea Pup follows you and carries the crates for "Steel Thunder", Forest Ettins eat the Mutant Bush Chicken and are blown up by it, and cutting open Webbed Victims in the Skittering Dark frees Orc Sea Dogs (or something hungry). The drunk crew, Admiral Hatchet and Apothecary Wormcrud talk as you pass.
 
