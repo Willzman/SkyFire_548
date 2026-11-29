@@ -1792,13 +1792,15 @@ enum SpellDmgClass
     SPELL_DAMAGE_CLASS_RANGED = 3
 };
 
+// SpellCategories.dbc m_preventionType: bit flags in 5.4.8 (values 0 to 7 occur, e.g. Frostbolt 5)
 enum SpellPreventionType
 {
-    SPELL_PREVENTION_TYPE_NONE = 0,
-    SPELL_PREVENTION_TYPE_SILENCE = 1,
-    SPELL_PREVENTION_TYPE_PACIFY = 2,
-    SPELL_PREVENTION_TYPE_UNK = 3 // Only a few spells have this, but most of the should be interruptable.
+    SPELL_PREVENTION_TYPE_NONE       = 0,
+    SPELL_PREVENTION_TYPE_SILENCE    = 1,
+    SPELL_PREVENTION_TYPE_PACIFY     = 2,
+    SPELL_PREVENTION_TYPE_NO_ACTIONS = 4   // stopped by SPELL_AURA_MOD_NO_ACTIONS (Hex, Zen Flight)
 };
+
 
 enum GameobjectTypes
 {

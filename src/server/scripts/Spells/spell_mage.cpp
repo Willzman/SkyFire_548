@@ -3573,7 +3573,7 @@ public:
                 if (spell->getState() != SPELL_STATE_CASTING && (spell->getState() != SPELL_STATE_PREPARING || spell->GetCastTime() <= 0))
                     continue;
 
-                if (spellInfo->PreventionType != SPELL_PREVENTION_TYPE_SILENCE && spellInfo->PreventionType != SPELL_PREVENTION_TYPE_UNK)
+                if (!(spellInfo->PreventionType & SPELL_PREVENTION_TYPE_SILENCE))
                     continue;
 
                 if ((i == CURRENT_GENERIC_SPELL && spellInfo->InterruptFlags & SPELL_INTERRUPT_FLAG_INTERRUPT)
