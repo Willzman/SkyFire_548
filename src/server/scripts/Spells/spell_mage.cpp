@@ -4181,61 +4181,9 @@ public:
     }
 };
 
-// 475 - Remove Curse
-// Glyph of Remove Curse (115700): damage dealt is increased (115701) after a curse is successfully removed.
-class spell_mage_glyph_of_remove_curse : public SpellScriptLoader
-{
-public:
-    spell_mage_glyph_of_remove_curse() : SpellScriptLoader("spell_mage_glyph_of_remove_curse") { }
-
-    class spell_mage_glyph_of_remove_curse_SpellScript : public SpellScript
-    {
-        PrepareSpellScript(spell_mage_glyph_of_remove_curse_SpellScript);
-
-        bool Load() OVERRIDE
-        {
-            _hadCurse = false;
-            return true;
-        }
-
-        // runs before the dispel itself
-        void HandleDispel(SpellEffIndex /*effIndex*/)
-        {
-            Unit* target = GetHitUnit();
-            if (!target || !GetCaster()->HasAura(115700))
-                return;
-
-            DispelChargesList curses;
-            target->GetDispellableAuraList(GetCaster(), 1 << DISPEL_CURSE, curses);
-            _hadCurse = !curses.empty();
-        }
-
-        void HandleAfterHit()
-        {
-            if (_hadCurse)
-                GetCaster()->CastSpell(GetCaster(), 115701, true);
-        }
-
-        void Register() OVERRIDE
-        {
-            OnEffectHitTarget += SpellEffectFn(spell_mage_glyph_of_remove_curse_SpellScript::HandleDispel, EFFECT_0, SPELL_EFFECT_DISPEL);
-            AfterHit += SpellHitFn(spell_mage_glyph_of_remove_curse_SpellScript::HandleAfterHit);
-        }
-
-    private:
-        bool _hadCurse;
-    };
-
-    SpellScript* GetSpellScript() const OVERRIDE
-    {
-        return new spell_mage_glyph_of_remove_curse_SpellScript();
-    }
-};
-
 void AddSC_mage_spell_scripts()
 {
     new spell_mage_ice_ward();
-    new spell_mage_glyph_of_remove_curse();
     new spell_mage_frostjaw(); // 5.4.8 18414
     new spell_mage_pyroblast(); // 5.4.8 18414
     new spell_mage_time_warp(); // 5.4.8 18414
