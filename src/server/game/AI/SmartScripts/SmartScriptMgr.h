@@ -147,8 +147,13 @@ enum SMART_EVENT
 
     SMART_EVENT_RESERVED_76 = 76,      // TrinityCore: distance to gameobject, not ported
     SMART_EVENT_COUNTER_SET = 77,      // counterId, value, cooldownMin, cooldownMax
+    SMART_EVENT_RESERVED_78 = 78,      // 78-81: TrinityCore scene events, not ported
+    SMART_EVENT_RESERVED_79 = 79,
+    SMART_EVENT_RESERVED_80 = 80,
+    SMART_EVENT_RESERVED_81 = 81,
+    SMART_EVENT_SUMMONED_UNIT_DIES = 82,      // CreatureId(0 all), CooldownMin, CooldownMax
 
-    SMART_EVENT_END = 78
+    SMART_EVENT_END = 83
 };
 
 struct SmartEvent
@@ -1304,6 +1309,11 @@ const uint32 SmartAIEventMask[SMART_EVENT_END][2] =
     {SMART_EVENT_DISTANCE_CREATURE,         SMART_SCRIPT_TYPE_MASK_CREATURE + SMART_SCRIPT_TYPE_MASK_GAMEOBJECT },
     {SMART_EVENT_RESERVED_76,               0 },
     {SMART_EVENT_COUNTER_SET,               SMART_SCRIPT_TYPE_MASK_CREATURE + SMART_SCRIPT_TYPE_MASK_GAMEOBJECT },
+    {SMART_EVENT_RESERVED_78,               0 },
+    {SMART_EVENT_RESERVED_79,               0 },
+    {SMART_EVENT_RESERVED_80,               0 },
+    {SMART_EVENT_RESERVED_81,               0 },
+    {SMART_EVENT_SUMMONED_UNIT_DIES,        SMART_SCRIPT_TYPE_MASK_CREATURE + SMART_SCRIPT_TYPE_MASK_GAMEOBJECT },
 };
 
 enum SmartEventFlags

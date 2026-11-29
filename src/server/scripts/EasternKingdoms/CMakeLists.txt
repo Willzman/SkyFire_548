@@ -244,6 +244,7 @@ set(scripts_STAT_SRCS
   EasternKingdoms/zone_ghostlands.cpp
   EasternKingdoms/zone_hinterlands.cpp
   EasternKingdoms/zone_isle_of_queldanas.cpp
+  EasternKingdoms/zone_redridge_mountains.cpp
   EasternKingdoms/zone_silverpine_forest.cpp
   EasternKingdoms/zone_stranglethorn_vale.cpp
   EasternKingdoms/zone_undercity.cpp
