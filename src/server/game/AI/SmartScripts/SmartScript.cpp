@@ -161,13 +161,18 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
             ObjectList* targets = GetTargets(e, unit);
             Creature* talker = me;
             Player* targetPlayer = NULL;
+            Unit* spokenTo = NULL;
             if (targets)
             {
                 for (ObjectList::const_iterator itr = targets->begin(); itr != targets->end(); ++itr)
                 {
                     if (IsCreature((*itr)) && !(*itr)->ToCreature()->IsPet()) // Prevented sending text to pets.
                     {
-                        talker = (*itr)->ToCreature();
+                        // useTalkTarget: we speak, and the creature is who the text is addressed to.
+                        if (e.action.talk.useTalkTarget)
+                            spokenTo = (*itr)->ToCreature();
+                        else
+                            talker = (*itr)->ToCreature();
                         break;
                     }
                     else if (IsPlayer((*itr)))
@@ -187,7 +192,9 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
             mLastTextID = e.action.talk.textGroupID;
             mTextTimer = e.action.talk.duration;
             Unit* talkTarget = NULL;
-            if (IsPlayer(GetLastInvoker())) // used for $vars in texts and whisper target
+            if (spokenTo)
+                talkTarget = spokenTo;
+            else if (IsPlayer(GetLastInvoker())) // used for $vars in texts and whisper target
                 talkTarget = GetLastInvoker();
             else
                 talkTarget = targetPlayer;
@@ -549,6 +556,30 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
                 }
                 else
                     SF_LOG_DEBUG("scripts.ai", "Spell %u not casted because it has flag SMARTCAST_AURA_NOT_PRESENT and the target (Guid: " UI64FMTD " Entry: %u Type: %u) already has the aura", e.action.cast.spell, (*itr)->GetGUID(), (*itr)->GetEntry(), uint32((*itr)->GetTypeId()));
+            }
+
+            delete targets;
+            break;
+        }
+        case SMART_ACTION_SELF_CAST:
+        {
+            ObjectList* targets = GetTargets(e, unit);
+            if (!targets)
+                break;
+
+            for (ObjectList::const_iterator itr = targets->begin(); itr != targets->end(); ++itr)
+            {
+                if (!IsUnit(*itr))
+                    continue;
+
+                Unit* caster = (*itr)->ToUnit();
+                if ((e.action.cast.flags & SMARTCAST_AURA_NOT_PRESENT) && caster->HasAura(e.action.cast.spell))
+                    continue;
+
+                if (e.action.cast.flags & SMARTCAST_INTERRUPT_PREVIOUS)
+                    caster->InterruptNonMeleeSpells(false);
+
+                caster->CastSpell(caster, e.action.cast.spell, (e.action.cast.flags & SMARTCAST_TRIGGERED));
             }
 
             delete targets;
@@ -1268,11 +1299,30 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
             delete targets;
             break;
         }
-        case SMART_ACTION_STORE_VARIABLE_DECIMAL:
+        case SMART_ACTION_SET_COUNTER:
         {
-            if (mStoredDecimals.find(e.action.storeVar.id) != mStoredDecimals.end())
-                mStoredDecimals.erase(e.action.storeVar.id);
-            mStoredDecimals[e.action.storeVar.id] = e.action.storeVar.number;
+            ObjectList* targets = GetTargets(e, unit);
+            if (!targets)
+            {
+                StoreCounter(e.action.setCounter.counterId, e.action.setCounter.value, e.action.setCounter.reset);
+                break;
+            }
+
+            for (ObjectList::const_iterator itr = targets->begin(); itr != targets->end(); ++itr)
+            {
+                if (IsCreature(*itr))
+                {
+                    if (SmartAI* ai = dynamic_cast<SmartAI*>((*itr)->ToCreature()->AI()))
+                        ai->GetScript()->StoreCounter(e.action.setCounter.counterId, e.action.setCounter.value, e.action.setCounter.reset);
+                }
+                else if (IsGameObject(*itr))
+                {
+                    if (SmartGameObjectAI* ai = dynamic_cast<SmartGameObjectAI*>((*itr)->ToGameObject()->AI()))
+                        ai->GetScript()->StoreCounter(e.action.setCounter.counterId, e.action.setCounter.value, e.action.setCounter.reset);
+                }
+            }
+
+            delete targets;
             break;
         }
         case SMART_ACTION_STORE_TARGET_LIST:
@@ -2350,6 +2400,59 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
             delete targets;
             break;
         }
+        case SMART_ACTION_SET_IMMUNE_PC:
+        case SMART_ACTION_SET_IMMUNE_NPC:
+        case SMART_ACTION_SET_UNINTERACTIBLE:
+        {
+            ObjectList* targets = GetTargets(e, unit);
+            if (!targets)
+                break;
+
+            uint32 const flag = e.GetActionType() == SMART_ACTION_SET_IMMUNE_PC ? UNIT_FLAG_IMMUNE_TO_PC
+                : e.GetActionType() == SMART_ACTION_SET_IMMUNE_NPC ? UNIT_FLAG_IMMUNE_TO_NPC : UNIT_FLAG_NOT_SELECTABLE;
+            for (ObjectList::const_iterator itr = targets->begin(); itr != targets->end(); ++itr)
+            {
+                if (!IsUnit(*itr))
+                    continue;
+
+                if (e.action.raw.param1)
+                    (*itr)->ToUnit()->SetFlag(UNIT_FIELD_FLAGS, flag);
+                else
+                    (*itr)->ToUnit()->RemoveFlag(UNIT_FIELD_FLAGS, flag);
+            }
+
+            delete targets;
+            break;
+        }
+        case SMART_ACTION_COMPLETE_QUEST:
+        {
+            Quest const* quest = sObjectMgr->GetQuestTemplate(e.action.quest.quest);
+            ObjectList* targets = GetTargets(e, unit);
+            if (!targets)
+                break;
+
+            for (ObjectList::const_iterator itr = targets->begin(); quest && itr != targets->end(); ++itr)
+            {
+                if (!IsPlayer(*itr))
+                    continue;
+
+                Player* player = (*itr)->ToPlayer();
+                QuestStatus const status = player->GetQuestStatus(e.action.quest.quest);
+                if (status == QUEST_STATUS_REWARDED)
+                    continue;
+
+                if (quest->HasSpecialFlag(QUEST_SPECIAL_FLAGS_EXPLORATION_OR_EVENT))
+                {
+                    if (status == QUEST_STATUS_INCOMPLETE)
+                        player->AreaExploredOrEventHappens(e.action.quest.quest);
+                }
+                else if (quest->HasFlag(QUEST_FLAGS_TRACKING_EVENT)) // a quest used as a server-side flag
+                    player->CompleteQuest(e.action.quest.quest);
+            }
+
+            delete targets;
+            break;
+        }
         case SMART_ACTION_COMBAT_STOP:
         {
             ObjectList* targets = GetTargets(e, unit);
@@ -3221,10 +3324,28 @@ void SmartScript::ProcessEvent(SmartScriptHolder& e, Unit* unit, uint32 var0, ui
             ProcessAction(e, unit, var0);
             break;
         }
+        case SMART_EVENT_COUNTER_SET:
+        {
+            if (e.event.raw.param1 != var0 || GetCounterValue(e.event.raw.param1) != e.event.raw.param2)
+                return;
+
+            ProcessTimedAction(e, e.event.raw.param3, e.event.raw.param4);
+            break;
+        }
         case SMART_EVENT_FRIENDLY_HEALTH_PCT:
         {
             if (!me || !me->IsInCombat())
                 return;
+
+            // TrinityCore form: no target list, the lowest friendly unit within a radius.
+            if (e.GetTargetType() == SMART_TARGET_ACTION_INVOKER)
+            {
+                Unit* lowest = DoSelectLowestHpPercentFriendly(float(e.event.friendlyHealthPct.radius),
+                    e.event.friendlyHealthPct.minHpPct, e.event.friendlyHealthPct.maxHpPct);
+                if (lowest)
+                    ProcessTimedAction(e, e.event.friendlyHealthPct.repeatMin, e.event.friendlyHealthPct.repeatMax, lowest);
+                return;
+            }
 
             ObjectList* _targets = NULL;
 
@@ -3647,6 +3768,52 @@ uint32 SmartScript::DoChat(int8 id, uint64 whisperGuid)
     return 0;
 }*/
 // SmartScript end
+
+void SmartScript::StoreCounter(uint32 id, uint32 value, uint32 reset)
+{
+    UNORDERED_MAP<uint32, uint32>::iterator itr = mCounterList.find(id);
+    if (itr != mCounterList.end())
+    {
+        if (reset == 0)
+            itr->second += value;
+        else
+            itr->second = value;
+    }
+    else
+        mCounterList.insert(std::make_pair(id, value));
+
+    ProcessEventsFor(SMART_EVENT_COUNTER_SET, NULL, id);
+}
+
+uint32 SmartScript::GetCounterValue(uint32 id) const
+{
+    UNORDERED_MAP<uint32, uint32>::const_iterator itr = mCounterList.find(id);
+    return itr != mCounterList.end() ? itr->second : 0;
+}
+
+// The friendly unit in combat with the lowest health percentage inside [minHpPct, maxHpPct], or NULL.
+Unit* SmartScript::DoSelectLowestHpPercentFriendly(float range, uint32 minHpPct, uint32 maxHpPct)
+{
+    if (!me)
+        return NULL;
+
+    std::list<Unit*> friends;
+    Skyfire::AnyFriendlyUnitInObjectRangeCheck check(me, me, range);
+    Skyfire::UnitListSearcher<Skyfire::AnyFriendlyUnitInObjectRangeCheck> searcher(me, friends, check);
+    me->VisitNearbyObject(range, searcher);
+
+    Unit* lowest = NULL;
+    float lowestPct = 101.0f;
+    for (std::list<Unit*>::const_iterator itr = friends.begin(); itr != friends.end(); ++itr)
+    {
+        float const pct = (*itr)->GetHealthPct();
+        if (!(*itr)->IsInCombat() || pct < float(minHpPct) || pct > float(maxHpPct) || pct >= lowestPct)
+            continue;
+        lowest = *itr;
+        lowestPct = pct;
+    }
+    return lowest;
+}
 
 Unit* SmartScript::DoSelectLowestHpFriendly(float range, uint32 MinHPDiff)
 {
