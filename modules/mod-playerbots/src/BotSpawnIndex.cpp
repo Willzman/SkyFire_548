@@ -101,6 +101,87 @@ void BotSpawnIndex::LoadItemDroppers()
     }
 }
 
+void BotSpawnIndex::LoadScriptCreditSources()
+{
+    _scriptCreditSources.clear();
+
+    // Every row of the creature scripts that give kill credit, so a credit row
+    // that only runs linked from another row (event 61) can be traced back to
+    // the event that starts the chain.
+    QueryResult result = WorldDatabase.Query(
+        "SELECT s.entryorguid, s.id, s.link, s.event_type, s.event_param1, s.event_param2, s.action_type, s.action_param1 "
+        "FROM smart_scripts s WHERE s.source_type = 0 AND s.entryorguid > 0 AND s.entryorguid IN "
+        "(SELECT entryorguid FROM (SELECT DISTINCT entryorguid FROM smart_scripts WHERE source_type = 0 AND action_type = 33) c)");
+    if (!result)
+        return;
+
+    struct ScriptRow
+    {
+        uint32 id, link, eventType, eventParam1, eventParam2, actionType, actionParam1;
+    };
+    std::unordered_map<uint32, std::vector<ScriptRow>> scripts;
+    do
+    {
+        Field* fields = result->Fetch();
+        ScriptRow row;
+        row.id = fields[1].GetUInt32();
+        row.link = fields[2].GetUInt32();
+        row.eventType = fields[3].GetUInt32();
+        row.eventParam1 = fields[4].GetUInt32();
+        row.eventParam2 = fields[5].GetUInt32();
+        row.actionType = fields[6].GetUInt32();
+        row.actionParam1 = fields[7].GetUInt32();
+        scripts[uint32(fields[0].GetInt32())].push_back(row);
+    } while (result->NextRow());
+
+    uint32 count = 0;
+    for (auto const& kv : scripts)
+    {
+        for (ScriptRow const& credit : kv.second)
+        {
+            if (credit.actionType != 33 || !credit.actionParam1)
+                continue;
+
+            // Walk back through linked rows to the row with a real event.
+            ScriptRow const* start = &credit;
+            for (uint8 depth = 0; depth < 8 && start->eventType == 61; ++depth)
+            {
+                ScriptRow const* parent = nullptr;
+                for (ScriptRow const& other : kv.second)
+                    if (other.link == start->id && other.id != start->id)
+                    {
+                        parent = &other;
+                        break;
+                    }
+                if (!parent)
+                    break;
+                start = parent;
+            }
+
+            BotCreditSource source;
+            source.entry = kv.first;
+            switch (start->eventType)
+            {
+                case 6:  source.kind = BotCreditKind::Kill; break;
+                case 8:  source.kind = BotCreditKind::SpellHit; source.param1 = start->eventParam1; break;
+                case 64: source.kind = BotCreditKind::GossipHello; break;
+                case 62:
+                    source.kind = BotCreditKind::GossipSelect;
+                    source.param1 = start->eventParam1;
+                    source.param2 = start->eventParam2;
+                    break;
+                case 73: source.kind = BotCreditKind::SpellClick; break;
+                default: continue;
+            }
+            _scriptCreditSources[credit.actionParam1].push_back(source);
+            ++count;
+        }
+    }
+
+    SF_LOG_INFO("modules", "[mod-playerbots] BotSpawnIndex: %u scripted kill credit sources for %u objective entries.",
+        count, uint32(_scriptCreditSources.size()));
+}
+
 void BotSpawnIndex::Load()
 {
     _loaded = false;
@@ -131,6 +212,7 @@ void BotSpawnIndex::Load()
                     _killCreditSources[credit].push_back(kv.first);
 
     LoadItemDroppers();
+    LoadScriptCreditSources();
     _loaded = true;
 
     SF_LOG_INFO("modules",
@@ -218,6 +300,13 @@ std::vector<uint32> const& BotSpawnIndex::GetItemDroppers(uint32 itemId) const
 std::vector<uint32> const& BotSpawnIndex::GetKillCreditSources(uint32 objectiveEntry) const
 {
     return Lookup(_killCreditSources, objectiveEntry);
+}
+
+std::vector<BotCreditSource> const& BotSpawnIndex::GetScriptCreditSources(uint32 objectiveEntry) const
+{
+    static std::vector<BotCreditSource> const empty;
+    auto const it = _scriptCreditSources.find(objectiveEntry);
+    return it != _scriptCreditSources.end() ? it->second : empty;
 }
 
 std::vector<uint32> const& BotSpawnIndex::GetItemContainers(uint32 itemId) const

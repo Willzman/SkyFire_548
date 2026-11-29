@@ -45,6 +45,10 @@ namespace BotTeleportMaps
     // `.playerbots init … tele` sends levels 1–5 to homebind / race create.
     bool TeleportForLevel(Player* bot, bool fromPlayerCommand = false);
 
+    // A spot in another zone of the bot's level and faction, as TeleportForLevel
+    // picks them, without teleporting. False below the scatter level or with no zone.
+    bool PickLevelSpot(Player* bot, uint32& mapId, float& x, float& y, float& z);
+
     // Teleports to a creature or gameobject spawn point on an open-world map
     // (quest travel, directed tests). No level or faction gate: the caller
     // decides. Reverts when the bot does not arrive.

@@ -593,6 +593,11 @@ private:
         bool gameobject = false;
         // A chest that may hold a quest item: an empty one is no problem.
         bool container = false;
+        // A creature that credits the objective through its script: how to get the credit.
+        bool scripted = false;
+        BotCreditKind kind = BotCreditKind::GossipHello;
+        uint32 param1 = 0;
+        uint32 param2 = 0;
     };
     struct QuestInteractTries
     {
@@ -604,7 +609,19 @@ private:
     // Walks to the nearest of them and uses it. True when it used this tick.
     bool HandleQuestObjects();
     bool UseQuestObject(GameObject* object);
-    bool TalkToQuestNpc(Creature* npc, uint32 questId);
+    // attempt: which of the NPC's conversation options to pick this time.
+    bool TalkToQuestNpc(Creature* npc, uint32 questId, uint8 attempt = 0);
+    // Scripted credit: talk, pick a set gossip option, click, or cast a spell or use an item on it.
+    bool UseCreditSource(Creature* npc, QuestInteractTarget const& target, uint8 attempt);
+    bool CanUseCreditSource(BotCreditSource const& source) const;
+    Item* FindItemCastingSpell(uint32 spellId) const;
+    void DropFailedQuests();
+    void RebindHearthHere();
+    // After a practice cast on a creature that does not fight back (a training
+    // dummy), the bot leaves the combat the cast put it in.
+    void ReleasePracticeCombat();
+    // Empty quest log and no quest giver left on this map: move on to a zone of the bot's level.
+    bool TravelToNextZone();
     // Nobody resurrects a bot that dies alone: it gets up where it fell after
     // a while, and a directed test gives up after a few deaths.
     void HandleSoloDeath(uint32 diff);
@@ -650,6 +667,15 @@ private:
     float _travelLastY = 0.0f;
     uint32 _travelStillMs = 0;
     uint32 _deadMs = 0;
+    // Solo deaths in a row (reset after a while without one).
+    uint8 _deathStreak = 0;
+    uint32 _lastDeathMs = 0;
+    // Creature the bot last cast a practice spell on.
+    uint64 _practiceGuid = 0;
+    // Idle wander stays around this point: the end of the last trip.
+    TravelDest _wanderAnchor;
+    // getMSTime() before which the bot does not look for a new zone again.
+    uint32 _nextZoneMs = 0;
     bool _pvpReleased = false;
     uint32 _pvpAdvanceMs = 0;
 };

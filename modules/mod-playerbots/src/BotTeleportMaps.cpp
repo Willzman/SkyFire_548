@@ -567,6 +567,43 @@ namespace BotTeleportMaps
         return true;
     }
 
+    bool PickLevelSpot(Player* bot, uint32& mapId, float& x, float& y, float& z)
+    {
+        if (!bot || bot->getLevel() < kScatterMinLevel)
+            return false;
+
+        BuildAnchorCache();
+
+        uint8 const level = bot->getLevel();
+        uint32 const team = bot->GetTeam();
+        std::vector<SafeAnchor const*> picks;
+        for (SafeAnchor const& a : g_anchors)
+        {
+            if (level < a.minLevel || level > a.maxLevel)
+                continue;
+            if ((team == ALLIANCE && !a.forAlliance) || (team == HORDE && !a.forHorde))
+                continue;
+            if (!CanBotTeleportTo(bot, a.mapId, a.zoneId) || !CanRaceUseStartMap(bot->getRace(), a.mapId))
+                continue;
+            if (AreaTableEntry const* zoneEntry = GetAreaEntryByAreaID(a.zoneId))
+                if (!FactionAllowsTeam(zoneEntry->m_FactionGroupMask, team))
+                    continue;
+            // Not the zone the bot is leaving
+            if (a.zoneId == bot->GetZoneId())
+                continue;
+            picks.push_back(&a);
+        }
+        if (picks.empty())
+            return false;
+
+        SafeAnchor const* dest = picks[urand(0, uint32(picks.size()) - 1)];
+        mapId = dest->mapId;
+        x = dest->x;
+        y = dest->y;
+        z = dest->z;
+        return true;
+    }
+
     bool TeleportForLevel(Player* bot, bool fromPlayerCommand)
     {
         if (!bot || !bot->IsInWorld() || !bot->IsAlive())

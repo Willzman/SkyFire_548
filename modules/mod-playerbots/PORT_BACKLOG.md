@@ -91,6 +91,15 @@ independent review. Exercise them on the dev realm first and fix what turns up:
   KILLED_MONSTER) at startup in `BotSpawnIndex`, keyed by the credit entry:
   `event_type` 8 SPELLHIT (target, spell), 6 DEATH (creatures to kill), 62
   GOSSIP_SELECT (npc, menu, option). The quest-item part is item 1 above.
+* **Done 2026-11-28** (`BotSpawnIndex::GetScriptCreditSources`): rows with
+  `event_type` 6, 8, 62, 64 (gossip hello) and 73 (spell click), with linked
+  rows (61) traced back to their starting event. Kill sources join the kill
+  targets; the others are walked to and talked to, clicked, or hit with the
+  spell (a known spell, or an item in the bags that casts it) in
+  `PlayerbotAIQuestObjects.cpp`. Still open: scripts bound to one spawn
+  (negative `entryorguid`), C++ scripts, vehicles, item spells that need the
+  target weakened or dead, and hostile targets that reach the bot before the
+  cast (it fights instead).
 
 ### 2. Battleground objectives
 

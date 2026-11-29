@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-28
 
+- Bots quest more like players: they stay near their quest area instead of drifting off, walk back to a quest giver or move on to the next zone when their log is empty, go to the graveyard when a spot keeps killing them, drop failed quests, and can do spell-practice, talk-to and use-item-on quests.
 - Challenge mode dungeons scale your gear down: equipped items above item level 463 give the stats, armor and weapon damage of a 463 item while you are inside (hit and expertise stay as they are).
 - Dragon Soul: Deathwing flies smoothly around Wyrmrest Summit instead of stuttering.
 - Holiday quests are only offered while their holiday is on (commoners no longer hand out Brewfest, Pilgrim's Bounty, Midsummer or Winter Veil quests all year).

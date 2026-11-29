@@ -24,6 +24,25 @@ struct BotSpawn
     float z = 0.0f;
 };
 
+// How a creature gives quest credit through its SmartAI script (smart_scripts
+// action 33, kill credit): what the bot has to do to it.
+enum class BotCreditKind : uint8
+{
+    Kill,          // dies (SMART_EVENT_DEATH)
+    SpellHit,      // is hit by spell `param1` (0: any spell)
+    GossipHello,   // is talked to
+    GossipSelect,  // gossip option `param2` of menu `param1` is chosen
+    SpellClick     // is clicked (spell click)
+};
+
+struct BotCreditSource
+{
+    uint32 entry = 0;
+    BotCreditKind kind = BotCreditKind::Kill;
+    uint32 param1 = 0;
+    uint32 param2 = 0;
+};
+
 class BotSpawnIndex
 {
 public:
@@ -56,6 +75,9 @@ public:
     // KillCredit (the objective entry itself is not included).
     std::vector<uint32> const& GetKillCreditSources(uint32 objectiveEntry) const;
 
+    // Creatures whose SmartAI script credits the objective entry, and how.
+    std::vector<BotCreditSource> const& GetScriptCreditSources(uint32 objectiveEntry) const;
+
 private:
     BotSpawnIndex() = default;
 
@@ -71,6 +93,7 @@ private:
     static void LoadSpawns(char const* table, RowVec& rows);
     static std::vector<uint32> const& Lookup(EntryMap const& map, uint32 key);
     void LoadItemDroppers();
+    void LoadScriptCreditSources();
 
     bool _loaded = false;
     RowVec _creatures;    // sorted by entry
@@ -81,6 +104,7 @@ private:
     EntryMap _itemDroppers;
     EntryMap _itemContainers;
     EntryMap _killCreditSources;
+    std::unordered_map<uint32, std::vector<BotCreditSource>> _scriptCreditSources;
 };
 
 #define sBotSpawnIndex BotSpawnIndex::instance()
