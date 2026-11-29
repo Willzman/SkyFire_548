@@ -1328,6 +1328,9 @@ void World::LoadConfigSettings(bool reload)
     SetBoolConfig(WorldBoolConfigs::CONFIG_LFG_SOLO_QUEUE, sConfigMgr->GetBoolDefault("DungeonFinder.SoloQueue.Enable", false));
     SetBoolConfig(WorldBoolConfigs::CONFIG_LFG_REQUIRE_ROLES, sConfigMgr->GetBoolDefault("DungeonFinder.RequireRoles", true));
 
+    // Challenge mode dungeons: equipped items above this item level count as this level (0 = off)
+    setIntConfig(WorldIntConfigs::CONFIG_CHALLENGE_MODE_ITEM_LEVEL_CAP, uint32(std::max(0, sConfigMgr->GetIntDefault("ChallengeMode.ItemLevelCap", 463))));
+
     // DBC_ItemAttributes
     SetBoolConfig(WorldBoolConfigs::CONFIG_DBC_ENFORCE_ITEM_ATTRIBUTES, sConfigMgr->GetBoolDefault("DBC.EnforceItemAttributes", true));
 

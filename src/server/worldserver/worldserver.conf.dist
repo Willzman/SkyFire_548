@@ -1395,6 +1395,16 @@ DungeonFinder.RaidFinder.MinPlayers = 3
 DungeonFinder.Dungeon.IgnoreRoles = 0
 
 #
+#     ChallengeMode.ItemLevelCap
+#        Description: Inside a challenge mode dungeon, equipped items above this item level
+#                     give the stats, armor and weapon damage they would have at this level.
+#                     Hit and expertise are not lowered. Items at or below it are unchanged.
+#        Default:     463 - (Blizzlike)
+#                     0   - (Disabled, items keep their full stats)
+
+ChallengeMode.ItemLevelCap = 463
+
+#
 #     DungeonFinder.SoloQueue.Enable
 #        Description: Turn on the "Solo" and "Duo" checkboxes of the SoloQueue addon (installed by
 #                     the launcher). Solo: a player not in a group goes in alone, at once. Duo: two

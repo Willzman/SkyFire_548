@@ -2743,6 +2743,10 @@ public:
     void _ApplyItemMods(Item* item, uint8 slot, bool apply);
     void _RemoveAllItemMods();
     void _ApplyAllItemMods();
+    // Challenge mode dungeons cap the item level of equipped items (ChallengeMode.ItemLevelCap):
+    // re-applies the stats of the items the cap of the current map changes.
+    void UpdateItemLevelCap();
+    uint32 GetItemLevelCap() const { return m_itemLevelCap; }
     void _ApplyAllLevelScaleItemMods(bool apply);
     void _ApplyItemBonuses(ItemTemplate const* proto, uint8 slot, bool apply, bool only_level_scale = false);
     void _ApplyWeaponDamage(uint8 slot, ItemTemplate const* proto, ScalingStatValuesEntry const* ssv, bool apply);
@@ -3721,6 +3725,7 @@ private:
     SpellChargeMap m_spellCharges;
 
     uint32 m_ChampioningFaction;
+    uint32 m_itemLevelCap;
     uint8 m_ChampioningType;
 
     std::queue<uint32> m_timeSyncQueue;
