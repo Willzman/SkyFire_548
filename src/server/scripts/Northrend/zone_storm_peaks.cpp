@@ -447,8 +447,173 @@ class spell_close_rift : public SpellScriptLoader
         }
 };
 
+/*#####
+# npc_brann_bronzebeard_keystone, quest 13285 "Forging the Keystone"
+# Ported from TrinityCore 3.3.5 zone_storm_peaks.cpp (GPL v2).
+#####*/
+
+enum BrannBronzebeardKeystone
+{
+    NPC_A_DISTANT_VOICE   = 31814,
+    OBJECT_TOL_SIGNAL_1   = 193590,
+    SPELL_VOICE_RESURRECTION = 58854,
+
+    SAY_BRANN_1           = 0,
+    SAY_BRANN_2           = 1,
+    SAY_BRANN_3           = 2,
+    SAY_VOICE_1           = 0,
+
+    EVENT_KEYSTONE_1      = 1,
+    EVENT_KEYSTONE_2,
+    EVENT_KEYSTONE_3,
+    EVENT_KEYSTONE_4,
+    EVENT_KEYSTONE_SIGIL, // four more sigils, one every six seconds
+    EVENT_KEYSTONE_9,
+    EVENT_KEYSTONE_10,
+    EVENT_KEYSTONE_11,
+    EVENT_KEYSTONE_12,
+    EVENT_KEYSTONE_13
+};
+
+struct KeystoneSigil
+{
+    float x, y, z, o, rot2, rot3;
+};
+
+KeystoneSigil const keystoneSigils[5] =
+{
+    { 7860.273f, -1383.622f, 1538.302f, -1.658062f, -0.737277f,  0.6755905f  },
+    { 7875.67f,  -1387.266f, 1538.323f, -2.373644f, -0.9271832f, 0.3746083f  },
+    { 7879.212f, -1401.175f, 1538.279f,  2.967041f,  0.9961939f, 0.08716504f },
+    { 7868.944f, -1411.18f,  1538.213f,  2.111848f,  0.8703556f, 0.4924237f  },
+    { 7855.11f,  -1406.839f, 1538.42f,   1.151916f,  0.5446386f, 0.8386708f  }
+};
+
+struct npc_brann_bronzebeard_keystone : public ScriptedAI
+{
+    npc_brann_bronzebeard_keystone(Creature* creature) : ScriptedAI(creature), playerGUID(0), voiceGUID(0), sigilCount(0)
+    {
+        memset(sigilGUID, 0, sizeof(sigilGUID));
+    }
+
+    void Reset() OVERRIDE
+    {
+        memset(sigilGUID, 0, sizeof(sigilGUID));
+        playerGUID = 0;
+        voiceGUID = 0;
+        sigilCount = 0;
+    }
+
+    void sGossipSelect(Player* player, uint32 /*menuId*/, uint32 /*gossipListId*/) OVERRIDE
+    {
+        player->CLOSE_GOSSIP_MENU();
+        if (playerGUID)
+            return;
+        playerGUID = player->GetGUID();
+        events.ScheduleEvent(EVENT_KEYSTONE_1, 100);
+    }
+
+    void VoiceTalk(uint8 id)
+    {
+        if (Creature* voice = ObjectAccessor::GetCreature(*me, voiceGUID))
+            voice->AI()->Talk(id, ObjectAccessor::GetPlayer(*me, playerGUID));
+    }
+
+    void SummonSigil()
+    {
+        KeystoneSigil const& s = keystoneSigils[sigilCount];
+        if (GameObject* go = me->SummonGameObject(OBJECT_TOL_SIGNAL_1 + sigilCount, s.x, s.y, s.z, s.o, 0.0f, 0.0f, s.rot2, s.rot3, 0))
+            sigilGUID[sigilCount] = go->GetGUID();
+        VoiceTalk(SAY_VOICE_1 + sigilCount);
+        ++sigilCount;
+    }
+
+    void UpdateAI(uint32 diff) OVERRIDE
+    {
+        events.Update(diff);
+
+        while (uint32 eventId = events.ExecuteEvent())
+        {
+            Player* player = ObjectAccessor::GetPlayer(*me, playerGUID);
+            switch (eventId)
+            {
+                case EVENT_KEYSTONE_1:
+                    Talk(SAY_BRANN_1, player);
+                    me->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP | UNIT_NPC_FLAG_QUESTGIVER);
+                    if (Creature* voice = me->SummonCreature(NPC_A_DISTANT_VOICE, 7863.43f, -1396.585f, 1538.076f, 2.949606f, TempSummonType::TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 49000))
+                        voiceGUID = voice->GetGUID();
+                    events.ScheduleEvent(EVENT_KEYSTONE_2, 4000);
+                    break;
+                case EVENT_KEYSTONE_2:
+                    me->SetWalk(true);
+                    me->GetMotionMaster()->MovePoint(0, 7861.488f, -1396.376f, 1534.059f, false);
+                    events.ScheduleEvent(EVENT_KEYSTONE_3, 6000);
+                    break;
+                case EVENT_KEYSTONE_3:
+                    me->SetUInt32Value(UNIT_FIELD_NPC_EMOTESTATE, EMOTE_STATE_WORK_MINING);
+                    events.ScheduleEvent(EVENT_KEYSTONE_4, 6000);
+                    break;
+                case EVENT_KEYSTONE_4:
+                    me->SetUInt32Value(UNIT_FIELD_NPC_EMOTESTATE, 0);
+                    if (Creature* voice = ObjectAccessor::GetCreature(*me, voiceGUID))
+                        voice->CastSpell(voice, SPELL_VOICE_RESURRECTION);
+                    SummonSigil();
+                    events.ScheduleEvent(EVENT_KEYSTONE_SIGIL, 6000);
+                    break;
+                case EVENT_KEYSTONE_SIGIL:
+                    SummonSigil();
+                    events.ScheduleEvent(sigilCount < 5 ? EVENT_KEYSTONE_SIGIL : EVENT_KEYSTONE_9, 6000);
+                    break;
+                case EVENT_KEYSTONE_9:
+                    if (Creature* voice = ObjectAccessor::GetCreature(*me, voiceGUID))
+                        voice->CastSpell(voice, SPELL_VOICE_RESURRECTION);
+                    events.ScheduleEvent(EVENT_KEYSTONE_10, 6000);
+                    break;
+                case EVENT_KEYSTONE_10:
+                    if (player)
+                    {
+                        Talk(SAY_BRANN_2, player);
+                        player->KilledMonsterCredit(me->GetEntry());
+                    }
+                    events.ScheduleEvent(EVENT_KEYSTONE_11, 6000);
+                    break;
+                case EVENT_KEYSTONE_11:
+                    me->SetFacingTo(2.932153f);
+                    if (player)
+                        Talk(SAY_BRANN_3, player);
+
+                    for (uint8 i = 0; i < 5; ++i)
+                        if (GameObject* go = ObjectAccessor::GetGameObject(*me, sigilGUID[i]))
+                            go->Delete();
+
+                    events.ScheduleEvent(EVENT_KEYSTONE_12, 6000);
+                    break;
+                case EVENT_KEYSTONE_12:
+                    me->GetMotionMaster()->Clear();
+                    me->SetWalk(false);
+                    me->GetMotionMaster()->MovePoint(0, 7799.908f, -1413.561f, 1534.829f, false);
+                    events.ScheduleEvent(EVENT_KEYSTONE_13, 10000);
+                    break;
+                case EVENT_KEYSTONE_13:
+                    me->DisappearAndDie();
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+
+private:
+    EventMap events;
+    uint64 playerGUID;
+    uint64 voiceGUID;
+    uint64 sigilGUID[5];
+    uint8 sigilCount;
+};
+
 void AddSC_storm_peaks()
 {
+    RegisterCreatureAI(npc_brann_bronzebeard_keystone);
     new npc_injured_goblin();
     new npc_roxi_ramrocket();
     new npc_brunnhildar_prisoner();
