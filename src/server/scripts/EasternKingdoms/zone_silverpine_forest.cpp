@@ -874,7 +874,7 @@ struct npc_silverpine_salty_rocka : public ScriptedAI
 
     void MoveInLineOfSight(Unit* who) OVERRIDE
     {
-        if (_onCooldown || who->GetTypeId() != TYPEID_PLAYER || who->GetDistance2d(me) >= 20.0f)
+        if (_onCooldown || who->GetTypeId() != TypeID::TYPEID_PLAYER || who->GetDistance2d(me) >= 20.0f)
             return;
 
         _onCooldown = true;
