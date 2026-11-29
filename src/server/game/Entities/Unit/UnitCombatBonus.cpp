@@ -407,17 +407,6 @@ uint32 Unit::SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, ui
     for (AuraEffectList::const_iterator i = mHealingDonePct.begin(); i != mHealingDonePct.end(); ++i)
         AddPct(DoneTotalMod, (*i)->GetAmount());
 
-    // Mastery: Deep Healing (SPELL_AURA_MOD_HEALING_DONE_PCT_VERSUS_TARGET_HEALTH): the amount is the bonus on a target
-    // with no health left and scales down linearly to nothing at full health
-    if (victim)
-    {
-        float const missingHealthPct = 100.0f - std::floor(victim->GetHealthPct());
-        AuraEffectList const& mHealingVsHealth = GetAuraEffectsByType(SPELL_AURA_MOD_HEALING_DONE_PCT_VERSUS_TARGET_HEALTH);
-        for (AuraEffectList::const_iterator i = mHealingVsHealth.begin(); i != mHealingVsHealth.end(); ++i)
-            if ((*i)->IsAffectingSpell(spellProto))
-                AddPct(DoneTotalMod, CalculatePct(float((*i)->GetAmount()), missingHealthPct));
-    }
-
     // done scripted mod (take it from owner)
     Unit const* owner = GetOwner() ? GetOwner() : this;
     AuraEffectList const& mOverrideClassScript = owner->GetAuraEffectsByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS);
@@ -544,6 +533,10 @@ uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, u
     // Tenacity increase healing % taken
     if (AuraEffect const* Tenacity = GetAuraEffect(58549, 0))
         AddPct(TakenTotalMod, Tenacity->GetAmount());
+
+    // Mastery: Deep Healing, lower health targets are healed for more
+    if (int32 deepHealing = caster->GetCharmerOrOwnerOrSelf()->GetMaxPositiveAuraModifier(SPELL_AURA_MOD_HEALING_PCT_BY_TARGET_HEALTH_PCT))
+        AddPct(TakenTotalMod, deepHealing * (100.0f - std::floor(GetHealthPct())) / 100.0f);
 
     // Healing Done
     int32 TakenTotal = 0;

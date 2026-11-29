@@ -428,6 +428,12 @@ void Spell::EffectHeal(SpellEffIndex effIndex)
 
         addhealth = unitTarget->SpellHealingBonusTaken(caster, m_spellInfo, addhealth, HEAL, 1, effIndex);
 
+        // Earth Shield: the caster's direct heals on the shielded target are 20 percent stronger
+        if (m_spellInfo->SpellFamilyName == SPELLFAMILY_SHAMAN && !m_caster->IsTotem())
+            if (!IsTriggered() || m_spellInfo->Id == 73921 || m_spellInfo->Id == 73685) // Healing Rain, Unleash Life
+                if (AuraEffect const* earthShield = unitTarget->GetAuraEffect(974, EFFECT_1, caster->GetGUID()))
+                    AddPct(addhealth, earthShield->GetAmount());
+
         // Remove Grievious bite if fully healed
         if (unitTarget->HasAura(48920) && (unitTarget->GetHealth() + addhealth >= unitTarget->GetMaxHealth()))
             unitTarget->RemoveAura(48920);
@@ -957,6 +963,9 @@ void Spell::EffectDispel(SpellEffIndex effIndex)
             if (owner->GetAura(56249))
                 owner->CastCustomSpell(owner, 19658, &heal_amount, NULL, NULL, true);
     }
+    // Remove Curse with Glyph of Remove Curse
+    else if (m_spellInfo->Id == 475 && m_caster->HasAura(115700))
+        m_caster->CastSpell(m_caster, 115701, true);
 }
 
 void Spell::EffectDualWield(SpellEffIndex /*effIndex*/)
