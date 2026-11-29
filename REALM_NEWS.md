@@ -9,6 +9,7 @@ merged: what players will notice, not how it was done.
 ## 2026-11-28
 
 - Two Northrend-era quest events work: Brann Bronzebeard forges the keystone in the Storm Peaks ("Forging the Keystone"), and Thalorien Dawnseeker makes his last stand on the Isle of Quel'Danas (the Quel'Delar chain).
+- About 370 more doubled creatures are gone (Deepholm, Grim Batol, Gilneas, the Lost Isles, Midsummer bonfires): where a patrolling creature had a second copy standing on its starting point, only the patroller is left.
 - Bots that get stuck in the city they are bound to (such as the Exodar) are moved to a zone of their level instead of back to the same inn.
 - Ulduar trash fights back properly (Ironwork Cannons, Runeforged Sentries, Mechagnome Battletanks, Storm Tempered Keepers with their Charged Spheres); in the Stockade, Warden Thelwater and Mortimer Moloch walk in after Hogger and Randolph Moloch die; Dumpy and Big Earl brawl in the Lakeshire Inn.
 - About 2,300 doubled creatures are gone: places where two or more of the same creature stood inside each other (Deepholm, the Lost Isles, Gilneas, Vashj'ir, the Vale of Eternal Blossoms, Midsummer bonfires and more) now have one.
