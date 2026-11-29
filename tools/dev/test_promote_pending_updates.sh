@@ -52,4 +52,16 @@ echo "plain" > "$T/sql/pending_updates/world/c.sql"
 run -Apply >/dev/null
 expect sql/updates/world/2026_01_01_world_01.sql "plain"
 
+# A date holds 100 updates: when it is full, numbering carries on at the next date,
+# and later promotions continue there instead of going back.
+for i in $(seq 3 99); do echo "filler" > "$T/sql/updates/world/2026_01_01_world_custom_$(printf %02d "$i").sql"; done
+echo "fix d" > "$T/sql/pending_updates/world/d.sql"
+echo "fix e" > "$T/sql/pending_updates/world/e.sql"
+run -Suffix custom -Apply >/dev/null
+expect sql/updates/world/2026_01_02_world_custom_00.sql "fix d"
+expect sql/updates/world/2026_01_02_world_custom_01.sql "fix e"
+echo "fix f" > "$T/sql/pending_updates/world/f.sql"
+run -Suffix custom -Apply >/dev/null
+expect sql/updates/world/2026_01_02_world_custom_02.sql "fix f"
+
 echo "promote_pending_updates.ps1 OK on $(uname -s)"
