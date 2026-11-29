@@ -123,6 +123,7 @@ public:
     void HandleModUnattackable(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModDisarm(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModSilence(AuraApplication const* aurApp, uint8 mode, bool apply) const;
+    void HandleAuraModNoActions(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModPacify(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModPacifyAndSilence(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraAllowOnlyAbility(AuraApplication const* aurApp, uint8 mode, bool apply) const;
@@ -195,8 +196,13 @@ public:
     //   heal and energize
     void HandleModPowerRegen(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleModPowerRegenPCT(AuraApplication const* aurApp, uint8 mode, bool apply) const;
+    void HandleModManaRegenPct(AuraApplication const* aurApp, uint8 mode, bool apply) const;
+    void HandleAuraModSpellPowerPercent(AuraApplication const* aurApp, uint8 mode, bool apply) const;
+    void HandleAuraModRatingPercent(AuraApplication const* aurApp, uint8 mode, bool apply) const;
+    void HandleModAutoAttackDamage(AuraApplication const* aurApp, uint8 mode, bool apply) const;
 
     void HandleAuraModIncreaseHealth(AuraApplication const* aurApp, uint8 mode, bool apply) const;
+    void HandleAuraModPetStat(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModIncreaseMaxHealth(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModIncreaseMaxPowerFlat(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModIncreaseEnergyPercent(AuraApplication const* aurApp, uint8 mode, bool apply) const;

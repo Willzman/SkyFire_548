@@ -8,11 +8,13 @@
 #include "GameEventMgr.h"
 #include "InstanceScript.h"
 #include "ObjectMgr.h"
+#include "ObjectEntryCondition.h"
 #include "Pet.h"
 #include "Player.h"
 #include "ReputationMgr.h"
 #include "ScriptedCreature.h"
 #include "ScriptMgr.h"
+#include "SmartAI.h"
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
@@ -110,6 +112,12 @@ bool Condition::Meets(ConditionSourceInfo& sourceInfo)
         {
             if (Player* player = object->ToPlayer())
                 condMeets = player->GetQuestRewardStatus(ConditionValue1);
+            break;
+        }
+        case CONDITION_DAILY_QUEST_DONE:
+        {
+            if (Player* player = object->ToPlayer())
+                condMeets = player->IsDailyQuestDone(ConditionValue1);
             break;
         }
         case CONDITION_QUESTTAKEN:
@@ -218,7 +226,24 @@ bool Condition::Meets(ConditionSourceInfo& sourceInfo)
         case CONDITION_OBJECT_ENTRY:
         {
             if (uint32(object->GetTypeId()) == ConditionValue1)
-                condMeets = (!ConditionValue2) || (object->GetEntry() == ConditionValue2);
+            {
+                uint32 spawnGuid = 0;
+                switch (object->GetTypeId())
+                {
+                    case TypeID::TYPEID_UNIT:
+                        spawnGuid = object->ToCreature()->GetDBTableGUIDLow();
+                        break;
+                    case TypeID::TYPEID_GAMEOBJECT:
+                        spawnGuid = object->ToGameObject()->GetDBTableGUIDLow();
+                        break;
+                    default:
+                        break;
+                }
+                // Preserve ignored value3 semantics for players and corpses.
+                uint32 requiredSpawn = (ConditionValue1 == uint32(TypeID::TYPEID_UNIT) ||
+                    ConditionValue1 == uint32(TypeID::TYPEID_GAMEOBJECT)) ? ConditionValue3 : 0;
+                condMeets = Skyfire::MatchesObjectEntry(object->GetEntry(), spawnGuid, ConditionValue2, requiredSpawn);
+            }
             break;
         }
         case CONDITION_TYPE_MASK:
@@ -385,6 +410,20 @@ bool Condition::Meets(ConditionSourceInfo& sourceInfo)
             }
             break;
         }
+        case CONDITION_SAI_PHASE:
+        {
+            if (Creature* creature = object->ToCreature())
+            {
+                if (creature->GetAIName() == "SmartAI" && !creature->IsPet() && creature->AI())
+                    condMeets = CAST_AI(SmartAI, creature->AI())->GetPhase() == ConditionValue1;
+            }
+            else if (GameObject* go = object->ToGameObject())
+            {
+                if (go->GetAIName() == "SmartGameObjectAI" && go->AI())
+                    condMeets = CAST_AI(SmartGameObjectAI, go->AI())->GetPhase() == ConditionValue1;
+            }
+            break;
+        }
         default:
             condMeets = false;
             break;
@@ -443,6 +482,9 @@ uint32 Condition::GetSearcherTypeMaskForCondition()
             mask |= GRID_MAP_TYPE_MASK_PLAYER;
             break;
         case CONDITION_QUESTREWARDED:
+            mask |= GRID_MAP_TYPE_MASK_PLAYER;
+            break;
+        case CONDITION_DAILY_QUEST_DONE:
             mask |= GRID_MAP_TYPE_MASK_PLAYER;
             break;
         case CONDITION_QUESTTAKEN:
@@ -577,6 +619,9 @@ uint32 Condition::GetSearcherTypeMaskForCondition()
             break;
         case CONDITION_QUESTSTATE:
             mask |= GRID_MAP_TYPE_MASK_PLAYER;
+            break;
+        case CONDITION_SAI_PHASE:
+            mask |= GRID_MAP_TYPE_MASK_CREATURE | GRID_MAP_TYPE_MASK_GAMEOBJECT;
             break;
         default:
             ASSERT(false && "Condition::GetSearcherTypeMaskForCondition - missing condition handling!");
@@ -1135,6 +1180,8 @@ void ConditionMgr::LoadConditions(bool isReload)
         ++count;
     } while (result->NextRow());
 
+    sSpellMgr->UpdateSpellInfoDifficultyConditions();
+
     SF_LOG_INFO("server.loading", ">> Loaded %u conditions in %u ms", count, GetMSTimeDiffToNow(oldMSTime));
 }
 
@@ -1568,7 +1615,9 @@ bool ConditionMgr::isSourceTypeValid(Condition* cond)
                 if (!((1 << i) & cond->SourceGroup))
                     continue;
 
-                switch (spellInfo->Effects[i].TargetA.GetSelectionCategory())
+                SpellInfo const* effectInfo = sSpellMgr->GetSpellInfoWithEffect(cond->SourceEntry, i);
+
+                switch (effectInfo->Effects[i].TargetA.GetSelectionCategory())
                 {
                     case TARGET_SELECT_CATEGORY_NEARBY:
                     case TARGET_SELECT_CATEGORY_CONE:
@@ -1578,7 +1627,7 @@ bool ConditionMgr::isSourceTypeValid(Condition* cond)
                         break;
                 }
 
-                switch (spellInfo->Effects[i].TargetB.GetSelectionCategory())
+                switch (effectInfo->Effects[i].TargetB.GetSelectionCategory())
                 {
                     case TARGET_SELECT_CATEGORY_NEARBY:
                     case TARGET_SELECT_CATEGORY_CONE:
@@ -1714,12 +1763,6 @@ bool ConditionMgr::isConditionTypeValid(Condition* cond)
         return false;
     }
 
-    if (cond->ConditionType == CONDITION_UNUSED_43)
-    {
-        SF_LOG_ERROR("sql.sql", "ConditionType 43 (DAILY_QUEST_DONE) is not implemented yet (daily quest cooldown storage incomplete). SourceEntry %u ignored.", cond->SourceEntry);
-        return false;
-    }
-
     if (cond->ConditionTarget >= cond->GetMaxAvailableConditionTargets())
     {
         SF_LOG_ERROR("sql.sql", "SourceType %u, SourceEntry %u, SourceGroup %u in `condition` table, has incorrect ConditionTarget set, ignoring.", cond->SourceType, cond->SourceEntry, cond->SourceGroup);
@@ -1845,6 +1888,7 @@ bool ConditionMgr::isConditionTypeValid(Condition* cond)
         case CONDITION_QUESTTAKEN:
         case CONDITION_QUEST_NONE:
         case CONDITION_QUEST_COMPLETE:
+        case CONDITION_DAILY_QUEST_DONE:
         {
             if (!sObjectMgr->GetQuestTemplate(cond->ConditionValue1))
             {
@@ -2047,6 +2091,22 @@ bool ConditionMgr::isConditionTypeValid(Condition* cond)
                         SF_LOG_ERROR("sql.sql", "ObjectEntry condition has non existing creature template entry  (%u), skipped", cond->ConditionValue2);
                         return false;
                     }
+                    if (cond->ConditionValue3)
+                    {
+                        if (CreatureData const* creatureData = sObjectMgr->GetCreatureData(cond->ConditionValue3))
+                        {
+                            if (cond->ConditionValue2 && creatureData->id != cond->ConditionValue2)
+                            {
+                                SF_LOG_ERROR("sql.sql", "ObjectEntry condition has guid %u set but does not match creature entry (%u), skipped", cond->ConditionValue3, cond->ConditionValue2);
+                                return false;
+                            }
+                        }
+                        else
+                        {
+                            SF_LOG_ERROR("sql.sql", "ObjectEntry condition has non existing creature guid (%u), skipped", cond->ConditionValue3);
+                            return false;
+                        }
+                    }
                     break;
                 case uint32(TypeID::TYPEID_GAMEOBJECT):
                     if (cond->ConditionValue2 && !sObjectMgr->GetGameObjectTemplate(cond->ConditionValue2))
@@ -2054,18 +2114,34 @@ bool ConditionMgr::isConditionTypeValid(Condition* cond)
                         SF_LOG_ERROR("sql.sql", "ObjectEntry condition has non existing game object template entry  (%u), skipped", cond->ConditionValue2);
                         return false;
                     }
+                    if (cond->ConditionValue3)
+                    {
+                        if (GameObjectData const* goData = sObjectMgr->GetGOData(cond->ConditionValue3))
+                        {
+                            if (cond->ConditionValue2 && goData->id != cond->ConditionValue2)
+                            {
+                                SF_LOG_ERROR("sql.sql", "ObjectEntry condition has guid %u set but does not match game object entry (%u), skipped", cond->ConditionValue3, cond->ConditionValue2);
+                                return false;
+                            }
+                        }
+                        else
+                        {
+                            SF_LOG_ERROR("sql.sql", "ObjectEntry condition has non existing game object guid (%u), skipped", cond->ConditionValue3);
+                            return false;
+                        }
+                    }
                     break;
                 case uint32(TypeID::TYPEID_PLAYER):
                 case uint32(TypeID::TYPEID_CORPSE):
                     if (cond->ConditionValue2)
                         SF_LOG_ERROR("sql.sql", "ObjectEntry condition has useless data in value2 (%u)!", cond->ConditionValue2);
+                    if (cond->ConditionValue3)
+                        SF_LOG_ERROR("sql.sql", "ObjectEntry condition has useless data in value3 (%u)!", cond->ConditionValue3);
                     break;
                 default:
                     SF_LOG_ERROR("sql.sql", "ObjectEntry condition has wrong typeid set (%u), skipped", cond->ConditionValue1);
                     return false;
             }
-            if (cond->ConditionValue3)
-                SF_LOG_ERROR("sql.sql", "ObjectEntry condition has useless data in value3 (%u)!", cond->ConditionValue3);
             break;
         }
         case CONDITION_TYPE_MASK:
@@ -2296,6 +2372,14 @@ bool ConditionMgr::isConditionTypeValid(Condition* cond)
                 SF_LOG_ERROR("sql.sql", "CreatureType condition has non existing CreatureType in value1 (%u), skipped", cond->ConditionValue1);
                 return false;
             }
+            break;
+        }
+        case CONDITION_SAI_PHASE:
+        {
+            if (cond->ConditionValue2)
+                SF_LOG_ERROR("sql.sql", "SaiPhase condition has useless data in value2 (%u)!", cond->ConditionValue2);
+            if (cond->ConditionValue3)
+                SF_LOG_ERROR("sql.sql", "SaiPhase condition has useless data in value3 (%u)!", cond->ConditionValue3);
             break;
         }
         default:

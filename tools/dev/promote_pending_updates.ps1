@@ -7,6 +7,14 @@ Moves SQL files from sql/pending_updates/<database> to sql/updates/<database>
 and assigns each promoted file the next available official update name:
 YYYY_MM_DD_<database>_NN.sql.
 
+With -Suffix, promoted files are named YYYY_MM_DD_<database>_<suffix>_NN.sql
+instead, numbered separately from the unsuffixed files. Forks use this so
+their own updates can never take a filename that upstream also assigns.
+
+A date holds at most 100 updates per database (NN is 00 to 99). When the
+promotion date is full, numbering carries on at the next date that has a free
+number, so file names keep sorting in the order the updates were promoted.
+
 The script runs in dry-run mode by default. Use -Apply to move files.
 
 .EXAMPLE
@@ -17,6 +25,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/promote_pending_up
 
 .EXAMPLE
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/promote_pending_updates.ps1 -InputPath sql/pending_updates/world/areatrigger_tavern_missing.sql -Apply
+
+.EXAMPLE
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/promote_pending_updates.ps1 -Suffix custom -Apply
 #>
 
 [CmdletBinding(SupportsShouldProcess = $true)]
@@ -30,13 +41,17 @@ param(
 
     [string[]] $InputPath,
 
+    [ValidatePattern('^([a-z][a-z0-9]*)?$')]
+    [string] $Suffix = '',
+
     [switch] $Apply
 )
 
 $ErrorActionPreference = 'Stop'
 
 $ValidDatabases = @('auth', 'characters', 'world')
-$UpdateNamePattern = '^(?<date>\d{4}_\d{2}_\d{2})_(?<database>auth|characters|world)_(?<sequence>\d{2})(?<suffix>.*)\.sql$'
+$NamePrefix = if ($Suffix) { "${Suffix}_" } else { '' }
+$UpdateNamePattern = '^(?<date>\d{4}_\d{2}_\d{2})_(?<database>auth|characters|world)_' + $NamePrefix + '(?<sequence>\d{2})\.sql$'
 
 function Resolve-PromotionDate {
     param([string] $RequestedDate)
@@ -142,7 +157,7 @@ function Get-PendingSqlFiles {
     }
     else {
         foreach ($databaseName in (Get-SelectedDatabases -RequestedDatabases $RequestedDatabases)) {
-            $pendingDir = Join-Path $RootPath "sql\pending_updates\$databaseName"
+            $pendingDir = Join-Path $RootPath "sql/pending_updates/$databaseName"
             if (Test-Path -LiteralPath $pendingDir -PathType Container) {
                 $files += Get-ChildItem -LiteralPath $pendingDir -Filter '*.sql' -File | Sort-Object FullName
             }
@@ -162,7 +177,7 @@ function Get-PendingUpdateInfo {
         throw "Pending update '$($File.FullName)' is not a .sql file."
     }
 
-    $pendingRoot = Join-Path $RootPath 'sql\pending_updates'
+    $pendingRoot = Join-Path $RootPath 'sql/pending_updates'
     if (-not (Test-IsUnderPath -Path $File.FullName -ParentPath $pendingRoot)) {
         throw "Refusing '$($File.FullName)' because it is not under sql/pending_updates."
     }
@@ -191,7 +206,7 @@ function Get-MaxOfficialSequence {
         [string] $DateText
     )
 
-    $updatesDir = Join-Path $RootPath "sql\updates\$DatabaseName"
+    $updatesDir = Join-Path $RootPath "sql/updates/$DatabaseName"
     if (-not (Test-Path -LiteralPath $updatesDir -PathType Container)) {
         return -1
     }
@@ -216,6 +231,45 @@ function Get-MaxOfficialSequence {
     return $maxSequence
 }
 
+function Get-NextDateText {
+    param([string] $DateText)
+
+    $date = [datetime]::ParseExact($DateText, 'yyyy_MM_dd', [System.Globalization.CultureInfo]::InvariantCulture)
+    return $date.AddDays(1).ToString('yyyy_MM_dd')
+}
+
+# The date and number the next update of a database gets: the first free number on
+# the promotion date, or on the first later date that still has one. Later dates that
+# already hold updates (an earlier overflow) are continued, never numbered before.
+function Get-NextUpdateSlot {
+    param(
+        [string] $RootPath,
+        [string] $DatabaseName,
+        [string] $DateText
+    )
+
+    # start at the newest date that has updates, if that is later than the promotion date
+    $updatesDir = Join-Path $RootPath "sql/updates/$DatabaseName"
+    $slotDate = $DateText
+    if (Test-Path -LiteralPath $updatesDir -PathType Container) {
+        foreach ($file in (Get-ChildItem -LiteralPath $updatesDir -Filter '*.sql' -File)) {
+            $match = [regex]::Match($file.Name, $UpdateNamePattern)
+            if ($match.Success -and $match.Groups['database'].Value -eq $DatabaseName -and
+                [string]::CompareOrdinal($match.Groups['date'].Value, $slotDate) -gt 0) {
+                $slotDate = $match.Groups['date'].Value
+            }
+        }
+    }
+
+    $sequence = (Get-MaxOfficialSequence -RootPath $RootPath -DatabaseName $DatabaseName -DateText $slotDate) + 1
+    if ($sequence -gt 99) {
+        $slotDate = Get-NextDateText -DateText $slotDate
+        $sequence = 0
+    }
+
+    return [PSCustomObject]@{ Date = $slotDate; Sequence = $sequence }
+}
+
 function New-PromotionPlan {
     param(
         [string] $RootPath,
@@ -233,11 +287,18 @@ function New-PromotionPlan {
 
     foreach ($group in $groups) {
         $first = $group.Group | Select-Object -First 1
-        $nextSequence = (Get-MaxOfficialSequence -RootPath $RootPath -DatabaseName $first.Database -DateText $DateText) + 1
-        $updatesDir = Join-Path $RootPath "sql\updates\$($first.Database)"
+        $slot = Get-NextUpdateSlot -RootPath $RootPath -DatabaseName $first.Database -DateText $DateText
+        $slotDate = $slot.Date
+        $nextSequence = $slot.Sequence
+        $updatesDir = Join-Path $RootPath "sql/updates/$($first.Database)"
 
         foreach ($info in ($group.Group | Sort-Object { $_.Source.Name })) {
-            $targetName = '{0}_{1}_{2:D2}.sql' -f $DateText, $info.Database, $nextSequence
+            if ($nextSequence -gt 99) {
+                $slotDate = Get-NextDateText -DateText $slotDate
+                $nextSequence = 0
+            }
+
+            $targetName = '{0}_{1}_{2}{3:D2}.sql' -f $slotDate, $info.Database, $NamePrefix, $nextSequence
             $targetPath = Join-Path $updatesDir $targetName
 
             if (Test-Path -LiteralPath $targetPath) {

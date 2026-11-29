@@ -935,7 +935,7 @@ struct CreatureDisplayInfoEntry
     // 2        m_soundID
     // 3        m_extendedDisplayInfoID
     float       scale;                                      // 4        m_creatureModelScale
-    // 5        m_creatureModelAlpha
+    uint32      ModelAlpha;                                 // 5        m_creatureModelAlpha (0 = invisible)
     // 6-8      m_textureVariation[3]
     // 9        m_portraitTextureName
     // 10       m_sizeClass
@@ -968,7 +968,7 @@ struct CreatureModelDataEntry
 {
     //uint32 Id;
     //uint32 Flags;
-    //char* ModelPath
+    char* ModelPath;
     //uint32 Unk1;
     //float Scale;                                             // Used in calculation of unit collision data
     //int32 Unk2
@@ -1320,6 +1320,12 @@ struct CriteriaEntry
             uint32  skillLine;                              // 2
         } learn_skill_line;
 
+        // ACHIEVEMENT_CRITERIA_TYPE_WIN_CHALLENGE_DUNGEON  = 71
+        struct
+        {
+            uint32  mapID;                                  // 2
+        } win_challenge_dungeon;
+
         struct
         {
             uint32 criteriaArg1;                            // 2
@@ -1347,6 +1353,17 @@ struct CriteriaTreeEntry
     uint32 parentID;                                        // 5
     //uint32 treeFlags;                                     // 6
     //char* name;                                           // 7
+};
+
+struct ScenarioStepEntry
+{
+    uint32 ID;                                              // 0
+    uint32 CriteriaTreeID;                                  // 1
+    uint32 ScenarioID;                                      // 2
+    uint32 Step;                                            // 3
+    //char* Description;                                    // 4
+    //char* Name;                                           // 5
+    uint32 Flags;                                           // 6
 };
 
 struct CurrencyTypesEntry
@@ -1877,6 +1894,26 @@ struct ItemRandomSuffixEntry
 //#define MAX_ITEM_SET_ITEMS 17
 #define MAX_ITEM_SET_SPELLS 8
 
+// ItemSpec.dbc: which specializations an item with these stats suits
+struct ItemSpecEntry
+{
+    //uint32 Id;                                            // 0
+    uint32 MinLevel;                                        // 1
+    uint32 MaxLevel;                                        // 2
+    uint32 ItemType;                                        // 3 ItemSpecType
+    uint32 PrimaryStat;                                     // 4 ItemSpecStat
+    uint32 SecondaryStat;                                   // 5 ItemSpecStat, 26 = none
+    uint32 SpecializationId;                                // 6 ChrSpecialization.dbc
+};
+
+// ItemSpecOverride.dbc: fixed specializations of single items
+struct ItemSpecOverrideEntry
+{
+    //uint32 Id;                                            // 0
+    uint32 ItemId;                                          // 1
+    uint32 SpecializationId;                                // 2 ChrSpecialization.dbc
+};
+
 struct ItemSetEntry
 {
     //uint32    id                                          // 0        m_ID
@@ -2305,8 +2342,26 @@ struct SpellAuraOptionsEntry
     uint32    procChance;                                   // 4       m_procChance
     uint32    procCharges;                                  // 5       m_procCharges
     uint32    procFlags;                                    // 6       m_procTypeMask
-    //uint32  unk1                                          // 7 - Pandaria
-    //uint32  unk2                                          // 8 - Pandaria
+    uint32    ProcCooldown;                                 // 7 - Pandaria, internal proc cooldown in ms
+    uint32    ProcsPerMinuteId;                             // 8 - Pandaria, SpellProcsPerMinute.dbc (RPPM)
+};
+
+// SpellProcsPerMinute.dbc (RPPM base rate)
+struct SpellProcsPerMinuteEntry
+{
+    uint32    Id;                                           // 0
+    float     ProcsPerMinute;                               // 1
+    //uint32  Unk;                                          // 2
+};
+
+// SpellProcsPerMinuteMod.dbc (RPPM modifiers: haste, crit, spec, item level, PvP)
+struct SpellProcsPerMinuteModEntry
+{
+    uint32    Id;                                           // 0
+    uint32    Type;                                         // 1
+    uint32    SubType;                                      // 2
+    float     Value;                                        // 3
+    uint32    SpellProcsPerMinuteId;                        // 4
 };
 
 // SpellAuraRestrictions.dbc/
@@ -2535,8 +2590,8 @@ struct SpellShapeshiftEntry
 struct SpellTargetRestrictionsEntry
 {
     //uint32    Id;                                           // 0        m_ID
-    //uint32  spellId;                                      // 1  - Pandaria
-    //uint32  unk0;                                         // 2  - Pandaria always after spellId
+    uint32    SpellId;                                      // 1  - Pandaria
+    uint32    Difficulty;                                   // 2  - Pandaria, 0 = all difficulties
     //float  unk0;                                          // 3
     //uint32  unk0;                                         // 4  - Pandaria always  after spellId
     uint32    MaxAffectedTargets;                           // 5        m_maxTargets
@@ -2610,6 +2665,7 @@ typedef UNORDERED_MAP<uint32, std::list<SkillLineAbilityEntry const*> > SpellsPe
 typedef UNORDERED_MAP<uint32, uint32> ClassBySkillIdStore;
 typedef UNORDERED_MAP<uint32, uint32> SpellEffectScallingByEffectId;
 
+// Row of the spelldifficulty_dbc table, the client has no SpellDifficulty.dbc since 4.x
 struct SpellDifficultyEntry
 {
     uint32     ID;                                          // 0
@@ -2750,7 +2806,7 @@ struct TaxiNodesEntry
     char* name;                                             // 5        m_Name_lang
     uint32    MountCreatureID[2];                           // 6-7      m_MountCreatureID[2]
     //uint32 conditionId                                    // 8 - Pandaria
-    //uint32 Flags;                                         // 9        m_Flags
+    uint32    Flags;                                        // 9        m_Flags (1: Alliance, 2: Horde)
     //float mapOffset[2];                                   // 10-11
 };
 
@@ -2927,7 +2983,7 @@ struct VehicleSeatEntry
 
 struct WMOAreaTableEntry
 {
-    //uint32 Id;                                              // 0 index
+    uint32 Id;                                              // 0 index
     int32 rootId;                                           // 1 used in root WMO
     int32 adtId;                                            // 2 used in adt file
     int32 groupId;                                          // 3 used in group WMO

@@ -71,9 +71,10 @@ InstanceSave* InstanceSaveManager::AddInstanceSave(uint32 mapId, uint32 instance
         return NULL;
     }
 
-    if (difficulty >= 14)
+    // Flexible raids use difficulty 14, the final supported 5.4.8 difficulty.
+    if (difficulty > DIFFICULTY_FLEX)
     {
-        SF_LOG_ERROR("misc", "InstanceSaveManager::AddInstanceSave: mapid = %d, instanceid = %d, wrong dificalty %u!", mapId, instanceId, difficulty);
+        SF_LOG_ERROR("misc", "InstanceSaveManager::AddInstanceSave: mapid = %d, instanceid = %d, invalid difficulty %u!", mapId, instanceId, difficulty);
         return NULL;
     }
 
@@ -81,7 +82,8 @@ InstanceSave* InstanceSaveManager::AddInstanceSave(uint32 mapId, uint32 instance
     {
         // initialize reset time
         // for normal instances if no creatures are killed the instance will reset in two hours
-        if (entry->map_type == MAP_RAID || difficulty > DIFFICULTY_NORMAL)
+        // challenge modes reset like normal dungeons (as in LoA)
+        if (entry->map_type == MAP_RAID || (difficulty > DIFFICULTY_NORMAL && difficulty != DIFFICULTY_CHALLENGE))
             resetTime = GetResetTimeFor(mapId, difficulty);
         else
         {
@@ -513,7 +515,7 @@ void InstanceSaveManager::_ResetInstance(uint32 mapid, uint32 instanceId)
 {
     SF_LOG_DEBUG("maps", "InstanceSaveMgr::_ResetInstance %u, %u", mapid, instanceId);
     Map const* map = sMapMgr->CreateBaseMap(mapid);
-    if (!map->Instanceable())
+    if (!map || !map->Instanceable())
         return;
 
     InstanceSaveHashMap::iterator itr = m_instanceSaveById.find(instanceId);
@@ -540,7 +542,7 @@ void InstanceSaveManager::_ResetOrWarnAll(uint32 mapid, DifficultyID difficulty,
 {
     // global reset for all instances of the given map
     MapEntry const* mapEntry = sMapStore.LookupEntry(mapid);
-    if (!mapEntry->Instanceable())
+    if (!mapEntry || !mapEntry->Instanceable())
         return;
 
     time_t now = time(NULL);

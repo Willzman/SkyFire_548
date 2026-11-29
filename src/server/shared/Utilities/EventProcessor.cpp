@@ -5,6 +5,15 @@
 
 #include "EventProcessor.h"
 
+bool RepeatableFunctionEvent::Execute(uint64 /*e_time*/, uint32 /*p_time*/)
+{
+    if (m_function())
+        return true;
+
+    m_events->Schedule(m_repeat, this);
+    return false;
+}
+
 void EventProcessor::Update(uint32 p_time)
 {
     // update time
@@ -59,6 +68,23 @@ void EventProcessor::KillAllEvents(bool force)
     // fast clear event list (in force case)
     if (force)
         m_events.clear();
+}
+
+void EventProcessor::KillEventsByGroup(GroupedEvent::group_type group)
+{
+    for (EventList::iterator i = m_events.begin(); i != m_events.end();)
+    {
+        GroupedEvent* event = dynamic_cast<GroupedEvent*>(i->second);
+        if (event && event->GetGroup() == group && event->IsDeletable())
+        {
+            event->to_Abort = true;
+            event->Abort(m_time);
+            delete event;
+            i = m_events.erase(i);
+        }
+        else
+            ++i;
+    }
 }
 
 void EventProcessor::AddEvent(BasicEvent* Event, uint64 e_time, bool set_addtime)

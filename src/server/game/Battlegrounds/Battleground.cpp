@@ -5,11 +5,14 @@
 
 #include "ArenaTeam.h"
 #include "ArenaTeamMgr.h"
+#include "RatedPvp.h"
 #include "Battleground.h"
+#include "ScriptMgr.h"
 #include "BattlegroundMgr.h"
 #include "BattlePetMgr.h"
 #include "Chat.h"
 #include "Creature.h"
+#include "Config.h"
 #include "Formulas.h"
 #include "GridNotifiersImpl.h"
 #include "Group.h"
@@ -226,6 +229,15 @@ void Battleground::Update(uint32 diff)
             }
             else
             {
+                // The client no longer asks for the positions of the carriers
+                if (m_FlagsPositionsTimer <= diff)
+                {
+                    SendFlagsPositions();
+                    m_FlagsPositionsTimer = uint32(PLAYER_POSITION_UPDATE_INTERVAL) * IN_MILLISECONDS;
+                }
+                else
+                    m_FlagsPositionsTimer -= diff;
+
                 _ProcessRessurect(diff);
                 if (!sBattlegroundMgr->isTesting() && sBattlegroundMgr->GetPrematureFinishTime() && (GetPlayersCountByTeam(ALLIANCE) < GetMinPlayersPerTeam() || GetPlayersCountByTeam(HORDE) < GetMinPlayersPerTeam()))
                     _ProcessProgress(diff);
@@ -486,6 +498,7 @@ inline void Battleground::_ProcessJoin(uint32 diff)
     {
         m_Events |= BG_STARTING_EVENT_4;
 
+        sScriptMgr->BeforeBGStart(this);
         StartingEventOpenDoors();
 
         SendWarningToAll(StartMessageIds[BG_STARTING_EVENT_FOURTH]);
@@ -699,6 +712,67 @@ void Battleground::RewardReputationToTeam(uint32 faction_id, uint32 Reputation, 
                 player->GetReputationMgr().ModifyReputation(factionEntry, Reputation);
 }
 
+void Battleground::BuildFlagsPositionsPacket(WorldPacket* data)
+{
+    std::list<uint64> guids;
+    GetFlagCarriers(guids);
+
+    std::list<Player*> carriers;
+    for (std::list<uint64>::const_iterator itr = guids.begin(); itr != guids.end(); ++itr)
+        if (Player* player = ObjectAccessor::FindPlayer(*itr))
+            carriers.push_back(player);
+
+    ByteBuffer buffer;
+    data->Initialize(SMSG_BATTLEFIELD_PLAYER_POSITIONS);
+    data->WriteBits(carriers.size(), 20);
+
+    for (std::list<Player*>::const_iterator itr = carriers.begin(); itr != carriers.end(); ++itr)
+    {
+        Player* player = *itr;
+        ObjectGuid guid = player->GetGUID();
+        bool alliance = player->GetBGTeam() == ALLIANCE;
+
+        data->WriteBit(guid[1]);
+        data->WriteBit(guid[5]);
+        data->WriteBit(guid[0]);
+        data->WriteBit(guid[4]);
+        data->WriteBit(guid[6]);
+        data->WriteBit(guid[3]);
+        data->WriteBit(guid[7]);
+        data->WriteBit(guid[2]);
+
+        buffer.WriteByteSeq(guid[0]);
+        buffer.WriteByteSeq(guid[3]);
+        buffer.WriteByteSeq(guid[7]);
+        buffer << uint8(alliance ? 1 : 2);                  // team
+        buffer << float(player->GetPositionY());
+        buffer.WriteByteSeq(guid[4]);
+        buffer.WriteByteSeq(guid[2]);
+        buffer.WriteByteSeq(guid[1]);
+        buffer.WriteByteSeq(guid[5]);
+        buffer << float(player->GetPositionX());
+        buffer << uint8(alliance ? 3 : 2);                  // icon
+        buffer.WriteByteSeq(guid[6]);
+    }
+
+    data->FlushBits();
+    if (buffer.size())
+        data->append(buffer);
+}
+
+void Battleground::SendFlagsPositions()
+{
+    // An empty list is sent once when the last carrier is gone, to clear the map
+    WorldPacket data;
+    BuildFlagsPositionsPacket(&data);
+    bool any = data.size() > 3;
+    if (!any && !m_FlagsPositionsSent)
+        return;
+
+    m_FlagsPositionsSent = any;
+    SendPacketToAll(&data);
+}
+
 void Battleground::UpdateWorldState(uint32 Field, uint32 Value)
 {
     WorldPacket data;
@@ -717,8 +791,8 @@ void Battleground::EndBattleground(uint32 winner)
 {
     RemoveFromBGFreeSlotQueue();
 
-    ArenaTeam* winnerArenaTeam = NULL;
-    ArenaTeam* loserArenaTeam = NULL;
+    RatedPvpTeam* winnerArenaTeam = NULL;
+    RatedPvpTeam* loserArenaTeam = NULL;
 
     uint32 loserTeamRating = 0;
     uint32 loserMatchmakerRating = 0;
@@ -756,11 +830,11 @@ void Battleground::EndBattleground(uint32 winner)
     //we must set it this way, because end time is sent in packet!
     SetRemainingTime(TIME_AUTOCLOSE_BATTLEGROUND);
 
-    // arena rating calculation
-    if (isArena() && isRated())
+    // arena and rated battleground rating calculation
+    if (IsRatedMatch())
     {
-        winnerArenaTeam = sArenaTeamMgr->GetArenaTeamById(GetArenaTeamIdForTeam(winner));
-        loserArenaTeam = sArenaTeamMgr->GetArenaTeamById(GetArenaTeamIdForTeam(GetOtherTeam(winner)));
+        winnerArenaTeam = GetRatedTeam(winner);
+        loserArenaTeam = GetRatedTeam(GetOtherTeam(winner));
 
         if (winnerArenaTeam && loserArenaTeam && winnerArenaTeam != loserArenaTeam)
         {
@@ -778,7 +852,9 @@ void Battleground::EndBattleground(uint32 winner)
                 SetArenaMatchmakerRating(GetOtherTeam(winner), loserMatchmakerRating + loserMatchmakerChange);
                 SetArenaTeamRatingChangeForTeam(winner, winnerChange);
                 SetArenaTeamRatingChangeForTeam(GetOtherTeam(winner), loserChange);
-                SF_LOG_DEBUG("bg.arena", "Arena match Type: %u for Team1Id: %u - Team2Id: %u ended. WinnerTeamId: %u. Winner rating: +%d, Loser rating: %d", m_ArenaType, m_ArenaTeamIds[TEAM_ALLIANCE], m_ArenaTeamIds[TEAM_HORDE], winnerArenaTeam->GetId(), winnerChange, loserChange);
+                SetRatedResult(winner, winnerTeamRating, winnerChange, winnerMatchmakerRating);
+                SetRatedResult(GetOtherTeam(winner), loserTeamRating, loserChange, loserMatchmakerRating);
+                SF_LOG_DEBUG("bg.arena", "Arena match Type: %u for Team1Id: %u - Team2Id: %u ended. WinnerTeamId: %u. Winner rating: +%d, Loser rating: %d", m_ArenaType, m_ArenaTeamIds[TEAM_ALLIANCE], m_ArenaTeamIds[TEAM_HORDE], winner, winnerChange, loserChange);
                 if (sWorld->GetBoolConfig(WorldBoolConfigs::CONFIG_ARENA_LOG_EXTENDED_INFO))
                     for (Battleground::BattlegroundScoreMap::const_iterator itr = GetPlayerScoresBegin(); itr != GetPlayerScoresEnd(); ++itr)
                         if (Player* player = ObjectAccessor::FindPlayer(itr->first))
@@ -818,7 +894,7 @@ void Battleground::EndBattleground(uint32 winner)
         if (itr->second.OfflineRemoveTime)
         {
             //if rated arena match - make member lost!
-            if (isArena() && isRated() && winnerArenaTeam && loserArenaTeam && winnerArenaTeam != loserArenaTeam)
+            if (IsRatedMatch() && winnerArenaTeam && loserArenaTeam && winnerArenaTeam != loserArenaTeam)
             {
                 if (team == winner)
                     winnerArenaTeam->OfflineMemberLost(itr->first, loserMatchmakerRating, winnerMatchmakerChange);
@@ -853,15 +929,26 @@ void Battleground::EndBattleground(uint32 winner)
         }
 
         // per player calculation
-        if (isArena() && isRated() && winnerArenaTeam && loserArenaTeam && winnerArenaTeam != loserArenaTeam)
+        if (IsRatedMatch() && winnerArenaTeam && loserArenaTeam && winnerArenaTeam != loserArenaTeam)
         {
             if (team == winner)
             {
                 // update achievement BEFORE personal rating update
                 uint32 rating = player->GetArenaPersonalRating(winnerArenaTeam->GetSlot());
-                player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_RATED_ARENA, rating ? rating : 1);
-                player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_ARENA, GetMapId());
-                player->ModifyCurrency(CURRENCY_TYPE_CONQUEST_META_ARENA, sWorld->getIntConfig(WorldIntConfigs::CONFIG_CURRENCY_CONQUEST_POINTS_ARENA_REWARD));
+                if (IsRatedBG())
+                {
+                    // rated battleground (as in Legends of Azeroth Pandaria): 400 conquest by default
+                    player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_RATED_BATTLEGROUND, 1);
+                    player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_REACH_BG_RATING, rating);
+                    player->ModifyCurrency(CURRENCY_TYPE_CONQUEST_META_RBG, sConfigMgr->GetIntDefault("Currency.ConquestPointsRatedBgReward", 400) * CURRENCY_PRECISION);
+                }
+                else
+                {
+                    player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_RATED_ARENA, rating ? rating : 1);
+                    player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_ARENA, GetMapId());
+                    // the config is in whole points (default 180); conquest is counted in hundredths
+                    player->ModifyCurrency(CURRENCY_TYPE_CONQUEST_META_ARENA, sWorld->getIntConfig(WorldIntConfigs::CONFIG_CURRENCY_CONQUEST_POINTS_ARENA_REWARD) * CURRENCY_PRECISION);
+                }
 
                 winnerArenaTeam->MemberWon(player, loserMatchmakerRating, winnerMatchmakerChange);
             }
@@ -870,10 +957,10 @@ void Battleground::EndBattleground(uint32 winner)
                 loserArenaTeam->MemberLost(player, winnerMatchmakerRating, loserMatchmakerChange);
 
                 // Arena lost => reset the win_rated_arena having the "no_lose" condition
-                player->ResetAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_RATED_ARENA, ACHIEVEMENT_CRITERIA_CONDITION_NO_LOSE);
+                if (!IsRatedBG())
+                    player->ResetAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_RATED_ARENA, ACHIEVEMENT_CRITERIA_CONDITION_NO_LOSE);
             }
         }
-
         uint32 winnerKills = player->GetRandomWinner() ? sWorld->getIntConfig(WorldIntConfigs::CONFIG_BG_REWARD_WINNER_HONOR_LAST) : sWorld->getIntConfig(WorldIntConfigs::CONFIG_BG_REWARD_WINNER_HONOR_FIRST);
         uint32 loserKills = player->GetRandomWinner() ? sWorld->getIntConfig(WorldIntConfigs::CONFIG_BG_REWARD_LOSER_HONOR_LAST) : sWorld->getIntConfig(WorldIntConfigs::CONFIG_BG_REWARD_LOSER_HONOR_FIRST);
 
@@ -894,7 +981,7 @@ void Battleground::EndBattleground(uint32 winner)
                     player->SetRandomWinner(true);
                 }
             }
-            else // 50cp awarded for each non-rated battleground won
+            else if (!IsRatedBG()) // 50cp awarded for each non-rated battleground won
                 player->ModifyCurrency(CURRENCY_TYPE_CONQUEST_META_ARENA, sWorld->getIntConfig(WorldIntConfigs::CONFIG_BG_REWARD_WINNER_CONQUEST_LAST));
 
             player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_BG, 1);
@@ -905,7 +992,7 @@ void Battleground::EndBattleground(uint32 winner)
                     if (Guild* guild = sGuildMgr->GetGuildById(guildId))
                     {
                         guild->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_BG, 1, 0, 0, NULL, player);
-                        if (isArena() && isRated() && winnerArenaTeam && loserArenaTeam && winnerArenaTeam != loserArenaTeam)
+                        if (IsRatedMatch() && winnerArenaTeam && loserArenaTeam && winnerArenaTeam != loserArenaTeam)
                             guild->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_RATED_ARENA, std::max<uint32>(winnerArenaTeam->GetRating(), 1), 0, 0, NULL, player);
                     }
             }
@@ -930,7 +1017,7 @@ void Battleground::EndBattleground(uint32 winner)
         player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_BATTLEGROUND, 1);
     }
 
-    if (isArena() && isRated() && winnerArenaTeam && loserArenaTeam && winnerArenaTeam != loserArenaTeam)
+    if (IsRatedMatch() && winnerArenaTeam && loserArenaTeam && winnerArenaTeam != loserArenaTeam)
     {
         /*
         // save the stat changes
@@ -941,6 +1028,7 @@ void Battleground::EndBattleground(uint32 winner)
         // this way all arena team members will get notified, not only the ones who participated in this match
         winnerArenaTeam->NotifyStatsChanged();
         loserArenaTeam->NotifyStatsChanged();
+        sRatedPvpMgr->RecalculateRank(RatedPvpSlot(winnerArenaTeam->GetSlot()));
     }
 
     if (winmsg_id)
@@ -1022,8 +1110,8 @@ void Battleground::RemovePlayerAtLeave(uint64 guid, bool Transport, bool SendPac
                 if (isRated() && GetStatus() == STATUS_IN_PROGRESS)
                 {
                     //left a rated match while the encounter was in progress, consider as loser
-                    ArenaTeam* winnerArenaTeam = sArenaTeamMgr->GetArenaTeamById(GetArenaTeamIdForTeam(GetOtherTeam(team)));
-                    ArenaTeam* loserArenaTeam = sArenaTeamMgr->GetArenaTeamById(GetArenaTeamIdForTeam(team));
+                    RatedPvpTeam* winnerArenaTeam = GetRatedTeam(GetOtherTeam(team));
+                    RatedPvpTeam* loserArenaTeam = GetRatedTeam(team);
                     if (winnerArenaTeam && loserArenaTeam && winnerArenaTeam != loserArenaTeam)
                         loserArenaTeam->MemberLost(player, GetArenaMatchmakerRating(GetOtherTeam(team)));
                 }
@@ -1044,8 +1132,8 @@ void Battleground::RemovePlayerAtLeave(uint64 guid, bool Transport, bool SendPac
             if (isRated() && GetStatus() == STATUS_IN_PROGRESS)
             {
                 //left a rated match while the encounter was in progress, consider as loser
-                ArenaTeam* others_arena_team = sArenaTeamMgr->GetArenaTeamById(GetArenaTeamIdForTeam(GetOtherTeam(team)));
-                ArenaTeam* players_arena_team = sArenaTeamMgr->GetArenaTeamById(GetArenaTeamIdForTeam(team));
+                RatedPvpTeam* others_arena_team = GetRatedTeam(GetOtherTeam(team));
+                RatedPvpTeam* players_arena_team = GetRatedTeam(team);
                 if (others_arena_team && players_arena_team)
                     players_arena_team->OfflineMemberLost(guid, GetArenaMatchmakerRating(GetOtherTeam(team)));
             }
@@ -1076,6 +1164,7 @@ void Battleground::RemovePlayerAtLeave(uint64 guid, bool Transport, bool SendPac
     if (player)
     {
         // Do next only if found in battleground
+        sScriptMgr->AfterBGRemovePlayer(this, player);
         player->SetBattlegroundId(0, BattlegroundTypeId::BATTLEGROUND_TYPE_NONE);  // We're not in BG.
         // reset destination bg team
         player->SetBGTeam(0);
@@ -1120,6 +1209,30 @@ void Battleground::Reset()
     ResetBGSubclass();
 }
 
+// Used only before combat starts; preserve score and invitation reservations.
+bool Battleground::ChangePlayerTeam(Player* player, uint32 team)
+{
+    if (!player || isArena() || GetStatus() != STATUS_WAIT_JOIN || (team != ALLIANCE && team != HORDE))
+        return false;
+    auto itr = m_Players.find(player->GetGUID());
+    if (itr == m_Players.end() || itr->second.Team == team || !GetFreeSlotsForTeam(team))
+        return false;
+    uint32 oldTeam = itr->second.Team;
+    RemovePlayerFromResurrectQueue(player->GetGUID());
+    if (Group* group = GetBgRaid(oldTeam))
+        if (!group->RemoveMember(player->GetGUID()))
+            SetBgRaid(oldTeam, nullptr);
+    UpdatePlayersCountByTeam(oldTeam, true);
+    UpdatePlayersCountByTeam(team, false);
+    if (GetInvitedCount(oldTeam))
+        DecreaseInvitedCount(oldTeam);
+    IncreaseInvitedCount(team);
+    itr->second.Team = team;
+    player->SetBGTeam(team);
+    AddOrSetPlayerToCorrectBgGroup(player, team);
+    return true;
+}
+
 void Battleground::StartBattleground()
 {
     SetElapsedTime(0);
@@ -1138,6 +1251,7 @@ void Battleground::StartBattleground()
 
 void Battleground::AddPlayer(Player* player)
 {
+    sScriptMgr->BeforeBGAddPlayer(this, player);
     // remove afk from player
     if (player->HasFlag(PLAYER_FIELD_PLAYER_FLAGS, PLAYER_FLAGS_AFK))
         player->ToggleAFK();
@@ -1229,6 +1343,7 @@ void Battleground::AddPlayer(Player* player)
     // setup BG group membership
     PlayerAddedToBGCheckIfBGIsRunning(player);
     AddOrSetPlayerToCorrectBgGroup(player, team);
+    sScriptMgr->AfterBGAddPlayer(this, player);
 }
 
 // this method adds player to his team's bg group, or sets his correct group if player is already in bg group
@@ -2008,4 +2123,13 @@ bool Battleground::CheckAchievementCriteriaMeet(uint32 criteriaId, Player const*
 {
     SF_LOG_ERROR("bg.battleground", "Battleground::CheckAchievementCriteriaMeet: No implementation for criteria %u", criteriaId);
     return false;
+}
+
+// Empties the flag carrier positions on the battleground map (LoA Battleground::SendClearFlagsPositions).
+void Battleground::SendClearFlagsPositions()
+{
+    WorldPacket data(SMSG_BATTLEFIELD_PLAYER_POSITIONS, 3);
+    data.WriteBits(0, 20);
+    data.FlushBits();
+    SendPacketToAll(&data);
 }

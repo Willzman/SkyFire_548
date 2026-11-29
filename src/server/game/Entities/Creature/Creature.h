@@ -41,6 +41,7 @@ enum CreatureFlagsExtra
     CREATURE_FLAG_EXTRA_NO_SKILLGAIN = 0x00040000,       // creature won't increase weapon skills
     CREATURE_FLAG_EXTRA_TAUNT_DIMINISH = 0x00080000,       // Taunt is a subject to diminishing returns on this creautre
     CREATURE_FLAG_EXTRA_ALL_DIMINISH = 0x00100000,       // Creature is subject to all diminishing returns as player are
+    CREATURE_FLAG_EXTRA_NO_PLAYER_DAMAGE_REQ = 0x02000000, // creature does not need to take player damage for kill credit
     CREATURE_FLAG_EXTRA_DUNGEON_BOSS = 0x10000000        // creature is a dungeon boss (SET DYNAMICALLY, DO NOT ADD IN DB)
 };
 
@@ -49,10 +50,12 @@ enum CreatureFlagsExtra
     CREATURE_FLAG_EXTRA_NO_CRUSH | CREATURE_FLAG_EXTRA_NO_XP_AT_KILL | CREATURE_FLAG_EXTRA_TRIGGER | \
     CREATURE_FLAG_EXTRA_NO_TAUNT | CREATURE_FLAG_EXTRA_WORLDEVENT | CREATURE_FLAG_EXTRA_NO_CRIT | \
     CREATURE_FLAG_EXTRA_NO_SKILLGAIN | CREATURE_FLAG_EXTRA_TAUNT_DIMINISH | CREATURE_FLAG_EXTRA_ALL_DIMINISH | \
-    CREATURE_FLAG_EXTRA_GUARD)
+    CREATURE_FLAG_EXTRA_GUARD | CREATURE_FLAG_EXTRA_NO_PLAYER_DAMAGE_REQ)
 
 #define MAX_KILL_CREDIT 2
 #define CREATURE_REGEN_INTERVAL 2 * IN_MILLISECONDS
+#define CREATURE_BYSTANDER_THREAT_TIMEOUT 10 * IN_MILLISECONDS
+#define CREATURE_NOPATH_EVADE_TIME (5 * IN_MILLISECONDS)
 
 #define MAX_CREATURE_QUEST_ITEMS 6
 
@@ -446,6 +449,7 @@ public:
 
     void SetObjectScale(float scale) OVERRIDE;
     void SetDisplayId(uint32 modelId) OVERRIDE;
+    void SetDisplayFromModel(uint32 modelIdx);
 
     void DisappearAndDie();
 
@@ -460,14 +464,21 @@ public:
     void GetRespawnPosition(float& x, float& y, float& z, float* ori = NULL, float* dist = NULL) const;
 
     void SetCorpseDelay(uint32 delay) { m_corpseDelay = delay; }
+    void SetCorpseRemoveTime(time_t removeTime) { m_corpseRemoveTime = removeTime; }
     uint32 GetCorpseDelay() const { return m_corpseDelay; }
     bool IsRacialLeader() const { return GetCreatureTemplate()->RacialLeader; }
     bool IsCivilian() const { return GetCreatureTemplate()->flags_extra & CREATURE_FLAG_EXTRA_CIVILIAN; }
     bool IsTrigger() const { return GetCreatureTemplate()->flags_extra & CREATURE_FLAG_EXTRA_TRIGGER; }
     bool IsGuard() const { return GetCreatureTemplate()->flags_extra & CREATURE_FLAG_EXTRA_GUARD; }
-    bool CanWalk() const { return GetCreatureTemplate()->InhabitType & INHABIT_GROUND; }
-    bool CanSwim() const { return GetCreatureTemplate()->InhabitType & INHABIT_WATER || IsPet(); }
-    bool CanFly()  const OVERRIDE { return GetCreatureTemplate()->InhabitType & INHABIT_AIR; }
+    // Runtime copy of the template's InhabitType, so scripts can land a flyer or lift a walker (reset on respawn).
+    uint32 GetInhabitType() const { return m_inhabitType; }
+    void SetInhabitType(uint32 inhabitType) { m_inhabitType = inhabitType; }
+    // Name used by scripts ported from upstream SkyFire and Legends of Azeroth.
+    void OverrideInhabitType(uint32 inhabitType) { SetInhabitType(inhabitType); }
+    bool CanWalk() const { return m_inhabitType & INHABIT_GROUND; }
+    bool CanSwim() const { return m_inhabitType & INHABIT_WATER || IsPet(); }
+    bool CanFly()  const OVERRIDE { return m_inhabitType & INHABIT_AIR; }
+    uint32 GetGossipMenuId() const { return GetCreatureTemplate()->GossipMenuId; }
 
     void SetReactState(ReactStates st) { m_reactState = st; }
     ReactStates GetReactState() const { return m_reactState; }
@@ -488,6 +499,8 @@ public:
     uint8 getLevelForTarget(WorldObject const* target) const OVERRIDE; // overwrite Unit::getLevelForTarget for boss level support
 
     bool IsInEvadeMode() const { return HasUnitState(UNIT_STATE_EVADE); }
+
+    void SetCannotReachTarget(bool cannotReach);
 
     bool AIM_Initialize(CreatureAI* ai = NULL);
     void Motion_Initialize();
@@ -573,6 +586,8 @@ public:
 
     SpellInfo const* reachWithSpellAttack(Unit* victim);
     SpellInfo const* reachWithSpellCure(Unit* victim);
+    bool HasRangedAttack() const;
+    void DropIdleBystanders();
 
     uint32 m_spells[CREATURE_MAX_SPELLS];
     CreatureSpellCooldowns m_CreatureSpellCooldowns;
@@ -663,7 +678,7 @@ public:
 
     void SetDisableReputationGain(bool disable) { DisableReputationGain = disable; }
     bool IsReputationGainDisabled() const { return DisableReputationGain; }
-    bool IsDamageEnoughForLootingAndReward() const { return m_PlayerDamageReq == 0; }
+    bool IsDamageEnoughForLootingAndReward() const { return (GetCreatureTemplate()->flags_extra & CREATURE_FLAG_EXTRA_NO_PLAYER_DAMAGE_REQ) || m_PlayerDamageReq == 0; }
     void LowerPlayerDamageReq(uint32 unDamage);
     void ResetPlayerDamageReq() { m_PlayerDamageReq = GetHealth() / 2; }
     uint32 m_PlayerDamageReq;
@@ -716,6 +731,8 @@ protected:
     bool m_AlreadySearchedAssistance;
     bool m_regenHealth;
     bool m_AI_locked;
+    bool m_cannotReachTarget;
+    uint32 m_cannotReachTimer;
 
     SpellSchoolMask m_meleeDamageSchoolMask;
     uint32 m_originalEntry;
@@ -742,7 +759,10 @@ private:
 
     //Formation var
     CreatureGroup* m_formation;
+    uint32 m_inhabitType;
     bool TriggerJustRespawned;
+    bool TriggerJustAppeared;
+    mutable int8 m_hasRangedAttack = -1;
 
     Spell const* _focusSpell;   ///> Locks the target during spell cast for proper facing
 };

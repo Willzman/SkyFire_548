@@ -234,11 +234,13 @@ private:
     bool ApplyAchievementLoadoutReward(uint32 achievementId);
     void SyncAchievementLoadoutRewards();
     void ApplyActivePetBattleRoundState(Skyfire::BattlePetPackets::BattlePetRoundResult& round) const;
+    void TickActivePetBattlePeriodicAuras(Skyfire::BattlePetPackets::BattlePetRoundResult& round);
     void DespawnResolvedWildPetBattleWorldObject();
     void ClearActivePetBattleWorldObjectState();
     void ClearActivePetBattlePlayerState();
     void PersistActivePetBattleHealth();
     uint16 RewardActivePetBattlePet(BattlePet* battlePet, bool awardExperience);
+    void RewardPlayerExperience(uint8 highestAllyLevel);
     uint32 GetUniqueBattlePetSpeciesCount() const;
     void UpdateBattlePetCollectionAchievements(BattlePet const* battlePet = NULL);
     void UpdateCapturedBattlePetAchievements(BattlePet const& battlePet);

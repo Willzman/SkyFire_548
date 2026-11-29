@@ -431,7 +431,9 @@ ChangeWeatherInterval = 600000
 
 #
 #    PlayerSaveInterval
-#        Description: Time (in milliseconds) for player save interval.
+#        Description: Maximum time (in milliseconds) between periodic player saves.
+#                     First save is staggered after login; later saves use 80%-100% of this interval.
+#                     Explicit saves on logout/shutdown are unaffected.
 #        Default:     900000 - (15 min)
 
 PlayerSaveInterval = 900000
@@ -540,6 +542,37 @@ MaxCoreStuckTime = 0
 #                     0 - (Disabled)
 
 AddonChannel = 1
+
+#
+#    BugReport.Enable
+#        Description: Accept reports from the Bug Report addon (installed by the launcher), saved
+#                     to the auth database's bug_reports table. Works with AddonChannel off too.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+BugReport.Enable = 1
+
+#
+#    BugReport.MinLength
+#        Description: Shortest description, in characters, a bug report may have.
+#        Default:     10
+
+BugReport.MinLength = 10
+
+#
+#    BugReport.Cooldown
+#        Description: Seconds a character must wait between two bug reports.
+#        Default:     60
+
+BugReport.Cooldown = 60
+
+#
+#    BugReport.MaxPerDay
+#        Description: Most bug reports one character may send in 24 hours (counted since the
+#                     world server started).
+#        Default:     20
+
+BugReport.MaxPerDay = 20
 
 #
 #    MapUpdate.Threads
@@ -847,7 +880,8 @@ MinPetName = 2
 #
 #    MaxWhoListReturns
 #        Description: Set the max number of players returned in the /who list and interface.
-#        Default:     49 - (stable)
+#                     Allowed range: 0-50. Invalid values use the default.
+#        Default:     49
 
 MaxWhoListReturns = 49
 
@@ -1315,6 +1349,84 @@ TicketSystem.FeedBackTickets = 1
 #        Default:     1
 
 DungeonFinder.OptionsMask = 1
+
+#
+#     DungeonFinder.Dungeon.MinPlayers
+#        Description: Fewest players the dungeon finder needs to start a 5-player dungeon.
+#                     Below 5, a group starts as soon as this many compatible players are
+#                     queued; it does not wait to fill to 5. A dungeon group that queues
+#                     from inside its dungeon for more players always gets at least one.
+#                     Dungeons are not scaled down for smaller groups. Raid Finder has its
+#                     own option below.
+#        Default:     3 - (Small groups; with DungeonFinder.RequireRoles a tank, a healer and a damage player)
+#                     5 - (Blizzlike)
+#                     1..5 - (Any size)
+
+DungeonFinder.Dungeon.MinPlayers = 3
+
+#
+#     DungeonFinder.Scenario.MinPlayers
+#        Description: Fewest players the dungeon finder needs to start a 3-player scenario.
+#        Default:     3 - (Blizzlike)
+#                     1..2 - (Smaller groups)
+
+DungeonFinder.Scenario.MinPlayers = 3
+
+#
+#     DungeonFinder.RaidFinder.MinPlayers
+#        Description: Fewest players the dungeon finder needs to start a Raid Finder (LFR) wing.
+#                     Raid Finder groups hold up to 25 players with at most 2 tanks, 6 healers
+#                     and 17 damage. Raids are not scaled down for smaller groups.
+#        Default:     3 - (Small groups; with DungeonFinder.RequireRoles a tank, a healer and a damage player)
+#                     25 - (Blizzlike)
+#                     1..25 - (Any size)
+
+DungeonFinder.RaidFinder.MinPlayers = 3
+
+#
+#     DungeonFinder.Dungeon.IgnoreRoles
+#        Description: Let dungeon finder groups form without the 1 tank / 1 healer / 3 damage
+#                     split. The normal split is still tried first, and a group keeps a tank and a
+#                     healer when it has one. Without this, a smaller group can still have no
+#                     tank or healer, but never more than 1 tank, 1 healer or 3 damage.
+#        Default:     0 - (Disabled, blizzlike roles)
+#                     1 - (Enabled, any roles)
+
+DungeonFinder.Dungeon.IgnoreRoles = 0
+
+#
+#     ChallengeMode.ItemLevelCap
+#        Description: Inside a challenge mode dungeon, equipped items above this item level
+#                     give the stats, armor and weapon damage they would have at this level.
+#                     Hit and expertise are not lowered. Items at or below it are unchanged.
+#        Default:     463 - (Blizzlike)
+#                     0   - (Disabled, items keep their full stats)
+
+ChallengeMode.ItemLevelCap = 463
+
+#
+#     DungeonFinder.SoloQueue.Enable
+#        Description: Turn on the "Solo" and "Duo" checkboxes of the SoloQueue addon (installed by
+#                     the launcher). Solo: a player not in a group goes in alone, at once. Duo: two
+#                     players go in as a pair, either a group of 2 (the leader ticks it) or two
+#                     players queueing on their own, who are matched only with each other. Neither
+#                     is mixed with normal queues, which are unchanged. Instances are not scaled
+#                     down, and DungeonFinder.RequireRoles doesn't apply to them.
+#        Default:     0 - (Disabled)
+#                     1 - (Enabled)
+
+DungeonFinder.SoloQueue.Enable = 0
+
+#
+#     DungeonFinder.RequireRoles
+#        Description: A dungeon or Raid Finder group only starts once it has at least one tank, one
+#                     healer and one damage player. Until then the queue waits for more players, even
+#                     past the MinPlayers options. Scenarios, flexible raids and solo queues are not
+#                     affected. Useful with lowered MinPlayers, so a short group still has every role.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled, blizzlike: a full group has 1 tank / 1 healer / 3 damage anyway)
+
+DungeonFinder.RequireRoles = 1
 
 #
 #   DBC.EnforceItemAttributes
@@ -2023,6 +2135,15 @@ Rate.XP.Quest   = 1
 Rate.XP.Explore = 1
 
 #
+#    Rate.XP.PetBattlePlayer
+#        Description: Multiplier for the character experience a won wild pet battle pays.
+#                     1 pays the experience of one creature kill at the character's own level.
+#        Default:     1
+#
+
+Rate.XP.PetBattlePlayer = 1
+
+#
 #    Rate.RepairCost
 #        Description: Repair cost rate.
 #        Default:     1
@@ -2508,6 +2629,60 @@ Arena.ArenaSeason.ID = 15
 #                     0 - (Finished)
 
 Arena.ArenaSeason.InProgress = 1
+
+#
+#    Arena.SeasonReward.RatingThreshold.2x2
+#    Arena.SeasonReward.RatingThreshold.3x3
+#    Arena.SeasonReward.RatingThreshold.5x5
+#        Description: Season-end rewards (ported from LoA). They are given once, at the first start after
+#                     Arena.ArenaSeason.ID has been raised, to the old season's players above this rating, by rank.
+#                     The first start with this code only records the current season.
+#        Default:     -1 - (No season rewards for that bracket)
+
+Arena.SeasonReward.RatingThreshold.2x2 = -1
+Arena.SeasonReward.RatingThreshold.3x3 = -1
+Arena.SeasonReward.RatingThreshold.5x5 = -1
+
+#
+#    Arena.SeasonReward.Rank1.Titles ... Arena.SeasonReward.Rank6.Titles
+#    Arena.SeasonReward.Rank1.Achievements ... Arena.SeasonReward.Rank6.Achievements
+#    Arena.SeasonReward.Rank1.Items ... Arena.SeasonReward.Rank6.Items
+#        Description: What each reward group gets: title ids (CharTitles.dbc), achievement ids and item ids,
+#                     separated by spaces, or "2v2 ids; 3v3 ids; 5v5 ids" for one list per bracket.
+#                     Rank1-3: places 1-2, 3-4, 5-6 (5v5: places 1, 2, 3). Rank4-6: the top 10 %, 15 %, 20 %.
+#        Default:     "" - (Nothing)
+#        Example:     Arena.SeasonReward.Rank4.Titles = 42
+
+Arena.SeasonReward.Rank1.Titles = ""
+Arena.SeasonReward.Rank1.Achievements = ""
+Arena.SeasonReward.Rank1.Items = ""
+Arena.SeasonReward.Rank2.Titles = ""
+Arena.SeasonReward.Rank2.Achievements = ""
+Arena.SeasonReward.Rank2.Items = ""
+Arena.SeasonReward.Rank3.Titles = ""
+Arena.SeasonReward.Rank3.Achievements = ""
+Arena.SeasonReward.Rank3.Items = ""
+Arena.SeasonReward.Rank4.Titles = ""
+Arena.SeasonReward.Rank4.Achievements = ""
+Arena.SeasonReward.Rank4.Items = ""
+Arena.SeasonReward.Rank5.Titles = ""
+Arena.SeasonReward.Rank5.Achievements = ""
+Arena.SeasonReward.Rank5.Items = ""
+Arena.SeasonReward.Rank6.Titles = ""
+Arena.SeasonReward.Rank6.Achievements = ""
+Arena.SeasonReward.Rank6.Items = ""
+
+#
+#    Arena.SeasonReward.Cleanup.Enabled
+#        Description: At a season end, take away last season's seasonal titles and achievements
+#                     (Arena.SeasonReward.Cleanup.Titles / .Achievements) from everyone without one of
+#                     Arena.SeasonReward.Cleanup.KeepWithAchievements.
+#        Default:     1 - (Enabled)
+
+Arena.SeasonReward.Cleanup.Enabled = 1
+Arena.SeasonReward.Cleanup.Titles = "44 43 45"
+Arena.SeasonReward.Cleanup.Achievements = "2093 2092 2090"
+Arena.SeasonReward.Cleanup.KeepWithAchievements = "2091"
 
 #
 #    Arena.ArenaStartRating

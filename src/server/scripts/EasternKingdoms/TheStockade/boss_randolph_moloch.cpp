@@ -35,6 +35,22 @@ enum Events
     EVENT_WILDLY_STABBING = 3
 };
 
+// Mortimer Moloch walks to the body once Randolph is dead (from TrinityCore, GPL v2)
+enum MortimerMoloch
+{
+    NPC_MORTIMER_MOLOCH = 46482,
+
+    MORTIMER_MOLOCH_DEATH = 0, // %s collapses from a heart attack!
+    MORTIMER_MOLOCH_EMOTE = 1, // Egad! My sophisticated heart!
+
+    EVENT_MORTIMER_MOLOCH_EMOTE = 1,
+    EVENT_MORTIMER_MOLOCH_DEATH = 2,
+
+    POINT_FINISH = 1
+};
+
+Position const mortimerMolochPos = { 145.5811f, 0.7059f, -25.606f, 6.2f };
+
 class boss_randolph_moloch : public CreatureScript
 {
 public:
@@ -64,6 +80,18 @@ public:
             Talk(SAY_DEATH);
             _JustDied();
             instance->SetBossState(DATA_RANDOLPH_MOLOCH, DONE);
+            me->SummonCreature(NPC_MORTIMER_MOLOCH, mortimerMolochPos, TempSummonType::TEMPSUMMON_CORPSE_TIMED_DESPAWN, 5 * MINUTE * IN_MILLISECONDS);
+        }
+
+        void JustSummoned(Creature* summon) OVERRIDE
+        {
+            BossAI::JustSummoned(summon);
+
+            if (summon->GetEntry() == NPC_MORTIMER_MOLOCH)
+            {
+                summon->SetWalk(true);
+                summon->GetMotionMaster()->MovePoint(POINT_FINISH, *me);
+            }
         }
 
         void JustReachedHome() OVERRIDE
@@ -117,7 +145,52 @@ public:
     }
 };
 
+// Mortimer Moloch - 46482
+struct npc_mortimer_moloch : public ScriptedAI
+{
+    npc_mortimer_moloch(Creature* creature) : ScriptedAI(creature) { }
+
+    void Reset() OVERRIDE
+    {
+        me->SetReactState(REACT_PASSIVE);
+    }
+
+    void MovementInform(uint32 type, uint32 id) OVERRIDE
+    {
+        if (type != POINT_MOTION_TYPE || id != POINT_FINISH)
+            return;
+
+        _events.ScheduleEvent(EVENT_MORTIMER_MOLOCH_EMOTE, 4000);
+        _events.ScheduleEvent(EVENT_MORTIMER_MOLOCH_DEATH, 7000);
+    }
+
+    void UpdateAI(uint32 diff) OVERRIDE
+    {
+        _events.Update(diff);
+
+        while (uint32 eventId = _events.ExecuteEvent())
+        {
+            switch (eventId)
+            {
+                case EVENT_MORTIMER_MOLOCH_EMOTE:
+                    Talk(MORTIMER_MOLOCH_EMOTE);
+                    break;
+                case EVENT_MORTIMER_MOLOCH_DEATH:
+                    Talk(MORTIMER_MOLOCH_DEATH);
+                    me->Kill(me);
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+
+private:
+    EventMap _events;
+};
+
 void AddSC_boss_randolph_moloch()
 {
     new boss_randolph_moloch();
+    RegisterCreatureAI(npc_mortimer_moloch);
 };

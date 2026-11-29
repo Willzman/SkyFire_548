@@ -103,6 +103,28 @@ private:
     bool _playerOnly;
 };
 
+// Players (not GMs) in a melee damage specialization; with spellId, only those without that aura
+struct MeeleSpecTargetSelector
+{
+public:
+    MeeleSpecTargetSelector(uint32 spellId = 0) : _spellId(spellId) { }
+    bool operator()(WorldObject* target) const;
+
+private:
+    uint32 _spellId;
+};
+
+// Players (not GMs) in a tank specialization; with spellId, only those without that aura
+struct TankSpecTargetSelector
+{
+public:
+    TankSpecTargetSelector(uint32 spellId = 0) : _spellId(spellId) { }
+    bool operator()(WorldObject* target) const;
+
+private:
+    uint32 _spellId;
+};
+
 class UnitAI
 {
 protected:
@@ -230,13 +252,14 @@ public:
     void DoAddAuraToAllHostilePlayers(uint32 spellid);
     void DoCast(uint32 spellId);
     void DoCast(Unit* victim, uint32 spellId, bool triggered = false);
+    void DoCastSelf(uint32 spellId, bool triggered = false) { DoCast(me, spellId, triggered); }
     void DoCastToAllHostilePlayers(uint32 spellid, bool triggered = false);
     void DoCastVictim(uint32 spellId, bool triggered = false);
     void DoCastAOE(uint32 spellId, bool triggered = false);
 
     float DoGetSpellMaxRange(uint32 spellId, bool positive = false);
 
-    void DoMeleeAttackIfReady();
+    void DoMeleeAttackIfReady(bool ignoreLos = false);
     bool DoSpellAttackIfReady(uint32 spell);
 
     static AISpellInfoType* AISpellInfo;

@@ -101,8 +101,7 @@ enum FreyaSpells
     // Ancient Conservator
     SPELL_CONSERVATOR_GRIP                       = 62532,
     SPELL_NATURE_FURY                            = 62589,
-    SPELL_SUMMON_PERIODIC                        = 62566,
-    SPELL_SPORE_SUMMON_NW                        = 62582, // Not used, triggered by SPELL_SUMMON_PERIODIC
+    SPELL_SPORE_SUMMON_NW                        = 62582,
     SPELL_SPORE_SUMMON_NE                        = 62591,
     SPELL_SPORE_SUMMON_SE                        = 62592,
     SPELL_SPORE_SUMMON_SW                        = 62593,
@@ -576,7 +575,7 @@ class boss_freya : public CreatureScript
                     /* 25N */    {62952, 62954, 62956, 62958}
                 };
 
-                me->CastSpell((Unit*)NULL, summonSpell[me->GetMap()->GetDifficulty()][elderCount], true);
+                me->CastSpell((Unit*)NULL, summonSpell[me->GetMap()->Is25ManRaid() ? 1 : 0][elderCount], true);
 
                 Talk(SAY_DEATH);
                 me->SetReactState(REACT_PASSIVE);
@@ -587,7 +586,10 @@ class boss_freya : public CreatureScript
                 me->DeleteThreatList();
                 me->CombatStop(true);
                 me->DespawnOrUnsummon(7500);
-                me->CastSpell(me, SPELL_KNOCK_ON_WOOD_CREDIT, true);
+                // The credit spell is not in the 5.4.8 client; Freya's kill criteria name it as their spell target.
+                instance->DoUpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_BE_SPELL_TARGET, SPELL_KNOCK_ON_WOOD_CREDIT);
+                // Freya never really dies (DamageTaken), so no kill credits her encounter.
+                instance->UpdateEncounterState(EncounterCreditType::ENCOUNTER_CREDIT_KILL_CREATURE, me->GetEntry(), me);
 
                 Creature* Elder[3];
                 for (uint8 n = 0; n < 3; ++n)
@@ -1275,7 +1277,7 @@ class npc_ancient_conservator : public CreatureScript
             {
                 for (uint8 n = 0; n < sporesCount; ++n)
                 {
-                    DoCast(SPELL_SUMMON_PERIODIC);
+                    DoCast(SPELL_SPORE_SUMMON_NW);
                     DoCast(SPELL_SPORE_SUMMON_NE);
                     DoCast(SPELL_SPORE_SUMMON_SE);
                     DoCast(SPELL_SPORE_SUMMON_SW);

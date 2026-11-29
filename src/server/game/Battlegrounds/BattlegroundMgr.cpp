@@ -10,6 +10,7 @@
 #include "WorldPacket.h"
 
 #include "ArenaTeam.h"
+#include "RatedPvp.h"
 #include "BattlegroundAB.h"
 #include "BattlegroundAV.h"
 #include "BattlegroundBE.h"
@@ -26,6 +27,9 @@
 #include "BattlegroundTV.h"
 #include "BattlegroundVOP.h"
 #include "BattlegroundWS.h"
+#include "BattlegroundSM.h"
+#include "BattlegroundDG.h"
+#include "BattlegroundTTP.h"
 #include "Chat.h"
 #include "DisableMgr.h"
 #include "Formulas.h"
@@ -129,6 +133,11 @@ void BattlegroundMgr::Update(uint32 diff)
                     m_BattlegroundQueues[qtype].BattlegroundQueueUpdate(diff,
                         BattlegroundTypeId::BATTLEGROUND_AA, BattlegroundBracketId(bracket),
                         BattlegroundMgr::BGArenaType(BattlegroundQueueTypeId(qtype)), true, 0);
+
+            // rated battlegrounds are matched the same way
+            for (int bracket = 0; bracket < MAX_BATTLEGROUND_BRACKETS; ++bracket)
+                m_BattlegroundQueues[BATTLEGROUND_QUEUE_RATED_10_VS_10].BattlegroundQueueUpdate(diff,
+                    BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10, BattlegroundBracketId(bracket), 0, true, 0);
 
             m_NextRatedArenaUpdate = sWorld->getIntConfig(WorldIntConfigs::CONFIG_ARENA_RATED_UPDATE_TIMER);
         }
@@ -352,7 +361,8 @@ void BattlegroundMgr::BuildPvpLogDataPacket(WorldPacket* data, Battleground* bg)
 
     data->WriteBit(bg->GetStatus() == STATUS_WAIT_LEAVE);    // If Ended
     data->WriteBit(0);                                       // Unk Some player stuff
-    data->WriteBit(0);                                       // isRated
+    bool const ratedArena = bg->isArena() && bg->isRated();
+    data->WriteBit(ratedArena);                              // isRated
 
     data->WriteBits(bg->GetPlayerScoresSize(), 19);
 
@@ -370,9 +380,14 @@ void BattlegroundMgr::BuildPvpLogDataPacket(WorldPacket* data, Battleground* bg)
         ObjectGuid playerGUID = itr->first;
         BattlegroundScore* score = itr->second;
 
+        int32 ratingChange = 0;
+        if (ratedArena)
+            if (RatedPvpTeam* team = bg->GetRatedTeam(player->GetBGTeam()))
+                ratingChange = team->GetRatingChange(itr->first);
+
         data->WriteBit(playerGUID[6]);
         data->WriteBit(player->GetBGTeam() == HORDE ? 0 : 1);
-        data->WriteBit(0);              // Rating Change
+        data->WriteBit(ratingChange != 0);  // Rating Change
         data->WriteBit(playerGUID[0]);
         data->WriteBit(0);              // MMR Change
         data->WriteBit(playerGUID[7]);
@@ -397,6 +412,8 @@ void BattlegroundMgr::BuildPvpLogDataPacket(WorldPacket* data, Battleground* bg)
         buff.WriteByteSeq(playerGUID[3]);
         buff << uint32(score->DamageDone);              // damage done
         buff << uint32(score->KillingBlows);
+        if (ratingChange)
+            buff << int32(ratingChange);
         buff.WriteByteSeq(playerGUID[1]);
         buff.WriteByteSeq(playerGUID[6]);
         buff.WriteByteSeq(playerGUID[7]);
@@ -455,6 +472,17 @@ void BattlegroundMgr::BuildPvpLogDataPacket(WorldPacket* data, Battleground* bg)
                         buff << uint32(((BattlegroundVOPScore*)score)->OrbControl);         // orb possession
                         buff << uint32(((BattlegroundVOPScore*)score)->OrbScore);           // victory points
                         break;
+                    case 727:                                   // SM
+                        data->WriteBits(1, 22);
+                        buff << uint32(((BattlegroundSMScore*)score)->MineCartCaptures);
+                        break;
+                    case 1105:                                  // DG
+                        data->WriteBits(4, 22);
+                        buff << uint32(((BattlegroundDGScore*)score)->CapturedCart);
+                        buff << uint32(((BattlegroundDGScore*)score)->ReturnedCart);
+                        buff << uint32(((BattlegroundDGScore*)score)->AssaultedMines);
+                        buff << uint32(((BattlegroundDGScore*)score)->DefendedMines);
+                        break;
                     default:
                         data->WriteBits(0, 22);
                         break;
@@ -507,6 +535,17 @@ void BattlegroundMgr::BuildPvpLogDataPacket(WorldPacket* data, Battleground* bg)
                 buff << uint32(((BattlegroundVOPScore*)score)->OrbControl);         // orb possession
                 buff << uint32(((BattlegroundVOPScore*)score)->OrbScore);           // victory Points
                 break;
+            case BattlegroundTypeId::BATTLEGROUND_SM:
+                data->WriteBits(1, 22);
+                buff << uint32(((BattlegroundSMScore*)score)->MineCartCaptures);
+                break;
+            case BattlegroundTypeId::BATTLEGROUND_DG:
+                data->WriteBits(4, 22);
+                buff << uint32(((BattlegroundDGScore*)score)->CapturedCart);
+                buff << uint32(((BattlegroundDGScore*)score)->ReturnedCart);
+                buff << uint32(((BattlegroundDGScore*)score)->AssaultedMines);
+                buff << uint32(((BattlegroundDGScore*)score)->DefendedMines);
+                break;
             case BattlegroundTypeId::BATTLEGROUND_NA:
             case BattlegroundTypeId::BATTLEGROUND_BE:
             case BattlegroundTypeId::BATTLEGROUND_AA:
@@ -514,6 +553,7 @@ void BattlegroundMgr::BuildPvpLogDataPacket(WorldPacket* data, Battleground* bg)
             case BattlegroundTypeId::BATTLEGROUND_DS:
             case BattlegroundTypeId::BATTLEGROUND_RV:
             case BattlegroundTypeId::BATTLEGROUND_TV:
+            case BattlegroundTypeId::BATTLEGROUND_TTP:
                 data->WriteBits(0, 22);
                 break;
             default:
@@ -549,6 +589,18 @@ void BattlegroundMgr::BuildPvpLogDataPacket(WorldPacket* data, Battleground* bg)
 
     data->FlushBits();
     data->append(buff);
+
+    if (ratedArena)                                          // team ratings, as in Legends of Azeroth Pandaria
+    {
+        Battleground::RatedResult const& horde = bg->GetRatedResult(TEAM_HORDE);
+        Battleground::RatedResult const& alliance = bg->GetRatedResult(TEAM_ALLIANCE);
+        *data << uint32(alliance.NewRating);
+        *data << uint32(horde.NewRating);
+        *data << uint32(alliance.MatchmakerRating);
+        *data << uint32(horde.OldRating);
+        *data << uint32(alliance.OldRating);
+        *data << uint32(horde.MatchmakerRating);
+    }
 
     if (bg->GetStatus() == STATUS_WAIT_LEAVE)
         *data << uint8(bg->GetWinner());
@@ -785,6 +837,7 @@ Battleground* BattlegroundMgr::CreateNewBattleground(BattlegroundTypeId original
             isRandom = true;
             /// Intentional fallback, "All Arenas" is random too
         case BattlegroundTypeId::BATTLEGROUND_AA:
+        case BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10:   // rated battlegrounds: a random one of BattleMasterList 100's maps
             bgTypeId = GetRandomBG(originalBgTypeId);
             break;
         default:
@@ -849,6 +902,15 @@ Battleground* BattlegroundMgr::CreateNewBattleground(BattlegroundTypeId original
         case BattlegroundTypeId::BATTLEGROUND_TV:
             bg = new BattlegroundTV(*(BattlegroundTV*)bg_template);
             break;
+        case BattlegroundTypeId::BATTLEGROUND_TTP:
+            bg = new BattlegroundTTP(*(BattlegroundTTP*)bg_template);
+            break;
+        case BattlegroundTypeId::BATTLEGROUND_SM:
+            bg = new BattlegroundSM(*(BattlegroundSM*)bg_template);
+            break;
+        case BattlegroundTypeId::BATTLEGROUND_DG:
+            bg = new BattlegroundDG(*(BattlegroundDG*)bg_template);
+            break;
         case BattlegroundTypeId::BATTLEGROUND_RB:
         case BattlegroundTypeId::BATTLEGROUND_AA:
             bg = new Battleground(*bg_template);
@@ -866,6 +928,7 @@ Battleground* BattlegroundMgr::CreateNewBattleground(BattlegroundTypeId original
     bg->SetTypeID(originalBgTypeId);
     bg->SetRandomTypeID(bgTypeId);
     bg->SetRated(isRated);
+    bg->SetRatedBG(originalBgTypeId == BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10);
     bg->SetRandom(isRandom);
     bg->SetGuid(MAKE_NEW_GUID(uint32(bgTypeId), 0, HIGHGUID_BATTLEGROUND));
 
@@ -940,11 +1003,24 @@ bool BattlegroundMgr::CreateBattleground(CreateBattlegroundData& data)
             bg = new Battleground;
             bg->SetRandom(true);
             break;
+        case BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10:   // template only: matches are made from the picked battleground
+            bg = new Battleground;
+            bg->SetRatedBG(true);
+            break;
         case BattlegroundTypeId::BATTLEGROUND_TP:
             bg = new BattlegroundTP;
             break;
         case BattlegroundTypeId::BATTLEGROUND_TV:
             bg = new BattlegroundTV;
+            break;
+        case BattlegroundTypeId::BATTLEGROUND_TTP:
+            bg = new BattlegroundTTP;
+            break;
+        case BattlegroundTypeId::BATTLEGROUND_SM:
+            bg = new BattlegroundSM;
+            break;
+        case BattlegroundTypeId::BATTLEGROUND_DG:
+            bg = new BattlegroundDG;
             break;
         case BattlegroundTypeId::BATTLEGROUND_BFG:
             bg = new BattlegroundBFG;
@@ -1035,7 +1111,7 @@ void BattlegroundMgr::CreateInitialBattlegrounds()
             continue;
         }
 
-        if (data.bgTypeId == BattlegroundTypeId::BATTLEGROUND_AA || data.bgTypeId == BattlegroundTypeId::BATTLEGROUND_RB)
+        if (data.bgTypeId == BattlegroundTypeId::BATTLEGROUND_AA || data.bgTypeId == BattlegroundTypeId::BATTLEGROUND_RB || data.bgTypeId == BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10)
         {
             data.Team1StartLocX = 0;
             data.Team1StartLocY = 0;
@@ -1085,8 +1161,15 @@ void BattlegroundMgr::CreateInitialBattlegrounds()
             if (data.bgTypeId != BattlegroundTypeId::BATTLEGROUND_AA)
                 m_ArenaSelectionWeights[data.bgTypeId] = fields[10].GetUInt8();
         }
-        else if (data.bgTypeId != BattlegroundTypeId::BATTLEGROUND_RB)
+        else if (data.bgTypeId != BattlegroundTypeId::BATTLEGROUND_RB && data.bgTypeId != BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10)
             m_BGSelectionWeights[data.bgTypeId] = fields[10].GetUInt8();
+
+        // rated battlegrounds pick among the maps of BattleMasterList 100 (as in LoA)
+        if (!data.IsArena && data.bgTypeId != BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10)
+            if (BattlemasterListEntry const* rated = sBattlemasterListStore.LookupEntry(uint32(BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10)))
+                for (uint8 i = 0; i < 16; ++i)
+                    if (rated->mapid[i] == int32(data.MapID))
+                        m_RatedBGSelectionWeights[data.bgTypeId] = std::max<uint32>(fields[10].GetUInt8(), 1);
 
         ++count;
     } while (result->NextRow());
@@ -1230,6 +1313,12 @@ BattlegroundQueueTypeId BattlegroundMgr::BGQueueTypeId(BattlegroundTypeId bgType
             return BATTLEGROUND_QUEUE_WS;
         case BattlegroundTypeId::BATTLEGROUND_VOP:
             return BATTLEGROUND_QUEUE_VOP;
+        case BattlegroundTypeId::BATTLEGROUND_SM:
+            return BATTLEGROUND_QUEUE_SM;
+        case BattlegroundTypeId::BATTLEGROUND_DG:
+            return BATTLEGROUND_QUEUE_DG;
+        case BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10:
+            return BATTLEGROUND_QUEUE_RATED_10_VS_10;
         case BattlegroundTypeId::BATTLEGROUND_AA:
         case BattlegroundTypeId::BATTLEGROUND_BE:
         case BattlegroundTypeId::BATTLEGROUND_DS:
@@ -1237,6 +1326,7 @@ BattlegroundQueueTypeId BattlegroundMgr::BGQueueTypeId(BattlegroundTypeId bgType
         case BattlegroundTypeId::BATTLEGROUND_RL:
         case BattlegroundTypeId::BATTLEGROUND_RV:
         case BattlegroundTypeId::BATTLEGROUND_TV:
+        case BattlegroundTypeId::BATTLEGROUND_TTP:
             switch (arenaType)
             {
                 case ARENA_TYPE_2v2:
@@ -1277,6 +1367,12 @@ BattlegroundTypeId BattlegroundMgr::BGTemplateId(BattlegroundQueueTypeId bgQueue
             return BattlegroundTypeId::BATTLEGROUND_RB;
         case BATTLEGROUND_QUEUE_VOP:
             return BattlegroundTypeId::BATTLEGROUND_VOP;
+        case BATTLEGROUND_QUEUE_SM:
+            return BattlegroundTypeId::BATTLEGROUND_SM;
+        case BATTLEGROUND_QUEUE_DG:
+            return BattlegroundTypeId::BATTLEGROUND_DG;
+        case BATTLEGROUND_QUEUE_RATED_10_VS_10:
+            return BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10;
         case BATTLEGROUND_QUEUE_2v2:
         case BATTLEGROUND_QUEUE_3v3:
         case BATTLEGROUND_QUEUE_5v5:
@@ -1440,6 +1536,17 @@ BattlegroundTypeId BattlegroundMgr::GetRandomBG(BattlegroundTypeId bgTypeId)
     if (bgTypeId == BattlegroundTypeId::BATTLEGROUND_AA)
     {
         for (BattlegroundSelectionWeightMap::const_iterator it = m_ArenaSelectionWeights.begin(); it != m_ArenaSelectionWeights.end(); ++it)
+        {
+            if (it->second)
+            {
+                weight += it->second;
+                selectionWeights[it->first] = it->second;
+            }
+        }
+    }
+    else if (bgTypeId == BattlegroundTypeId::BATTLEGROUND_RATED_10_VS_10)
+    {
+        for (BattlegroundSelectionWeightMap::const_iterator it = m_RatedBGSelectionWeights.begin(); it != m_RatedBGSelectionWeights.end(); ++it)
         {
             if (it->second)
             {

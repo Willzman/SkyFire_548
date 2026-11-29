@@ -181,7 +181,19 @@ void WorldSession::HandleQuestgiverAcceptQuestOpcode(WorldPacket& recvData)
         return;
     }
 
-    if (Player* playerQuestObject = object->ToPlayer())
+    if (object == _player)
+    {
+        // Follow-up offered by a remote (popup) turn-in: the quest giver is the player itself.
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        Quest const* prevQuest = quest && quest->GetPrevQuestId() > 0 ? sObjectMgr->GetQuestTemplate(quest->GetPrevQuestId()) : NULL;
+        if (!prevQuest || prevQuest->GetNextQuestInChain() != questId || !_player->IsQuestRewarded(prevQuest->GetQuestId())
+            || !(prevQuest->HasFlag(QUEST_FLAGS_AUTOCOMPLETE) || prevQuest->HasFlag(QUEST_FLAGS_PLAYER_CAST_COMPLETE)))
+        {
+            CLOSE_GOSSIP_CLEAR_DIVIDER();
+            return;
+        }
+    }
+    else if (Player* playerQuestObject = object->ToPlayer())
     {
         if ((_player->GetDivider() && _player->GetDivider() != guid) || !playerQuestObject->CanShareQuest(questId))
         {
@@ -253,11 +265,9 @@ void WorldSession::HandleQuestgiverAcceptQuestOpcode(WorldPacket& recvData)
             if (_player->CanCompleteQuest(questId))
                 _player->CompleteQuest(questId);
 
+            // Player::AddQuest already told the creature's AI (sQuestAccept); a second call restarted escorts.
             switch (object->GetTypeId())
             {
-                case TypeID::TYPEID_UNIT:
-                    object->ToCreature()->AI()->sQuestAccept(_player, quest);
-                    break;
                 case TypeID::TYPEID_ITEM:
                 case TypeID::TYPEID_CONTAINER:
                 {
@@ -350,7 +360,8 @@ void WorldSession::HandleQuestgiverQueryQuestOpcode(WorldPacket& recvData)
                 _player->CompleteQuest(questId);
         }
 
-        if (quest->HasFlag(QUEST_FLAGS_AUTOCOMPLETE))
+        // QUEST_FLAGS_AUTOCOMPLETE only adds the remote turn-in popup; a quest not yet taken still needs its details.
+        if (quest->HasFlag(QUEST_FLAGS_AUTOCOMPLETE) && _player->GetQuestStatus(questId) != QUEST_STATUS_NONE)
             _player->PlayerTalkClass->SendQuestGiverRequestItems(quest, object->GetGUID(), _player->CanCompleteQuest(quest->GetQuestId()), true);
         else
             _player->PlayerTalkClass->SendQuestGiverQuestDetails(quest, object->GetGUID(), true);
@@ -582,7 +593,8 @@ void WorldSession::HandleQuestLogRemoveQuest(WorldPacket& recvData)
 
     if (slot < MAX_QUEST_LOG_SIZE)
     {
-        if (uint32 questId = _player->GetQuestSlotQuestId(slot))
+        uint32 const questId = _player->GetQuestSlotQuestId(slot);
+        if (questId)
         {
             if (!_player->TakeQuestSourceItem(questId, true))
                 return;                                     // can't un-equip some items, reject quest cancel
@@ -603,11 +615,6 @@ void WorldSession::HandleQuestLogRemoveQuest(WorldPacket& recvData)
                 CancelEyeOfAcherusQuest(_player);
 
             _player->RemoveActiveQuest(questId);
-            if (questId == QUEST_DEATH_COMES_FROM_ON_HIGH)
-            {
-                _player->UpdateForQuestWorldObjects();
-                _player->UpdatePhasing();
-            }
 
             _player->RemoveTimedAchievement(ACHIEVEMENT_TIMED_TYPE_QUEST, questId);
 
@@ -615,6 +622,12 @@ void WorldSession::HandleQuestLogRemoveQuest(WorldPacket& recvData)
         }
 
         _player->SetQuestSlot(slot, 0);
+
+        if (questId)
+        {
+            _player->UpdateForQuestWorldObjects();
+            _player->UpdatePhasing();
+        }
 
         _player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_QUEST_ABANDONED, 1);
     }
@@ -795,7 +808,8 @@ void WorldSession::HandlePushQuestToParty(WorldPacket& recvPacket)
                 receiver->CompleteQuest(questId);
         }
 
-        if ((quest->IsAutoComplete() && quest->IsRepeatable() && !quest->IsDailyOrWeekly()) || quest->HasFlag(QUEST_FLAGS_AUTOCOMPLETE))
+        if ((quest->IsAutoComplete() && quest->IsRepeatable() && !quest->IsDailyOrWeekly())
+            || (quest->HasFlag(QUEST_FLAGS_AUTOCOMPLETE) && receiver->GetQuestStatus(questId) != QUEST_STATUS_NONE))
             receiver->PlayerTalkClass->SendQuestGiverRequestItems(quest, sender->GetGUID(), receiver->CanCompleteRepeatableQuest(quest), true);
         else
         {

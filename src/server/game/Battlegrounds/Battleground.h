@@ -11,6 +11,7 @@
 #include "GameObject.h"
 #include "Object.h"
 #include "SharedDefines.h"
+#include <memory>
 #include "WorldPacket.h"
 #include "WorldStateBuilder.h"
 
@@ -22,6 +23,7 @@ class Unit;
 class WorldObject;
 class WorldPacket;
 class BattlegroundMap;
+class RatedPvpTeam;
 
 struct PvPDifficultyEntry;
 struct WorldSafeLocsEntry;
@@ -200,7 +202,11 @@ enum ScoreType
     SCORE_DESTROYED_WALL = 19,
     //VOP
     SCORE_ORB_CONTROL = 20,
-    SCORE_ORB_SCORE = 21
+    SCORE_ORB_SCORE = 21,
+    //SM and DG
+    SCORE_CART_CONTROLLED = 22,
+    SCORE_CART_CAPTURES = 23,
+    SCORE_CART_RETURNS = 24
 };
 
 
@@ -340,6 +346,7 @@ public:
     void SetMinPlayers(uint32 MinPlayers) { m_MinPlayers = MinPlayers; }
     void SetLevelRange(uint32 min, uint32 max) { m_LevelMin = min; m_LevelMax = max; }
     void SetRated(bool state) { m_IsRated = state; }
+    void SetRatedBG(bool state) { m_IsRatedBG = state; }       // a rated battleground (10v10), rated like an arena (LoA)
     void SetArenaType(uint8 type) { m_ArenaType = type; }
     void SetArenaorBGType(bool _isArena) { m_IsArena = _isArena; }
     void SetWinner(uint8 winner) { m_Winner = winner; }
@@ -365,6 +372,8 @@ public:
     bool isArena() const { return m_IsArena; }
     bool isBattleground() const { return !m_IsArena; }
     bool isRated() const { return m_IsRated; }
+    bool IsRatedBG() const { return m_IsRatedBG; }
+    bool IsRatedMatch() const { return (isArena() && isRated()) || IsRatedBG(); }
 
     typedef std::map<uint64, BattlegroundPlayer> BattlegroundPlayerMap;
     BattlegroundPlayerMap const& GetPlayers() const { return m_Players; }
@@ -383,6 +392,7 @@ public:
     /// Relocate all players in ReviveQueue to the closest graveyard
     void RelocateDeadPlayers(uint64 queueIndex);
 
+    bool ChangePlayerTeam(Player* player, uint32 team);
     void StartBattleground();
 
     GameObject* GetBGObject(uint32 type);
@@ -415,6 +425,8 @@ public:
     virtual void FillInitialWorldStates(WorldStateBuilder& /*builder*/) { }
     void SendPacketToTeam(uint32 TeamID, WorldPacket* packet, Player* sender = NULL, bool self = true);
     void SendPacketToAll(WorldPacket* packet);
+    void BuildFlagsPositionsPacket(WorldPacket* data);
+    void SendFlagsPositions();
     void YellToAll(Creature* creature, const char* text, Language language);
 
     template<class Do>
@@ -463,6 +475,19 @@ public:
     int32 GetArenaTeamRatingChangeForTeam(uint32 Team) const { return m_ArenaTeamRatingChanges[GetTeamIndexByTeamId(Team)]; }
     int32 GetArenaTeamRatingChangeByIndex(uint32 index) const { return m_ArenaTeamRatingChanges[index]; }
     void SetArenaMatchmakerRating(uint32 Team, uint32 MMR) { m_ArenaTeamMMR[GetTeamIndexByTeamId(Team)] = MMR; }
+    // rated matches: the players of each side with their personal ratings (RatedPvp.h)
+    void SetRatedTeam(uint32 Team, std::shared_ptr<RatedPvpTeam> team) { m_ratedTeams[GetTeamIndexByTeamId(Team)] = team; }
+    RatedPvpTeam* GetRatedTeam(uint32 Team) const { return m_ratedTeams[GetTeamIndexByTeamId(Team)].get(); }
+    // team rating before and after the match, for the scoreboard (SMSG_PVP_LOG_DATA)
+    struct RatedResult { uint32 OldRating = 0; uint32 NewRating = 0; uint32 MatchmakerRating = 0; };
+    RatedResult const& GetRatedResult(uint32 teamIndex) const { return m_ratedResults[teamIndex]; }
+    void SetRatedResult(uint32 Team, uint32 oldRating, int32 change, uint32 mmr)
+    {
+        RatedResult& result = m_ratedResults[GetTeamIndexByTeamId(Team)];
+        result.OldRating = oldRating;
+        result.NewRating = (int32(oldRating) + change < 0) ? 0 : uint32(int32(oldRating) + change);
+        result.MatchmakerRating = mmr;
+    }
     uint32 GetArenaMatchmakerRating(uint32 Team) const { return m_ArenaTeamMMR[GetTeamIndexByTeamId(Team)]; }
     uint32 GetArenaMatchmakerRatingByIndex(uint32 index) const { return m_ArenaTeamMMR[index]; }
     void CheckArenaAfterTimerConditions();
@@ -479,6 +504,9 @@ public:
     // Battleground events
     virtual void EventPlayerDroppedFlag(Player* /*player*/) { }
     virtual void EventPlayerClickedOnFlag(Player* /*player*/, GameObject* /*target_obj*/) { }
+    virtual void EventPlayerClickedOnFlag(Player* /*player*/, Unit* /*target*/) { }      // capture spells 97372 / 97388 on a creature (Silvershard Mines track switches, Deepwind Gorge mines)
+    virtual bool CanSeeSpellClick(Player const* /*player*/, Unit const* /*clicked*/) { return true; }
+    void SendClearFlagsPositions();
     void EventPlayerLoggedIn(Player* player);
     void EventPlayerLoggedOut(Player* player);
     virtual void EventPlayerDamagedGO(Player* /*player*/, GameObject* /*go*/, uint32 /*eventType*/) { }
@@ -535,6 +563,12 @@ public:
     bool CanAwardArenaPoints() const { return m_LevelMin >= BG_AWARD_ARENA_POINTS_MIN_LEVEL; }
 
     virtual uint64 GetFlagPickerGUID(int32 /*team*/ = -1) const { return 0; }
+    virtual void GetFlagCarriers(std::list<uint64>& carriers) const
+    {
+        for (int32 team = TEAM_ALLIANCE; team <= TEAM_HORDE; ++team)
+            if (uint64 guid = GetFlagPickerGUID(team))
+                carriers.push_back(guid);
+    }
     virtual void SetDroppedFlagGUID(uint64 /*guid*/, int32 /*team*/ = -1) { }
     virtual void HandleQuestComplete(uint32 /*questid*/, Player* /*player*/) { }
     virtual bool CanActivateGO(int32 /*entry*/, uint32 /*team*/) const { return true; }
@@ -603,6 +637,9 @@ private:
     uint8  m_Winner;                                    // 0=alliance, 1=horde, 2=none
     int32  m_StartDelayTime;
     bool   m_IsRated;                                   // is this battle rated?
+    bool   m_IsRatedBG = false;
+    uint32 m_FlagsPositionsTimer = 0;
+    bool m_FlagsPositionsSent = false;
     bool   m_PrematureCountDown;
     uint32 m_PrematureCountDownTimer;
     char const* m_Name;
@@ -657,6 +694,8 @@ private:
 
     // Arena team ids by team
     uint32 m_ArenaTeamIds[BG_TEAMS_COUNT];
+    std::shared_ptr<RatedPvpTeam> m_ratedTeams[BG_TEAMS_COUNT];
+    RatedResult m_ratedResults[BG_TEAMS_COUNT];
 
     int32 m_ArenaTeamRatingChanges[BG_TEAMS_COUNT];
     uint32 m_ArenaTeamMMR[BG_TEAMS_COUNT];

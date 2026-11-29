@@ -3,6 +3,39 @@
 # See COPYRIGHT file for Copyright information
 #
 
+add_executable(cinematic_camera_model_tests CinematicCameraModelTests.cpp)
+add_executable(draconic_mending_tests DraconicMendingTests.cpp)
+target_include_directories(draconic_mending_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms)
+add_test(NAME draconic_mending_tests COMMAND draconic_mending_tests)
+target_include_directories(cinematic_camera_model_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Cinematic)
+add_test(NAME cinematic_camera_model_tests COMMAND cinematic_camera_model_tests)
+
+add_executable(transport_recovery_tests TransportRecoveryTests.cpp)
+target_include_directories(transport_recovery_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Transport)
+add_test(NAME transport_recovery_tests COMMAND transport_recovery_tests)
+
+add_executable(pvp_team_state_tests PvpTeamStateTests.cpp)
+target_include_directories(pvp_team_state_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Battlefield)
+add_test(NAME pvp_team_state_tests COMMAND pvp_team_state_tests)
+
+if(TARGET worldserver)
+  add_executable(pvp_script_hooks_tests PvpScriptHooksTests.cpp)
+  target_include_directories(pvp_script_hooks_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
+  get_target_property(PVP_TEST_LIBRARIES worldserver LINK_LIBRARIES)
+  target_link_libraries(pvp_script_hooks_tests ${PVP_TEST_LIBRARIES})
+  add_executable(smooth_flight_spline_tests SmoothFlightSplineTests.cpp)
+  target_include_directories(smooth_flight_spline_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
+  target_link_libraries(smooth_flight_spline_tests ${PVP_TEST_LIBRARIES})
+  add_test(NAME smooth_flight_spline_tests COMMAND smooth_flight_spline_tests)
+  set_tests_properties(smooth_flight_spline_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+  add_test(NAME pvp_script_hooks_tests COMMAND pvp_script_hooks_tests)
+  set_tests_properties(pvp_script_hooks_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+  if(MSVC)
+    skyfire_copy_windows_runtime_dependencies(pvp_script_hooks_tests)
+    skyfire_copy_windows_runtime_dependencies(smooth_flight_spline_tests)
+  endif()
+endif()
+
 add_executable(database_queue_tests
   ${CMAKE_SOURCE_DIR}/src/server/shared/Database/DatabaseQueue.cpp
   ${CMAKE_SOURCE_DIR}/src/server/shared/Database/DatabaseWorker.cpp
@@ -53,6 +86,7 @@ add_test(NAME database_setup_tests COMMAND database_setup_tests)
 
 add_executable(realm_socket_tests
   ${CMAKE_SOURCE_DIR}/src/server/authserver/Server/RealmSocket.cpp
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Debugging/Errors.cpp
   ${CMAKE_SOURCE_DIR}/src/server/shared/Packets/PacketLogServer.cpp
   PacketLogServerConfigStub.cpp
   RealmSocketLogStub.cpp
@@ -446,6 +480,7 @@ endif()
 target_link_libraries(sfsoap_service_tests Threads::Threads)
 
 add_test(NAME sfsoap_service_tests COMMAND sfsoap_service_tests)
+set_tests_properties(sfsoap_service_tests PROPERTIES TIMEOUT 15)
 
 add_executable(world_socket_session_state_tests
   WorldSocketSessionStateTests.cpp
@@ -532,6 +567,7 @@ add_executable(paladin_spell_calculation_tests
 
 target_include_directories(paladin_spell_calculation_tests PRIVATE
   ${CMAKE_SOURCE_DIR}/src/server/shared
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Debugging
   ${CMAKE_SOURCE_DIR}/src/server/shared/Utilities
   ${CMAKE_SOURCE_DIR}/src/server/scripts/Spells
 )
@@ -562,6 +598,7 @@ add_executable(pvp_power_tests
 )
 
 target_include_directories(pvp_power_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/dep/recastnavigation/Detour
   ${CMAKE_SOURCE_DIR}/src/server/shared
   ${CMAKE_SOURCE_DIR}/src/server/game/Combat
   ${CMAKE_SOURCE_DIR}/src/server/game/Miscellaneous
@@ -626,27 +663,13 @@ target_compile_definitions(death_knight_scent_of_blood_tests PRIVATE SKYFIRE_SOU
 add_test(NAME death_knight_scent_of_blood_tests COMMAND death_knight_scent_of_blood_tests)
 
 add_executable(battle_pet_packet_tests
+  BattlePetTestStores.cpp
   ${CMAKE_SOURCE_DIR}/src/server/game/BattlePet/BattlePet.cpp
   ${CMAKE_SOURCE_DIR}/src/server/game/BattlePet/BattlePetPackets.cpp
   GameDomainTestSupport.cpp
   BattlePetPacketTests.cpp
 )
 
-target_include_directories(battle_pet_packet_tests PRIVATE
-  ${CMAKE_BINARY_DIR}
-  ${CMAKE_SOURCE_DIR}/dep/g3dlite/include
-  ${CMAKE_SOURCE_DIR}/src/server/shared
-  ${CMAKE_SOURCE_DIR}/src/server/shared/DataStores
-  ${CMAKE_SOURCE_DIR}/src/server/shared/Debugging
-  ${CMAKE_SOURCE_DIR}/src/server/shared/Logging
-  ${CMAKE_SOURCE_DIR}/src/server/shared/Packets
-  ${CMAKE_SOURCE_DIR}/src/server/shared/Platform
-  ${CMAKE_SOURCE_DIR}/src/server/shared/Utilities
-  ${CMAKE_SOURCE_DIR}/src/server/game/BattlePet
-  ${CMAKE_SOURCE_DIR}/src/server/game/DataStores
-  ${CMAKE_SOURCE_DIR}/src/server/game/Server
-  ${CMAKE_SOURCE_DIR}/src/server/game/Server/Protocol
-)
 
 add_test(NAME battle_pet_packet_tests COMMAND battle_pet_packet_tests)
 
@@ -808,7 +831,7 @@ add_executable(game_domain_tests
   GameDomainTests.cpp
 )
 
-target_include_directories(game_domain_tests PRIVATE
+set(SKYFIRE_GAME_TEST_INCLUDE_DIRS
   ${CMAKE_BINARY_DIR}
   ${CMAKE_SOURCE_DIR}/dep/g3dlite/include
   ${CMAKE_SOURCE_DIR}/dep/recastnavigation/Detour
@@ -862,6 +885,7 @@ target_include_directories(game_domain_tests PRIVATE
   ${CMAKE_SOURCE_DIR}/src/server/game/Guilds
   ${CMAKE_SOURCE_DIR}/src/server/game/Handlers
   ${CMAKE_SOURCE_DIR}/src/server/game/Instances
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
   ${CMAKE_SOURCE_DIR}/src/server/game/Maps
   ${CMAKE_SOURCE_DIR}/src/server/game/Miscellaneous
   ${CMAKE_SOURCE_DIR}/src/server/game/Movement
@@ -882,4 +906,39 @@ target_include_directories(game_domain_tests PRIVATE
   ${MYSQL_INCLUDE_DIR}
 )
 
+target_include_directories(game_domain_tests PRIVATE ${SKYFIRE_GAME_TEST_INCLUDE_DIRS})
+target_include_directories(battle_pet_packet_tests PRIVATE ${SKYFIRE_GAME_TEST_INCLUDE_DIRS})
+
 add_test(NAME game_domain_tests COMMAND game_domain_tests)
+
+add_executable(profession_skill_field_tests ProfessionSkillFieldTests.cpp)
+target_include_directories(profession_skill_field_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Object/Updates
+)
+add_test(NAME profession_skill_field_tests COMMAND profession_skill_field_tests)
+
+add_executable(object_entry_condition_tests ObjectEntryConditionTests.cpp)
+target_include_directories(object_entry_condition_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Conditions
+)
+add_test(NAME object_entry_condition_tests COMMAND object_entry_condition_tests)
+
+add_executable(kill_reward_rules_tests
+  KillRewardRulesTests.cpp
+)
+
+target_include_directories(kill_reward_rules_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
+)
+
+add_test(NAME kill_reward_rules_tests COMMAND kill_reward_rules_tests)
+
+add_executable(item_spec_rules_tests
+  ItemSpecRulesTests.cpp
+)
+
+target_include_directories(item_spec_rules_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
+)
+
+add_test(NAME item_spec_rules_tests COMMAND item_spec_rules_tests)

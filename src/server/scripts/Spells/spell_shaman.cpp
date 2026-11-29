@@ -20,6 +20,7 @@
 #include "SpellScript.h"
 #include "SpellAuraEffects.h"
 #include "TemporarySummon.h"
+#include "VMapFactory.h"
 
 enum ShamanSpells
 {
@@ -71,6 +72,9 @@ enum ShamanSpells
     SPELL_SHAMAN_GLYPH_OF_LIGHTNING_SHIELD_MOD  = 142912,
     SPELL_SHAMAN_GLYPH_OF_PURGING               = 147762,
     SPELL_SHAMAN_GLYPH_OF_SHAMANISTIC_RAGE      = 63280,
+    SPELL_SHAMAN_GLYPH_OF_ASTRAL_FIXATION       = 147787,
+    SPELL_SHAMAN_GLYPH_OF_FAR_SIGHT             = 58059,
+    SPELL_SHAMAN_GLYPH_OF_SPIRIT_WOLF           = 147770,
 
     SPELL_SHAMAN_GLYPH_OF_THUNDERSTORM          = 62132,
     SPELL_SHAMAN_GROUNDING_TOTEM_EFFECT         = 8178,
@@ -1109,6 +1113,109 @@ public:
     SpellScript* GetSpellScript() const OVERRIDE
     {
         return new spell_sha_glyph_of_lakestrider_SpellScript();
+    }
+};
+
+// 2645 - Ghost Wolf
+// The client lets Ghost Wolf be cast while dead; only Glyph of Spirit Wolf (147770) allows it.
+class spell_sha_glyph_of_spirit_wolf : public SpellScriptLoader
+{
+public:
+    spell_sha_glyph_of_spirit_wolf() : SpellScriptLoader("spell_sha_glyph_of_spirit_wolf") { }
+
+    class spell_sha_glyph_of_spirit_wolf_SpellScript : public SpellScript
+    {
+        PrepareSpellScript(spell_sha_glyph_of_spirit_wolf_SpellScript);
+
+        SpellCastResult CheckCast()
+        {
+            if (!GetCaster()->IsAlive() && !GetCaster()->HasAura(SPELL_SHAMAN_GLYPH_OF_SPIRIT_WOLF))
+                return SpellCastResult::SPELL_FAILED_CASTER_DEAD;
+
+            return SpellCastResult::SPELL_CAST_OK;
+        }
+
+        void Register() OVERRIDE
+        {
+            OnCheckCast += SpellCheckCastFn(spell_sha_glyph_of_spirit_wolf_SpellScript::CheckCast);
+        }
+    };
+
+    SpellScript* GetSpellScript() const OVERRIDE
+    {
+        return new spell_sha_glyph_of_spirit_wolf_SpellScript();
+    }
+};
+
+// 6196 - Far Sight
+// Only usable outdoors unless the shaman has Glyph of Far Sight (58059). The spell has no outdoors attribute.
+class spell_sha_far_sight : public SpellScriptLoader
+{
+public:
+    spell_sha_far_sight() : SpellScriptLoader("spell_sha_far_sight") { }
+
+    class spell_sha_far_sight_SpellScript : public SpellScript
+    {
+        PrepareSpellScript(spell_sha_far_sight_SpellScript);
+
+        SpellCastResult CheckCast()
+        {
+            Unit* caster = GetCaster();
+            if (caster->GetTypeId() == TypeID::TYPEID_PLAYER && !caster->HasAura(SPELL_SHAMAN_GLYPH_OF_FAR_SIGHT) &&
+                VMAP::VMapFactory::createOrGetVMapManager()->isLineOfSightCalcEnabled() &&
+                !caster->GetMap()->IsOutdoors(caster->GetPositionX(), caster->GetPositionY(), caster->GetPositionZ()))
+                return SpellCastResult::SPELL_FAILED_ONLY_OUTDOORS;
+
+            return SpellCastResult::SPELL_CAST_OK;
+        }
+
+        void Register() OVERRIDE
+        {
+            OnCheckCast += SpellCheckCastFn(spell_sha_far_sight_SpellScript::CheckCast);
+        }
+    };
+
+    SpellScript* GetSpellScript() const OVERRIDE
+    {
+        return new spell_sha_far_sight_SpellScript();
+    }
+};
+
+// 556 - Astral Recall
+// Glyph of Astral Fixation (147787): go to the capital's Earthshrine instead of the home location.
+// No spell_target_position data exists for the glyph's own teleports (147901, 147902), so the
+// destination is the middle of the Earthshrine's portal ring (portal gameobject spawns).
+class spell_sha_astral_recall : public SpellScriptLoader
+{
+public:
+    spell_sha_astral_recall() : SpellScriptLoader("spell_sha_astral_recall") { }
+
+    class spell_sha_astral_recall_SpellScript : public SpellScript
+    {
+        PrepareSpellScript(spell_sha_astral_recall_SpellScript);
+
+        void HandleTeleport(SpellEffIndex effIndex)
+        {
+            Player* player = GetHitPlayer();
+            if (!player || !player->HasAura(SPELL_SHAMAN_GLYPH_OF_ASTRAL_FIXATION))
+                return;
+
+            PreventHitDefaultEffect(effIndex);
+            if (player->GetTeam() == ALLIANCE)
+                player->TeleportTo(0, -8209.24f, 425.82f, 118.0f, 0.0f);    // Stormwind, Eastern Earthshrine
+            else
+                player->TeleportTo(1, 2048.13f, -4376.94f, 98.5f, 0.0f);    // Orgrimmar, Western Earthshrine
+        }
+
+        void Register() OVERRIDE
+        {
+            OnEffectHitTarget += SpellEffectFn(spell_sha_astral_recall_SpellScript::HandleTeleport, EFFECT_0, SPELL_EFFECT_TELEPORT_UNITS);
+        }
+    };
+
+    SpellScript* GetSpellScript() const OVERRIDE
+    {
+        return new spell_sha_astral_recall_SpellScript();
     }
 };
 
@@ -3131,9 +3238,9 @@ public:
             {
                 switch (player->GetTalentSpecialization(player->GetActiveSpec()))
                 {
-                case TALENT_TREE_SHAMAN_ENHANCEMENT:
-                case TALENT_TREE_SHAMAN_ELEMENTAL:
-                case TALENT_TREE_SHAMAN_RESTORATION:
+                case SPEC_SHAMAN_ENHANCEMENT:
+                case SPEC_SHAMAN_ELEMENTAL:
+                case SPEC_SHAMAN_RESTORATION:
                     return SpellCastResult::SPELL_CAST_OK;
                 default:
                     return SpellCastResult::SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
@@ -3149,16 +3256,16 @@ public:
             {
                 switch (player->GetTalentSpecialization(player->GetActiveSpec()))
                 {
-                case TALENT_TREE_SHAMAN_ENHANCEMENT:
+                case SPEC_SHAMAN_ENHANCEMENT:
                     player->RemoveSpellCooldown(SPELL_SHAMAN_STORMSTRIKE, true);
                     player->RemoveSpellCooldown(SPELL_SHAMAN_STORMBLAST, true);
                     player->CastSpell(player, SPELL_SHAMAN_ASCENDANCE_ENHANCEMENT, true);
                     break;
-                case TALENT_TREE_SHAMAN_ELEMENTAL:
+                case SPEC_SHAMAN_ELEMENTAL:
                     player->RemoveSpellCooldown(SPELL_SHAMAN_LAVA_BURST, true);
                     player->CastSpell(player, SPELL_SHAMAN_ASCENDANCE_ELEMENTAL, true);
                     break;
-                case TALENT_TREE_SHAMAN_RESTORATION:
+                case SPEC_SHAMAN_RESTORATION:
                     player->CastSpell(player, SPELL_SHAMAN_ASCENDANCE_RESTORATION, true);
                     break;
                 default:
@@ -3876,8 +3983,149 @@ public:
     }
 };
 
+// ---- C2 Shaman ports from Legends of Azeroth Pandaria (spell_shaman.cpp) ----
+namespace
+{
+    enum ShamanC2Spells
+    {
+        SPELL_SHAMAN_C2_FROZEN_POWER            = 63374,
+        SPELL_SHAMAN_C2_FROST_SHOCK_FREEZE      = 63685,
+        SPELL_SHAMAN_C2_SPIRIT_HUNT_HEAL        = 58879,
+        SPELL_SHAMAN_C2_SEARING_FLAMES_TALENT   = 77657,
+        SPELL_SHAMAN_C2_SEARING_FLAMES_BUFF     = 77661,
+    };
+}
+
+// 8056 - Frost Shock
+// Frozen Power (63374): Frost Shock also roots the target (63685).
+class spell_sha_frozen_power : public SpellScriptLoader
+{
+public:
+    spell_sha_frozen_power() : SpellScriptLoader("spell_sha_frozen_power") { }
+
+    class spell_sha_frozen_power_SpellScript : public SpellScript
+    {
+        PrepareSpellScript(spell_sha_frozen_power_SpellScript);
+
+        bool Validate(SpellInfo const* /*spellInfo*/) OVERRIDE
+        {
+            return sSpellMgr->GetSpellInfo(SPELL_SHAMAN_C2_FROST_SHOCK_FREEZE) != NULL;
+        }
+
+        void HandleAfterHit()
+        {
+            Unit* caster = GetCaster();
+            if (Unit* target = GetHitUnit())
+                if (caster->HasAura(SPELL_SHAMAN_C2_FROZEN_POWER))
+                    caster->CastSpell(target, SPELL_SHAMAN_C2_FROST_SHOCK_FREEZE, true);
+        }
+
+        void Register() OVERRIDE
+        {
+            AfterHit += SpellHitFn(spell_sha_frozen_power_SpellScript::HandleAfterHit);
+        }
+    };
+
+    SpellScript* GetSpellScript() const OVERRIDE
+    {
+        return new spell_sha_frozen_power_SpellScript();
+    }
+};
+
+// 58877 - Spirit Hunt (Feral Spirit wolves)
+// The wolves' melee heals them and the shaman for a share of the damage done.
+class spell_sha_spirit_hunt : public SpellScriptLoader
+{
+public:
+    spell_sha_spirit_hunt() : SpellScriptLoader("spell_sha_spirit_hunt") { }
+
+    class spell_sha_spirit_hunt_AuraScript : public AuraScript
+    {
+        PrepareAuraScript(spell_sha_spirit_hunt_AuraScript);
+
+        bool Validate(SpellInfo const* /*spellInfo*/) OVERRIDE
+        {
+            return sSpellMgr->GetSpellInfo(SPELL_SHAMAN_C2_SPIRIT_HUNT_HEAL) != NULL;
+        }
+
+        bool CheckProc(ProcEventInfo& eventInfo)
+        {
+            return eventInfo.GetDamageInfo() && eventInfo.GetDamageInfo()->GetDamage() > 0;
+        }
+
+        void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+        {
+            PreventDefaultAction();
+
+            Unit* wolf = GetUnitOwner();
+            int32 heal = CalculatePct(int32(eventInfo.GetDamageInfo()->GetDamage()), aurEff->GetAmount());
+            if (heal <= 0)
+                return;
+
+            if (Unit* shaman = wolf->GetOwner())
+                wolf->CastCustomSpell(shaman, SPELL_SHAMAN_C2_SPIRIT_HUNT_HEAL, &heal, NULL, NULL, true);
+            wolf->CastCustomSpell(wolf, SPELL_SHAMAN_C2_SPIRIT_HUNT_HEAL, &heal, NULL, NULL, true);
+        }
+
+        void Register() OVERRIDE
+        {
+            DoCheckProc += AuraCheckProcFn(spell_sha_spirit_hunt_AuraScript::CheckProc);
+            OnEffectProc += AuraEffectProcFn(spell_sha_spirit_hunt_AuraScript::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+        }
+    };
+
+    AuraScript* GetAuraScript() const OVERRIDE
+    {
+        return new spell_sha_spirit_hunt_AuraScript();
+    }
+};
+
+// 3606 - Searing Bolt (Searing Totem), 57984 - Fire Blast, 12470 - Fire Nova (Fire Elemental)
+// Searing Flames (77657): damage from the Searing Totem or Fire Elemental gives the shaman a stack of
+// Searing Flames (77661), consumed by Lava Lash. LoA does this with a server-side proc aura on the
+// summon; here the summons' attacks grant the stack directly.
+class spell_sha_searing_flames_generate : public SpellScriptLoader
+{
+public:
+    spell_sha_searing_flames_generate() : SpellScriptLoader("spell_sha_searing_flames_generate") { }
+
+    class spell_sha_searing_flames_generate_SpellScript : public SpellScript
+    {
+        PrepareSpellScript(spell_sha_searing_flames_generate_SpellScript);
+
+        bool Validate(SpellInfo const* /*spellInfo*/) OVERRIDE
+        {
+            return sSpellMgr->GetSpellInfo(SPELL_SHAMAN_C2_SEARING_FLAMES_BUFF) != NULL;
+        }
+
+        void HandleAfterHit()
+        {
+            if (GetHitDamage() <= 0)
+                return;
+
+            Unit* caster = GetCaster();
+            Unit* shaman = caster ? caster->GetOwner() : NULL;
+            if (shaman && shaman->GetTypeId() == TypeID::TYPEID_PLAYER && shaman->HasAura(SPELL_SHAMAN_C2_SEARING_FLAMES_TALENT))
+                shaman->CastSpell(shaman, SPELL_SHAMAN_C2_SEARING_FLAMES_BUFF, true);
+        }
+
+        void Register() OVERRIDE
+        {
+            AfterHit += SpellHitFn(spell_sha_searing_flames_generate_SpellScript::HandleAfterHit);
+        }
+    };
+
+    SpellScript* GetSpellScript() const OVERRIDE
+    {
+        return new spell_sha_searing_flames_generate_SpellScript();
+    }
+};
+
 void AddSC_shaman_spell_scripts()
 {
+    new spell_sha_frozen_power();
+    new spell_sha_spirit_hunt();
+    new spell_sha_searing_flames_generate();
     new spell_sha_ancestral_awakening();
     new spell_sha_ancestral_awakening_proc();
     new spell_sha_ancestral_guidance();
@@ -3900,6 +4148,9 @@ void AddSC_shaman_spell_scripts()
     new spell_sha_glyph_of_lakestrider();
     new spell_sha_glyph_of_purging();
     new spell_sha_glyph_of_shamanistic_rage();
+    new spell_sha_glyph_of_spirit_wolf();
+    new spell_sha_far_sight();
+    new spell_sha_astral_recall();
     new spell_sha_healing_rain();
     new spell_sha_healing_stream();
     new spell_sha_heroism();

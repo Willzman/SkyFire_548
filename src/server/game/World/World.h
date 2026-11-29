@@ -150,6 +150,9 @@ enum class WorldBoolConfigs
     CONFIG_CHATLOG_BGROUND,
     CONFIG_AUTOBROADCAST,
     CONFIG_DBC_ENFORCE_ITEM_ATTRIBUTES,
+    CONFIG_LFG_DUNGEON_IGNORE_ROLES,
+    CONFIG_LFG_SOLO_QUEUE,
+    CONFIG_LFG_REQUIRE_ROLES,
     CONFIG_PRESERVE_CUSTOM_CHANNELS,
     CONFIG_PDUMP_NO_PATHS,
     CONFIG_PDUMP_NO_OVERWRITE,
@@ -328,6 +331,10 @@ enum class WorldIntConfigs
     CONFIG_PRESERVE_CUSTOM_CHANNEL_DURATION,
     CONFIG_PERSISTENT_CHARACTER_CLEAN_FLAGS,
     CONFIG_LFG_OPTIONSMASK,
+    CONFIG_LFG_DUNGEON_MIN_PLAYERS,
+    CONFIG_LFG_SCENARIO_MIN_PLAYERS,
+    CONFIG_LFG_RAID_FINDER_MIN_PLAYERS,
+    CONFIG_CHALLENGE_MODE_ITEM_LEVEL_CAP,
     CONFIG_MAX_INSTANCES_PER_HOUR,
     CONFIG_WARDEN_CLIENT_RESPONSE_DELAY,
     CONFIG_WARDEN_CLIENT_CHECK_HOLDOFF,
@@ -397,6 +404,7 @@ enum class Rates
     RATE_XP_QUEST,
     RATE_XP_GUILD_MODIFIER,
     RATE_XP_EXPLORE,
+    RATE_XP_PET_BATTLE_PLAYER,
     RATE_REPAIRCOST,
     RATE_REPUTATION_GAIN,
     RATE_REPUTATION_LFG_BONUS,
@@ -516,6 +524,7 @@ enum WorldStates
     WS_MONTHLY_QUEST_RESET_TIME = 20007,                     // Next monthly reset time
     // Cata specific custom worldstates
     WS_GUILD_WEEKLY_RESET_TIME = 20050,                     // Next guild week reset time
+    WS_ARENA_SEASON_ID = 20051,                     // Arena season the season-end rewards were last given for (RatedPvpMgr)
 };
 
 /// Storage class for commands issued for delayed execution
@@ -649,7 +658,10 @@ public:
     uint16 GetConfigMaxSkillValue() const
     {
         uint8 lvl = uint8(getIntConfig(WorldIntConfigs::CONFIG_MAX_PLAYER_LEVEL));
-        return lvl > 60 ? 300 + ((lvl - 60) * 75) / 10 : lvl * 5;
+        // 300 at 60, 375 at 70, 450 at 80, 525 at 85, 600 at 90
+        return lvl > 85 ? 525 + ((lvl - 85) * 75) / 5 :
+               lvl > 80 ? 450 + ((lvl - 80) * 75) / 5 :
+               lvl > 60 ? 300 + ((lvl - 60) * 75) / 10 : lvl * 5;
     }
 
     void SetInitialWorldSettings();
@@ -762,7 +774,9 @@ public:
     static int32 GetVisibilityNotifyPeriodInBGArenas() { return m_visibility_notify_periodInBGArenas; }
 
     void ProcessCliCommands();
-    void QueueCliCommand(CliCommandHolder* commandHolder) { cliCmdQueue.add(commandHolder); }
+    void QueueCliCommand(CliCommandHolder* commandHolder);
+    // World thread only, before teardown. Completes pending requests without executing them.
+    void CloseCliCommands();
 
     void ForceGameEventUpdate();
 

@@ -48,6 +48,15 @@ private:
     uint32 m_groupID;
     bool m_Formed;
 
+    struct SmoothFlightMember
+    {
+        uint32 splineId = 0;
+        uint32 joinNode = 0;
+        bool joining = false;
+    };
+    uint32 m_smoothLeaderSplineId = 0;
+    std::map<Creature*, SmoothFlightMember> m_smoothFlightMembers;
+
 public:
     //Group cannot be created empty
     explicit CreatureGroup(uint32 id) : m_leader(NULL), m_groupID(id), m_Formed(false) { }
@@ -57,12 +66,14 @@ public:
     uint32 GetId() const { return m_groupID; }
     bool isEmpty() const { return m_members.empty(); }
     bool isFormed() const { return m_Formed; }
+    CreatureGroupMemberType const& GetMembers() const { return m_members; }
 
     void AddMember(Creature* member);
     void RemoveMember(Creature* member);
     void FormationReset(bool dismiss);
 
     void LeaderMoveTo(float x, float y, float z);
+    void UpdateSmoothFlightFollowers();
     void MemberAttackStart(Creature* member, Unit* target);
 };
 

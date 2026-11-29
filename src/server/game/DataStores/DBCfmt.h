@@ -34,13 +34,14 @@ char const ChrClassesXPowerTypesfmt[] = "dii";
 char const ChrSpecializationfmt[] = "nxiixiixxxxxxx";
 char const CinematicCameraEntryfmt[] = "nsiffff";
 char const CinematicSequencesEntryfmt[] = "nxixxxxxxx";
-char const CreatureDisplayInfofmt[] = "dixxfxxxxxxxxxxxxxxx";
-char const CreatureModelDatafmt[] = "dxxxxxxxxxxxxxxffxxxxxxxxxxxxxxxxx";
+char const CreatureDisplayInfofmt[] = "dixxfixxxxxxxxxxxxxx";
+char const CreatureModelDatafmt[] = "dxsxxxxxxxxxxxxffxxxxxxxxxxxxxxxxx";
 char const CreatureFamilyfmt[] = "nfifiiiiixsx";
 char const CreatureSpellDatafmt[] = "diiiixxxx";
 char const CreatureTypefmt[] = "nxx";
 char const Criteriafmt[] = "niiiiiiiiiii";
 char const CriteriaTreefmt[] = "niixxixx";
+char const ScenarioStepfmt[] = "niiixxi";
 char const CurrencyTypesfmt[] = "nixxxxxiiixx";
 char const DestructibleModelDatafmt[] = "dixxxixxxxixxxxxxxxxxxXX";
 char const Difficultyfmt[] = "niixxxixxxxx";
@@ -90,6 +91,8 @@ char const ItemLimitCategoryEntryfmt[] = "dxii";
 char const ItemRandomPropertiesfmt[] = "nxiiixxs";
 char const ItemRandomSuffixfmt[] = "nsxiiiiiiiiii";
 char const ItemSetEntryfmt[] = "dsxxxxxxxxxxxxxxxxxiiiiiiiiiiiiiiiiii";
+char const ItemSpecEntryfmt[] = "xiiiiii";
+char const ItemSpecOverrideEntryfmt[] = "xii";
 char const LFGDungeonEntryfmt[] = "nsiiiiiiiiiixixixiiiixxxiixxx";
 char const LiquidTypefmt[] = "nxxixixxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
 char const LockEntryfmt[] = "diiiiiiiiiiiiiiiiiiiiiiiixxxxxxxx";
@@ -121,7 +124,7 @@ char const SoundEntriesfmt[] = "nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
 char const SpecializationSpellsfmt[] = "diiix";
 
 
-char const SpellAuraOptionsEntryfmt[] = "dxxiiiixx";
+char const SpellAuraOptionsEntryfmt[] = "dxxiiiiii";
 char const SpellAuraRestrictionsEntryfmt[] = "dxxiiiiiiii";
 char const SpellCastingRequirementsEntryfmt[] = "dixxixi";
 char const SpellCastTimefmt[] = "dixx";
@@ -138,31 +141,33 @@ char const SpellMiscfmt[] = "dxxiiiiiiiiiixxxxiiifiiiii";
 char const SpellRangefmt[] = "nffffixx";
 char const SpellScalingEntryfmt[] = "diiiifiii";
 char const SpellShapeshiftEntryfmt[] = "dixixx";
-char const SpellTargetRestrictionsEntryfmt[] = "dxxxxixii";
+char const SpellTargetRestrictionsEntryfmt[] = "diixxixii";
 char const SpellTotemsEntryfmt[] = "diiii";
 
 //
-char const SpellDifficultyfmt[] = "niiii";
-const std::string CustomSpellDifficultyfmt = "ppppp";
-const std::string CustomSpellDifficultyIndex = "id";
-//                                             0         10        20    26
+//                                             0         10        20
 char const SpellEffectEntryfmt[] = "niifiiiffiiiiiifiifiiiiixiiiix";
-const std::string CustomSpellEffectEntryfmt = "ppppppppppapppappppppppppp";
+const std::string CustomSpellEffectEntryfmt = "papppppppppapppappppppapapppp";
 const std::string CustomSpellEffectEntryIndex = "Id";
-//const std::string CustomSpellEntryfmt = "ppppppppppppppapaaaaaaaaapaaaaaapapppaapppaaapa";
-//const std::string CustomSpellEntryIndex = "Id";
+// The trailing 'a' in the next two skips the Comment column of the sql table
+const std::string CustomSpellEntryfmt = "paaaaaaaaapapppapppaapaapa";
+const std::string CustomSpellEntryIndex = "Id";
+const std::string CustomSpellMiscfmt = "paappppppppppaaaapppaaaaapa";
+const std::string CustomSpellMiscIndex = "Id";
 char const SpellEffectScalingfmt[] = "nfffxi";
 char const SpellFocusObjectfmt[] = "nx";
 char const SpellItemEnchantmentfmt[] = "nxiiiiiiiiisiiiiiiiixxxxxx";
 char const SpellItemEnchantmentConditionfmt[] = "nbbbbbxxxxxbbbbbbbbbbiiiiiXXXXX";
 char const SpellRadiusfmt[] = "nffxf";
 char const SpellPowerEntryfmt[] = "dixiiiiixffix";
+char const SpellProcsPerMinuteEntryfmt[] = "nfx";
+char const SpellProcsPerMinuteModEntryfmt[] = "niifi";
 char const SpellRuneCostfmt[] = "niiiii";
 char const SpellShapeshiftFormfmt[] = "nxxiixiiixxiiiiiiiiix";
 
 char const SummonPropertiesfmt[] = "niiiii";
 char const TalentEntryfmt[] = "nxixixxxiix";
-char const TaxiNodesEntryfmt[] = "difffsiixxxx";
+char const TaxiNodesEntryfmt[] = "difffsiixixx";
 char const TaxiPathEntryfmt[] = "niii";
 char const TaxiPathNodeEntryfmt[] = "diiifffiiii";
 char const TotemCategoryEntryfmt[] = "dxii";
@@ -171,7 +176,7 @@ char const TransportAnimationfmt[] = "diifffx";
 char const TransportRotationfmt[] = "diiffff";
 char const VehicleEntryfmt[] = "nixxxxxiiiiiiiixxxxxxxxxxxxxxxxxxxxxxxixx";
 char const VehicleSeatEntryfmt[] = "nixfffxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxixxxxxxxxxxxxxxxxxxxxx";
-char const WMOAreaTableEntryfmt[] = "diiixxxxxiixxxx";
+char const WMOAreaTableEntryfmt[] = "niiixxxxxiixxxx";
 char const WorldMapAreaEntryfmt[] = "xidxffffixxxxx";
 char const WorldMapOverlayEntryfmt[] = "dxiiiixxxxxxxxxx";
 char const WorldSafeLocsEntryfmt[] = "nifffxx";

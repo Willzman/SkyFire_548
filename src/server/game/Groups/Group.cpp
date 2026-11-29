@@ -1547,21 +1547,22 @@ void Group::MasterLoot(Loot* /*loot*/, WorldObject* pLootedObject)
     }
 }
 
-void Group::CountRollVote(uint64 playerGUID, uint64 Guid, RollType Choice)
+bool Group::CountRollVote(uint64 playerGUID, uint64 Guid, RollType Choice)
 {
     Rolls::iterator rollI = GetRoll(Guid);
     if (rollI == RollId.end())
-        return;
+        return false;
     Roll* roll = *rollI;
 
     Roll::PlayerVote::iterator itr = roll->playerVote.find(playerGUID);
     // this condition means that player joins to the party after roll begins
-    if (itr == roll->playerVote.end())
-        return;
+    // a player who already voted (or was auto-passed) can't vote again
+    if (itr == roll->playerVote.end() || itr->second != RollType::MAX_ROLL_TYPE)
+        return false;
 
     if (roll->getLoot())
         if (roll->getLoot()->items.empty())
-            return;
+            return false;
 
     switch (Choice)
     {
@@ -1585,10 +1586,14 @@ void Group::CountRollVote(uint64 playerGUID, uint64 Guid, RollType Choice)
             ++roll->totalGreed;
             itr->second = RollType::ROLL_DISENCHANT;
             break;
+        default:                                                      // not a valid vote
+            return false;
     }
 
     if (roll->totalPass + roll->totalNeed + roll->totalGreed >= roll->totalPlayersRolling)
         CountTheRoll(rollI);
+
+    return true;
 }
 
 //called when roll timer expires
@@ -1772,7 +1777,7 @@ void Group::SetTargetIcon(uint8 id, ObjectGuid whoGuid, ObjectGuid targetGuid, u
 
     data.WriteGuidBytes(targetGuid, 1);
 
-    data << uint8(id);
+    data << uint8(Index);
 
     data.WriteGuidBytes(whoGuid, 0, 5, 3);
     data.WriteGuidBytes(targetGuid, 7, 6);
@@ -1780,7 +1785,7 @@ void Group::SetTargetIcon(uint8 id, ObjectGuid whoGuid, ObjectGuid targetGuid, u
     data.WriteGuidBytes(targetGuid, 2, 4, 0, 3, 5);
     data.WriteGuidBytes(whoGuid, 6);
 
-    data << uint8(Index);
+    data << uint8(id);
 
     data.WriteGuidBytes(whoGuid, 4, 2, 7);
 
@@ -1800,8 +1805,14 @@ void Group::SendTargetIconList(WorldSession* session)
         return;
 
     uint8 Index = 0;
+    uint32 count = 0;
+    for (uint8 i = 0; i < TARGETICONCOUNT; ++i)
+        if (m_targetIcons[i] != 0)
+            ++count;
+
+    ByteBuffer dataBuffer;
     WorldPacket data(SMSG_RAID_TARGET_UPDATE_ALL, (1 + TARGETICONCOUNT * 9));
-    data.WriteBits(0, 25);
+    data.WriteBits(count, 23);
 
     for (uint8 i = 0; i < TARGETICONCOUNT; ++i)
     {
@@ -1812,11 +1823,13 @@ void Group::SendTargetIconList(WorldSession* session)
 
         data.WriteGuidMask(guid, 2, 1, 3, 7, 6, 4, 0, 5);
 
-        data.WriteGuidBytes(guid, 4, 7, 1, 0, 6, 5, 3);
-        data << uint8(i);
-        data.WriteGuidBytes(guid, 2);
+        dataBuffer.WriteGuidBytes(guid, 4, 7, 1, 0, 6, 5, 3);
+        dataBuffer << uint8(i);
+        dataBuffer.WriteGuidBytes(guid, 2);
     }
 
+    data.FlushBits();
+    data.append(dataBuffer);
     data << uint8(Index);
 
     session->SendPacket(&data);
@@ -2002,8 +2015,10 @@ void Group::SendUpdateToPlayer(uint64 playerGUID, MemberSlot* slot)
 
     //if (hasInstanceDifficulty)
     {
-        data << uint32(m_raidDifficulty);               // raid Difficulty
+        // Dungeon first, then raid (as LoA and pandaria_548). Swapped, the
+        // client showed the raid difficulty as "Dungeon Difficulty set to 10 Player".
         data << uint32(m_dungeonDifficulty);            // dungeon Difficulty
+        data << uint32(m_raidDifficulty);               // raid Difficulty
     }
 
     data.append(memberData);
@@ -2616,7 +2631,42 @@ void Group::ResetInstances(InstanceResetMethod method, bool isRaid, Player* Send
         {
             // do not reset the instance, just unbind if others are permanently bound to it
             if (instanceSave->CanReset())
+            {
+                // offline raid members saved inside the instance would log in to a fresh copy of it:
+                // move them to the graveyard nearest to the entrance instead
+                if (map && isRaidGroup() && map->IsDungeon() && SendMsgTo)
+                {
+                    if (AreaTriggerStruct const* instanceEntrance = sObjectMgr->GetGoBackTrigger(map->GetId()))
+                    {
+                        if (WorldSafeLocsEntry const* graveyard = sObjectMgr->GetClosestGraveYard(instanceEntrance->target_X, instanceEntrance->target_Y,
+                            instanceEntrance->target_Z, instanceEntrance->target_mapId, SendMsgTo->GetTeam()))
+                        {
+                            uint32 const zoneId = sMapMgr->GetZoneId(graveyard->map_id, graveyard->x, graveyard->y, graveyard->z);
+
+                            for (MemberSlot const& member : GetMemberSlots())
+                            {
+                                if (ObjectAccessor::FindPlayerInOrOutOfWorld(member.guid))
+                                    continue;
+
+                                PreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHARACTER_POSITION_BY_MAPID);
+                                stmt->setFloat(0, graveyard->x);
+                                stmt->setFloat(1, graveyard->y);
+                                stmt->setFloat(2, graveyard->z);
+                                stmt->setFloat(3, instanceEntrance->target_Orientation);
+                                stmt->setUInt16(4, uint16(graveyard->map_id));
+                                stmt->setUInt16(5, uint16(zoneId));
+                                stmt->setUInt32(6, GUID_LOPART(member.guid));
+                                stmt->setUInt16(7, uint16(map->GetId()));
+                                CharacterDatabase.Execute(stmt);
+                            }
+                        }
+                    }
+                    else
+                        SF_LOG_DEBUG("maps", "Group::ResetInstances: no entrance found for map %u", map->GetId());
+                }
+
                 instanceSave->DeleteFromDB();
+            }
             else
             {
                 PreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_GROUP_INSTANCE_BY_INSTANCE);

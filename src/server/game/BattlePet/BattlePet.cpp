@@ -148,6 +148,38 @@ bool BattlePetAbilityEffectRemovesAura(uint32 propertiesId)
     return propertiesId == BATTLE_PET_EFFECT_REMOVE_AURA;
 }
 
+bool BattlePetAbilityEffectIsPeriodicTrigger(uint32 propertiesId)
+{
+    return propertiesId == BATTLE_PET_EFFECT_PERIODIC_TRIGGER
+        || propertiesId == BATTLE_PET_EFFECT_PERIODIC_POSITIVE_TRIGGER;
+}
+
+bool BattlePetAbilityEffectIsPeriodicTriggerOnTarget(uint32 propertiesId)
+{
+    return propertiesId == BATTLE_PET_EFFECT_PERIODIC_TRIGGER;
+}
+
+bool BattlePetAbilityCatchChance(uint32 abilityId, uint8 failedAttempts, float& chance)
+{
+    uint8 const turnCount = BattlePetAbilityTurnCount(abilityId);
+    for (uint8 turnIndex = 1; turnIndex <= turnCount; ++turnIndex)
+    {
+        for (BattlePetAbilityEffectEntry const* effectEntry : BattlePetAbilityEffectsForTurn(abilityId, turnIndex))
+        {
+            if (!effectEntry || effectEntry->PropertiesId != BATTLE_PET_EFFECT_CATCH)
+                continue;
+
+            // Trap 20 + 20 per failed toss, Strong Trap 25 + 25, Pristine Trap 30 + 30, GM Trap 0 + 100.
+            uint32 const total = effectEntry->PropertyValues[0]
+                + uint32(failedAttempts) * effectEntry->PropertyValues[1];
+            chance = float(std::min<uint32>(total, 100));
+            return true;
+        }
+    }
+
+    return false;
+}
+
 bool BattlePetAbilityEffectIsKillHeal(uint32 propertiesId, BattlePetAbilityEffectEntry const* effectEntry)
 {
     if (!effectEntry)
@@ -211,6 +243,17 @@ uint16 BattlePetExperienceReward(uint8 petLevel, uint8 enemyLevel, uint8 partici
 
     uint32 const reward = (uint32(enemyLevel) + 9) * uint32(levelDifference + 5);
     return uint16(std::min<uint32>(reward / participatingPetCount, 0xFFFF));
+}
+
+// A won PvE battle pays the owner character experience unless the team's highest-level pet outlevels the
+// highest-level enemy pet by more than 5 levels (Wowpedia, Pet Battle System: a win against a team within
+// 5 levels of the player's highest-level pet).
+bool BattlePetBattlePaysPlayerExperience(uint8 highestAllyLevel, uint8 highestEnemyLevel)
+{
+    if (!highestAllyLevel || !highestEnemyLevel)
+        return false;
+
+    return uint32(highestAllyLevel) <= uint32(highestEnemyLevel) + 5;
 }
 
 uint8 BattlePetNormalizeWildLevel(uint8 level)

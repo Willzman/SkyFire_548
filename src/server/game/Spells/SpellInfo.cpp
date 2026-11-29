@@ -88,7 +88,8 @@ bool SpellEffectInfo::IsAreaAuraEffect() const
         Effect == SPELL_EFFECT_APPLY_AREA_AURA_FRIEND ||
         Effect == SPELL_EFFECT_APPLY_AREA_AURA_ENEMY ||
         Effect == SPELL_EFFECT_APPLY_AREA_AURA_PET ||
-        Effect == SPELL_EFFECT_APPLY_AREA_AURA_OWNER)
+        Effect == SPELL_EFFECT_APPLY_AREA_AURA_OWNER ||
+        Effect == SPELL_EFFECT_APPLY_AURA_ON_PET)
         return true;
     return false;
 }
@@ -547,7 +548,7 @@ SpellEffectInfo::StaticData SpellEffectInfo::_data[TOTAL_SPELL_EFFECTS] =
     {EFFECT_IMPLICIT_TARGET_NONE,     TARGET_OBJECT_TYPE_DEST}, // 171 SPELL_EFFECT_171
     {EFFECT_IMPLICIT_TARGET_EXPLICIT, TARGET_OBJECT_TYPE_UNIT}, // 172 SPELL_EFFECT_172
     {EFFECT_IMPLICIT_TARGET_NONE,     TARGET_OBJECT_TYPE_NONE}, // 173 SPELL_EFFECT_UNLOCK_GUILD_VAULT_TAB
-    {EFFECT_IMPLICIT_TARGET_EXPLICIT, TARGET_OBJECT_TYPE_UNIT}, // 174 SPELL_EFFECT_174
+    {EFFECT_IMPLICIT_TARGET_EXPLICIT, TARGET_OBJECT_TYPE_UNIT}, // 174 SPELL_EFFECT_APPLY_AURA_ON_PET
     {EFFECT_IMPLICIT_TARGET_NONE,     TARGET_OBJECT_TYPE_NONE}, // 175 SPELL_EFFECT_175
     {EFFECT_IMPLICIT_TARGET_EXPLICIT, TARGET_OBJECT_TYPE_UNIT}, // 176 SPELL_EFFECT_176
     {EFFECT_IMPLICIT_TARGET_EXPLICIT, TARGET_OBJECT_TYPE_UNIT}, // 177 SPELL_EFFECT_177
@@ -558,7 +559,7 @@ SpellEffectInfo::StaticData SpellEffectInfo::_data[TOTAL_SPELL_EFFECTS] =
     {EFFECT_IMPLICIT_TARGET_NONE,     TARGET_OBJECT_TYPE_UNIT}, // 182 SPELL_EFFECT_182
 };
 
-SpellInfo::SpellInfo(SpellEntry const* spellEntry, SpellEffectEntry const** effects)
+SpellInfo::SpellInfo(SpellEntry const* spellEntry, SpellEffectEntry const** effects, uint32 targetRestrictionsId)
 {
     Id = spellEntry->Id;
 
@@ -612,7 +613,7 @@ SpellInfo::SpellInfo(SpellEntry const* spellEntry, SpellEffectEntry const** effe
     SpellLevelsId = spellEntry->SpellLevelsId;
     SpellReagentsId = spellEntry->SpellReagentsId;
     SpellShapeshiftId = spellEntry->SpellShapeshiftId;
-    SpellTargetRestrictionsId = spellEntry->SpellTargetRestrictionsId;
+    SpellTargetRestrictionsId = targetRestrictionsId ? targetRestrictionsId : spellEntry->SpellTargetRestrictionsId;
     SpellTotemsId = spellEntry->SpellTotemsId;
     ResearchProject = spellEntry->ResearchProject;
 
@@ -635,6 +636,8 @@ SpellInfo::SpellInfo(SpellEntry const* spellEntry, SpellEffectEntry const** effe
     ProcChance = _options ? _options->procChance : 0;
     ProcCharges = _options ? _options->procCharges : 0;
     StackAmount = _options ? _options->StackAmount : 0;
+    ProcCooldown = _options ? _options->ProcCooldown : 0;
+    ProcsPerMinute = (_options && _options->ProcsPerMinuteId) ? sSpellProcsPerMinuteStore.LookupEntry(_options->ProcsPerMinuteId) : NULL;
 
     // SpellAuraRestrictionsEntry
     SpellAuraRestrictionsEntry const* _aura = GetSpellAuraRestrictions();
@@ -1249,6 +1252,12 @@ SpellCastResult SpellInfo::CheckShapeshift(uint32 form) const
 
 SpellCastResult SpellInfo::CheckLocation(uint32 map_id, uint32 zone_id, uint32 area_id, Player const* player) const
 {
+    // Into the Nightmare: Thessera's flight out of Earthshatter Cavern leaves the cave's area early; her script removes it.
+    if (Id == 65409 && player)
+        if (Creature const* vehicle = player->GetVehicleCreatureBase())
+            if (vehicle->GetEntry() == 34400)
+                return SpellCastResult::SPELL_CAST_OK;
+
     // normal case
     if (AreaGroupId > 0)
     {
@@ -2025,6 +2034,79 @@ uint32 SpellInfo::GetRecoveryTime() const
 {
     return Skyfire::Spells::CalculateRecoveryTime(RecoveryTime, CategoryRecoveryTime);
 }
+
+// RPPM ("real procs per minute", MoP 5.2+) rate after the SpellProcsPerMinuteMod.dbc modifiers (C10).
+// Ported from Legends of Azeroth Pandaria's SpellInfo::CalcRppmRate. Modifier types:
+// 1 haste, 2 crit, 4 specialization, 7 battleground/arena. Type 6 (item level) needs item scaling
+// SkyFire doesn't have and is used by 2 of 107 rows; types 3 and 5 are unknown (LoA skips them too).
+float SpellInfo::CalcRppmRate(Player const* caster) const
+{
+    if (!ProcsPerMinute)
+        return 0.0f;
+
+    float rate = ProcsPerMinute->ProcsPerMinute;
+    if (!caster)
+        return rate;
+
+    float const meleeHaste = 1.0f / std::max(0.01f, caster->GetFloatValue(UNIT_FIELD_MOD_HASTE));
+    float const rangedHaste = 1.0f / std::max(0.01f, caster->GetFloatValue(UNIT_FIELD_MOD_RANGED_HASTE));
+    float const spellHaste = 1.0f / std::max(0.01f, caster->GetFloatValue(UNIT_FIELD_MOD_SPELL_HASTE));
+
+    for (uint32 i = 0; i < sSpellProcsPerMinuteModStore.GetNumRows(); ++i)
+    {
+        SpellProcsPerMinuteModEntry const* mod = sSpellProcsPerMinuteModStore.LookupEntry(i);
+        if (!mod || mod->SpellProcsPerMinuteId != ProcsPerMinute->Id)
+            continue;
+
+        switch (mod->Type)
+        {
+            case 1: // haste
+            {
+                float haste = 1.0f;
+                switch (mod->SubType)
+                {
+                    case 1: haste = meleeHaste; break;
+                    case 2: haste = rangedHaste; break;
+                    case 3:
+                    case 4: haste = spellHaste; break; // 4 = "true" haste (rating + haste buffs), closest SkyFire field
+                    case 5: haste = std::max(meleeHaste, std::max(rangedHaste, spellHaste)); break;
+                    default: break;
+                }
+                rate *= 1.0f + mod->Value * (haste - 1.0f);
+                break;
+            }
+            case 2: // crit
+            {
+                float crit = 1.0f;
+                switch (mod->SubType)
+                {
+                    case 1: crit = caster->GetFloatValue(PLAYER_FIELD_CRIT_PERCENTAGE); break;
+                    case 2: crit = caster->GetFloatValue(PLAYER_FIELD_SPELL_CRIT_PERCENTAGE); break;
+                    case 3: crit = caster->GetFloatValue(PLAYER_FIELD_RANGED_CRIT_PERCENTAGE); break;
+                    case 4:
+                        crit = std::max(caster->GetFloatValue(PLAYER_FIELD_CRIT_PERCENTAGE),
+                            std::max(caster->GetFloatValue(PLAYER_FIELD_RANGED_CRIT_PERCENTAGE), caster->GetFloatValue(PLAYER_FIELD_SPELL_CRIT_PERCENTAGE)));
+                        break;
+                    default: break;
+                }
+                AddPct(rate, mod->Value * crit);
+                break;
+            }
+            case 4: // specialization (ChrSpecialization id)
+                if (mod->SubType == caster->GetTalentSpecialization(caster->GetActiveSpec()))
+                    rate *= 1.0f + mod->Value;
+                break;
+            case 7: // battleground or arena
+                if (caster->GetMap() && caster->GetMap()->IsBattlegroundOrArena())
+                    rate *= 1.0f + mod->Value;
+                break;
+            default:
+                break;
+        }
+    }
+
+    return std::max(rate, 0.0f);
+}
 /*
 int32 SpellInfo::CalcPowerCost(Unit const* caster, SpellSchoolMask schoolMask) const
 {
@@ -2165,6 +2247,10 @@ SpellInfo const* SpellInfo::GetAuraRankForLevel(uint8 level) const
 
 bool SpellInfo::IsRankOf(SpellInfo const* spellInfo) const
 {
+    // The default and the difficulty infos of a spell are not ranks of different spells
+    if (Id == spellInfo->Id)
+        return true;
+
     return GetFirstRankSpell() == spellInfo->GetFirstRankSpell();
 }
 

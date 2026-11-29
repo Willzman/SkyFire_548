@@ -308,7 +308,7 @@ enum AuraType
     SPELL_AURA_PHASE = 261,
     SPELL_AURA_ABILITY_IGNORE_AURASTATE = 262,
     SPELL_AURA_ALLOW_ONLY_ABILITY = 263,
-    SPELL_AURA_264 = 264,
+    SPELL_AURA_DISABLE_ATTACKING_EXCEPT_ABILITIES = 264,  // no auto-attacks (Deterrence, Felstorm)
     SPELL_AURA_265 = 265,
     SPELL_AURA_266 = 266,
     SPELL_AURA_MOD_IMMUNE_AURA_APPLY_SCHOOL = 267,
@@ -365,7 +365,7 @@ enum AuraType
     SPELL_AURA_MASTERY = 318,
     SPELL_AURA_MOD_MELEE_HASTE_3 = 319,
     SPELL_AURA_MOD_RANGED_HASTE_2 = 320,
-    SPELL_AURA_321 = 321,
+    SPELL_AURA_MOD_NO_ACTIONS = 321,                       // no spells with SPELL_PREVENTION_TYPE_NO_ACTIONS (Hex, Zen Flight)
     SPELL_AURA_INTERFERE_TARGETTING = 322,  // NYI
     SPELL_AURA_323 = 323,  // Not used in 4.3.4
     SPELL_AURA_324 = 324,  // spell critical chance (probably by school mask)
@@ -383,7 +383,7 @@ enum AuraType
     SPELL_AURA_MOD_FLYING_RESTRICTIONS = 336,  // NYI
     SPELL_AURA_MOD_VENDOR_ITEMS_PRICES = 337,
     SPELL_AURA_MOD_DURABILITY_LOSS = 338,
-    SPELL_AURA_INCREASE_SKILL_GAIN_CHANCE = 339,  // NYI
+    SPELL_AURA_INCREASE_SKILL_GAIN_CHANCE = 339,
     SPELL_AURA_MOD_RESURRECTED_HEALTH_BY_GUILD_MEMBER = 340,  // Increases health gained when resurrected by a guild member by X
     SPELL_AURA_MOD_SPELL_CATEGORY_COOLDOWN = 341,  // Modifies cooldown of all spells using affected category
     SPELL_AURA_MOD_MELEE_RANGED_HASTE_2 = 342,
@@ -391,14 +391,14 @@ enum AuraType
     SPELL_AURA_MOD_AUTOATTACK_DAMAGE = 344,  // NYI
     SPELL_AURA_BYPASS_ARMOR_FOR_CASTER = 345,
     SPELL_AURA_ENABLE_ALT_POWER = 346,  // NYI
-    SPELL_AURA_MOD_SPELL_COOLDOWN_BY_HASTE = 347,  // NYI
+    SPELL_AURA_MOD_SPELL_COOLDOWN_BY_HASTE = 347,  // spell haste shortens the cooldown of the affected spells
     SPELL_AURA_DEPOSIT_BONUS_MONEY_IN_GUILD_BANK_ON_LOOT = 348,  // NYI
     SPELL_AURA_MOD_CURRENCY_GAIN = 349,
     SPELL_AURA_MOD_GATHERING_ITEMS_GAINED_PERCENT = 350,  // NYI
     SPELL_AURA_351 = 351,
     SPELL_AURA_ENABLE_WORGER_ALTERED_FORM = 352,
     SPELL_AURA_MOD_CAMOUFLAGE = 353,  // NYI
-    SPELL_AURA_354 = 354,  // Restoration Shaman mastery - mod healing based on target's health (less = more healing)
+    SPELL_AURA_MOD_HEALING_PCT_BY_TARGET_HEALTH_PCT = 354,  // Restoration Shaman mastery - mod healing based on target's health (less = more healing)
     SPELL_AURA_355 = 355,
     SPELL_AURA_MOD_DAMAGE_DONE_BY_MANA_PCT = 356,  // Arcane Mage mastery - mod damage based on current mana
     SPELL_AURA_ENABLE_BOSS1_UNIT_FRAME = 357,
@@ -416,7 +416,7 @@ enum AuraType
     SPELL_AURA_ENABLE_POWER_BAR_TIMER = 369,
     SPELL_AURA_SET_FAIR_FAR_CLIP = 370,  // Overrides client's View Distance setting to max("Fair", current_setting)
     // Pandaria
-    SPELL_AURA_371 = 371,
+    SPELL_AURA_DISABLE_AUTOATTACK = 371,  // no auto-attacks (Felstorm, Wrathstorm)
     SPELL_AURA_372 = 372,
     SPELL_AURA_373 = 373,  // SPELL_AURA_ALLOW_ONLY_ABILITY2 ??
     SPELL_AURA_MODIFY_FALL_DAMAGE_PCT = 374,
@@ -427,7 +427,7 @@ enum AuraType
     SPELL_AURA_379 = 379,
     // 380 unused
     SPELL_AURA_381 = 381,
-    SPELL_AURA_382 = 382,
+    SPELL_AURA_MOD_PET_STAT = 382,
     SPELL_AURA_IGNORE_SPELL_COOLDOWN = 383,
     // 384 unused
     SPELL_AURA_385 = 385,
@@ -441,7 +441,7 @@ enum AuraType
     SPELL_AURA_393 = 393,
     SPELL_AURA_394 = 394,
     SPELL_AURA_AREA_TRIGGER = 395,
-    SPELL_AURA_396 = 396,
+    SPELL_AURA_TRIGGER_ON_POWER_LEVEL = 396,
     SPELL_AURA_397 = 397,
     SPELL_AURA_398 = 398,
     // 399 unused
@@ -466,7 +466,7 @@ enum AuraType
     SPELL_AURA_MOD_MAX_POWER = 418,
     SPELL_AURA_419 = 419,
     SPELL_AURA_MOD_PET_XP_PCT = 420, // NYI
-    SPELL_AURA_421 = 421,
+    SPELL_AURA_MOD_ABSORPTION_PCT = 421,
     SPELL_AURA_422 = 422,
     SPELL_AURA_423 = 423,
     SPELL_AURA_424 = 424,
@@ -475,7 +475,7 @@ enum AuraType
     SPELL_AURA_427 = 427,
     SPELL_AURA_428 = 428,
     SPELL_AURA_429 = 429,
-    SPELL_AURA_430 = 430,
+    SPELL_AURA_PLAY_SCENE = 430,
     SPELL_AURA_431 = 431,
     SPELL_AURA_432 = 432,
     // 433 unused

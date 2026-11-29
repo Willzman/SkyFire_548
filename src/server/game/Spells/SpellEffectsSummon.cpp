@@ -251,8 +251,20 @@ void Spell::EffectSummonType(SpellEffIndex effIndex)
 
                     if (damage)                                            // if not spell info, DB values used
                     {
+                        // Glyph of Totemic Vigor: totems gain 5% of the shaman's health
+                        if (AuraEffect const* totemicVigor = m_caster->GetAuraEffect(63298, EFFECT_0))
+                            damage += m_caster->CountPctFromMaxHealth(totemicVigor->GetAmount());
+
                         summon->SetMaxHealth(damage);
                         summon->SetHealth(damage);
+                    }
+
+                    // Glyph of Flaming Serpents: the Searing Totem looks like a Serpent Ward (creature 67906).
+                    // 147786 scales it down and swaps the Searing Bolt visual.
+                    if (entry == 2523 && m_caster->HasAura(147772))
+                    {
+                        summon->SetDisplayId(46820);
+                        summon->CastSpell(summon, 147786, true);
                     }
                     break;
                 }
@@ -853,8 +865,12 @@ void Spell::EffectDestroyAllTotems(SpellEffIndex /*effIndex*/)
         return;
 
     int32 mana = 0;
-    for (uint8 slot = SUMMON_SLOT_TOTEM; slot < MAX_TOTEM_SLOT; ++slot)
+    // the four totem slots, then the extra totem kept by Totemic Persistence
+    for (uint8 slot = SUMMON_SLOT_TOTEM; slot <= SUMMON_SLOT_TOTEM_EXTRA; ++slot)
     {
+        if (slot >= MAX_TOTEM_SLOT && slot != SUMMON_SLOT_TOTEM_EXTRA)
+            continue;
+
         if (!m_caster->m_SummonSlot[slot])
             continue;
 
@@ -862,15 +878,27 @@ void Spell::EffectDestroyAllTotems(SpellEffIndex /*effIndex*/)
         if (totem && totem->IsTotem())
         {
             uint32 spell_id = totem->GetUInt32Value(UNIT_FIELD_CREATED_BY_SPELL);
-            SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spell_id);
-            if (spellInfo)
+            for (uint32 i = 0; i < sSpellPowerStore.GetNumRows(); ++i)
             {
-                //mana += spellInfo->ManaCost;
-                //mana += int32(CalculatePct(m_caster->GetCreateMana(), spellInfo->ManaCostPercentage));
+                SpellPowerEntry const* spellPower = sSpellPowerStore.LookupEntry(i);
+                if (!spellPower || spellPower->spellId != spell_id || spellPower->powerType != POWER_MANA)
+                    continue;
+
+                int32 cost = int32(spellPower->manaCost + CalculatePct(m_caster->GetCreateMana(), spellPower->ManaCostPercentageFloat));
+                if (Player* modOwner = m_caster->GetSpellModOwner())
+                    modOwner->ApplySpellMod(spell_id, SPELLMOD_COST, cost);
+
+                mana += cost;
+                break;
             }
             totem->ToTotem()->UnSummon();
         }
     }
+
+    // The returned percent sits on the energize spell so that Glyph of Totemic Recall can raise it
+    if (SpellInfo const* energizeInfo = sSpellMgr->GetSpellInfo(39104))
+        damage = energizeInfo->Effects[EFFECT_1].CalcValue(m_caster);
+
     ApplyPct(mana, damage);
     if (mana)
         m_caster->CastCustomSpell(m_caster, 39104, &mana, NULL, NULL, true);
@@ -1162,6 +1190,14 @@ void Spell::SummonGuardian(uint32 i, uint32 entry, SummonPropertiesEntry const* 
             }
             else
                 summon->SetDisplayId(1126);
+        }
+
+        // Glyph of Spirit Raptors: the Feral Spirit wolves look like Spirit Raptors (creature 73504).
+        // The model is set directly; 147908 would transform into 73504 at -25% scale, but that creature has no template here.
+        if (summon->GetEntry() == 29264 && caster->HasAura(147783))
+        {
+            summon->SetDisplayId(949);
+            summon->SetObjectScale(summon->GetObjectScale() * 0.75f);
         }
 
         summon->AI()->EnterEvadeMode();

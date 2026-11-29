@@ -38,6 +38,9 @@ public:
 
     float getThreat() const { return iThreat; }
 
+    Unit* GetVictim() const { return getTarget(); }
+    Unit* GetOwner() const;
+
     bool isOnline() const { return iOnline; }
 
     // The Unit might be in water and the creature can not enter the water, but has range attack
@@ -84,6 +87,10 @@ public:
 
     uint64 getUnitGuid() const { return iUnitGuid; }
 
+    // last time the target caused threat itself (damage, hostile spells), not through healing or buffing others
+    uint32 getLastDirectThreatTime() const { return iLastDirectThreatTime; }
+    void updateLastDirectThreatTime();
+
     //=================================================
     // reference is not needed anymore. realy delete it !
 
@@ -112,6 +119,7 @@ private:
     float iThreat;
     float iTempThreatModifier;                          // used for taunt
     uint64 iUnitGuid;
+    uint32 iLastDirectThreatTime;
     bool iOnline;
     bool iAccessible;
 };
@@ -239,6 +247,8 @@ public:
     // methods to access the lists from the outside to do some dirty manipulation (scriping and such)
     // I hope they are used as little as possible.
     ThreatContainer::StorageType const& getThreatList() const { return iThreatContainer.getThreatList(); }
+    ThreatContainer::StorageType const& GetUnsortedThreatList() const { return getThreatList(); }
+    std::map<uint64, HostileReference*> GetThreatenedByMeList() const;
     ThreatContainer::StorageType const& getOfflineThreatList() const { return iThreatOfflineContainer.getThreatList(); }
     ThreatContainer& getOnlineContainer() { return iThreatContainer; }
     ThreatContainer& getOfflineContainer() { return iThreatOfflineContainer; }

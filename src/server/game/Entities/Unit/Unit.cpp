@@ -241,6 +241,7 @@ Unit::Unit(bool isWorldObject) :
     m_baseSpellCritChance = 5;
 
     m_CombatTimer = 0;
+    m_hostileRefCheckTimer = HOSTILE_REF_CHECK_INTERVAL;
 
     for (uint8 i = 0; i < MAX_SPELL_SCHOOL; ++i)
         m_threatModifier[i] = 1.0f;
@@ -348,6 +349,17 @@ void Unit::Update(uint32 p_time)
             else
                 m_CombatTimer -= p_time;
         }
+        else if (GetTypeId() == TypeID::TYPEID_PLAYER)
+        {
+            // The references of a creature that can no longer fight the player would hold the combat state for good
+            if (m_hostileRefCheckTimer <= p_time)
+            {
+                m_hostileRefCheckTimer = HOSTILE_REF_CHECK_INTERVAL;
+                m_HostileRefManager.deleteStaleReferences();
+            }
+            else
+                m_hostileRefCheckTimer -= p_time;
+        }
     }
 
     // not implemented before 3.0.2
@@ -430,8 +442,7 @@ void Unit::UpdateSplinePosition()
     if (Skyfire::PetTransport::ShouldApplySplineGroundClamp(hasTransport, GetTypeId() == TypeID::TYPEID_UNIT, movespline->isFalling()))
     {
         Creature const* creature = ToCreature();
-        CreatureTemplate const* cInfo = creature->GetCreatureTemplate();
-        if (cInfo && !(cInfo->InhabitType & INHABIT_AIR) && !creature->CanFly()
+        if (!creature->CanFly()
             && !HasUnitMovementFlag(MOVEMENTFLAG_HOVER | MOVEMENTFLAG_DISABLE_GRAVITY | MOVEMENTFLAG_FLYING | MOVEMENTFLAG_CAN_FLY))
         {
             float ground = GetMap()->GetHeight(GetPhaseMask(), loc.x, loc.y, loc.z + 5.0f, true);
@@ -1112,7 +1123,15 @@ SpellMissInfo Unit::MagicSpellHitResult(Unit* victim, SpellInfo const* spellInfo
         int32 deflect_chance = victim->GetTotalAuraModifier(SPELL_AURA_DEFLECT_SPELLS) * 100;
         tmp += deflect_chance;
         if (rand < tmp)
+        {
+            // Glyph of Mirrored Blades (83495): a single-target spell deflected by Deterrence is reflected instead
+            if (spellInfo->NeedsExplicitUnitTarget() && !spellInfo->IsAffectingArea())
+                if (AuraEffect const* mirroredBlades = victim->GetAuraEffect(83495, EFFECT_0))
+                    if (roll_chance_i(mirroredBlades->GetAmount()))
+                        return SPELL_MISS_REFLECT;
+
             return SPELL_MISS_DEFLECT;
+        }
     }
 
     return SPELL_MISS_NONE;
@@ -1274,6 +1293,17 @@ float Unit::GetUnitBlockChance() const
     }
 }
 
+// Glyph of Barkskin (63057): the chance to be critically hit is lower while Barkskin (22812) is active.
+// The glyph is a dummy aura, so the value is read here. Returns a negative number or 0.
+static float GetBarkskinGlyphCritReduction(Unit const* victim)
+{
+    if (victim->HasAura(22812))
+        if (AuraEffect const* glyph = victim->GetAuraEffect(63057, EFFECT_0))
+            return -float(glyph->GetAmount());
+
+    return 0.0f;
+}
+
 float Unit::GetUnitCriticalChance(WeaponAttackType attackType, const Unit* victim) const
 {
     float crit;
@@ -1308,6 +1338,7 @@ float Unit::GetUnitCriticalChance(WeaponAttackType attackType, const Unit* victi
     crit += victim->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_MELEE_CRIT_CHANCE);
 
     crit += victim->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE);
+    crit += GetBarkskinGlyphCritReduction(victim);
 
     if (crit < 0.0f)
         crit = 0.0f;
@@ -1530,6 +1561,9 @@ void Unit::InterruptSpell(CurrentSpellTypes spellType, bool withDelayed, bool wi
             if (GetTypeId() == TypeID::TYPEID_PLAYER)
                 ToPlayer()->SendAutoRepeatCancel(this);
 
+        if (GetTypeId() == TypeID::TYPEID_UNIT && IsAIEnabled)
+            ToCreature()->AI()->CastInterrupted(spell->GetSpellInfo());
+
         if (spell->getState() != SPELL_STATE_FINISHED)
             spell->cancel();
 
@@ -1625,8 +1659,12 @@ bool Unit::isInAccessiblePlaceFor(Creature const* c) const
 {
     if (IsInWater())
         return c->CanSwim();
-    else
-        return c->CanWalk() || c->CanFly();
+
+    // Creatures that can neither fly nor attack from range give up on players flying out of melee reach.
+    if (GetTypeId() == TypeID::TYPEID_PLAYER && IsFlying() && !c->CanFly() && !c->IsWithinMeleeRange(this) && !c->HasRangedAttack())
+        return false;
+
+    return c->CanWalk() || c->CanFly();
 }
 
 bool Unit::IsInWater() const
@@ -1662,6 +1700,9 @@ void Unit::UpdateUnderwaterState(Map* m, float x, float y, float z)
         if (_lastLiquid && _lastLiquid->SpellId && _lastLiquid->Id != liqEntry)
             RemoveAurasDueToSpell(_lastLiquid->SpellId);
 
+        // set before the liquid spell is cast: the cast can move the unit and re-enter this function
+        _lastLiquid = liquid;
+
         if (liquid && liquid->SpellId)
         {
             if (res & (LIQUID_MAP_UNDER_WATER | LIQUID_MAP_IN_WATER))
@@ -1674,7 +1715,6 @@ void Unit::UpdateUnderwaterState(Map* m, float x, float y, float z)
         }
 
         RemoveAurasWithInterruptFlags(AURA_INTERRUPT_FLAG_NOT_ABOVEWATER);
-        _lastLiquid = liquid;
     }
     else if (_lastLiquid && _lastLiquid->SpellId)
     {
@@ -3288,6 +3328,23 @@ void Unit::EnergizeBySpell(Unit* victim, uint32 spellId, int32 damage, Powers po
     victim->getHostileRefManager().threatAssist(this, float(damage) * 0.5f, spellInfo);
 }
 
+float Unit::GetSpellPowerPctMultiplier() const
+{
+    // Raid buffs in one SPELL_GROUP_STACK_RULE_EXCLUSIVE_SAME_EFFECT group only count once (highest)
+    std::map<SpellGroup, int32> sameEffectSpellGroup;
+    float multiplier = 1.0f;
+
+    AuraEffectList const& auras = GetAuraEffectsByType(SPELL_AURA_MOD_SPELL_POWER_PCT);
+    for (AuraEffectList::const_iterator i = auras.begin(); i != auras.end(); ++i)
+        if (!sSpellMgr->AddSameEffectStackRuleSpellGroups((*i)->GetSpellInfo(), (*i)->GetAmount(), sameEffectSpellGroup))
+            AddPct(multiplier, (*i)->GetAmount());
+
+    for (std::map<SpellGroup, int32>::const_iterator itr = sameEffectSpellGroup.begin(); itr != sameEffectSpellGroup.end(); ++itr)
+        AddPct(multiplier, itr->second);
+
+    return multiplier;
+}
+
 int32 Unit::SpellBaseDamageBonusDone(SpellSchoolMask schoolMask) const
 {
     if (GetTypeId() == TypeID::TYPEID_PLAYER)
@@ -3316,6 +3373,9 @@ int32 Unit::SpellBaseDamageBonusDone(SpellSchoolMask schoolMask) const
         // Check if we are ever using mana - PaperDollFrame.lua
         if (GetPowerIndex(POWER_MANA) != MAX_POWERS)
             DoneAdvertisedBenefit += std::max(0, int32(GetStat(STAT_INTELLECT)) - 10);  // spellpower from intellect
+
+        // Spell power % (Arcane Brilliance, Dark Intent, Inner Fire, ...), as in LoA
+        DoneAdvertisedBenefit = int32(DoneAdvertisedBenefit * GetSpellPowerPctMultiplier());
 
         // Damage bonus from stats
         AuraEffectList const& mDamageDoneOfStatPercent = GetAuraEffectsByType(SPELL_AURA_MOD_SPELL_DAMAGE_OF_STAT_PERCENT);
@@ -3380,7 +3440,7 @@ bool Unit::isSpellCrit(Unit* victim, SpellInfo const* spellProto, SpellSchoolMas
                 crit_chance = 0.0f;
             // For other schools
             else if (GetTypeId() == TypeID::TYPEID_PLAYER)
-                crit_chance = GetFloatValue(PLAYER_FIELD_SPELL_CRIT_PERCENTAGE + GetFirstSchoolInMask(schoolMask));
+                crit_chance = GetFloatValue(uint32(PLAYER_FIELD_SPELL_CRIT_PERCENTAGE) + GetFirstSchoolInMask(schoolMask));
             else
                 crit_chance = (float)m_baseSpellCritChance;
 
@@ -3393,6 +3453,7 @@ bool Unit::isSpellCrit(Unit* victim, SpellInfo const* spellProto, SpellSchoolMas
                     crit_chance += victim->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_ATTACKER_SPELL_CRIT_CHANCE, schoolMask);
                     // Modify critical chance by victim SPELL_AURA_MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE
                     crit_chance += victim->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE);
+                    crit_chance += GetBarkskinGlyphCritReduction(victim);
                 }
                 // scripted (increase crit chance ... against ... target by x%
                 AuraEffectList const& mOverrideClassScript = GetAuraEffectsByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS);
@@ -3403,10 +3464,14 @@ bool Unit::isSpellCrit(Unit* victim, SpellInfo const* spellProto, SpellSchoolMas
 
                     switch ((*i)->GetMiscValue())
                     {
-                        // Shatter // 5.4.8
+                        // Shatter (12982): doubles the critical strike chance against frozen targets
+                        // plus an additional 50% (the spell's dummy effect). As in Legends of Azeroth.
                         case 911:
                             if (victim->HasAuraState(AURA_STATE_FROZEN, spellProto, this))
-                                ApplyPct(crit_chance, (*i)->GetAmount() * 25);
+                            {
+                                crit_chance *= 2.0f;
+                                crit_chance += float((*i)->GetSpellInfo()->Effects[EFFECT_1].CalcValue(this));
+                            }
                             break;
                         default:
                             break;
@@ -3422,6 +3487,10 @@ bool Unit::isSpellCrit(Unit* victim, SpellInfo const* spellProto, SpellSchoolMas
                             if (victim->HasAuraWithMechanic((1 << MECHANIC_STUN) | (1 << MECHANIC_KNOCKOUT)))
                                 if (AuraEffect const* aurEff = GetAuraEffect(56369, EFFECT_0))
                                     crit_chance += aurEff->GetAmount();
+
+                        // Inferno Blast is guaranteed to critically strike
+                        if (spellProto->Id == 108853)
+                            return true;
                         break;
                     }
                     case SPELLFAMILY_DRUID:
@@ -3484,13 +3553,15 @@ bool Unit::isSpellCrit(Unit* victim, SpellInfo const* spellProto, SpellSchoolMas
                     }
                     case SPELLFAMILY_SHAMAN:
                     {
-                        // Lava Burst
-                        if (spellProto->SpellFamilyFlags[1] & 0x00001000)
+                        switch (spellProto->Id)
                         {
-                            if (victim->GetAuraEffect(SPELL_AURA_PERIODIC_DAMAGE, SPELLFAMILY_SHAMAN, 0x10000000, 0, 0, GetGUID()))
+                            case 51505: // Lava Burst
+                            case 77451: // Lava Burst (Elemental Overload)
                                 if (victim->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE) > -100)
                                     return true;
-                            break;
+                                break;
+                            default:
+                                break;
                         }
                         break;
                     }
@@ -3507,11 +3578,11 @@ bool Unit::isSpellCrit(Unit* victim, SpellInfo const* spellProto, SpellSchoolMas
                 {
                     case SPELLFAMILY_WARRIOR:
                     {
-                        // bloodthirst double crit chance
+                        // Bloodthirst: double crit chance; the base chance is added once more after the switch
                         if (spellProto->SpellFamilyFlags[1] & 0x00000400
                             && spellProto->SpellIconID == 38)
                         {
-                            crit_chance += (GetUnitCriticalChance(attackType, victim) * 2.0f);
+                            crit_chance += GetUnitCriticalChance(attackType, victim);
                             break;
                         }
                         break;
@@ -3580,39 +3651,21 @@ bool Unit::isSpellCrit(Unit* victim, SpellInfo const* spellProto, SpellSchoolMas
 
 uint32 Unit::SpellCriticalDamageBonus(SpellInfo const* spellProto, uint32 damage, Unit* /*victim*/)
 {
-    // Calculate critical bonus
+    // Since 5.0 every spell and ability crits for double damage, magic included.
     int32 crit_bonus = damage;
-    float crit_mod = 0.0f;
 
-    switch (spellProto->DmgClass)
-    {
-        case SPELL_DAMAGE_CLASS_MELEE:                      // for melee based spells is 100%
-        case SPELL_DAMAGE_CLASS_RANGED:
-            /// @todo write here full calculation for melee/ranged spells
-            crit_bonus += damage;
-            break;
-        default:
-            crit_bonus += damage / 2;                       // for spells is 50%
-            break;
-    }
+    // Talent modifiers such as Elemental Fury scale only the bonus part.
+    if (Player* modOwner = GetSpellModOwner())
+        modOwner->ApplySpellMod(spellProto->Id, SPELLMOD_CRIT_DAMAGE_BONUS, crit_bonus);
 
-    crit_mod += (GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_CRIT_DAMAGE_BONUS, spellProto->GetSchoolMask()) - 1.0f) * 100;
+    crit_bonus += damage;
+
+    float crit_mod = (GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_CRIT_DAMAGE_BONUS, spellProto->GetSchoolMask()) - 1.0f) * 100;
 
     if (crit_bonus != 0)
         AddPct(crit_bonus, crit_mod);
 
-    crit_bonus -= damage;
-
-    if (damage > uint32(crit_bonus))
-    {
-        // adds additional damage to critBonus (from talents)
-        if (Player* modOwner = GetSpellModOwner())
-            modOwner->ApplySpellMod(spellProto->Id, SPELLMOD_CRIT_DAMAGE_BONUS, crit_bonus);
-    }
-
-    crit_bonus += damage;
-
-    return crit_bonus;
+    return uint32(std::max(crit_bonus, 0));
 }
 
 uint32 Unit::SpellCriticalHealingBonus(SpellInfo const* /*spellProto*/, uint32 damage, Unit* /*victim*/)
@@ -3652,6 +3705,9 @@ int32 Unit::SpellBaseHealingBonusDone(SpellSchoolMask schoolMask) const
         // Check if we are ever using mana - PaperDollFrame.lua
         if (GetPowerIndex(POWER_MANA) != MAX_POWERS)
             advertisedBenefit += std::max(0, int32(GetStat(STAT_INTELLECT)) - 10);  // spellpower from intellect
+
+        // Spell power % (Arcane Brilliance, Dark Intent, Inner Fire, ...), as in LoA
+        advertisedBenefit = int32(advertisedBenefit * GetSpellPowerPctMultiplier());
 
         // Healing bonus from stats
         AuraEffectList const& mHealingDoneOfStatPercent = GetAuraEffectsByType(SPELL_AURA_MOD_SPELL_HEALING_OF_STAT_PERCENT);
@@ -4682,6 +4738,10 @@ void Unit::setDeathState(DeathState s)
         // players in instance don't have ZoneScript, but they have InstanceScript
         if (ZoneScript* zoneScript = GetZoneScript() ? GetZoneScript() : GetInstanceScript())
             zoneScript->OnUnitDeath(this);
+
+        if (Creature* creature = ToCreature())
+            if (InstanceScript* instanceScript = GetInstanceScript())
+                instanceScript->OnChallengeCreatureDeath(creature);
     }
     else if (s == DeathState::JUST_RESPAWNED)
         RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SKINNABLE); // clear skinnable for creature and player (at battleground)
@@ -5105,6 +5165,12 @@ void Unit::ModSpellCastTime(SpellInfo const* spellProto, int32& castTime, Spell*
         castTime = int32(float(castTime) * m_modAttackSpeedPct[uint8(WeaponAttackType::RANGED_ATTACK)]);
     else if (spellProto->SpellVisual[0] == 3881 && HasAura(67556)) // cooking with Chef Hat.
         castTime = 500;
+
+    // Glyph of Righteous Retreat (115933): during Divine Shield (642) the Hearthstone (8690) is
+    // invoked 50% faster. As in Legends of Azeroth.
+    if (spellProto->Id == 8690 && HasAura(642))
+        if (AuraEffect const* righteousRetreat = GetAuraEffect(115933, EFFECT_0))
+            AddPct(castTime, righteousRetreat->GetAmount());
 }
 
 DiminishingLevels Unit::GetDiminishing(DiminishingGroup group)
@@ -5447,18 +5513,6 @@ void Unit::SetHealth(uint32 val)
 
     SetUInt32Value(UNIT_FIELD_HEALTH, val);
 
-    if (IsInWorld())
-    {
-        ObjectGuid guid = GetGUID();
-
-        WorldPacket data(SMSG_HEALTH_UPDATE, 8 + 4);
-        data.WriteGuidMask(guid, 4, 3, 0, 2, 7, 5, 1, 6);
-        data.WriteGuidBytes(guid, 3, 1, 2, 4, 6);
-        data << int32(val);
-        data.WriteGuidBytes(guid, 7, 5, 0);
-        SendMessageToSet(&data, GetTypeId() == TypeID::TYPEID_PLAYER);
-    }
-
     // group update
     if (Player* player = ToPlayer())
     {
@@ -5535,6 +5589,7 @@ void Unit::SetPower(Powers power, int32 val)
     if (maxPower < val)
         val = maxPower;
 
+    int32 const oldVal = GetInt32Value(UNIT_FIELD_POWER + powerIndex);
     SetInt32Value(UNIT_FIELD_POWER + powerIndex, val);
 
     if (IsInWorld())
@@ -5562,7 +5617,7 @@ void Unit::SetPower(Powers power, int32 val)
         data.WriteByteSeq(guid[2]);
         data.WriteByteSeq(guid[4]);
 
-        data << uint8(powerIndex);
+        data << uint8(power);
         data << int32(val);
 
         data.WriteByteSeq(guid[6]);
@@ -5584,6 +5639,62 @@ void Unit::SetPower(Powers power, int32 val)
             if (owner && (owner->GetTypeId() == TypeID::TYPEID_PLAYER) && owner->ToPlayer()->GetGroup())
                 owner->ToPlayer()->SetGroupUpdateFlag(GROUP_UPDATE_FLAG_PET_CUR_POWER);
         }
+    }
+
+    // Shadow Orbs: the orbs around the priest (ravens with Glyph of Shadow Ravens, 57985) and the
+    // Devouring Plague alert at full orbs. As in Legends of Azeroth.
+    if (power == POWER_SHADOW_ORBS && val != oldVal && GetTypeId() == TypeID::TYPEID_PLAYER)
+    {
+        if (val > 0)
+        {
+            uint32 const visual = HasAura(57985) ? 127850 : 77487;
+            RemoveAurasDueToSpell(visual == 77487 ? 127850 : 77487);
+            if (Aura* aura = GetAura(visual))
+                aura->RefreshDuration();
+            else
+                CastSpell(this, visual, true);
+        }
+        else
+        {
+            RemoveAurasDueToSpell(77487);
+            RemoveAurasDueToSpell(127850);
+        }
+
+        if (val == maxPower)
+            CastSpell(this, 124495, true);
+        else
+            RemoveAurasDueToSpell(124495);
+    }
+
+    // SPELL_AURA_TRIGGER_ON_POWER_LEVEL (396): cast the trigger spell when this power crosses the aura's
+    // amount, going up (misc value B 0) or down (1). Warlock T16 4P (Ember Master), ember/shard
+    // visuals; Pursuit of Justice is scripted on its own (C2, ported from Legends of Azeroth Pandaria's Unit::SetPower).
+    if (val != oldVal && HasAuraType(SPELL_AURA_TRIGGER_ON_POWER_LEVEL))
+    {
+        std::vector<uint32> triggers;
+        AuraEffectList const& powerLevelAuras = GetAuraEffectsByType(SPELL_AURA_TRIGGER_ON_POWER_LEVEL);
+        for (AuraEffectList::const_iterator itr = powerLevelAuras.begin(); itr != powerLevelAuras.end(); ++itr)
+        {
+            AuraEffect const* effect = *itr;
+            if (effect->GetMiscValue() != int32(power))
+                continue;
+
+            int32 const threshold = effect->GetAmount();
+            bool const crossed = effect->GetMiscValueB()
+                ? (val < oldVal && threshold < oldVal && threshold >= val)
+                : (val > oldVal && threshold > oldVal && threshold <= val);
+            if (!crossed)
+                continue;
+
+            uint32 const triggerSpell = effect->GetSpellInfo()->Effects[effect->GetEffIndex()].TriggerSpell;
+            if (triggerSpell && sSpellMgr->GetSpellInfo(triggerSpell)   // some triggers are server-side spells SkyFire lacks
+                && std::find(triggers.begin(), triggers.end(), triggerSpell) == triggers.end())
+                triggers.push_back(triggerSpell);
+        }
+
+        // Cast after the loop: the triggered spells can change the aura list
+        for (std::vector<uint32>::const_iterator itr = triggers.begin(); itr != triggers.end(); ++itr)
+            CastSpell(this, *itr, true);
     }
 }
 
@@ -5625,6 +5736,12 @@ uint32 Unit::GetPowerIndex(uint32 powerType) const
     uint32 classId = getClass();
     //if (ToPet() && ToPet()->getPetType() == HUNTER_PET)
     //    classId = CLASS_HUNTER;
+
+    // The client shows the energy of energy-using vehicles from the first power slot.
+    if (classId == CLASS_ROGUE)
+        if (Creature const* creature = ToCreature())
+            if (creature->GetCreatureTemplate()->VehicleId)
+                return powerType == POWER_ENERGY ? 0 : (powerType == POWER_MANA ? MAX_POWERS : GetPowerIndexByClass(powerType, classId));
 
     return GetPowerIndexByClass(powerType, classId);
 }
@@ -6413,6 +6530,11 @@ void Unit::ApplyCastTimePercentMod(float val, bool apply)
         ApplyPercentModFloatValue(UNIT_FIELD_MOD_CASTING_SPEED, -val, apply);
         ApplyPercentModFloatValue(UNIT_FIELD_MOD_SPELL_HASTE, -val, apply);
     }
+
+    // Spell haste feeds base mana regen under SPELL_AURA_412 (Chaotic Energy, Nether Attunement)
+    if (Player* player = ToPlayer())
+        if (player->HasAuraType(SPELL_AURA_412))
+            player->UpdateManaRegen();
 }
 
 uint32 Unit::GetCastingTimeForBonus(SpellInfo const* spellProto, DamageEffectType damagetype, uint32 CastingTime) const
@@ -6530,6 +6652,53 @@ float Unit::CalculateDefaultCoefficient(SpellInfo const* spellInfo, DamageEffect
     return (CastingTime / 3500.0f) * DotFactor;
 }
 
+// MoP keeps the spell-power coefficient of each effect in SpellEffect.dbc (EffectBonusMultiplier).
+// Used when spell_bonus_data has no row (or a negative one) instead of the WotLK cast-time formula.
+// Ported from Legends of Azeroth Pandaria (Unit::SpellDamageBonusDone and friends), which reads
+// the coefficient of the effect being calculated; callers that don't pass the effect get the
+// first damage or heal effect that has one.
+float Unit::GetSpellBonusMultiplier(SpellInfo const* spellInfo, DamageEffectType damagetype, bool healing, int8 effIndex) const
+{
+    if (!spellInfo)
+        return 0.0f;
+
+    if (effIndex >= 0 && effIndex < MAX_SPELL_EFFECTS)
+        return spellInfo->Effects[effIndex].BonusMultiplier;
+
+    int8 fallback = -1;
+    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+    {
+        SpellEffectInfo const& effect = spellInfo->Effects[i];
+        if (!effect.Effect || effect.BonusMultiplier == 0.0f)
+            continue;
+
+        bool matches = false;
+        if (damagetype == DOT)
+        {
+            if (effect.Effect == SPELL_EFFECT_APPLY_AURA || effect.Effect == SPELL_EFFECT_PERSISTENT_AREA_AURA || effect.IsAreaAuraEffect())
+            {
+                if (healing)
+                    matches = effect.ApplyAuraName == SPELL_AURA_PERIODIC_HEAL;
+                else
+                    matches = effect.ApplyAuraName == SPELL_AURA_PERIODIC_DAMAGE || effect.ApplyAuraName == SPELL_AURA_PERIODIC_LEECH;
+            }
+        }
+        else if (healing)
+            matches = effect.Effect == SPELL_EFFECT_HEAL || effect.Effect == SPELL_EFFECT_HEAL_MECHANICAL;
+        else
+            matches = effect.Effect == SPELL_EFFECT_SCHOOL_DAMAGE || effect.Effect == SPELL_EFFECT_HEALTH_LEECH ||
+                (effect.Effect == SPELL_EFFECT_APPLY_AURA && (effect.ApplyAuraName == SPELL_AURA_DAMAGE_SHIELD || effect.ApplyAuraName == SPELL_AURA_PROC_TRIGGER_DAMAGE));
+
+        if (matches)
+            return effect.BonusMultiplier;
+
+        if (fallback < 0)
+            fallback = int8(i);
+    }
+
+    return fallback >= 0 ? spellInfo->Effects[fallback].BonusMultiplier : 0.0f;
+}
+
 void Unit::AddPetAura(PetAura const* petSpell)
 {
     if (GetTypeId() != TypeID::TYPEID_PLAYER)
@@ -6625,7 +6794,7 @@ void Unit::SendDurabilityLoss(Player* receiver, uint32 percent)
 
 void Unit::PlayOneShotAnimKit(uint32 id)
 {
-    ObjectGuid Guid;
+    ObjectGuid Guid = GetGUID();
     WorldPacket data(SMSG_PLAY_ONE_SHOT_ANIM_KIT, 7 + 2);
 
     data.WriteGuidMask(Guid, 3, 1, 7, 6, 0, 4, 5, 2);
@@ -6654,6 +6823,10 @@ void Unit::Kill(Unit* victim, bool durabilityLoss)
         if (!isRewardAllowed)
             creature->SetLootRecipient(NULL);
     }
+
+    // no rewards for killing a player's pet
+    if (creature && creature->IsPet() && IS_PLAYER_GUID(creature->GetOwnerGUID()))
+        isRewardAllowed = false;
 
     if (isRewardAllowed && creature && creature->GetLootRecipient())
         player = creature->GetLootRecipient();
@@ -6800,6 +6973,9 @@ void Unit::Kill(Unit* victim, bool durabilityLoss)
 
                 // FORM_SPIRITOFREDEMPTION and related auras
                 victim->CastSpell(victim, 27827, true, NULL, aurEff);
+                // Glyph of the Val'kyr: the Spirit of Redemption looks like a Val'kyr (as in Legends of Azeroth)
+                if (victim->HasAura(126094))
+                    victim->SetDisplayId(43573);
                 spiritOfRedemption = true;
                 break;
             }
@@ -7100,6 +7276,11 @@ void Unit::SetRooted(bool apply, bool packetOnly /*= false*/)
             // setting MOVEMENTFLAG_ROOT
             RemoveUnitMovementFlag(MOVEMENTFLAG_MASK_MOVING);
             AddUnitMovementFlag(MOVEMENTFLAG_ROOT);
+
+            // A creature rooted in the middle of a path kept following its running spline
+            if (GetTypeId() == TypeID::TYPEID_UNIT && !GetVehicle() && !GetTransport() && !GetTransGUID() &&
+                GetMotionMaster()->GetCurrentMovementGeneratorType() != EFFECT_MOTION_TYPE)
+                StopMoving();
         }
         else
             RemoveUnitMovementFlag(MOVEMENTFLAG_ROOT);
@@ -8311,6 +8492,11 @@ uint32 Unit::GetModelForForm(ShapeshiftForm form) const
                 }
                 break; // Glyph of Stars / unknown race: SpellShapeshiftForm model
             }
+            case FORM_AQUA:
+                // Glyph of the Orca
+                if (HasAura(114333))
+                    return 4591;
+                break;
             case FORM_TRAVEL:
                 if (Player::TeamForRace(getRace()) == ALLIANCE)
                     return 40816;
@@ -9949,6 +10135,10 @@ void Unit::BuildValuesUpdate(uint8 updateType, ByteBuffer* data, Player* target)
                     if (!target->CanSeeSpellClickOn(creature))
                         appendValue &= ~UNIT_NPC_FLAG_SPELLCLICK;
 
+                if (Battleground* bg = target->GetBattleground())
+                    if (!bg->CanSeeSpellClick(target, this))
+                        appendValue &= ~UNIT_NPC_FLAG_SPELLCLICK;
+
                 fieldBuffer << uint32(appendValue);
             }
             else if (index == UNIT_FIELD_AURA_STATE)
@@ -9997,7 +10187,14 @@ void Unit::BuildValuesUpdate(uint8 updateType, ByteBuffer* data, Player* target)
                                     break;
                                 }
 
-                    if (cinfo->flags_extra & CREATURE_FLAG_EXTRA_TRIGGER)
+                    // Triggers show players their invisible display and GMs the stand-in model, so GMs can find them.
+                    uint32 invisibleDisplay, visibleDisplay;
+                    if (ObjectMgr::GetTriggerDisplays(cinfo, invisibleDisplay, visibleDisplay))
+                    {
+                        if (target->IsGameMaster() && displayId == invisibleDisplay)
+                            displayId = visibleDisplay ? visibleDisplay : 17519;    // world visible trigger's model
+                    }
+                    else if (cinfo->flags_extra & CREATURE_FLAG_EXTRA_TRIGGER)
                     {
                         if (target->IsGameMaster())
                         {

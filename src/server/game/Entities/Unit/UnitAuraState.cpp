@@ -64,12 +64,13 @@ Aura* Unit::_TryStackingOrRefreshingExistingAura(SpellInfo const* newAura, uint3
 {
     ASSERT(casterGUID || caster);
 
+    // Spellsteal passes only the caster's GUID, so caster can be null here.
     // Player-controlled stacked auras must remain caster-bound. Otherwise raid members
     // can repeatedly refresh the same owned aura and inflate its stack count.
     bool bindStackToCaster = Skyfire::Spells::ShouldBindStackingAuraToCaster(
         newAura->IsStackableOnOneSlotWithDifferentCasters(),
-        caster->GetTypeId() == TypeID::TYPEID_UNIT,
-        caster->IsSummon(),
+        caster && caster->GetTypeId() == TypeID::TYPEID_UNIT,
+        caster && caster->IsSummon(),
         IsSummon());
 
     if (!casterGUID && bindStackToCaster)
@@ -453,7 +454,7 @@ Aura* Unit::GetOwnedAura(uint32 spellId, uint64 casterGUID, uint64 itemCasterGUI
     for (AuraMap::const_iterator itr = range.first; itr != range.second; ++itr)
     {
         if (((itr->second->GetEffectMask() & reqEffMask) == reqEffMask)
-            && (!casterGUID || itr->second->GetCasterGUID() == casterGUID)
+            && (!casterGUID || (itr->second->GetSpellInfo()->AttributesCu & SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS) || itr->second->GetCasterGUID() == casterGUID)
             && (!itemCasterGUID || itr->second->GetCastItemGUID() == itemCasterGUID)
             && (!except || except != itr->second))
         {
@@ -653,7 +654,8 @@ void Unit::RemoveAurasDueToSpellBySteal(uint32 spellId, uint64 casterGUID, Unit*
                         newAura->UnregisterSingleTarget();
                         // bring back single target aura status to the old aura
                         aura->SetIsSingleTarget(true);
-                        caster->GetSingleCastAuras().push_back(aura);
+                        if (caster)
+                            caster->GetSingleCastAuras().push_back(aura);
                     }
                     // FIXME: using aura->GetMaxDuration() maybe not blizzlike but it fixes stealing of spells like Innervate
                     newAura->SetLoadedState(aura->GetMaxDuration(), int32(dur), stealCharge ? 1 : aura->GetCharges(), 1, recalculateMask, &damage[0]);
@@ -748,7 +750,8 @@ void Unit::RemoveNotOwnSingleTargetAuras(uint32 newPhase, bool phaseid)
     for (AuraList::iterator iter = scAuras.begin(); iter != scAuras.end();)
     {
         Aura* aura = *iter;
-        if (aura->GetUnitOwner() != this && !aura->GetUnitOwner()->InSamePhase(newPhase))
+        Unit* owner = aura->GetUnitOwner();
+        if (owner != this && (phaseid && !newPhase ? !owner->IsPhased(this) : !owner->InSamePhase(newPhase)))
         {
             aura->Remove();
             iter = scAuras.begin();
@@ -1422,6 +1425,43 @@ float Unit::GetTotalAuraMultiplier(AuraType auratype) const
         AddPct(multiplier, (*i)->GetAmount());
 
     return multiplier;
+}
+
+// How much haste speeds up energy and focus regeneration (C12). Same sources as Legends of Azeroth
+// Pandaria's Unit::GetHasteMultiplier: haste rating, positive haste auras (193), Bloodlust-type spell
+// haste (65 on spells that also have 192) and, for hunters, ranged haste (140). Attack speed auras
+// (Slice and Dice 319, the 10% melee haste raid buff 342) don't count. Pets use their owner's haste.
+float Unit::GetPowerRegenHasteMultiplier() const
+{
+    if (GetTypeId() != TypeID::TYPEID_PLAYER)
+        if (Unit* owner = GetOwner())
+            if (owner->GetTypeId() == TypeID::TYPEID_PLAYER)
+                return owner->GetPowerRegenHasteMultiplier();
+
+    float mult = 1.0f;
+
+    AuraEffectList const& haste = GetAuraEffectsByType(SPELL_AURA_MELEE_SLOW);
+    for (AuraEffectList::const_iterator i = haste.begin(); i != haste.end(); ++i)
+        if ((*i)->GetAmount() > 0)
+            mult *= 1.0f + (*i)->GetAmount() / 100.0f;
+
+    AuraEffectList const& castSpeed = GetAuraEffectsByType(SPELL_AURA_MOD_CASTING_SPEED_NOT_STACK);
+    for (AuraEffectList::const_iterator i = castSpeed.begin(); i != castSpeed.end(); ++i)
+        if ((*i)->GetAmount() > 0 && (*i)->GetBase()->HasEffectType(SPELL_AURA_MOD_MELEE_RANGED_HASTE))
+            mult *= 1.0f + (*i)->GetAmount() / 100.0f;
+
+    if (getClass() == CLASS_HUNTER)
+    {
+        AuraEffectList const& rangedHaste = GetAuraEffectsByType(SPELL_AURA_MOD_RANGED_HASTE);
+        for (AuraEffectList::const_iterator i = rangedHaste.begin(); i != rangedHaste.end(); ++i)
+            if ((*i)->GetAmount() > 0)
+                mult *= 1.0f + (*i)->GetAmount() / 100.0f;
+    }
+
+    if (Player const* player = ToPlayer())
+        AddPct(mult, player->GetRatingBonusValue(CombatRating::CR_HASTE_MELEE));
+
+    return mult;
 }
 
 int32 Unit::GetMaxPositiveAuraModifier(AuraType auratype) const

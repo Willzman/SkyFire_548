@@ -31,6 +31,7 @@ DB2Storage<BroadcastTextEntry>              sBroadcastTextStore(BroadcastTextfmt
 DB2Storage<ItemCurrencyCostEntry>           sItemCurrencyCostStore(ItemCurrencyCostfmt);
 DB2Storage<ItemEntry>                       sItemStore(Itemfmt, &DB2Utilities::HasItemEntry, &DB2Utilities::WriteItemDbReply);
 DB2Storage<ItemExtendedCostEntry>           sItemExtendedCostStore(ItemExtendedCostEntryfmt);
+DB2Storage<MapChallengeModeEntry>           sMapChallengeModeStore(MapChallengeModeEntryfmt);
 DB2Storage<ItemSparseEntry>                 sItemSparseStore(ItemSparsefmt, &DB2Utilities::HasItemSparseEntry, &DB2Utilities::WriteItemSparseDbReply);
 DB2Storage<ItemToBattlePetEntry>            sItemToBattlePetStore(ItemToBattlePetfmt);
 //DB2Storage<ItemToMountSpellEntry>           sItemToMountSpellStore(ItemToMountSpellfmt);
@@ -46,6 +47,7 @@ DB2Storage<SpellReagentsEntry>              sSpellReagentsStore(SpellReagentsfmt
 
 BattlePetBreedSet                           sBattlePetBreedSet;
 BattlePetItemXSpeciesStore                  sBattlePetItemXSpeciesStore;
+BattlePetSpellXSpeciesStore                 sBattlePetSpellXSpeciesStore;
 BattlePetAbilityTurnByAbilityStore          sBattlePetAbilityTurnByAbilityStore;
 BattlePetAbilityEffectByTurnStore           sBattlePetAbilityEffectByTurnStore;
 BattlePetQualityMultiplierStore             sBattlePetQualityMultiplierStore;
@@ -137,6 +139,7 @@ void LoadDB2Stores(std::string const& dataPath)
     //LoadDB2(availableDb2Locales, bad_db2_files, sGameObjectsStore,              db2Path, "GameObjects.db2");
     LoadDB2(availableDb2Locales, bad_db2_files, sItemCurrencyCostStore, db2Path, "ItemCurrencyCost.db2");
     LoadDB2(availableDb2Locales, bad_db2_files, sItemExtendedCostStore, db2Path, "ItemExtendedCost.db2");
+    LoadDB2(availableDb2Locales, bad_db2_files, sMapChallengeModeStore, db2Path, "MapChallengeMode.db2");
     LoadDB2(availableDb2Locales, bad_db2_files, sItemSparseStore, db2Path, "Item-sparse.db2");
     LoadDB2(availableDb2Locales, bad_db2_files, sItemStore, db2Path, "Item.db2");
     LoadDB2(availableDb2Locales, bad_db2_files, sItemToBattlePetStore, db2Path, "ItemToBattlePet.db2");
@@ -164,6 +167,14 @@ void LoadDB2Stores(std::string const& dataPath)
     for (uint32 i = 0; i < sItemToBattlePetStore.GetNumRows(); i++)
         if (ItemToBattlePetEntry const* itemEntry = sItemToBattlePetStore.LookupEntry(i))
             sBattlePetItemXSpeciesStore.insert(std::make_pair(itemEntry->ItemId, itemEntry->SpeciesId));
+
+    // a few summon spells belong to more than one species, the lowest species id wins
+    // species ids start at 2 in 5.4.8, so 0 is free to mean "not a battle pet spell"
+    sBattlePetSpellXSpeciesStore.clear();
+    for (uint32 i = 1; i < sBattlePetSpeciesStore.GetNumRows(); i++)
+        if (BattlePetSpeciesEntry const* speciesEntry = sBattlePetSpeciesStore.LookupEntry(i))
+            if (speciesEntry->SpellId)
+                sBattlePetSpellXSpeciesStore.insert(std::make_pair(speciesEntry->SpellId, uint16(i)));
 
     sBattlePetAbilityTurnByAbilityStore.clear();
     for (uint32 i = 0; i < sBattlePetAbilityTurnStore.GetNumRows(); i++)
@@ -298,6 +309,15 @@ uint32 BattlePetGetSummonSpell(uint16 speciesId)
         return 0;
 
     return speciesEntry->SpellId;
+}
+
+uint16 BattlePetGetSpeciesBySummonSpell(uint32 spellId)
+{
+    BattlePetSpellXSpeciesStore::const_iterator itr = sBattlePetSpellXSpeciesStore.find(spellId);
+    if (itr == sBattlePetSpellXSpeciesStore.end())
+        return 0;
+
+    return itr->second;
 }
 
 bool BattlePetSpeciesHasFlag(uint16 speciesId, uint16 flag)

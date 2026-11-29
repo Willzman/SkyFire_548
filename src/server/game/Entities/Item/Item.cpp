@@ -8,6 +8,7 @@
 #include "DatabaseEnv.h"
 #include "Item.h"
 #include "ItemEnchantmentMgr.h"
+#include "DBCStores.h"
 #include "ItemScalingHooks.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
@@ -17,6 +18,10 @@
 #include "SpellMgr.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
+#include <map>
+#include <memory>
+#include <mutex>
+#include <tuple>
 
 void AddItemsSetItem(Player* player, Item* item)
 {
@@ -231,7 +236,7 @@ bool ItemCanGoIntoBag(ItemTemplate const* pProto, ItemTemplate const* pBagProto)
     return false;
 }
 
-Item::Item() : m_slot(0), uState(ITEM_NEW), uQueuePos(-1), m_container(NULL), m_lootGenerated(false), mb_in_trade(false), m_lastPlayedTimeUpdate(time(NULL)),
+Item::Item() : m_slot(0), uState(ITEM_NEW), uQueuePos(-1), m_container(NULL), m_lootGenerated(false), mb_in_trade(false), m_statItemLevelCap(0), m_lastPlayedTimeUpdate(time(NULL)),
 m_refundRecipient(0), m_paidMoney(0), m_paidExtendedCost(0)
 {
     m_objectType |= TYPEMASK_ITEM;
@@ -539,7 +544,28 @@ Player* Item::GetOwner()const
     return ObjectAccessor::FindPlayer(GetOwnerGUID());
 }
 
+void Item::SetCount(uint32 value)
+{
+    SetUInt32Value(ITEM_FIELD_STACK_COUNT, value);
+
+    // if the item is in an open trade, show the new count to the trader and reset both accepts
+    if (Player* player = GetOwner())
+    {
+        if (TradeData* tradeData = player->GetTradeData())
+        {
+            TradeSlots slot = tradeData->GetTradeSlotForItem(GetGUID());
+            if (slot != TRADE_SLOT_INVALID)
+                tradeData->SetItem(slot, this, true);
+        }
+    }
+}
+
 uint32 Item::GetSkill()
+{
+    return GetSkill(GetTemplate());
+}
+
+uint32 Item::GetSkill(ItemTemplate const* proto)
 {
     const static uint32 item_weapon_skills[MAX_ITEM_SUBCLASS_WEAPON] =
     {
@@ -554,8 +580,6 @@ uint32 Item::GetSkill()
     {
         0, SKILL_CLOTH, SKILL_LEATHER, SKILL_MAIL, SKILL_PLATE_MAIL, 0, SKILL_SHIELD, 0, 0, 0, 0
     };
-
-    ItemTemplate const* proto = GetTemplate();
 
     switch (proto->Class)
     {
@@ -1705,10 +1729,142 @@ void Item::SetUpgradeId(uint32 upgradeId)
     SetUInt32Value(ITEM_FIELD_MODIFIERS_MASK, mask);
 }
 
+void FillItemDamageFields(float* minDamage, float* maxDamage, float* dps, uint32 itemLevel, uint32 itemClass, uint32 itemSubClass, uint32 quality, uint32 delay, float statScalingFactor, uint32 inventoryType, uint32 flags2);
+
+namespace
+{
+    // Column of RandPropPoints.dbc an inventory type takes its stat budget from (-1 = none)
+    int32 GetRandomPointsOffset(ItemTemplate const* proto)
+    {
+        switch (proto->InventoryType)
+        {
+            case INVTYPE_HEAD:
+            case INVTYPE_BODY:
+            case INVTYPE_CHEST:
+            case INVTYPE_LEGS:
+            case INVTYPE_RANGED:
+            case INVTYPE_2HWEAPON:
+            case INVTYPE_ROBE:
+            case INVTYPE_THROWN:
+                return 0;
+            case INVTYPE_RANGEDRIGHT:
+                return proto->SubClass == ITEM_SUBCLASS_WEAPON_WAND ? 3 : 0;
+            case INVTYPE_WEAPON:
+            case INVTYPE_WEAPONMAINHAND:
+            case INVTYPE_WEAPONOFFHAND:
+                return 3;
+            case INVTYPE_SHOULDERS:
+            case INVTYPE_WAIST:
+            case INVTYPE_FEET:
+            case INVTYPE_HANDS:
+            case INVTYPE_TRINKET:
+                return 1;
+            case INVTYPE_NECK:
+            case INVTYPE_WRISTS:
+            case INVTYPE_FINGER:
+            case INVTYPE_SHIELD:
+            case INVTYPE_CLOAK:
+            case INVTYPE_HOLDABLE:
+                return 2;
+            case INVTYPE_RELIC:
+                return 4;
+            default:
+                return -1;
+        }
+    }
+
+    // Stat budget of an item of this slot and quality at an item level (0 = not a budget item)
+    uint32 GetStatBudget(ItemTemplate const* proto, uint32 itemLevel)
+    {
+        int32 offset = GetRandomPointsOffset(proto);
+        if (offset < 0)
+            return 0;
+
+        RandomPropertiesPointsEntry const* points = sRandomPropertiesPointsStore.LookupEntry(itemLevel);
+        if (!points)
+            return 0;
+
+        switch (proto->Quality)
+        {
+            case ITEM_QUALITY_UNCOMMON:
+                return points->UncommonPropertiesPoints[offset];
+            case ITEM_QUALITY_RARE:
+                return points->RarePropertiesPoints[offset];
+            case ITEM_QUALITY_EPIC:
+            case ITEM_QUALITY_LEGENDARY:
+            case ITEM_QUALITY_ARTIFACT:
+                return points->EpicPropertiesPoints[offset];
+            default:
+                return 0;
+        }
+    }
+
+    // ItemStatUnk2 is the stat's socket cost multiplier. Item-sparse.db2 has it as a float (0.75,
+    // 1.5 ...) that is read into an int field bit for bit; item_template has it as a small integer.
+    float GetSocketCostMultiplier(int32 raw)
+    {
+        if (raw > -0x00800000 && raw < 0x00800000)
+            return float(raw);
+
+        float value;
+        memcpy(&value, &raw, sizeof(value));
+        return value;
+    }
+
+    // The template an item has at a lower item level: stats (from the stat budget of the level,
+    // as the client works them out), armor and weapon damage. Hit and expertise keep their value.
+    // Built once per item and level and kept for the life of the server.
+    ItemTemplate const* GetItemLevelCappedTemplate(ItemTemplate const* base, uint32 itemLevel)
+    {
+        static std::mutex lock;
+        static std::map<std::tuple<uint32, uint32, uint32>, std::unique_ptr<ItemTemplate>> cache;
+
+        std::lock_guard<std::mutex> guard(lock);
+        std::unique_ptr<ItemTemplate>& slot = cache[std::make_tuple(base->ItemId, base->ItemLevel, itemLevel)];
+        if (slot)
+            return slot.get();
+
+        slot.reset(new ItemTemplate(*base));
+        ItemTemplate* scaled = slot.get();
+        scaled->ItemLevel = itemLevel;
+
+        if (uint32 budget = GetStatBudget(base, itemLevel))
+        {
+            GtItemSocketCostPerLevelEntry const* socketCost = sGtItemSocketCostPerLevelStore.LookupEntry(itemLevel);
+            for (uint32 i = 0; i < MAX_ITEM_PROTO_STATS; ++i)
+            {
+                _ItemStat& stat = scaled->ItemStat[i];
+                if (!stat.ItemStatValue || !stat.ItemStatUnk1)
+                    continue;
+                if (stat.ItemStatType == ITEM_MOD_HIT_RATING || stat.ItemStatType == ITEM_MOD_EXPERTISE_RATING)
+                    continue;
+
+                float value = stat.ItemStatUnk1 * float(budget) * 0.0001f;
+                if (socketCost)
+                    value -= GetSocketCostMultiplier(stat.ItemStatUnk2) * socketCost->cost;
+                stat.ItemStatValue = std::max(0, int32(std::floor(value + 0.5f)));
+            }
+        }
+
+        if (base->Class == ITEM_CLASS_WEAPON)
+            FillItemDamageFields(&scaled->DamageMin, &scaled->DamageMax, &scaled->DPS, itemLevel, base->Class, base->SubClass,
+                base->Quality, base->Delay, base->StatScalingFactor, base->InventoryType, base->Flags2);
+
+        return scaled;
+    }
+}
+
 ItemTemplate const* Item::GetStatTemplate() const
 {
+    ItemTemplate const* proto = NULL;
     if (ItemScalingHooks::StatTemplateFn resolver = ItemScalingHooks::StatTemplate.load(std::memory_order_relaxed))
-        if (ItemTemplate const* proto = resolver(this))
-            return proto;
-    return GetTemplate();
+        proto = resolver(this);
+    if (!proto)
+        proto = GetTemplate();
+
+    // Challenge mode dungeons: an item above the cap counts as an item of the cap's level
+    if (m_statItemLevelCap && proto && proto->ItemLevel > m_statItemLevelCap && !proto->ScalingStatDistribution)
+        return GetItemLevelCappedTemplate(proto, m_statItemLevelCap);
+
+    return proto;
 }

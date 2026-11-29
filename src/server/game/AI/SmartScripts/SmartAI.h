@@ -53,6 +53,7 @@ public:
 
     void SetScript9(SmartScriptHolder& e, uint32 entry, Unit* invoker);
     SmartScript* GetScript() { return &mScript; }
+    uint32 GetPhase() { return GetScript()->GetPhase(); }
     bool IsEscortInvokerInRange();
 
     // Called when creature is spawned or respawned
@@ -114,6 +115,7 @@ public:
 
     // Called when a summoned creature dissapears (UnSommoned)
     void SummonedCreatureDespawn(Creature* unit) OVERRIDE;
+    void SummonedCreatureDies(Creature* summon, Unit* killer) OVERRIDE;
 
     // called when the corpse of this creature gets removed
     void CorpseRemoved(uint32& respawnDelay) OVERRIDE;
@@ -235,6 +237,7 @@ public:
     void InitializeAI() OVERRIDE;
     void Reset() OVERRIDE;
     SmartScript* GetScript() { return &mScript; }
+    uint32 GetPhase() { return GetScript()->GetPhase(); }
     static int Permissible(const GameObject* g);
 
     bool GossipHello(Player* player) OVERRIDE;

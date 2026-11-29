@@ -22,6 +22,7 @@ void AddSC_warlock_spell_scripts();
 void AddSC_warrior_spell_scripts();
 void AddSC_quest_spell_scripts();
 void AddSC_item_spell_scripts();
+void AddSC_item_spell_scripts_mop();
 void AddSC_holiday_spell_scripts();
 
 void AddSC_SmartSCripts();
@@ -71,6 +72,7 @@ void AddSC_wp_commandscript();
 #ifdef SCRIPTS
 //world
 void AddSC_areatrigger_scripts();
+void AddSC_emerald_dragons();
 void AddSC_generic_creature();
 void AddSC_go_scripts();
 void AddSC_guards();
@@ -78,6 +80,7 @@ void AddSC_item_scripts();
 void AddSC_npc_professions();
 void AddSC_npc_innkeeper();
 void AddSC_npcs_special();
+void AddSC_npcs_ported();
 void AddSC_npc_taxi();
 void AddSC_achievement_scripts();
 
@@ -91,6 +94,25 @@ void AddSC_boss_alizabal();                  //Baradin Hold
 void AddSC_boss_occuthar();
 void AddSC_boss_pit_lord_argaloth();
 void AddSC_instance_baradin_hold();
+void AddSC_blackrock_caverns();
+void AddSC_boss_ascendant_lord_obsidius();
+void AddSC_boss_beauty();
+void AddSC_boss_corla_herald_of_twilight();
+void AddSC_boss_karsh_steelbender();
+void AddSC_boss_romogg_bonecrusher();
+void AddSC_instance_blackrock_caverns();
+void AddSC_boss_commander_ulthok();
+void AddSC_boss_lady_nazjar();
+void AddSC_boss_erunak_stonespeaker();
+void AddSC_boss_ozumat();
+void AddSC_instance_throne_of_the_tides();
+void AddSC_throne_of_the_tides();
+void AddSC_boss_drahga_shadowburner();
+void AddSC_boss_erudax();
+void AddSC_boss_forgemaster_throngus();
+void AddSC_boss_general_umbriss();
+void AddSC_grim_batol();
+void AddSC_instance_grim_batol();
 void AddSC_blackrock_depths();               //Blackrock Depths
 void AddSC_boss_ambassador_flamelash();
 void AddSC_boss_anubshiah();
@@ -102,6 +124,7 @@ void AddSC_boss_high_interrogator_gerstahn();
 void AddSC_boss_magmus();
 void AddSC_boss_moira_bronzebeard();
 void AddSC_boss_tomb_of_seven();
+void AddSC_boss_coren_direbrew();
 void AddSC_instance_blackrock_depths();
 void AddSC_boss_drakkisath();                //Blackrock Spire
 void AddSC_boss_halycon();
@@ -128,6 +151,21 @@ void AddSC_boss_flamegor();
 void AddSC_boss_chromaggus();
 void AddSC_boss_nefarian();
 void AddSC_instance_blackwing_lair();
+void AddSC_blackwing_descent();
+void AddSC_boss_atramedes();
+void AddSC_boss_bwd_nefarian();
+void AddSC_boss_chimaeron();
+void AddSC_boss_magmaw();
+void AddSC_boss_maloriak();
+void AddSC_boss_omnotron_defence_system();
+void AddSC_instance_blackwing_descent();
+void AddSC_bastion_of_twilight();
+void AddSC_boss_chogall();
+void AddSC_boss_ascendant_council();
+void AddSC_boss_halfus_wyrmbreaker();
+void AddSC_boss_sinestra();
+void AddSC_boss_theralion_and_valiona();
+void AddSC_instance_bastion_of_twilight();
 void AddSC_deadmines();                      //Deadmines
 void AddSC_instance_deadmines();
 void AddSC_boss_glubtok();
@@ -146,6 +184,7 @@ void AddSC_boss_malchezaar();
 void AddSC_boss_terestian_illhoof();
 void AddSC_boss_moroes();
 void AddSC_bosses_opera();
+void AddSC_chess_event();
 void AddSC_boss_netherspite();
 void AddSC_instance_karazhan();
 void AddSC_karazhan();
@@ -176,20 +215,32 @@ void AddSC_the_scarlet_enclave();            //Scarlet Enclave
 void AddSC_the_scarlet_enclave_c1();
 void AddSC_the_scarlet_enclave_c2();
 void AddSC_the_scarlet_enclave_c5();
-//void AddSC_boss_arcanist_doan();             //Scarlet Monastery
-//void AddSC_boss_azshir_the_sleepless();
-//void AddSC_boss_bloodmage_thalnos();
-//void AddSC_boss_headless_horseman();
-//void AddSC_boss_herod();
-//void AddSC_boss_high_inquisitor_fairbanks();
-//void AddSC_boss_houndmaster_loksey();
-//void AddSC_boss_interrogator_vishas();
-//void AddSC_boss_scorn();
-//void AddSC_instance_scarlet_monastery();
-//void AddSC_boss_mograine_and_whitemane();
+void AddSC_scarlet_monastery();                //Scarlet Monastery
+void AddSC_instance_scarlet_monastery();
+void AddSC_boss_thalnos_the_soulrender();
+void AddSC_boss_brother_korloff();
+void AddSC_boss_whitemane_and_durand();
+void AddSC_boss_headless_horseman();
+void AddSC_scarlet_halls();                  //Scarlet Halls
+void AddSC_instance_scarlet_halls();
+void AddSC_boss_houndmaster_braun();
+void AddSC_boss_armsmaster_harlan();
+void AddSC_boss_flameweaver_koegler();
+void AddSC_scholomance();                    //Scholomance
+void AddSC_instance_scholomance();
+void AddSC_boss_instructor_chillheart();
+void AddSC_boss_jandice_barov();
+void AddSC_boss_rattlegore();
+void AddSC_boss_lilian_voss();
+void AddSC_boss_grandmaster_gandling();
 
-//void AddSC_shadowfang_keep();                //Shadowfang keep
-//void AddSC_instance_shadowfang_keep();
+void AddSC_shadowfang_keep();                //Shadowfang keep
+void AddSC_instance_shadowfang_keep();
+void AddSC_boss_baron_ashbury();
+void AddSC_boss_baron_silverlaine();
+void AddSC_boss_commander_springvale();
+void AddSC_boss_lord_valden();
+void AddSC_boss_lord_godfrey();
 void AddSC_boss_magistrate_barthilas();      //Stratholme
 void AddSC_boss_maleki_the_pallid();
 void AddSC_boss_nerubenkan();
@@ -204,7 +255,11 @@ void AddSC_boss_order_of_silver_hand();
 void AddSC_instance_stratholme();
 void AddSC_stratholme();
 //void AddSC_sunken_temple();                  // Sunken Temple
-//void AddSC_instance_sunken_temple();
+void AddSC_instance_sunken_temple();
+void AddSC_avatar_of_hakkar();
+void AddSC_jammalan_prophet();
+void AddSC_shade_of_eranikus();
+void AddSC_wardens_of_the_dream();
 void AddSC_instance_sunwell_plateau();       //Sunwell Plateau
 void AddSC_boss_kalecgos();
 void AddSC_boss_brutallus();
@@ -225,14 +280,14 @@ void AddSC_boss_hogger();
 void AddSC_boss_lord_overheat();
 void AddSC_boss_randolph_moloch();
 void AddSC_instance_the_stockade();          //The Stockade
-//void AddSC_boss_akilzon();                   //Zul'Aman
-//void AddSC_boss_halazzi();
-//void AddSC_boss_hex_lord_malacrass();
-//void AddSC_boss_janalai();
-//void AddSC_boss_nalorakk();
-//void AddSC_boss_daakara();
-//void AddSC_instance_zulaman();
-//void AddSC_zulaman();
+void AddSC_boss_akilzon();                   //Zul'Aman
+void AddSC_boss_halazzi();
+void AddSC_boss_hex_lord_malacrass();
+void AddSC_boss_janalai();
+void AddSC_boss_nalorakk();
+void AddSC_boss_daakara();
+void AddSC_instance_zulaman();
+void AddSC_zulaman();
 void AddSC_arathi_highlands();
 void AddSC_blasted_lands();
 void AddSC_duskwood();
@@ -241,12 +296,29 @@ void AddSC_elwynn_forest();
 void AddSC_eversong_woods();
 void AddSC_ghostlands();
 void AddSC_gilneas();
+void AddSC_gilneas_extra();
 void AddSC_hinterlands();
 void AddSC_isle_of_queldanas();
+void AddSC_redridge_mountains();
 void AddSC_silverpine_forest();
 void AddSC_stranglethorn_vale();
 void AddSC_undercity();
 void AddSC_westfall();
+void AddSC_eastern_kingdoms_ported();
+void AddSC_boss_grilek();                   //Zul'Gurub (Cataclysm, map 859)
+void AddSC_boss_hazzarah();
+void AddSC_boss_jindo_the_godbreaker();
+void AddSC_boss_kilnara();
+void AddSC_boss_mandokir();
+void AddSC_boss_renataki();
+void AddSC_boss_venoxis();
+void AddSC_boss_wushoolay();
+void AddSC_boss_zanzil();
+void AddSC_instance_zulgurub();
+void AddSC_zulgurub();
+void AddSC_burning_steppes();
+void AddSC_twilight_highlands();
+void AddSC_twilight_highlands_vermillion();
 
 //kalimdor
 void AddSC_blackfathom_deeps();              //Blackfathom Depths
@@ -258,6 +330,26 @@ void AddSC_hyjal();                          //CoT Battle for Mt. Hyjal
 void AddSC_boss_archimonde();
 void AddSC_instance_mount_hyjal();
 void AddSC_hyjal_trash();
+// End Time, Well of Eternity, Hour of Twilight
+void AddSC_boss_echo_of_baine();
+void AddSC_boss_echo_of_jaina();
+void AddSC_boss_echo_of_sylvanas();
+void AddSC_boss_echo_of_tyrande();
+void AddSC_boss_murozond();
+void AddSC_end_time();
+void AddSC_end_time_teleport();
+void AddSC_instance_end_time();
+void AddSC_boss_mannoroth();
+void AddSC_boss_perotharn();
+void AddSC_boss_queen_azshara();
+void AddSC_instance_well_of_eternity();
+void AddSC_well_of_eternity();
+void AddSC_well_of_eternity_teleport();
+void AddSC_boss_archbishop_benedictus();
+void AddSC_boss_arcurion();
+void AddSC_boss_asira_dawnslayer();
+void AddSC_hour_of_twilight();
+void AddSC_instance_hour_of_twilight();
 void AddSC_boss_rage_winterchill();
 void AddSC_boss_anetheron();
 void AddSC_boss_kazrogal();
@@ -288,9 +380,16 @@ void AddSC_boss_ptheradras();
 void AddSC_instance_maraudon();
 void AddSC_boss_onyxia();                    //Onyxia's Lair
 void AddSC_instance_onyxias_lair();
+void AddSC_boss_alakir();
+void AddSC_boss_conclave_of_wind();
+void AddSC_instance_throne_of_the_four_winds();
+void AddSC_throne_of_the_four_winds();
 void AddSC_boss_amnennar_the_coldbringer();  //Razorfen Downs
 void AddSC_razorfen_downs();
 void AddSC_instance_razorfen_downs();
+void AddSC_boss_glutton();
+void AddSC_boss_mordresh_fire_eye();
+void AddSC_boss_tuten_kash();
 void AddSC_razorfen_kraul();                 //Razorfen Kraul
 void AddSC_instance_razorfen_kraul();
 void AddSC_boss_kurinnaxx();                 //Ruins of ahn'qiraj
@@ -311,17 +410,54 @@ void AddSC_boss_twinemperors();
 void AddSC_boss_ouro();
 void AddSC_npc_anubisath_sentinel();
 void AddSC_instance_temple_of_ahnqiraj();
-//void AddSC_wailing_caverns();                //Wailing caverns
-//void AddSC_instance_wailing_caverns();
-//void AddSC_boss_zum_rah();                   //Zul'Farrak
-//void AddSC_zulfarrak();
-//void AddSC_instance_zulfarrak();
+void AddSC_wailing_caverns();                //Wailing caverns
+void AddSC_instance_wailing_caverns();
+void AddSC_boss_zum_rah();                   //Zul'Farrak
+void AddSC_zulfarrak();
+void AddSC_instance_zulfarrak();
 void AddSC_instance_halls_of_origination();    //Halls of Origination
+void AddSC_boss_altairus();
+void AddSC_boss_asaad();
+void AddSC_boss_grand_vizier_ertan();
+void AddSC_instance_the_vortex_pinnacle();
+void AddSC_the_vortex_pinnacle();
+void AddSC_boss_general_husam();
+void AddSC_boss_high_prophet_barim();
+void AddSC_boss_lockmaw_augh();
+void AddSC_boss_siamat();
+void AddSC_instance_lost_city_of_the_tolvir();
+void AddSC_lost_city_of_the_tolvir();
 void AddSC_boss_temple_guardian_anhuur();
 void AddSC_boss_earthrager_ptah();
 void AddSC_boss_anraphet();
 void AddSC_instance_firelands();               //Firelands
 void AddSC_boss_alysrazor();
+// Halls of Origination, Firelands and Dragon Soul (from Legends of Azeroth Pandaria)
+void AddSC_boss_ammunae();
+void AddSC_boss_isiset();
+void AddSC_boss_rajh();
+void AddSC_boss_setesh();
+void AddSC_halls_of_origination();
+void AddSC_boss_baleroc();
+void AddSC_boss_bethtilac();
+void AddSC_boss_lord_rhyolith();
+void AddSC_boss_majordomo_staghelm();
+void AddSC_boss_ragnaros_firelands();
+void AddSC_boss_shannox();
+void AddSC_firelands();
+void AddSC_boss_hagara_the_stormbinder();
+void AddSC_madness_of_deathwing();
+void AddSC_boss_morchok();
+void AddSC_spine_of_deathwing();
+void AddSC_boss_ultraxion();
+void AddSC_boss_warlord_zonozz();
+void AddSC_boss_warmaster_blackhorn();
+void AddSC_boss_yorsahj_the_unsleeping();
+void AddSC_dragon_soul();
+void AddSC_instance_dragon_soul();
+void AddSC_mount_hyjal();
+void AddSC_feralas();
+void AddSC_felwood();
 
 void AddSC_ashenvale();
 void AddSC_darkshore();
@@ -334,10 +470,13 @@ void AddSC_moonglade();
 void AddSC_mulgore();
 void AddSC_silithus();
 void AddSC_tanaris();
+void AddSC_uldum();
+void AddSC_deepholm();
 void AddSC_teldrassil();
 void AddSC_the_barrens();
 void AddSC_thunder_bluff();
 void AddSC_winterspring();
+void AddSC_kalimdor_ported();
 
 // Northrend
 
@@ -368,6 +507,7 @@ void AddSC_boss_novos();
 void AddSC_boss_king_dred();
 void AddSC_boss_tharon_ja();
 void AddSC_instance_drak_tharon_keep();
+void AddSC_drak_tharon_keep();
 
 void AddSC_boss_argent_challenge();      //Trial of the Champion
 void AddSC_boss_black_knight();
@@ -401,6 +541,8 @@ void AddSC_boss_magus_telestra();        //The Nexus Nexus
 void AddSC_boss_anomalus();
 void AddSC_boss_ormorok();
 void AddSC_boss_keristrasza();
+void AddSC_boss_commander_kolurg();
+void AddSC_boss_commander_stoutbeard();
 void AddSC_instance_nexus();
 void AddSC_boss_drakos();                //The Nexus The Oculus
 void AddSC_boss_urom();
@@ -431,12 +573,14 @@ void AddSC_boss_kologarn();
 void AddSC_boss_assembly_of_iron();
 void AddSC_boss_general_vezax();
 void AddSC_ulduar_teleporter();
+void AddSC_ulduar_scripts();
 void AddSC_boss_mimiron();
 void AddSC_boss_hodir();
 void AddSC_boss_freya();
 void AddSC_boss_yogg_saron();
 void AddSC_boss_algalon_the_observer();
 void AddSC_instance_ulduar();
+void AddSC_boss_thorim();
 
 // Utgarde Keep - Utgarde Keep
 void AddSC_boss_keleseth();
@@ -495,6 +639,8 @@ void AddSC_boss_the_lich_king();
 void AddSC_icecrown_citadel_teleport();
 void AddSC_instance_icecrown_citadel();
 void AddSC_icecrown_citadel();
+void AddSC_icecrown_citadel_trashmobs();
+void AddSC_boss_gunship_battle();
 void AddSC_instance_ruby_sanctum();      // Ruby Sanctum
 void AddSC_ruby_sanctum();
 void AddSC_boss_baltharus_the_warborn();
@@ -512,6 +658,7 @@ void AddSC_sholazar_basin();
 void AddSC_storm_peaks();
 void AddSC_wintergrasp();
 void AddSC_zuldrak();
+void AddSC_northrend_ported();
 void AddSC_crystalsong_forest();
 void AddSC_isle_of_conquest();
 
@@ -563,6 +710,10 @@ void AddSC_boss_mekgineer_steamrigger();
 void AddSC_boss_warlord_kalithresh();
 void AddSC_instance_steam_vault();
 void AddSC_instance_the_slave_pens();            //The Slave Pens
+void AddSC_boss_frostlord_ahune();
+void AddSC_boss_mennu_the_betrayer();
+void AddSC_boss_quagmirran();
+void AddSC_boss_rokmar_the_crackler();
 void AddSC_boss_hungarfen();                 //CR Underbog
 void AddSC_boss_the_black_stalker();
 void AddSC_instance_the_underbog();
@@ -586,6 +737,9 @@ void AddSC_instance_ramparts();
 void AddSC_arcatraz();                       //TK Arcatraz
 void AddSC_boss_harbinger_skyriss();
 void AddSC_instance_arcatraz();
+void AddSC_boss_dalliah_the_doomsayer();
+void AddSC_boss_wrath_scryer_soccothrates();
+void AddSC_boss_zereketh_the_unbound();
 void AddSC_boss_high_botanist_freywinn();    //TK Botanica
 void AddSC_boss_laj();
 void AddSC_boss_warp_splinter();
@@ -618,22 +772,187 @@ void AddSC_zangarmarsh();
 
 // Maelstrom
 void AddSC_kezan();
+void AddSC_boss_corborus();
+void AddSC_boss_high_priestess_azil();
+void AddSC_boss_ozruk();
+void AddSC_boss_slabhide();
+void AddSC_instance_the_stonecore();
+void AddSC_the_stonecore();
 
 // Events
 void AddSC_event_childrens_week();
+void AddSC_event_brewfest();
+void AddSC_event_hallows_end();
+void AddSC_event_midsummer_fire_festival();
+void AddSC_event_pilgrims_bounty();
+void AddSC_event_winter_veil();
+void AddSC_event_holiday_events_tc();
 void AddSC_event_darkmoon_faire();
 
 // Pandaria
 void AddSC_wandering_island();
+void AddSC_wandering_island_loa();
+// Gate of the Setting Sun
+void AddSC_instance_gate_of_the_setting_sun();
+void AddSC_boss_saboteur_kiptilak();
+void AddSC_boss_striker_gadok();
+void AddSC_boss_commander_rimok();
+void AddSC_boss_raigonn();
+void AddSC_gate_of_the_setting_sun();
+// Mogu'shan Palace
+void AddSC_boss_gekkan();
+void AddSC_boss_trial_of_the_king();
+void AddSC_boss_xin_the_weaponmaster();
+void AddSC_instance_mogu_shan_palace();
+// Mogu'shan Vaults
+void AddSC_boss_elegon();
+void AddSC_boss_feng();
+void AddSC_boss_garajal();
+void AddSC_boss_spirit_kings();
+void AddSC_boss_stone_guard();
+void AddSC_boss_will_of_emperor();
+void AddSC_instance_mogu_shan_vault();
+void AddSC_mogu_shan_vault();
 // Temple of Jade Serpent
-void AddSC_instance_jade_serpent();
+void AddSC_instance_temple_of_the_jade_serpent();
+void AddSC_boss_wise_mari();
+void AddSC_boss_lorewalker_stonestep();
+void AddSC_boss_liu_flameheat();
+void AddSC_boss_sha_of_doubt();
 // Stormstout Brewery
 void AddSC_boss_hoptallus();
 void AddSC_boss_ook_ook();
+void AddSC_boss_yanzhu();
 void AddSC_instance_stormstout_brewery();
 void AddSC_stormstout_brewery();
+// Terrace of Endless Spring
+void AddSC_boss_lei_shi();
+void AddSC_boss_protectors_of_the_endless();
+void AddSC_boss_sha_of_fear();
+void AddSC_boss_tsulong();
+void AddSC_instance_terrace_of_endless_spring();
+void AddSC_terrace_of_endless_spring();
+// Throne of Thunder
+void AddSC_boss_council_of_elders();
+void AddSC_boss_dark_animus();
+void AddSC_boss_durumu();
+void AddSC_boss_horridon();
+void AddSC_boss_iron_qon();
+void AddSC_boss_jikun();
+void AddSC_boss_jinrokh();
+void AddSC_boss_lei_shen();
+void AddSC_boss_megaera();
+void AddSC_boss_primordius();
+void AddSC_boss_ra_den();
+void AddSC_boss_tortos();
+void AddSC_boss_twin_consorts();
+void AddSC_instance_throne_of_thunder();
+void AddSC_throne_of_thunder();
+// Siege of Orgrimmar
+void AddSC_fallen_protectors();
+void AddSC_galakras();
+void AddSC_garrosh_hellscream();
+void AddSC_general_nazgrim();
+void AddSC_immerseus();
+void AddSC_iron_juggernaut();
+void AddSC_korkron_dark_shamans();
+void AddSC_malkorok();
+void AddSC_norushen();
+void AddSC_paragons_of_the_klaxxi();
+void AddSC_sha_of_pride();
+void AddSC_siegecrafter_blackfuse();
+void AddSC_spoils_of_pandaria();
+void AddSC_thok_the_bloodthirsty();
+void AddSC_instance_siege_of_orgrimmar();
+void AddSC_siege_of_orgrimmar();
+// Heart of Fear
+void AddSC_boss_garalon();
+void AddSC_boss_meljarak();
+void AddSC_boss_shekzeer();
+void AddSC_boss_tayak();
+void AddSC_boss_unsok();
+void AddSC_boss_zorlok();
+void AddSC_heart_of_fear();
+void AddSC_instance_heart_of_fear();
 // Valley of the four Winds
 void AddSC_valley_of_the_four_winds();
+// Pandaria zones, world bosses and Timeless Isle (ported from LoA)
+void AddSC_dread_wastes();
+void AddSC_isle_of_giants();
+void AddSC_krasarang_wilds();
+void AddSC_kun_lai_summit();
+void AddSC_townlong_steppes();
+void AddSC_vale_of_eternal_blossoms();
+void AddSC_valley_of_the_four_winds_loa();
+void AddSC_boss_galion();
+void AddSC_boss_oondasta();
+void AddSC_boss_sha_of_anger();
+void AddSC_boss_chi_ji();
+void AddSC_boss_niuzao();
+void AddSC_boss_ordos();
+void AddSC_boss_xuen();
+void AddSC_boss_yu_lon();
+void AddSC_timeless_isle();
+// Shado-Pan Monastery
+void AddSC_boss_gu_cloudstrike();
+void AddSC_boss_master_snowdrift();
+void AddSC_boss_sha_of_violence();
+void AddSC_boss_taran_zhu();
+void AddSC_instance_shadopan_monastery();
+void AddSC_shadopan_monastery();
+// Siege of Niuzao Temple
+void AddSC_commander_vojak();
+void AddSC_general_pavalak();
+void AddSC_vizier_jinbak();
+void AddSC_wing_leader_neronok();
+void AddSC_instance_siege_of_niuzao_temple();
+void AddSC_siege_of_niuzao_temple();
+// Isle of Thunder
+void AddSC_scenario_isle_of_thunder();
+void AddSC_thunder_king_citadel();
+void AddSC_boss_nalak();
+void AddSC_isle_of_thunder();
+void AddSC_instance_isle_of_thunder();
+void AddSC_instance_thunder_king_citadel();
+// Scenarios, 5.0 (ported from LoA)
+void AddSC_brewing_storm_scenario();
+void AddSC_instance_brewing_storm();
+void AddSC_greenstone_village();
+void AddSC_instance_greenstone_village();
+void AddSC_unga_ingoo();
+void AddSC_instance_unga_ingoo();
+void AddSC_crypt_of_forgotten_kings();
+void AddSC_instance_crypt_of_forgotten_kings();
+void AddSC_arena_of_annihiliation();
+void AddSC_instance_instance_arena_of_annihiliation();
+void AddSC_brewmoon_festival();
+void AddSC_instance_brewmoon_festival();
+// Scenarios, Theramore and 5.1-5.2 (ported from LoA)
+void AddSC_fall_of_theramore_alliance_scenario();
+void AddSC_instance_fall_of_theramore_alliance();
+void AddSC_fall_of_theramore_horde_scenario();
+void AddSC_instance_fall_of_theramore_horde();
+void AddSC_assault_on_zanvess();
+void AddSC_instance_assault_on_zanvess();
+void AddSC_dagger_in_the_dark();
+void AddSC_instance_dagger_in_the_dark();
+void AddSC_battle_on_the_high_seas();
+void AddSC_instance_battle_on_the_high_seas();
+void AddSC_instance_little_patience();
+void AddSC_little_patience();
+// Scenarios, 5.3-5.4 (ported from LoA)
+void AddSC_blood_in_the_snow();
+void AddSC_instance_blood_in_the_snow();
+void AddSC_instance_secrets_of_ragefire();
+void AddSC_secrets_of_ragefire();
+void AddSC_dark_heart_of_pandaria();
+void AddSC_instance_dark_heart_of_pandaria();
+void AddSC_instance_proving_grounds();
+void AddSC_proving_grounds();
+void AddSC_instance_secret_ingridient();
+void AddSC_secret_ingridient();
+void AddSC_jade_forest();
+void AddSC_the_veiled_stair();
 
 // Pets
 void AddSC_deathknight_pet_scripts();
@@ -707,6 +1026,7 @@ void AddSpellScripts()
     AddSC_warrior_spell_scripts();
     AddSC_quest_spell_scripts();
     AddSC_item_spell_scripts();
+    AddSC_item_spell_scripts_mop();
     AddSC_holiday_spell_scripts();
 }
 
@@ -758,6 +1078,7 @@ void AddWorldScripts()
 {
 #ifdef SCRIPTS
     AddSC_areatrigger_scripts();
+    AddSC_emerald_dragons();
     AddSC_generic_creature();
     AddSC_go_scripts();
     AddSC_guards();
@@ -765,6 +1086,7 @@ void AddWorldScripts()
     AddSC_npc_professions();
     AddSC_npc_innkeeper();
     AddSC_npcs_special();
+    AddSC_npcs_ported();
     AddSC_npc_taxi();
     AddSC_achievement_scripts();
     AddSC_chat_log();
@@ -783,6 +1105,25 @@ void AddEasternKingdomsScripts()
     AddSC_boss_occuthar();
     AddSC_boss_pit_lord_argaloth();
     AddSC_instance_baradin_hold();
+    AddSC_blackrock_caverns();
+    AddSC_boss_ascendant_lord_obsidius();
+    AddSC_boss_beauty();
+    AddSC_boss_corla_herald_of_twilight();
+    AddSC_boss_karsh_steelbender();
+    AddSC_boss_romogg_bonecrusher();
+    AddSC_instance_blackrock_caverns();
+    AddSC_boss_commander_ulthok();
+    AddSC_boss_lady_nazjar();
+    AddSC_boss_erunak_stonespeaker();
+    AddSC_boss_ozumat();
+    AddSC_instance_throne_of_the_tides();
+    AddSC_throne_of_the_tides();
+    AddSC_boss_drahga_shadowburner();
+    AddSC_boss_erudax();
+    AddSC_boss_forgemaster_throngus();
+    AddSC_boss_general_umbriss();
+    AddSC_grim_batol();
+    AddSC_instance_grim_batol();
     AddSC_blackrock_depths();               //Blackrock Depths
     AddSC_boss_ambassador_flamelash();
     AddSC_boss_anubshiah();
@@ -794,6 +1135,7 @@ void AddEasternKingdomsScripts()
     AddSC_boss_magmus();
     AddSC_boss_moira_bronzebeard();
     AddSC_boss_tomb_of_seven();
+    AddSC_boss_coren_direbrew();
     AddSC_instance_blackrock_depths();
     AddSC_boss_drakkisath();                //Blackrock Spire
     AddSC_boss_halycon();
@@ -820,6 +1162,21 @@ void AddEasternKingdomsScripts()
     AddSC_boss_chromaggus();
     AddSC_boss_nefarian();
     AddSC_instance_blackwing_lair();
+    AddSC_blackwing_descent();
+    AddSC_boss_atramedes();
+    AddSC_boss_bwd_nefarian();
+    AddSC_boss_chimaeron();
+    AddSC_boss_magmaw();
+    AddSC_boss_maloriak();
+    AddSC_boss_omnotron_defence_system();
+    AddSC_instance_blackwing_descent();
+    AddSC_bastion_of_twilight();
+    AddSC_boss_chogall();
+    AddSC_boss_ascendant_council();
+    AddSC_boss_halfus_wyrmbreaker();
+    AddSC_boss_sinestra();
+    AddSC_boss_theralion_and_valiona();
+    AddSC_instance_bastion_of_twilight();
     AddSC_deadmines();                      //Deadmines
     AddSC_instance_deadmines();
     AddSC_boss_glubtok();
@@ -838,6 +1195,7 @@ void AddEasternKingdomsScripts()
     AddSC_boss_terestian_illhoof();
     AddSC_boss_moroes();
     AddSC_bosses_opera();
+    AddSC_chess_event();
     AddSC_boss_netherspite();
     AddSC_instance_karazhan();
     AddSC_karazhan();
@@ -868,20 +1226,32 @@ void AddEasternKingdomsScripts()
     AddSC_the_scarlet_enclave_c1();
     AddSC_the_scarlet_enclave_c2();
     AddSC_the_scarlet_enclave_c5();
-    //AddSC_boss_arcanist_doan();             //Scarlet Monastery
-    //AddSC_boss_azshir_the_sleepless();
-    //AddSC_boss_bloodmage_thalnos();
-    //AddSC_boss_headless_horseman();
-    //AddSC_boss_herod();
-    //AddSC_boss_high_inquisitor_fairbanks();
-    //AddSC_boss_houndmaster_loksey();
-    //AddSC_boss_interrogator_vishas();
-    //AddSC_boss_scorn();
-    //AddSC_instance_scarlet_monastery();
-    //AddSC_boss_mograine_and_whitemane();
+    AddSC_scarlet_monastery();                //Scarlet Monastery
+    AddSC_instance_scarlet_monastery();
+    AddSC_boss_thalnos_the_soulrender();
+    AddSC_boss_brother_korloff();
+    AddSC_boss_whitemane_and_durand();
+    AddSC_boss_headless_horseman();
+    AddSC_scarlet_halls();                  //Scarlet Halls
+    AddSC_instance_scarlet_halls();
+    AddSC_boss_houndmaster_braun();
+    AddSC_boss_armsmaster_harlan();
+    AddSC_boss_flameweaver_koegler();
+    AddSC_scholomance();                    //Scholomance
+    AddSC_instance_scholomance();
+    AddSC_boss_instructor_chillheart();
+    AddSC_boss_jandice_barov();
+    AddSC_boss_rattlegore();
+    AddSC_boss_lilian_voss();
+    AddSC_boss_grandmaster_gandling();
 
-    //AddSC_shadowfang_keep();                //Shadowfang keep
-    //AddSC_instance_shadowfang_keep();
+    AddSC_shadowfang_keep();                //Shadowfang keep
+    AddSC_instance_shadowfang_keep();
+    AddSC_boss_baron_ashbury();
+    AddSC_boss_baron_silverlaine();
+    AddSC_boss_commander_springvale();
+    AddSC_boss_lord_valden();
+    AddSC_boss_lord_godfrey();
     AddSC_boss_magistrate_barthilas();      //Stratholme
     AddSC_boss_maleki_the_pallid();
     AddSC_boss_nerubenkan();
@@ -896,7 +1266,11 @@ void AddEasternKingdomsScripts()
     AddSC_instance_stratholme();
     AddSC_stratholme();
     //AddSC_sunken_temple();                  // Sunken Temple
-    //AddSC_instance_sunken_temple();
+    AddSC_instance_sunken_temple();
+    AddSC_avatar_of_hakkar();
+    AddSC_jammalan_prophet();
+    AddSC_shade_of_eranikus();
+    AddSC_wardens_of_the_dream();
     AddSC_instance_sunwell_plateau();       //Sunwell Plateau
     AddSC_boss_kalecgos();
     AddSC_boss_brutallus();
@@ -917,14 +1291,14 @@ void AddEasternKingdomsScripts()
     AddSC_boss_revelosh();
     AddSC_uldaman();
     AddSC_instance_uldaman();
-    //AddSC_boss_akilzon();                   //Zul'Aman
-    //AddSC_boss_halazzi();
-    //AddSC_boss_hex_lord_malacrass();
-    //AddSC_boss_janalai();
-    //AddSC_boss_nalorakk();
-    //AddSC_boss_daakara();
-    //AddSC_instance_zulaman();
-    //AddSC_zulaman();
+    AddSC_boss_akilzon();                   //Zul'Aman
+    AddSC_boss_halazzi();
+    AddSC_boss_hex_lord_malacrass();
+    AddSC_boss_janalai();
+    AddSC_boss_nalorakk();
+    AddSC_boss_daakara();
+    AddSC_instance_zulaman();
+    AddSC_zulaman();
 
     AddSC_arathi_highlands();
     AddSC_blasted_lands();
@@ -934,12 +1308,29 @@ void AddEasternKingdomsScripts()
     AddSC_eversong_woods();
     AddSC_ghostlands();
     AddSC_gilneas();
+    AddSC_gilneas_extra();
     AddSC_hinterlands();
     AddSC_isle_of_queldanas();
+    AddSC_redridge_mountains();
     AddSC_silverpine_forest();
     AddSC_stranglethorn_vale();
     AddSC_elwynn_forest();
     AddSC_westfall();
+    AddSC_eastern_kingdoms_ported();
+    AddSC_boss_grilek();                   //Zul'Gurub (Cataclysm, map 859)
+    AddSC_boss_hazzarah();
+    AddSC_boss_jindo_the_godbreaker();
+    AddSC_boss_kilnara();
+    AddSC_boss_mandokir();
+    AddSC_boss_renataki();
+    AddSC_boss_venoxis();
+    AddSC_boss_wushoolay();
+    AddSC_boss_zanzil();
+    AddSC_instance_zulgurub();
+    AddSC_zulgurub();
+    AddSC_burning_steppes();
+    AddSC_twilight_highlands();
+    AddSC_twilight_highlands_vermillion();
 #endif
 }
 
@@ -955,6 +1346,26 @@ void AddKalimdorScripts()
     AddSC_boss_archimonde();
     AddSC_instance_mount_hyjal();
     AddSC_hyjal_trash();
+    // End Time, Well of Eternity, Hour of Twilight
+    AddSC_boss_echo_of_baine();
+    AddSC_boss_echo_of_jaina();
+    AddSC_boss_echo_of_sylvanas();
+    AddSC_boss_echo_of_tyrande();
+    AddSC_boss_murozond();
+    AddSC_end_time();
+    AddSC_end_time_teleport();
+    AddSC_instance_end_time();
+    AddSC_boss_mannoroth();
+    AddSC_boss_perotharn();
+    AddSC_boss_queen_azshara();
+    AddSC_instance_well_of_eternity();
+    AddSC_well_of_eternity();
+    AddSC_well_of_eternity_teleport();
+    AddSC_boss_archbishop_benedictus();
+    AddSC_boss_arcurion();
+    AddSC_boss_asira_dawnslayer();
+    AddSC_hour_of_twilight();
+    AddSC_instance_hour_of_twilight();
     AddSC_boss_rage_winterchill();
     AddSC_boss_anetheron();
     AddSC_boss_kazrogal();
@@ -985,9 +1396,16 @@ void AddKalimdorScripts()
     AddSC_instance_maraudon();
     AddSC_boss_onyxia();                    //Onyxia's Lair
     AddSC_instance_onyxias_lair();
+    AddSC_boss_alakir();
+    AddSC_boss_conclave_of_wind();
+    AddSC_instance_throne_of_the_four_winds();
+    AddSC_throne_of_the_four_winds();
     AddSC_boss_amnennar_the_coldbringer();  //Razorfen Downs
     AddSC_razorfen_downs();
     AddSC_instance_razorfen_downs();
+    AddSC_boss_glutton();
+    AddSC_boss_mordresh_fire_eye();
+    AddSC_boss_tuten_kash();
     AddSC_razorfen_kraul();                 //Razorfen Kraul
     AddSC_instance_razorfen_kraul();
     AddSC_boss_kurinnaxx();                 //Ruins of ahn'qiraj
@@ -1008,11 +1426,11 @@ void AddKalimdorScripts()
     AddSC_boss_ouro();
     AddSC_npc_anubisath_sentinel();
     AddSC_instance_temple_of_ahnqiraj();
-    //AddSC_wailing_caverns();                //Wailing caverns
-    //AddSC_instance_wailing_caverns();
-    //AddSC_boss_zum_rah();                   //Zul'Farrak
-    //AddSC_zulfarrak();
-    //AddSC_instance_zulfarrak();
+    AddSC_wailing_caverns();                //Wailing caverns
+    AddSC_instance_wailing_caverns();
+    AddSC_boss_zum_rah();                   //Zul'Farrak
+    AddSC_zulfarrak();
+    AddSC_instance_zulfarrak();
 
     AddSC_ashenvale();
     AddSC_darkshore();
@@ -1025,18 +1443,57 @@ void AddKalimdorScripts()
     AddSC_mulgore();
     AddSC_silithus();
     AddSC_tanaris();
+    AddSC_uldum();
+    AddSC_deepholm();
     AddSC_teldrassil();
     AddSC_the_barrens();
     AddSC_thunder_bluff();
     AddSC_winterspring();
+    AddSC_kalimdor_ported();
 
     AddSC_instance_halls_of_origination();    //Halls of Origination
+    AddSC_boss_altairus();
+    AddSC_boss_asaad();
+    AddSC_boss_grand_vizier_ertan();
+    AddSC_instance_the_vortex_pinnacle();
+    AddSC_the_vortex_pinnacle();
+    AddSC_boss_general_husam();
+    AddSC_boss_high_prophet_barim();
+    AddSC_boss_lockmaw_augh();
+    AddSC_boss_siamat();
+    AddSC_instance_lost_city_of_the_tolvir();
+    AddSC_lost_city_of_the_tolvir();
     AddSC_boss_temple_guardian_anhuur();
     AddSC_boss_earthrager_ptah();
     AddSC_boss_anraphet();
 
     AddSC_instance_firelands();               //Firelands
     AddSC_boss_alysrazor();
+    AddSC_boss_ammunae();
+    AddSC_boss_isiset();
+    AddSC_boss_rajh();
+    AddSC_boss_setesh();
+    AddSC_halls_of_origination();
+    AddSC_boss_baleroc();
+    AddSC_boss_bethtilac();
+    AddSC_boss_lord_rhyolith();
+    AddSC_boss_majordomo_staghelm();
+    AddSC_boss_ragnaros_firelands();
+    AddSC_boss_shannox();
+    AddSC_firelands();
+    AddSC_boss_hagara_the_stormbinder();
+    AddSC_madness_of_deathwing();
+    AddSC_boss_morchok();
+    AddSC_spine_of_deathwing();
+    AddSC_boss_ultraxion();
+    AddSC_boss_warlord_zonozz();
+    AddSC_boss_warmaster_blackhorn();
+    AddSC_boss_yorsahj_the_unsleeping();
+    AddSC_dragon_soul();
+    AddSC_instance_dragon_soul();
+    AddSC_mount_hyjal();
+    AddSC_feralas();
+    AddSC_felwood();
 #endif
 }
 
@@ -1089,6 +1546,10 @@ void AddOutlandScripts()
     AddSC_boss_warlord_kalithresh();
     AddSC_instance_steam_vault();
     AddSC_instance_the_slave_pens();            //The Slave Pens
+    AddSC_boss_frostlord_ahune();
+    AddSC_boss_mennu_the_betrayer();
+    AddSC_boss_quagmirran();
+    AddSC_boss_rokmar_the_crackler();
     AddSC_boss_hungarfen();                 //CR Underbog
     AddSC_boss_the_black_stalker();
     AddSC_instance_the_underbog();
@@ -1112,6 +1573,9 @@ void AddOutlandScripts()
     AddSC_arcatraz();                       //TK Arcatraz
     AddSC_boss_harbinger_skyriss();
     AddSC_instance_arcatraz();
+    AddSC_boss_dalliah_the_doomsayer();
+    AddSC_boss_wrath_scryer_soccothrates();
+    AddSC_boss_zereketh_the_unbound();
     AddSC_boss_high_botanist_freywinn();    //TK Botanica
     AddSC_boss_laj();
     AddSC_boss_warp_splinter();
@@ -1174,6 +1638,7 @@ void AddNorthrendScripts()
     AddSC_boss_king_dred();
     AddSC_boss_tharon_ja();
     AddSC_instance_drak_tharon_keep();
+    AddSC_drak_tharon_keep();
 
     AddSC_boss_argent_challenge();      //Trial of the Champion
     AddSC_boss_black_knight();
@@ -1207,6 +1672,8 @@ void AddNorthrendScripts()
     AddSC_boss_anomalus();
     AddSC_boss_ormorok();
     AddSC_boss_keristrasza();
+    AddSC_boss_commander_kolurg();
+    AddSC_boss_commander_stoutbeard();
     AddSC_instance_nexus();
     AddSC_boss_drakos();                //The Nexus The Oculus
     AddSC_boss_urom();
@@ -1237,12 +1704,14 @@ void AddNorthrendScripts()
     AddSC_boss_assembly_of_iron();
     AddSC_boss_kologarn();
     AddSC_ulduar_teleporter();
+    AddSC_ulduar_scripts();
     AddSC_boss_mimiron();
     AddSC_boss_hodir();
     AddSC_boss_freya();
     AddSC_boss_yogg_saron();
     AddSC_boss_algalon_the_observer();
     AddSC_instance_ulduar();
+    AddSC_boss_thorim();
 
     // Utgarde Keep - Utgarde Keep
     AddSC_boss_keleseth();
@@ -1301,6 +1770,8 @@ void AddNorthrendScripts()
     AddSC_icecrown_citadel_teleport();
     AddSC_instance_icecrown_citadel();
     AddSC_icecrown_citadel();
+    AddSC_icecrown_citadel_trashmobs();
+    AddSC_boss_gunship_battle();
     AddSC_instance_ruby_sanctum();      // Ruby Sanctum
     AddSC_ruby_sanctum();
     AddSC_boss_baltharus_the_warborn();
@@ -1318,6 +1789,7 @@ void AddNorthrendScripts()
     AddSC_storm_peaks();
     AddSC_wintergrasp();
     AddSC_zuldrak();
+    AddSC_northrend_ported();
     AddSC_crystalsong_forest();
     AddSC_isle_of_conquest();
 #endif
@@ -1328,6 +1800,12 @@ void AddMaelstromScripts()
 {
 #ifdef SCRIPTS
     AddSC_kezan();
+    AddSC_boss_corborus();
+    AddSC_boss_high_priestess_azil();
+    AddSC_boss_ozruk();
+    AddSC_boss_slabhide();
+    AddSC_instance_the_stonecore();
+    AddSC_the_stonecore();
 #endif
 }
 
@@ -1335,6 +1813,12 @@ void AddEventScripts()
 {
 #ifdef SCRIPTS
     AddSC_event_childrens_week();
+    AddSC_event_brewfest();
+    AddSC_event_hallows_end();
+    AddSC_event_midsummer_fire_festival();
+    AddSC_event_pilgrims_bounty();
+    AddSC_event_winter_veil();
+    AddSC_event_holiday_events_tc();
     AddSC_event_darkmoon_faire();
 #endif
 }
@@ -1343,15 +1827,168 @@ void AddPandariaScripts()
 {
 #ifdef SCRIPTS
     AddSC_wandering_island();
+    AddSC_wandering_island_loa();
+    // Gate of the Setting Sun
+    AddSC_instance_gate_of_the_setting_sun();
+    AddSC_boss_saboteur_kiptilak();
+    AddSC_boss_striker_gadok();
+    AddSC_boss_commander_rimok();
+    AddSC_boss_raigonn();
+    AddSC_gate_of_the_setting_sun();
+    // Mogu'shan Palace
+    AddSC_boss_gekkan();
+    AddSC_boss_trial_of_the_king();
+    AddSC_boss_xin_the_weaponmaster();
+    AddSC_instance_mogu_shan_palace();
+    // Mogu'shan Vaults
+    AddSC_boss_elegon();
+    AddSC_boss_feng();
+    AddSC_boss_garajal();
+    AddSC_boss_spirit_kings();
+    AddSC_boss_stone_guard();
+    AddSC_boss_will_of_emperor();
+    AddSC_instance_mogu_shan_vault();
+    AddSC_mogu_shan_vault();
     // Temple of Jade Serpent - Temple of Jade Serpent
-    AddSC_instance_jade_serpent();
+    AddSC_instance_temple_of_the_jade_serpent();
+    AddSC_boss_wise_mari();
+    AddSC_boss_lorewalker_stonestep();
+    AddSC_boss_liu_flameheat();
+    AddSC_boss_sha_of_doubt();
     // Stormstout Brewery
     AddSC_boss_hoptallus();
     AddSC_boss_ook_ook();
+    AddSC_boss_yanzhu();
     AddSC_instance_stormstout_brewery();
     AddSC_stormstout_brewery();
+    // Terrace of Endless Spring
+    AddSC_boss_lei_shi();
+    AddSC_boss_protectors_of_the_endless();
+    AddSC_boss_sha_of_fear();
+    AddSC_boss_tsulong();
+    AddSC_instance_terrace_of_endless_spring();
+    AddSC_terrace_of_endless_spring();
+    // Throne of Thunder
+    AddSC_boss_council_of_elders();
+    AddSC_boss_dark_animus();
+    AddSC_boss_durumu();
+    AddSC_boss_horridon();
+    AddSC_boss_iron_qon();
+    AddSC_boss_jikun();
+    AddSC_boss_jinrokh();
+    AddSC_boss_lei_shen();
+    AddSC_boss_megaera();
+    AddSC_boss_primordius();
+    AddSC_boss_ra_den();
+    AddSC_boss_tortos();
+    AddSC_boss_twin_consorts();
+    AddSC_instance_throne_of_thunder();
+    AddSC_throne_of_thunder();
+    // Siege of Orgrimmar
+    AddSC_fallen_protectors();
+    AddSC_galakras();
+    AddSC_garrosh_hellscream();
+    AddSC_general_nazgrim();
+    AddSC_immerseus();
+    AddSC_iron_juggernaut();
+    AddSC_korkron_dark_shamans();
+    AddSC_malkorok();
+    AddSC_norushen();
+    AddSC_paragons_of_the_klaxxi();
+    AddSC_sha_of_pride();
+    AddSC_siegecrafter_blackfuse();
+    AddSC_spoils_of_pandaria();
+    AddSC_thok_the_bloodthirsty();
+    AddSC_instance_siege_of_orgrimmar();
+    AddSC_siege_of_orgrimmar();
+    // Heart of Fear
+    AddSC_boss_garalon();
+    AddSC_boss_meljarak();
+    AddSC_boss_shekzeer();
+    AddSC_boss_tayak();
+    AddSC_boss_unsok();
+    AddSC_boss_zorlok();
+    AddSC_heart_of_fear();
+    AddSC_instance_heart_of_fear();
     // Valley of the four Winds
     AddSC_valley_of_the_four_winds();
+    // Pandaria zones, world bosses and Timeless Isle (ported from LoA)
+    AddSC_dread_wastes();
+    AddSC_isle_of_giants();
+    AddSC_krasarang_wilds();
+    AddSC_kun_lai_summit();
+    AddSC_townlong_steppes();
+    AddSC_vale_of_eternal_blossoms();
+    AddSC_valley_of_the_four_winds_loa();
+    AddSC_boss_galion();
+    AddSC_boss_oondasta();
+    AddSC_boss_sha_of_anger();
+    AddSC_boss_chi_ji();
+    AddSC_boss_niuzao();
+    AddSC_boss_ordos();
+    AddSC_boss_xuen();
+    AddSC_boss_yu_lon();
+    AddSC_timeless_isle();
+    // Shado-Pan Monastery
+    AddSC_boss_gu_cloudstrike();
+    AddSC_boss_master_snowdrift();
+    AddSC_boss_sha_of_violence();
+    AddSC_boss_taran_zhu();
+    AddSC_instance_shadopan_monastery();
+    AddSC_shadopan_monastery();
+    // Siege of Niuzao Temple
+    AddSC_commander_vojak();
+    AddSC_general_pavalak();
+    AddSC_vizier_jinbak();
+    AddSC_wing_leader_neronok();
+    AddSC_instance_siege_of_niuzao_temple();
+    AddSC_siege_of_niuzao_temple();
+    // Isle of Thunder
+    AddSC_scenario_isle_of_thunder();
+    AddSC_thunder_king_citadel();
+    AddSC_boss_nalak();
+    AddSC_isle_of_thunder();
+    AddSC_instance_isle_of_thunder();
+    AddSC_instance_thunder_king_citadel();
+    // Scenarios, 5.0 (ported from LoA)
+    AddSC_brewing_storm_scenario();
+    AddSC_instance_brewing_storm();
+    AddSC_greenstone_village();
+    AddSC_instance_greenstone_village();
+    AddSC_unga_ingoo();
+    AddSC_instance_unga_ingoo();
+    AddSC_crypt_of_forgotten_kings();
+    AddSC_instance_crypt_of_forgotten_kings();
+    AddSC_arena_of_annihiliation();
+    AddSC_instance_instance_arena_of_annihiliation();
+    AddSC_brewmoon_festival();
+    AddSC_instance_brewmoon_festival();
+    // Scenarios, Theramore and 5.1-5.2 (ported from LoA)
+    AddSC_fall_of_theramore_alliance_scenario();
+    AddSC_instance_fall_of_theramore_alliance();
+    AddSC_fall_of_theramore_horde_scenario();
+    AddSC_instance_fall_of_theramore_horde();
+    AddSC_assault_on_zanvess();
+    AddSC_instance_assault_on_zanvess();
+    AddSC_dagger_in_the_dark();
+    AddSC_instance_dagger_in_the_dark();
+    AddSC_battle_on_the_high_seas();
+    AddSC_instance_battle_on_the_high_seas();
+    AddSC_instance_little_patience();
+    AddSC_little_patience();
+    // Scenarios, 5.3-5.4 (ported from LoA)
+    AddSC_blood_in_the_snow();
+    AddSC_instance_blood_in_the_snow();
+    AddSC_instance_secrets_of_ragefire();
+    AddSC_secrets_of_ragefire();
+    AddSC_dark_heart_of_pandaria();
+    AddSC_instance_dark_heart_of_pandaria();
+    AddSC_instance_proving_grounds();
+    AddSC_proving_grounds();
+    AddSC_instance_secret_ingridient();
+    AddSC_secret_ingridient();
+    AddSC_jade_forest();
+    AddSC_the_veiled_stair();
 #endif
 }
 

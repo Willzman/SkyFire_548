@@ -14,11 +14,34 @@ set(scripts_STAT_SRCS
   EasternKingdoms/BaradinHold/boss_occuthar.cpp
   EasternKingdoms/BaradinHold/boss_pit_lord_argaloth.cpp
   EasternKingdoms/BaradinHold/instance_baradin_hold.cpp
+  EasternKingdoms/BlackrockMountain/BlackrockCaverns/blackrock_caverns.cpp
+  EasternKingdoms/BlackrockMountain/BlackrockCaverns/blackrock_caverns.h
+  EasternKingdoms/BlackrockMountain/BlackrockCaverns/boss_ascendant_lord_obsidius.cpp
+  EasternKingdoms/BlackrockMountain/BlackrockCaverns/boss_beauty.cpp
+  EasternKingdoms/BlackrockMountain/BlackrockCaverns/boss_corla_hearld_of_twilight.cpp
+  EasternKingdoms/BlackrockMountain/BlackrockCaverns/boss_karsh_steelbender.cpp
+  EasternKingdoms/BlackrockMountain/BlackrockCaverns/boss_romogg_bonecrusher.cpp
+  EasternKingdoms/BlackrockMountain/BlackrockCaverns/instance_blackrock_caverns.cpp
+  EasternKingdoms/ThroneOfTheTides/boss_commander_ulthok.cpp
+  EasternKingdoms/ThroneOfTheTides/boss_lady_nazjar.cpp
+  EasternKingdoms/ThroneOfTheTides/boss_mindebender_ghursha.cpp
+  EasternKingdoms/ThroneOfTheTides/boss_ozumat.cpp
+  EasternKingdoms/ThroneOfTheTides/instance_throne_of_the_tides.cpp
+  EasternKingdoms/ThroneOfTheTides/throne_of_the_tides.cpp
+  EasternKingdoms/ThroneOfTheTides/throne_of_the_tides.h
+  EasternKingdoms/GrimBatol/boss_drahga_shadowburner.cpp
+  EasternKingdoms/GrimBatol/boss_erudax.cpp
+  EasternKingdoms/GrimBatol/boss_forgemaster_throngus.cpp
+  EasternKingdoms/GrimBatol/boss_general_umbriss.cpp
+  EasternKingdoms/GrimBatol/grim_batol.cpp
+  EasternKingdoms/GrimBatol/grim_batol.h
+  EasternKingdoms/GrimBatol/instance_grim_batol.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_high_interrogator_gerstahn.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_gorosh_the_dervish.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/blackrock_depths.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_anubshiah.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_tomb_of_seven.cpp
+  EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_coren_direbrew.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_general_angerforge.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_grizzle.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_ambassador_flamelash.cpp
@@ -37,6 +60,23 @@ set(scripts_STAT_SRCS
   EasternKingdoms/BlackrockMountain/BlackwingLair/boss_nefarian.cpp
   EasternKingdoms/BlackrockMountain/BlackwingLair/boss_flamegor.cpp
   EasternKingdoms/BlackrockMountain/BlackwingLair/blackwing_lair.h
+  EasternKingdoms/BlackrockMountain/BlackwingDescent/blackwing_descent.cpp
+  EasternKingdoms/BlackrockMountain/BlackwingDescent/blackwing_descent.h
+  EasternKingdoms/BlackrockMountain/BlackwingDescent/boss_atramedes.cpp
+  EasternKingdoms/BlackrockMountain/BlackwingDescent/boss_bwd_nefarian.cpp
+  EasternKingdoms/BlackrockMountain/BlackwingDescent/boss_chimaeron.cpp
+  EasternKingdoms/BlackrockMountain/BlackwingDescent/boss_magmaw.cpp
+  EasternKingdoms/BlackrockMountain/BlackwingDescent/boss_maloriak.cpp
+  EasternKingdoms/BlackrockMountain/BlackwingDescent/boss_omnotron_defence_system.cpp
+  EasternKingdoms/BlackrockMountain/BlackwingDescent/instance_blackwing_descent.cpp
+  EasternKingdoms/BastionOfTwilight/bastion_of_twilight.cpp
+  EasternKingdoms/BastionOfTwilight/bastion_of_twilight.h
+  EasternKingdoms/BastionOfTwilight/boss_chogall.cpp
+  EasternKingdoms/BastionOfTwilight/boss_council_of_ascendents.cpp
+  EasternKingdoms/BastionOfTwilight/boss_halfus_wyrmbreaker.cpp
+  EasternKingdoms/BastionOfTwilight/boss_sinestra.cpp
+  EasternKingdoms/BastionOfTwilight/boss_theralion_and_valiona.cpp
+  EasternKingdoms/BastionOfTwilight/instance_bastion_of_twilight.cpp
   EasternKingdoms/BlackrockMountain/BlackrockSpire/boss_pyroguard_emberseer.cpp
   EasternKingdoms/BlackrockMountain/BlackrockSpire/boss_drakkisath.cpp
   EasternKingdoms/BlackrockMountain/BlackrockSpire/boss_warmaster_voone.cpp
@@ -67,6 +107,7 @@ set(scripts_STAT_SRCS
   EasternKingdoms/BlackrockMountain/MoltenCore/boss_magmadar.cpp
   EasternKingdoms/BlackrockMountain/MoltenCore/boss_shazzrah.cpp
   EasternKingdoms/Gilneas/gilneas.cpp
+  EasternKingdoms/Gilneas/gilneas_extra.cpp
   EasternKingdoms/Gnomeregan/instance_gnomeregan.cpp
   EasternKingdoms/Gnomeregan/gnomeregan.cpp
   EasternKingdoms/Gnomeregan/gnomeregan.h
@@ -90,8 +131,12 @@ set(scripts_STAT_SRCS
   EasternKingdoms/Stratholme/stratholme.cpp
   #REWORKED IN CATACLYSM
   #EasternKingdoms/SunkenTemple/sunken_temple.cpp
-  #EasternKingdoms/SunkenTemple/sunken_temple.h
-  #EasternKingdoms/SunkenTemple/instance_sunken_temple.cpp
+  EasternKingdoms/SunkenTemple/sunken_temple.h
+  EasternKingdoms/SunkenTemple/instance_sunken_temple.cpp
+  EasternKingdoms/SunkenTemple/boss_avatar_of_hakkar.cpp
+  EasternKingdoms/SunkenTemple/boss_jammalan_prophet.cpp
+  EasternKingdoms/SunkenTemple/boss_shade_of_eranikus.cpp
+  EasternKingdoms/SunkenTemple/boss_wardens_of_the_dream.cpp
   EasternKingdoms/MagistersTerrace/boss_felblood_kaelthas.cpp
   EasternKingdoms/MagistersTerrace/magisters_terrace.h
   EasternKingdoms/MagistersTerrace/boss_priestess_delrissa.cpp
@@ -128,33 +173,46 @@ set(scripts_STAT_SRCS
   EasternKingdoms/Deadmines/boss_admiral_ripsnarl.cpp
   EasternKingdoms/Deadmines/boss_captain_cookie.cpp
   EasternKingdoms/Deadmines/boss_vanessa_vancleef.cpp
-  #REWORKED IN PANDARIA
-  #EasternKingdoms/ScarletMonastery/boss_azshir_the_sleepless.cpp
-  #EasternKingdoms/ScarletMonastery/boss_mograine_and_whitemane.cpp
-  #EasternKingdoms/ScarletMonastery/boss_bloodmage_thalnos.cpp
-  #EasternKingdoms/ScarletMonastery/boss_interrogator_vishas.cpp
-  #EasternKingdoms/ScarletMonastery/boss_headless_horseman.cpp
-  #EasternKingdoms/ScarletMonastery/instance_scarlet_monastery.cpp
-  #EasternKingdoms/ScarletMonastery/boss_houndmaster_loksey.cpp
-  #EasternKingdoms/ScarletMonastery/scarlet_monastery.h
-  #EasternKingdoms/ScarletMonastery/boss_high_inquisitor_fairbanks.cpp
-  #EasternKingdoms/ScarletMonastery/boss_arcanist_doan.cpp
-  #EasternKingdoms/ScarletMonastery/boss_herod.cpp
-  #EasternKingdoms/ScarletMonastery/boss_scorn.cpp
+  EasternKingdoms/ScarletMonastery/scarlet_monastery.h
+  EasternKingdoms/ScarletMonastery/scarlet_monastery.cpp
+  EasternKingdoms/ScarletMonastery/instance_scarlet_monastery.cpp
+  EasternKingdoms/ScarletMonastery/boss_thalnos_the_soulrender.cpp
+  EasternKingdoms/ScarletMonastery/boss_brother_korloff.cpp
+  EasternKingdoms/ScarletMonastery/boss_high_inqusitior_whitemane.cpp
+  EasternKingdoms/ScarletMonastery/boss_headless_horseman.cpp
+  EasternKingdoms/ScarletHalls/scarlet_halls.h
+  EasternKingdoms/ScarletHalls/scarlet_halls.cpp
+  EasternKingdoms/ScarletHalls/instance_scarlet_halls.cpp
+  EasternKingdoms/ScarletHalls/boss_houndmaster_braun.cpp
+  EasternKingdoms/ScarletHalls/boss_armsmaster_harlan.cpp
+  EasternKingdoms/ScarletHalls/boss_flameweaver_koegler.cpp
+  EasternKingdoms/Scholomance/scholomance.h
+  EasternKingdoms/Scholomance/scholomance.cpp
+  EasternKingdoms/Scholomance/instance_scholomance.cpp
+  EasternKingdoms/Scholomance/boss_instructor_chillheart.cpp
+  EasternKingdoms/Scholomance/boss_jandice_barov.cpp
+  EasternKingdoms/Scholomance/boss_rattlegore.cpp
+  EasternKingdoms/Scholomance/boss_lilian_voss.cpp
+  EasternKingdoms/Scholomance/boss_grandmaster_gandling.cpp
   #REWORKED IN CATACLYSM
-  #EasternKingdoms/ShadowfangKeep/shadowfang_keep.cpp
-  #EasternKingdoms/ShadowfangKeep/instance_shadowfang_keep.cpp
-  #EasternKingdoms/ShadowfangKeep/shadowfang_keep.h
+  EasternKingdoms/ShadowfangKeep/shadowfang_keep.cpp
+  EasternKingdoms/ShadowfangKeep/instance_shadowfang_keep.cpp
+  EasternKingdoms/ShadowfangKeep/shadowfang_keep.h
+  EasternKingdoms/ShadowfangKeep/boss_baron_ashbury.cpp
+  EasternKingdoms/ShadowfangKeep/boss_baron_silverlaine.cpp
+  EasternKingdoms/ShadowfangKeep/boss_commander_springvale.cpp
+  EasternKingdoms/ShadowfangKeep/boss_lord_valden.cpp
+  EasternKingdoms/ShadowfangKeep/boss_lord_godfrey.cpp
   #REWORKED IN CATACLYSM
-  #EasternKingdoms/ZulAman/boss_halazzi.cpp
-  #EasternKingdoms/ZulAman/boss_hexlord.cpp
-  #EasternKingdoms/ZulAman/boss_daakara.cpp
-  #EasternKingdoms/ZulAman/boss_akilzon.cpp
-  #EasternKingdoms/ZulAman/instance_zulaman.cpp
-  #EasternKingdoms/ZulAman/boss_janalai.cpp
-  #EasternKingdoms/ZulAman/boss_nalorakk.cpp
-  #EasternKingdoms/ZulAman/zulaman.cpp
-  #EasternKingdoms/ZulAman/zulaman.h
+  EasternKingdoms/ZulAman/boss_halazzi.cpp
+  EasternKingdoms/ZulAman/boss_hexlord.cpp
+  EasternKingdoms/ZulAman/boss_daakara.cpp
+  EasternKingdoms/ZulAman/boss_akilzon.cpp
+  EasternKingdoms/ZulAman/instance_zulaman.cpp
+  EasternKingdoms/ZulAman/boss_janalai.cpp
+  EasternKingdoms/ZulAman/boss_nalorakk.cpp
+  EasternKingdoms/ZulAman/zulaman.cpp
+  EasternKingdoms/ZulAman/zulaman.h
   EasternKingdoms/Karazhan/instance_karazhan.cpp
   EasternKingdoms/Karazhan/boss_nightbane.cpp
   EasternKingdoms/Karazhan/karazhan.cpp
@@ -165,6 +223,7 @@ set(scripts_STAT_SRCS
   EasternKingdoms/Karazhan/boss_midnight.cpp
   EasternKingdoms/Karazhan/boss_prince_malchezaar.cpp
   EasternKingdoms/Karazhan/bosses_opera.cpp
+  EasternKingdoms/Karazhan/chess_event.cpp
   EasternKingdoms/Karazhan/boss_moroes.cpp
   EasternKingdoms/Karazhan/boss_terestian_illhoof.cpp
   EasternKingdoms/Karazhan/karazhan.h
@@ -176,6 +235,8 @@ set(scripts_STAT_SRCS
   
   EasternKingdoms/zone_arathi_highlands.cpp
   EasternKingdoms/zone_blasted_lands.cpp
+  EasternKingdoms/zone_burning_steppes.cpp
+  EasternKingdoms/zone_twilight_highlands.cpp
   EasternKingdoms/zone_duskwood.cpp
   EasternKingdoms/zone_eastern_plaguelands.cpp
   EasternKingdoms/zone_elwynn_forest.cpp
@@ -183,10 +244,25 @@ set(scripts_STAT_SRCS
   EasternKingdoms/zone_ghostlands.cpp
   EasternKingdoms/zone_hinterlands.cpp
   EasternKingdoms/zone_isle_of_queldanas.cpp
+  EasternKingdoms/zone_redridge_mountains.cpp
   EasternKingdoms/zone_silverpine_forest.cpp
   EasternKingdoms/zone_stranglethorn_vale.cpp
   EasternKingdoms/zone_undercity.cpp
   EasternKingdoms/zone_westfall.cpp
+  EasternKingdoms/zone_eastern_kingdoms_ported.cpp
+  EasternKingdoms/ZulGurub/boss_grilek.cpp
+  EasternKingdoms/ZulGurub/boss_hazzarah.cpp
+  EasternKingdoms/ZulGurub/boss_jindo_the_godbreaker.cpp
+  EasternKingdoms/ZulGurub/boss_kilnara.cpp
+  EasternKingdoms/ZulGurub/boss_mandokir.cpp
+  EasternKingdoms/ZulGurub/boss_renataki.cpp
+  EasternKingdoms/ZulGurub/boss_venoxis.cpp
+  EasternKingdoms/ZulGurub/boss_wushoolay.cpp
+  EasternKingdoms/ZulGurub/boss_zanzil.cpp
+  EasternKingdoms/ZulGurub/instance_zulgurub.cpp
+  EasternKingdoms/ZulGurub/zulgurub.cpp
+  EasternKingdoms/ZulGurub/zulgurub.h
+  EasternKingdoms/zone_twilight_highlands_vermillion.cpp
 )
 
 message("  -> Prepared: Eastern Kingdoms")

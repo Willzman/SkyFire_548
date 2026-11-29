@@ -185,12 +185,6 @@ struct UpdateMissileTrajectoryRequest
     uint8 moveStop;
 };
 
-struct SceneCompletedRequest
-{
-    uint32 unk;
-    uint8 hasData;
-};
-
 void ReadRepopRequest(WorldPacket& recvData)
 {
     recvData.read_skip<uint8>();
@@ -605,16 +599,6 @@ DiscardedTimeSyncAcksRequest ReadDiscardedTimeSyncAcksRequest(WorldPacket& recvD
 
     return request;
 }
-
-SceneCompletedRequest ReadSceneCompletedRequest(WorldPacket& recvPacket)
-{
-    SceneCompletedRequest request;
-    request.unk = 0;
-    request.hasData = recvPacket.ReadBit();
-    if (request.hasData)
-        request.unk = recvPacket.read<uint32>();
-    return request;
-}
 }
 
 void WorldSession::HandleRepopRequestOpcode(WorldPacket& recvData)
@@ -825,7 +809,8 @@ void WorldSession::HandleWhoOpcode(WorldPacket& recvData)
 
     //bool allowTwoSideWhoList = sWorld->GetBoolConfig(CONFIG_ALLOW_TWO_SIDE_WHO_LIST);
     uint32 gmLevelInWhoList = sWorld->getIntConfig(WorldIntConfigs::CONFIG_GM_LEVEL_IN_WHO_LIST);
-    uint8 displaycount = 0, matchcount = 0;
+    uint8 displaycount = 0;
+    uint32 const maxResults = sWorld->getIntConfig(WorldIntConfigs::CONFIG_MAX_WHO);
 
     ByteBuffer bytesData;
     WorldPacket data(SMSG_WHO);
@@ -835,7 +820,7 @@ void WorldSession::HandleWhoOpcode(WorldPacket& recvData)
 
     SF_SHARED_GUARD readGuard(*HashMapHolder<Player>::GetLock());
     HashMapHolder<Player>::MapType const& m = sObjectAccessor->GetPlayers();
-    for (HashMapHolder<Player>::MapType::const_iterator itr = m.begin(); itr != m.end(); ++itr)
+    for (HashMapHolder<Player>::MapType::const_iterator itr = m.begin(); itr != m.end() && displaycount < maxResults; ++itr)
     {
         Player* target = itr->second;
         // player can see member of other team only if CONFIG_ALLOW_TWO_SIDE_WHO_LIST
@@ -924,11 +909,6 @@ void WorldSession::HandleWhoOpcode(WorldPacket& recvData)
             }
         }
         if (!s_show)
-            continue;
-
-        // 49 is maximum player count sent to client - can be overridden
-        // through config, but is unstable
-        if ((matchcount++) >= sWorld->getIntConfig(WorldIntConfigs::CONFIG_MAX_WHO))
             continue;
 
         ObjectGuid playerGuid = target->GetGUID();
@@ -1784,6 +1764,13 @@ void WorldSession::HandleCompleteCinematic(WorldPacket& /*recvData*/)
     SF_LOG_DEBUG("network", "WORLD: Received CMSG_COMPLETE_CINEMATIC");
     // If player has sight bound to visual waypoint NPC we should remove it
     GetPlayer()->StopCinematic();
+}
+
+void WorldSession::HandleCompleteMovie(WorldPacket& /*recvData*/)
+{
+    SF_LOG_DEBUG("network", "WORLD: Received CMSG_COMPLETE_MOVIE");
+    if (InstanceScript* instance = GetPlayer()->GetInstanceScript())
+        instance->OnMovieEnded(GetPlayer());
 }
 
 void WorldSession::HandleNextCinematicCamera(WorldPacket& /*recvData*/)
@@ -3043,9 +3030,27 @@ void WorldSession::SendPageText(ObjectGuid GameObjectGUID)
 
 void WorldSession::HandleSceneCompleted(WorldPacket& recvPacket)
 {
-    SF_LOG_ERROR("network", "recv CMSG_SCENE_COMPLETED");
-    SceneCompletedRequest request = ReadSceneCompletedRequest(recvPacket);
-    SF_LOG_ERROR("network", "hasData %u", request.hasData);
+    uint32 sceneInstanceID = 0;
+    if (!recvPacket.ReadBit())
+        recvPacket >> sceneInstanceID;
+    _player->GetSceneMgr().OnSceneComplete(sceneInstanceID);
+}
+
+void WorldSession::HandleScenePlaybackCanceled(WorldPacket& recvPacket)
+{
+    uint32 sceneInstanceID = 0;
+    if (!recvPacket.ReadBit())
+        recvPacket >> sceneInstanceID;
+    _player->GetSceneMgr().OnSceneCancel(sceneInstanceID);
+}
+
+void WorldSession::HandleSceneTriggerEvent(WorldPacket& recvPacket)
+{
+    recvPacket.ReadBit();
+    uint32 len = recvPacket.ReadBits(6);
+    std::string triggerName = recvPacket.ReadString(len);
+    uint32 sceneInstanceID = recvPacket.read<uint32>();
+    _player->GetSceneMgr().OnSceneTrigger(sceneInstanceID, triggerName);
 }
 
 void WorldSession::SendCrossedInebriationThreshold(ObjectGuid guid, uint32 ItemID, DrunkenState drunkenState)

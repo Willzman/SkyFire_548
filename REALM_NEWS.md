@@ -1,0 +1,95 @@
+# Development realm news
+
+What changed on the Development realm, newest first, in plain words for players.
+The launcher shows the newest entries in its "What's new" panel.
+
+Each change that reaches `Development` adds one line here, under the date it was
+merged: what players will notice, not how it was done.
+
+## 2026-11-29
+
+- Dungeon and raid bosses pay their Justice or Valor Points straight into the currency tab when they die (153 bosses, from Naxxramas to Siege of Orgrimmar).
+- Battlegrounds: the Eye of the Storm capture bar moves at the same speed for both sides and a lost point loses its spirit guide; Battle for Gilneas graveyards send ghosts to the right place; flag carriers show on the map in Warsong Gulch and Twin Peaks.
+- Achievements that need a title you hold or a running holiday event now check for it.
+- Deepholm and Uldum: more quests can be done. Deepholm's opening chain, quest order and several kill and use-item quests work, and in Uldum the Schnottz's Landing chapters show the right NPCs and a batch of quests that had no script give credit.
+- 52 more fixes from upstream SkyFire: spell focus objects for "use item here" quests in about 20 zones (Northrend, Outland, Tanaris, Un'Goro, Winterspring), missing quest NPCs (Tirisfal, Redridge, Duskwood, Eversong, Dustwallow, Howling Fjord), missing trash in the Underbog, the Botanica and Halls of Lightning, and boss fixes in Blackfathom Deeps, Gnomeregan, Mana-Tombs, Ahn'kahet, The Eye and Serpentshrine Cavern.
+- Silverpine Forest: the Forsaken Rear Guard quests work. The Orc Sea Pup follows you and carries the crates for "Steel Thunder", Forest Ettins eat the Mutant Bush Chicken and are blown up by it, and cutting open Webbed Victims in the Skittering Dark frees Orc Sea Dogs (or something hungry). The drunk crew, Admiral Hatchet and Apothecary Wormcrud talk as you pass.
+
+## 2026-11-28
+
+- Storm Peaks: the Wild Wyrm fight of the daily "Thrusting Hodir's Spear" works: throw the spear, hang on, stab, then pry the jaws open and land the fatal strike.
+- Silences and interrupts now stop every spell they should. About 340 spells (Frostbolt and Kill Command among them) could still be cast while silenced and could not be interrupted or locked out.
+- Hex, Zen Flight and the toy controllers (Steam Tonk, Crashin' Thrashin' Racer) now stop you from using abilities such as shapeshifts, stances and mounts while they last.
+- Quest fixes from upstream SkyFire across about 50 zones (missing quest givers and turn-ins, kill and spell credits that never counted, quest objects that could not be used, quest vehicles): the old-world zones of both continents, Outland, Northrend, Mount Hyjal, Vashj'ir, Kezan and the Lost Isles.
+- Dungeon and raid fixes from upstream SkyFire: Outland and Northrend dungeon bosses use their heroic abilities and remember kills, many trash creatures in Naxxramas, Icecrown Citadel, Black Temple, Pit of Saron and Forge of Souls now use their abilities, and Stratholme, Blackrock Spire, Maraudon, Deadmines, heroic Shadowfang Keep, Magisters' Terrace and Onyxia have boss fixes.
+- Molten Core, Blackwing Lair, Temple of Ahn'Qiraj, the Wrath raids and the Ruby Sanctum are spawned in 25 player normal mode.
+- Twilight Highlands: Thundermar and Firebeard's Patrol have their residents and vendors, and their quests work: the drake assault on Thundermar with Colin, and putting out the village fires with water buckets.
+- Shaman: Capacitor Totem stuns sooner with its glyph, Earth Shield raises the healing its target takes from you by 20%, and Deep Healing is now the standard version.
+- Mage: Ignite keeps all its remaining damage when refreshed; Alliance mage trainers teach Teleport: Shattrath.
+- Challenge mode dungeons also scale down the "of the ..." random stats on items above item level 463.
+- Shaman: Ascendance works for Elemental and Restoration (it gave Elemental the Restoration form and failed for Restoration), and Chain Lightning no longer overloads on nearly every cast.
+- Mage: Teleport to Ironforge, Darnassus, Thunder Bluff, Theramore, Tol Barad, Ancient Dalaran and the Vale of Eternal Blossoms take you there, and you only learn your own faction's teleports and portals.
+- Ten more creatures are scripted, among them Argent Confessor Paletress at the Argent Tournament, the Nerub'ar Sky Darkeners in the Borean Tundra and the Iron Rune dwarves of the Howling Fjord.
+- Ulduar: the Faceless Horrors before General Vezax call Void Beasts and shield themselves until the beast is dead.
+- Two Northrend-era quest events work: Brann Bronzebeard forges the keystone in the Storm Peaks ("Forging the Keystone"), and Thalorien Dawnseeker makes his last stand on the Isle of Quel'Danas (the Quel'Delar chain).
+- About 370 more doubled creatures are gone (Deepholm, Grim Batol, Gilneas, the Lost Isles, Midsummer bonfires): where a patrolling creature had a second copy standing on its starting point, only the patroller is left.
+- Bots that get stuck in the city they are bound to (such as the Exodar) are moved to a zone of their level instead of back to the same inn.
+- Ulduar trash fights back properly (Ironwork Cannons, Runeforged Sentries, Mechagnome Battletanks, Storm Tempered Keepers with their Charged Spheres); in the Stockade, Warden Thelwater and Mortimer Moloch walk in after Hogger and Randolph Moloch die; Dumpy and Big Earl brawl in the Lakeshire Inn.
+- About 2,300 doubled creatures are gone: places where two or more of the same creature stood inside each other (Deepholm, the Lost Isles, Gilneas, Vashj'ir, the Vale of Eternal Blossoms, Midsummer bonfires and more) now have one.
+- About 300 more creatures act as they should: old-world quest NPCs that walk off, talk to each other or finish their quest for you (Galen Goodward, Bartleby, Braug Dimspirit), healers that heal the weakest ally near them, and event creatures that can't be attacked until their moment.
+- Six old-world rares and elites use their abilities again (Trigore the Lasher, Ironeye the Invincible, Scalebeard, Captain Wyrmak, Arcanist Nozzlespring, Archbishop Benedictus), Taskmaster Fizzule reacts to the flare and salute again, and the quest flights from Mudsprocket (to Westreach Summit and New Thalanaar) and Bambala (to Hardwrench Hideaway) work.
+- Bots quest more like players: they stay near their quest area instead of drifting off, walk back to a quest giver or move on to the next zone when their log is empty, go to the graveyard when a spot keeps killing them, drop failed quests, and can do spell-practice, talk-to and use-item-on quests.
+- Challenge mode dungeons scale your gear down: equipped items above item level 463 give the stats, armor and weapon damage of a 463 item while you are inside (hit and expertise stay as they are).
+- Dragon Soul: Deathwing flies smoothly around Wyrmrest Summit instead of stuttering.
+- Holiday quests are only offered while their holiday is on (commoners no longer hand out Brewfest, Pilgrim's Bounty, Midsummer or Winter Veil quests all year).
+- Gnome start: Torben Zapblast sends you to the surface when asked. Coldridge Valley no longer has piles of Rockjaw Invaders and Mountaineers on one spot.
+- Wailing Caverns and Zul'Farrak can be finished again: the Disciple of Naralex leads the awakening that summons Mutanus, the Zul'Farrak pyramid event and Witch Doctor Zum'rah work, and the dungeon finder gives its reward for both.
+- Dungeons, raids and scenarios scale to your group: enemies have less health when fewer players are inside (alone in a 5-player dungeon they have a fifth of their health), and full health with a full group.
+- Entering a dungeon, raid or scenario tells you in chat how much health enemies have, and everyone inside is told the new amount when a player joins or leaves.
+- Searing Gorge, Burning Steppes, Vermillion Redoubt and Kirthaven (Twilight Highlands): residents, patrols, flight masters, loot and quest steps from upstream SkyFire; the Burning Steppes dragon assault and the Vermillion Redoubt wounded dragons work. Creatures that stood twice on the same spot there are now there once.
+- Teldrassil and Shadowglen: moonwell history scenes, Tarindrella following you, the warrior and monk starting quests; Mulgore quest rides and follow-up quests work.
+- Instructor Chillheart's Wrack Soul jumps to another party member when it runs out; Juggernaut's Focusing Crystal heals for the right amount; the Undead Touch of the Grave has its 15-second cooldown.
+- Stormwind vendors, officer patrols and gryphon riders in the sky; profession trainers only offer the profession you asked about; auction deposits and mail items are safer; ships and zeppelins no longer strand you after a server restart.
+
+## 2026-11-27
+
+- Report bugs from inside the game: click the bug button on the minimap (or type **/bug**), pick a category and say what went wrong. Your location, target and quests are filled in for you, and you get a report number (like BUG-12) to quote.
+- When a bug you reported is fixed, the game tells you so the next time you log in on that character.
+
+## 2026-11-26
+
+- Dungeon Finder: a **Duo** checkbox next to Solo. Two players go in as a pair: a group of 2 (the leader ticks it), or two players queueing on their own, who are matched with each other.
+- Dungeon Finder: groups smaller than 5 now always have a tank, a healer and a damage player, so the queue waits until it can find all three.
+- Dungeon Finder: a **Solo** checkbox next to Find Group (from the launcher's Solo Queue add-on). Tick it and you go into the dungeon by yourself, right away.
+- Raid Finder groups are now proper 25-player raids (2 tanks, 6 healers, 17 damage) instead of 5-player groups.
+- The party menu now shows the right dungeon and raid difficulty; no more "Dungeon Difficulty set to 10 Player" when a group forms.
+- The Satchel of Helpful Goods from random dungeons always has an item for your class; it could open empty before.
+- The dungeon reward window shows the right amount of money.
+- Dungeon Finder groups of one: dying, teleporting out or hearthing no longer breaks up the group, so you can go back in and still get the reward.
+- Dungeon Finder: the queue's role counts now match the smaller groups the realm allows.
+- Dungeon Finder: the realm can start dungeons and scenarios with fewer than 5 (or 3) players.
+
+## 2026-11-25
+
+- Auction house bot: the realm can fill the auction houses with listings and buy players' auctions.
+- Ulduar: all bosses use the newer scripts, including Thorim and Mimiron, with their hard modes, achievements and loot.
+- Spell critical hits deal double damage, as they should.
+- Spells and abilities use the right values for heroic and raid difficulties.
+- A batch of 22 core fixes from SkyFire.
+
+## 2026-11-24
+
+- Arenas: rewards at the end of a season.
+- Guild perk Working Overtime raises the chance of skill-ups.
+- About 24,000 more creatures in the open world, where they were missing.
+- Many more creatures now patrol, wander and fight with their own abilities, instead of standing still.
+- Razorfen Downs: the bosses and the idol event work.
+- Silverpine Forest: The Warchief Cometh scene plays for quest 26965.
+- Nine old-world quests have their quest givers back.
+
+## 2026-11-23
+
+- Dungeons and raids: thousands of missing creatures and objects added, and the right ones per difficulty.
+- New scripts for Icecrown Citadel (with the Gunship Battle), Ulduar, Naxxramas, Karazhan, The Nexus, Forge of Souls, Blackrock Depths, Black Temple, Slave Pens, Sunken Temple, Arcatraz and Zul'Aman.
+- World bosses: the Sha of Anger moves between its spots, and Xuen is in his corner.
+- Holiday events: more of their spells work (Love is in the Air, Lunar Festival and others).

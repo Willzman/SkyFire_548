@@ -86,6 +86,7 @@ void OpcodeTable::InitializeClientTable()
     DEFINE_OPCODE_HANDLER(CMSG_BATTLEFIELD_STATUS,                      0x1F9E, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleBattlefieldStatusOpcode         ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_BATTLEMASTER_JOIN,                       0x0769, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleBattlemasterJoinOpcode          ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_BATTLEMASTER_JOIN_ARENA,                 0x02D2, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleBattlemasterJoinArena           ); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(CMSG_BATTLEMASTER_JOIN_RATED,                 0x0674, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleBattlemasterJoinRated           ); // 5.4.8 18414 (value from Legends of Azeroth Pandaria)
     DEFINE_OPCODE_HANDLER(CMSG_BATTLE_PAY_CHAR_BOOST,                   0x08E3, STATUS_AUTHED,                       PROCESS_THREADUNSAFE, &WorldSession::HandleBattlePayCharBoost              ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_BATTLE_PAY_CONFIRM_PURCHASE_RESPONSE,    0x0812, STATUS_UNHANDLED,                    PROCESS_THREADUNSAFE, &WorldSession::Handle_NULL                           ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_BATTLE_PAY_GET_PRODUCT_LIST,             0x0DE0, STATUS_UNHANDLED,                    PROCESS_THREADUNSAFE, &WorldSession::Handle_NULL                           ); // 5.4.8 18414
@@ -135,6 +136,7 @@ void OpcodeTable::InitializeClientTable()
     DEFINE_OPCODE_HANDLER(CMSG_CAST_SPELL,                              0x0206, STATUS_LOGGEDIN,                     PROCESS_THREADSAFE,   &WorldSession::HandleCastSpellOpcode                 ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_CHALLENGE_MODE_REQUEST_LEADERS,          0x15DB, STATUS_LOGGEDIN,                     PROCESS_THREADSAFE,   &WorldSession::HandleChallengeModeRequestLeaders     ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_CHALLENGE_MODE_REQUEST_MAP_STATS,        0x1C5A, STATUS_LOGGEDIN,                     PROCESS_THREADSAFE,   &WorldSession::HandleChallengeModeRequestMapStats    ); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(CMSG_RESET_CHALLENGE_MODE,                    0x1D61, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleResetChallengeMode              ); // 5.4.8 18414 (value from Legends of Azeroth Pandaria)
     DEFINE_OPCODE_HANDLER(CMSG_CHANGE_SEATS_ON_CONTROLLED_VEHICLE,      0x08F8, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleChangeSeatsOnControlledVehicle  ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_CHANNEL_ANNOUNCEMENTS,                   0x06AF, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleChannelAnnouncements            ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_CHANNEL_BAN,                             0x08BF, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleChannelBan                      ); // 5.4.8 18414
@@ -161,6 +163,7 @@ void OpcodeTable::InitializeClientTable()
     DEFINE_OPCODE_HANDLER(CMSG_CLEAR_TRADE_ITEM,                        0x00A7, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleClearTradeItemOpcode            ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_COMPLAIN,                                0x0319, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleComplainOpcode                  ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_COMPLETE_CINEMATIC,                      0x1F34, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleCompleteCinematic               ); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(CMSG_COMPLETE_MOVIE,                          0x1362, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleCompleteMovie                   ); // 5.4.8 18414 (from Legends of Azeroth Pandaria)
     DEFINE_OPCODE_HANDLER(CMSG_CONFIRM_RESPEC_WIPE,                     0x0275, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleRespecWipeConfirmOpcode         ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_CONTACT_LIST,                            0x0BB4, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleContactListOpcode               ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_CORPSE_MAP_POSITION_QUERY,               0x0A16, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleCorpseMapPositionQuery          ); // 5.4.8 18414
@@ -436,6 +439,8 @@ void OpcodeTable::InitializeClientTable()
     DEFINE_OPCODE_HANDLER(CMSG_RIDE_VEHICLE_INTERACT,                   0x0277, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleRideVehicleInteract             ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_SAVE_CUF_PROFILES,                       0x06E6, STATUS_LOGGEDIN,                     PROCESS_INPLACE,      &WorldSession::HandleSaveCUFProfiles                 ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_SCENE_COMPLETED,                         0x0087, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleSceneCompleted                  ); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(CMSG_SCENE_PLAYBACK_CANCELED,                 0x1087, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleScenePlaybackCanceled           ); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(CMSG_SCENE_TRIGGER_EVENT,                     0x02C4, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleSceneTriggerEvent               ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_SELECT_FACTION,                          0x0027, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleSelectFactionOpcode             ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_SELF_RES,                                0x0360, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleSelfResOpcode                   ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(CMSG_SELL_ITEM,                               0x1358, STATUS_LOGGEDIN,                     PROCESS_THREADUNSAFE, &WorldSession::HandleSellItemOpcode                  ); // 5.4.8 18414
@@ -580,7 +585,7 @@ void OpcodeTable::InitializeServerTable()
     DEFINE_OPCODE_HANDLER(SMSG_BATTLEFIELD_MGR_ENTRY_INVITE,                   0x1226, STATUS_UNHANDLED); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_BATTLEFIELD_MGR_QUEUE_INVITE,                   0x142E, STATUS_UNHANDLED); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_BATTLEFIELD_MGR_QUEUE_REQUEST_RESPONSE,         0x08BE, STATUS_UNHANDLED); // 5.4.8 18414
-    DEFINE_OPCODE_HANDLER(SMSG_BATTLEFIELD_PLAYER_POSITIONS,                   0x0000, STATUS_UNHANDLED); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(SMSG_BATTLEFIELD_PLAYER_POSITIONS,                   0x060A, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_BATTLEFIELD_RATED_INFO,                         0x0EBA, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_BATTLEFIELD_STATUS,                             0x0433, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_BATTLEFIELD_STATUS_ACTIVE,                      0x1AAF, STATUS_NEVER    ); // 5.4.8 18414
@@ -636,6 +641,9 @@ void OpcodeTable::InitializeServerTable()
     DEFINE_OPCODE_HANDLER(SMSG_CAST_FAILED,                                    0x143A, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_CATEGORY_COOLDOWN,                              0x01DB, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_CHALLENGE_MODE_ALL_MAP_STATS,                   0x11C2, STATUS_NEVER    ); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(SMSG_CHALLENGE_MODE_COMPLETE,                        0x14E0, STATUS_NEVER    ); // 5.4.8 18414 (value from Legends of Azeroth Pandaria)
+    DEFINE_OPCODE_HANDLER(SMSG_CHALLENGE_MODE_MAP_STATS_UPDATE,                0x083E, STATUS_NEVER    ); // 5.4.8 18414 (value from Legends of Azeroth Pandaria)
+    DEFINE_OPCODE_HANDLER(SMSG_CHALLENGE_MODE_NEW_PLAYER_RECORD,               0x10C3, STATUS_NEVER    ); // 5.4.8 18414 (value from Legends of Azeroth Pandaria)
     DEFINE_OPCODE_HANDLER(SMSG_CHALLENGE_MODE_REQUEST_LEADERS_RESULT,          0x182E, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_CHALLENGE_MODE_REWARDS,                         0x168A, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_CHANNEL_LIST,                                   0x0B22, STATUS_NEVER    ); // 5.4.8 18414
@@ -883,7 +891,7 @@ void OpcodeTable::InitializeServerTable()
     DEFINE_OPCODE_HANDLER(SMSG_ON_CANCEL_EXPECTED_RIDE_VEHICLE_AURA,           0x1A2A, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_ON_MONSTER_MOVE,                                0x1A07, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_OPEN_LFG_DUNGEON_FINDER,                        0x0E8A, STATUS_NEVER    ); // 5.4.8 18414
-    DEFINE_OPCODE_HANDLER(SMSG_OVERRIDE_LIGHT,                                 0x068A, STATUS_UNHANDLED); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(SMSG_OVERRIDE_LIGHT,                                 0x068A, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_PAGETEXT,                                       0x14AF, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_PAGE_TEXT_QUERY_RESPONSE,                       0x081E, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_PARTYKILLLOG,                                   0x048A, STATUS_NEVER    ); // 5.4.8 18414
@@ -910,7 +918,7 @@ void OpcodeTable::InitializeServerTable()
     DEFINE_OPCODE_HANDLER(SMSG_PET_BATTLE_QUEUE_STATUS,                        0x00A6, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_PET_BATTLE_REQUEST_FAILED,                      0x022F, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_PET_BATTLE_ROUND_RESULT,                        0x0C1A, STATUS_NEVER    ); // 5.4.8 18414
-    DEFINE_OPCODE_HANDLER(SMSG_PET_CAST_FAILED,                                0x149B, STATUS_UNHANDLED); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(SMSG_PET_CAST_FAILED,                                0x149B, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_PET_LEARNED_SPELL,                              0x0282, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_PET_NAME_INVALID,                               0x028E, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_PET_NAME_QUERY_RESPONSE,                        0x0ABE, STATUS_NEVER    ); // 5.4.8 18414
@@ -988,6 +996,8 @@ void OpcodeTable::InitializeServerTable()
     DEFINE_OPCODE_HANDLER(SMSG_RESUME_COMMS,                                   0x0969, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_RESURRECT_REQUEST,                              0x1062, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_RESYNC_RUNES,                                   0x15E3, STATUS_NEVER    ); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(SMSG_SCENARIO_PROGRESS_UPDATE,                       0x02BA, STATUS_NEVER    ); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(SMSG_SCENARIO_STATE,                                 0x088F, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_SELL_RESPONSE,                                  0x048E, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_SEND_KNOWN_SPELLS,                              0x045A, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_SEND_MAIL_RESULT,                               0x1A9B, STATUS_NEVER    ); // 5.4.8 18414
@@ -1066,8 +1076,10 @@ void OpcodeTable::InitializeServerTable()
     DEFINE_OPCODE_HANDLER(SMSG_SPLINE_MOVE_UNSET_HOVER,                        0x0CE1, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_STABLE_RESULT,                                  0x14BE, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_STANDSTATE_UPDATE,                              0x1C12, STATUS_NEVER    ); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(SMSG_START_ELAPSED_TIMER,                            0x0E1A, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_START_MIRROR_TIMER,                             0x0E12, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_START_TIMER,                                    0x0E3F, STATUS_NEVER    ); // 5.4.8 18414
+    DEFINE_OPCODE_HANDLER(SMSG_STOP_ELAPSED_TIMER,                             0x101E, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_STOP_MIRROR_TIMER,                              0x1026, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_SUMMON_REQUEST,                                 0x081F, STATUS_NEVER    ); // 5.4.8 18414
     DEFINE_OPCODE_HANDLER(SMSG_SUPERCEDED_SPELL,                               0x1943, STATUS_NEVER    ); // 5.4.8 18414

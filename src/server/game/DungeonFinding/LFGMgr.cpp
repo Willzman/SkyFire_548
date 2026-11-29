@@ -123,7 +123,14 @@ namespace lfg
             return count;
         }
 
-        bool TryAssignLfgRoles(std::vector<LfgRoleAssignment>& assignments, size_t index, uint8 tanks, uint8 healers, uint8 damage)
+        struct LfgRoleCaps
+        {
+            uint8 tanks;
+            uint8 healers;
+            uint8 damage;
+        };
+
+        bool TryAssignLfgRoles(std::vector<LfgRoleAssignment>& assignments, size_t index, uint8 tanks, uint8 healers, uint8 damage, LfgRoleCaps const& caps)
         {
             if (index == assignments.size())
                 return true;
@@ -136,11 +143,11 @@ namespace lfg
                 if (!(assignment.availableRoles & role))
                     continue;
 
-                if (role == PLAYER_ROLE_TANK && tanks >= LFG_TANKS_NEEDED)
+                if (role == PLAYER_ROLE_TANK && tanks >= caps.tanks)
                     continue;
-                if (role == PLAYER_ROLE_HEALER && healers >= LFG_HEALERS_NEEDED)
+                if (role == PLAYER_ROLE_HEALER && healers >= caps.healers)
                     continue;
-                if (role == PLAYER_ROLE_DAMAGE && damage >= LFG_DPS_NEEDED)
+                if (role == PLAYER_ROLE_DAMAGE && damage >= caps.damage)
                     continue;
 
                 assignment.assignedRole = role | assignment.leader;
@@ -148,7 +155,7 @@ namespace lfg
                 if (TryAssignLfgRoles(assignments, index + 1,
                     tanks + (role == PLAYER_ROLE_TANK),
                     healers + (role == PLAYER_ROLE_HEALER),
-                    damage + (role == PLAYER_ROLE_DAMAGE)))
+                    damage + (role == PLAYER_ROLE_DAMAGE), caps))
                     return true;
             }
 
@@ -556,6 +563,14 @@ namespace lfg
                 break;
             }
 
+        uint32 raidFinderDungeon = 0;
+        for (LfgDungeonSet::const_iterator it = dungeons.begin(); it != dungeons.end(); ++it)
+            if (IsRaidFinderDungeon(*it))
+            {
+                raidFinderDungeon = *it;
+                break;
+            }
+
         // Already in queue?
         LfgState state = GetState(gguid);
         bool hasActiveQueueState = state == LFG_STATE_ROLECHECK || state == LFG_STATE_PROPOSAL ||
@@ -588,7 +603,7 @@ namespace lfg
             joinData.result = LFG_JOIN_NOT_MEET_REQS;
         else if (grp)
         {
-            uint8 groupMemberLimit = hasFlexibleRaid ? MAXRAIDSIZE : MAXGROUPSIZE;
+            uint8 groupMemberLimit = hasFlexibleRaid ? MAXRAIDSIZE : raidFinderDungeon ? GetRaidFinderGroupSize(raidFinderDungeon) : MAXGROUPSIZE;
             if (grp->GetMembersCount() > groupMemberLimit)
                 joinData.result = LFG_JOIN_TOO_MUCH_MEMBERS;
             else
@@ -667,14 +682,15 @@ namespace lfg
                 // if we have lockmap then there are no compatible dungeons
                 GetCompatibleDungeons(dungeons, players, joinData.lockmap, isContinue);
                 if (dungeons.empty())
-                    joinData.result = grp ? LFG_JOIN_INTERNAL_ERROR : LFG_JOIN_NOT_MEET_REQS;
+                    joinData.result = LFG_JOIN_NOT_MEET_REQS;
             }
         }
 
         // A full group already inside its dungeon has nothing to queue for.
         // Joining again starts a role check that greys out Leave Queue, then a
         // proposal someone declines.
-        if (joinData.result == LFG_JOIN_OK && isContinue && grp && !hasFlexibleRaid && grp->GetMembersCount() >= MAXGROUPSIZE)
+        if (joinData.result == LFG_JOIN_OK && isContinue && grp && !hasFlexibleRaid &&
+            grp->GetMembersCount() >= (raidFinderDungeon ? GetRaidFinderGroupSize(raidFinderDungeon) : MAXGROUPSIZE))
         {
             grp->SendUpdate();
             joinData.result = LFG_JOIN_GROUP_FULL;
@@ -708,11 +724,16 @@ namespace lfg
         {
             // Create new rolecheck
             LfgRoleCheck& roleCheck = RoleChecksStore[gguid];
+            roleCheck.closedSize = 0;
             roleCheck.cancelTime = time_t(time(NULL)) + LFG_TIME_ROLECHECK;
             roleCheck.state = grp->RoleCheckAllResponded() ? LFG_ROLECHECK_FINISHED : LFG_ROLECHECK_INITIALITING;
             roleCheck.leader = guid;
             roleCheck.dungeons = dungeons;
             roleCheck.rDungeonId = rDungeonId;
+            // Duo checkbox on a premade: only a group of exactly that size.
+            roleCheck.closedSize = ConsumeSoloQueueRequest(guid);
+            if (roleCheck.closedSize && grp->GetMembersCount() != roleCheck.closedSize)
+                roleCheck.closedSize = 0;
 
             if (rDungeonId)
             {
@@ -755,6 +776,8 @@ namespace lfg
             SetQueueTicketTime(guid, ticketTime);
             LFGQueue& queue = GetQueue(guid);
             queue.AddQueueData(guid, ticketTime, dungeons, rolesMap);
+            if (uint8 closedSize = ConsumeSoloQueueRequest(guid))
+                queue.SetClosedSize(guid, closedSize);
 
             if (!isContinue)
             {
@@ -964,6 +987,7 @@ namespace lfg
                 check_roles = roleCheck.roles;
                 bool scenario = false;
                 bool flexibleRaid = false;
+                uint32 raidFinder = 0;
                 for (LfgDungeonSet::const_iterator it = roleCheck.dungeons.begin(); it != roleCheck.dungeons.end(); ++it)
                 {
                     LFGDungeonData const* dungeon = GetLFGDungeon(*it);
@@ -978,6 +1002,9 @@ namespace lfg
 
                     if (IsFlexibleRaidData(*dungeon))
                         flexibleRaid = true;
+
+                    if (!raidFinder && IsRaidFinderDungeon(*it))
+                        raidFinder = *it;
                 }
 
                 bool rolesOk = false;
@@ -985,6 +1012,12 @@ namespace lfg
                     rolesOk = CheckDpsOnlyRoles(check_roles, uint8(check_roles.size()));
                 else if (flexibleRaid)
                     rolesOk = CheckFlexibleRaidRoles(check_roles, MAXRAIDSIZE);
+                else if (raidFinder)
+                {
+                    uint8 tanks, healers, damage;
+                    GetRaidFinderRoleCaps(raidFinder, tanks, healers, damage);
+                    rolesOk = CheckRaidFinderRoles(check_roles, tanks, healers, damage);
+                }
                 else
                     rolesOk = CheckGroupRoles(check_roles);
 
@@ -1028,6 +1061,8 @@ namespace lfg
                 ticketTime = time(NULL);
             LFGQueue& queue = GetQueue(gguid);
             queue.AddQueueData(gguid, ticketTime, roleCheck.dungeons, roleCheck.roles);
+            if (roleCheck.closedSize)
+                queue.SetClosedSize(gguid, roleCheck.closedSize);
         }
 
         for (LfgRolesMap::const_iterator it = roleCheck.roles.begin(); it != roleCheck.roles.end(); ++it)
@@ -1159,7 +1194,24 @@ namespace lfg
             return left.guid < right.guid;
         });
 
-        if (!TryAssignLfgRoles(assignments, 0, 0, 0, 0))
+        // Normal 1 tank / 1 healer / 3 damage. With DungeonFinder.Dungeon.IgnoreRoles
+        // the caps are loosened step by step, so a group keeps a tank and a
+        // healer when it has one and fills the rest with whatever roles it has.
+        LfgRoleCaps const normalCaps = { LFG_TANKS_NEEDED, LFG_HEALERS_NEEDED, LFG_DPS_NEEDED };
+        LfgRoleCaps const looseCaps[] =
+        {
+            { LFG_TANKS_NEEDED, LFG_HEALERS_NEEDED, MAXGROUPSIZE },
+            { LFG_TANKS_NEEDED, MAXGROUPSIZE, MAXGROUPSIZE },
+            { MAXGROUPSIZE, MAXGROUPSIZE, MAXGROUPSIZE },
+        };
+
+        bool assigned = TryAssignLfgRoles(assignments, 0, 0, 0, 0, normalCaps);
+        if (!assigned && sWorld->GetBoolConfig(WorldBoolConfigs::CONFIG_LFG_DUNGEON_IGNORE_ROLES))
+            for (LfgRoleCaps const& caps : looseCaps)
+                if ((assigned = TryAssignLfgRoles(assignments, 0, 0, 0, 0, caps)))
+                    break;
+
+        if (!assigned)
             return false;
 
         for (LfgRoleAssignment const& assignment : assignments)
@@ -1175,6 +1227,82 @@ namespace lfg
 
         for (LfgRolesMap::iterator it = groles.begin(); it != groles.end(); ++it)
             it->second = PLAYER_ROLE_DAMAGE | (it->second & PLAYER_ROLE_LEADER);
+
+        return true;
+    }
+
+    namespace
+    {
+        // Hall's condition for giving each player one of their roles within the
+        // slot caps: for every set of roles, the players who can only take roles
+        // from that set must fit in its slots.
+        bool RaidFinderRolesFit(std::vector<uint8> const& playerRoles, uint8 const caps[3])
+        {
+            uint8 const bits[3] = { PLAYER_ROLE_TANK, PLAYER_ROLE_HEALER, PLAYER_ROLE_DAMAGE };
+            for (uint8 subset = 1; subset < 8; ++subset)
+            {
+                uint8 mask = 0;
+                uint32 slots = 0;
+                for (uint8 i = 0; i < 3; ++i)
+                    if (subset & (1 << i))
+                    {
+                        mask |= bits[i];
+                        slots += caps[i];
+                    }
+
+                uint32 players = 0;
+                for (uint8 roles : playerRoles)
+                    if (!(roles & ~mask))
+                        ++players;
+
+                if (players > slots)
+                    return false;
+            }
+            return true;
+        }
+    }
+
+    bool LFGMgr::CheckRaidFinderRoles(LfgRolesMap& groles, uint8 tanks, uint8 healers, uint8 damage)
+    {
+        if (groles.empty() || groles.size() > uint32(tanks) + healers + damage)
+            return false;
+
+        std::vector<uint8> remaining;
+        remaining.reserve(groles.size());
+        for (LfgRolesMap::const_iterator it = groles.begin(); it != groles.end(); ++it)
+        {
+            uint8 roles = it->second & LFG_COMBAT_ROLE_MASK;
+            if (!roles)
+                return false;
+            remaining.push_back(roles);
+        }
+
+        uint8 caps[3] = { tanks, healers, damage };
+        if (!RaidFinderRolesFit(remaining, caps))
+            return false;
+
+        // Give each player in turn the first role (tank, healer, damage) that
+        // still leaves a valid assignment for everyone after them.
+        uint8 const bits[3] = { PLAYER_ROLE_TANK, PLAYER_ROLE_HEALER, PLAYER_ROLE_DAMAGE };
+        size_t index = 0;
+        for (LfgRolesMap::iterator it = groles.begin(); it != groles.end(); ++it, ++index)
+        {
+            uint8 const leader = it->second & PLAYER_ROLE_LEADER;
+            std::vector<uint8> rest(remaining.begin() + index + 1, remaining.end());
+            for (uint8 i = 0; i < 3; ++i)
+            {
+                if (!(remaining[index] & bits[i]) || !caps[i])
+                    continue;
+
+                --caps[i];
+                if (RaidFinderRolesFit(rest, caps))
+                {
+                    it->second = bits[i] | leader;
+                    break;
+                }
+                ++caps[i];
+            }
+        }
 
         return true;
     }
@@ -1286,6 +1414,11 @@ namespace lfg
                         proposal.id, GUID_LOPART(pguid));
                     return false;
                 }
+
+                // A raid (Raid Finder, flexible raid) has to be a raid group before
+                // the 6th member joins, so members are spread over subgroups.
+                if (IsRaidDungeon(*dungeon) && !grp->isRaidGroup())
+                    grp->ConvertToRaid();
 
                 uint64 gguid = grp->GetGUID();
                 SetActiveQueueId(gguid, GetActiveQueueId(proposal.leader));
@@ -2310,10 +2443,52 @@ namespace lfg
         return LfgType(dungeon->type);
     }
 
+    void LFGMgr::RequestSoloQueue(uint64 guid, uint8 size)
+    {
+        m_soloQueueRequests[guid] = std::make_pair(time(NULL), size);
+    }
+
+    uint8 LFGMgr::ConsumeSoloQueueRequest(uint64 guid)
+    {
+        std::map<uint64, std::pair<time_t, uint8>>::iterator itr = m_soloQueueRequests.find(guid);
+        if (itr == m_soloQueueRequests.end())
+            return 0;
+
+        // The addon sends it in the same click as the join; an older one is stale.
+        bool const fresh = time(NULL) - itr->second.first <= 30;
+        uint8 const size = itr->second.second;
+        m_soloQueueRequests.erase(itr);
+        return fresh && sWorld->GetBoolConfig(WorldBoolConfigs::CONFIG_LFG_SOLO_QUEUE) ? size : 0;
+    }
+
     bool LFGMgr::IsRaidFinderDungeon(uint32 dungeonId)
     {
         LFGDungeonData const* dungeon = GetLFGDungeon(dungeonId);
         return dungeon && dungeon->difficulty == DIFFICULTY_25MAN_LFR && IsRaidDungeon(*dungeon);
+    }
+
+    uint8 LFGMgr::GetRaidFinderGroupSize(uint32 dungeonId)
+    {
+        if (LFGDungeonData const* dungeon = GetLFGDungeon(dungeonId))
+            if (MapDifficulty const* difficulty = GetMapDifficultyData(dungeon->map, dungeon->difficulty))
+                if (difficulty->maxPlayers)
+                    return uint8(std::min<uint32>(difficulty->maxPlayers, MAXRAIDSIZE));
+
+        return 25;
+    }
+
+    void LFGMgr::GetRaidFinderRoleCaps(uint32 dungeonId, uint8& tanks, uint8& healers, uint8& damage)
+    {
+        tanks = 2;
+        healers = 6;
+        damage = 17;
+        if (LFGDungeonData const* dungeon = GetLFGDungeon(dungeonId))
+            if (dungeon->countTank + dungeon->countHealer + dungeon->countDamage > 0)
+            {
+                tanks = dungeon->countTank;
+                healers = dungeon->countHealer;
+                damage = dungeon->countDamage;
+            }
     }
 
     bool LFGMgr::IsFlexibleRaidDungeon(uint32 dungeonId)
@@ -2448,7 +2623,8 @@ namespace lfg
                 continue;
 
             uint32 lockStatus = 0;
-            uint32 requiredItemLevel = dungeon->requiredItemLevel;
+            bool const isFlexibleRaid = IsFlexibleRaidData(*dungeon);
+            uint32 requiredItemLevel = isFlexibleRaid ? 0 : dungeon->requiredItemLevel;
             bool bypassLfgRequirements = IsDebugRequirementOverrideEnabled();
 
             if (denyJoin)
@@ -2470,7 +2646,7 @@ namespace lfg
                     lockStatus = LFG_LOCKSTATUS_NOT_IN_SEASON;
                 else if (AccessRequirement const* ar = sObjectMgr->GetAccessRequirement(dungeon->map, DifficultyID(dungeon->difficulty)))
                 {
-                    if (!requiredItemLevel)
+                    if (!requiredItemLevel && !isFlexibleRaid)
                         requiredItemLevel = ar->iLvl;
 
                     if (requiredItemLevel && playerItemLevel < requiredItemLevel)

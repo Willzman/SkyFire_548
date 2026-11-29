@@ -13,6 +13,7 @@
 #include "ObjectAccessor.h"
 #include "ObjectDefines.h"
 #include "Player.h"
+#include "World.h"
 #include "WorldSession.h"
 
 #include <algorithm>
@@ -99,6 +100,9 @@ namespace lfg
             if (!dungeon)
                 return MAXGROUPSIZE;
 
+            if (sLFGMgr->IsRaidFinderDungeon(dungeonId))
+                return sLFGMgr->GetRaidFinderGroupSize(dungeonId);
+
             if (IsScenarioDungeon(dungeonId))
             {
                 if (MapDifficulty const* difficulty = GetMapDifficultyData(dungeon->m_ContinentID, DifficultyID(dungeon->m_DifficultyID)))
@@ -129,6 +133,15 @@ namespace lfg
             return false;
         }
 
+        uint32 GetRaidFinderDungeon(LfgDungeonSet const& dungeons)
+        {
+            for (LfgDungeonSet::const_iterator it = dungeons.begin(); it != dungeons.end(); ++it)
+                if (sLFGMgr->IsRaidFinderDungeon(*it))
+                    return *it;
+
+            return 0;
+        }
+
         bool HasFlexibleRaidDungeon(LfgDungeonSet const& dungeons)
         {
             for (LfgDungeonSet::const_iterator it = dungeons.begin(); it != dungeons.end(); ++it)
@@ -143,7 +156,23 @@ namespace lfg
             if (IsFlexibleRaidDungeon(dungeonId))
                 return sLFGMgr->IsDebugFlexRaidMinimumOverrideEnabled() ? 1 : LFG_FLEX_RAID_MIN_PLAYERS;
 
-            return GetDungeonMaxGroupSize(dungeonId);
+            uint8 maxSize = GetDungeonMaxGroupSize(dungeonId);
+
+            if (sLFGMgr->IsRaidFinderDungeon(dungeonId))
+            {
+                uint32 raidMin = sWorld->getIntConfig(WorldIntConfigs::CONFIG_LFG_RAID_FINDER_MIN_PLAYERS);
+                return raidMin >= 1 && raidMin < maxSize ? uint8(raidMin) : maxSize;
+            }
+
+            // DungeonFinder.Dungeon.MinPlayers / DungeonFinder.Scenario.MinPlayers
+            // let a group start with fewer players than the dungeon holds.
+            uint32 configMin = IsScenarioDungeon(dungeonId)
+                ? sWorld->getIntConfig(WorldIntConfigs::CONFIG_LFG_SCENARIO_MIN_PLAYERS)
+                : sWorld->getIntConfig(WorldIntConfigs::CONFIG_LFG_DUNGEON_MIN_PLAYERS);
+            if (configMin >= 1 && configMin < maxSize)
+                return uint8(configMin);
+
+            return maxSize;
         }
 
         void GetQueueGroupSizeRange(LfgDungeonSet const& dungeons, uint8& minSize, uint8& maxSize)
@@ -190,7 +219,43 @@ namespace lfg
             if (HasFlexibleRaidDungeon(dungeons))
                 return LFGMgr::CheckFlexibleRaidRoles(roles, GetQueueMaxGroupSize(dungeons));
 
+            if (uint32 raidFinder = GetRaidFinderDungeon(dungeons))
+            {
+                uint8 tanks, healers, damage;
+                sLFGMgr->GetRaidFinderRoleCaps(raidFinder, tanks, healers, damage);
+                return LFGMgr::CheckRaidFinderRoles(roles, tanks, healers, damage);
+            }
+
             return LFGMgr::CheckGroupRoles(roles);
+        }
+
+        // With DungeonFinder.*.MinPlayers below the dungeon's size, the queue
+        // shows only the players still missing to reach the minimum, picked
+        // tank first, then healer, then damage from the open role slots.
+        // At the default minimum nothing changes.
+        void LimitRoleShortageToMinimum(LfgRolesMap const& roles, LfgDungeonSet const& dungeons, uint8& tanks, uint8& healers, uint8& dps)
+        {
+            uint8 const minSize = GetQueueMinGroupSize(dungeons);
+            uint8 const maxSize = GetQueueMaxGroupSize(dungeons);
+            if (minSize >= maxSize)
+                return;
+
+            uint8 const players = uint8(roles.size());
+            uint8 missing = players < minSize ? uint8(minSize - players) : 0;
+            // Only a dungeon group queueing for more players waits at or above
+            // the minimum (it must gain one), so show it one open slot.
+            if (!missing && players < maxSize)
+                missing = 1;
+
+            uint8 const openTanks = tanks;
+            uint8 const openHealers = healers;
+            uint8 const openDps = dps;
+
+            tanks = std::min(openTanks, missing);
+            missing -= tanks;
+            healers = std::min(openHealers, missing);
+            missing -= healers;
+            dps = std::min(openDps, missing);
         }
 
         void CalculateRoleShortage(LfgRolesMap const& roles, LfgDungeonSet const& dungeons, uint8& tanks, uint8& healers, uint8& dps)
@@ -201,6 +266,7 @@ namespace lfg
                 tanks = 0;
                 healers = 0;
                 dps = roles.size() >= groupSize ? 0 : uint8(groupSize - roles.size());
+                LimitRoleShortageToMinimum(roles, dungeons, tanks, healers, dps);
                 return;
             }
 
@@ -216,14 +282,40 @@ namespace lfg
             tanks = LFG_TANKS_NEEDED;
             healers = LFG_HEALERS_NEEDED;
             dps = LFG_DPS_NEEDED;
+            if (uint32 raidFinder = GetRaidFinderDungeon(dungeons))
+                sLFGMgr->GetRaidFinderRoleCaps(raidFinder, tanks, healers, dps);
 
             LfgRolesMap assignedRoles = roles;
-            if (LFGMgr::CheckGroupRoles(assignedRoles))
+            if (CheckQueueRoles(assignedRoles, dungeons))
                 for (LfgRolesMap::const_iterator it = assignedRoles.begin(); it != assignedRoles.end(); ++it)
                     ConsumeRoleSlot(it->second, tanks, healers, dps);
             else
                 for (LfgRolesMap::const_iterator it = roles.begin(); it != roles.end(); ++it)
                     ConsumeRoleSlot(it->second, tanks, healers, dps);
+
+            LimitRoleShortageToMinimum(roles, dungeons, tanks, healers, dps);
+        }
+
+        // DungeonFinder.RequireRoles: a dungeon or Raid Finder group needs at
+        // least one tank, one healer and one damage player (by assigned role).
+        // Scenarios (damage only) and flexible raids are left as they are.
+        bool IsMissingRequiredRole(LfgRolesMap const& assignedRoles, LfgDungeonSet const& dungeons)
+        {
+            if (!sWorld->GetBoolConfig(WorldBoolConfigs::CONFIG_LFG_REQUIRE_ROLES))
+                return false;
+
+            if (HasScenarioDungeon(dungeons) || HasFlexibleRaidDungeon(dungeons))
+                return false;
+
+            bool tank = false, healer = false, damage = false;
+            for (LfgRolesMap::const_iterator it = assignedRoles.begin(); it != assignedRoles.end(); ++it)
+            {
+                tank |= (it->second & PLAYER_ROLE_TANK) != 0;
+                healer |= (it->second & PLAYER_ROLE_HEALER) != 0;
+                damage |= (it->second & PLAYER_ROLE_DAMAGE) != 0;
+            }
+
+            return !(tank && healer && damage);
         }
 
         int32 SelectWaitTime(uint8 tanks, uint8 healers, uint8 dps, int32 wtTank, int32 wtHealer, int32 wtDps, int32 wtAvg)
@@ -370,6 +462,13 @@ namespace lfg
     bool LFGQueue::HasQueueData(uint64 guid) const
     {
         return QueueDataStore.find(guid) != QueueDataStore.end();
+    }
+
+    void LFGQueue::SetClosedSize(uint64 guid, uint8 size)
+    {
+        LfgQueueDataContainer::iterator itr = QueueDataStore.find(guid);
+        if (itr != QueueDataStore.end())
+            itr->second.closedSize = size;
     }
 
     void LFGQueue::UpdateWaitTimeAvg(int32 waitTime, uint32 dungeonId)
@@ -544,7 +643,7 @@ namespace lfg
         for (LfgGuidList::const_iterator it = check.begin(); it != check.end(); ++it)
         {
             LfgQueueDataContainer::const_iterator itQueue = QueueDataStore.find(*it);
-            if (itQueue != QueueDataStore.end() && HasFlexibleRaidDungeon(itQueue->second.dungeons))
+            if (itQueue != QueueDataStore.end() && (HasFlexibleRaidDungeon(itQueue->second.dungeons) || GetRaidFinderDungeon(itQueue->second.dungeons)))
             {
                 checkGroupLimit = MAXRAIDSIZE;
                 break;
@@ -554,6 +653,30 @@ namespace lfg
         if (check.size() > checkGroupLimit)
         {
             SF_LOG_DEBUG("lfg.queue.match.compatibility.check", "Guids: (%s): Size wrong - Not compatibles", strGuids.c_str());
+            return LFG_INCOMPATIBLES_WRONG_GROUP_SIZE;
+        }
+
+        // Solo (1) and Duo (2) queues (DungeonFinder.SoloQueue.Enable, the
+        // launcher's Solo Queue add-on) form a group of exactly that size and are
+        // only combined with entries of the same kind: a Duo with one other Duo
+        // player, a Solo with nobody. Never mixed with normal queues.
+        uint8 closedSize = 0;
+        for (LfgGuidList::const_iterator it = check.begin(); it != check.end(); ++it)
+        {
+            LfgQueueDataContainer::const_iterator itQueue = QueueDataStore.find(*it);
+            uint8 size = itQueue != QueueDataStore.end() ? itQueue->second.closedSize : 0;
+            if (it == check.begin())
+                closedSize = size;
+            else if (size != closedSize)
+            {
+                SetCompatibles(strGuids, LFG_INCOMPATIBLES_WRONG_GROUP_SIZE);
+                return LFG_INCOMPATIBLES_WRONG_GROUP_SIZE;
+            }
+        }
+
+        if (closedSize && check.size() > closedSize)
+        {
+            SetCompatibles(strGuids, LFG_INCOMPATIBLES_WRONG_GROUP_SIZE);
             return LFG_INCOMPATIBLES_WRONG_GROUP_SIZE;
         }
 
@@ -606,9 +729,13 @@ namespace lfg
         if (check.size() == 1)
         {
             LfgQueueDataContainer::iterator itQueue = QueueDataStore.find(check.front());
-            uint8 minGroupSize = GetQueueMinGroupSize(itQueue->second.dungeons);
+            uint8 minGroupSize = closedSize ? closedSize : GetQueueMinGroupSize(itQueue->second.dungeons);
 
-            if (numPlayers < minGroupSize)
+            // A dungeon group queueing for more players must get at least one,
+            // even when it already meets a lowered minimum group size.
+            bool const needsNewPlayer = numLfgGroups == 1 && numPlayers < GetQueueMaxGroupSize(itQueue->second.dungeons);
+
+            if (numPlayers < minGroupSize || needsNewPlayer)
             {
                 SF_LOG_DEBUG("lfg.queue.match.compatibility.check", "Guids: (%s) single group. Compatibles", strGuids.c_str());
 
@@ -717,6 +844,14 @@ namespace lfg
 
         uint8 minGroupSize = GetQueueMinGroupSize(proposalDungeons);
         uint8 maxGroupSize = GetQueueMaxGroupSize(proposalDungeons);
+        if (closedSize)
+        {
+            minGroupSize = closedSize;
+            maxGroupSize = closedSize;
+        }
+
+        // A Solo or Duo group is too small to cover every role.
+        bool const missingRole = !closedSize && IsMissingRequiredRole(proposalRoles, proposalDungeons);
         if (numPlayers > maxGroupSize)
         {
             SF_LOG_DEBUG("lfg.queue.match.compatibility.check", "Guids: (%s) Too much players (%u)", strGuids.c_str(), numPlayers);
@@ -724,10 +859,12 @@ namespace lfg
             return LFG_INCOMPATIBLES_TOO_MUCH_PLAYERS;
         }
 
-        // Enough players?
-        if (numPlayers < minGroupSize)
+        // Enough players? With DungeonFinder.RequireRoles, a group missing a
+        // tank, healer or damage player keeps waiting for more players.
+        if (numPlayers < minGroupSize || (missingRole && numPlayers < maxGroupSize))
         {
-            SF_LOG_DEBUG("lfg.queue.match.compatibility.check", "Guids: (%s) Compatibles but not enough players(%u)", strGuids.c_str(), numPlayers);
+            SF_LOG_DEBUG("lfg.queue.match.compatibility.check", "Guids: (%s) Compatibles but not enough players(%u)%s", strGuids.c_str(), numPlayers,
+                missingRole ? " or a role is missing" : "");
             LfgCompatibilityData data(LFG_COMPATIBLES_WITH_LESS_PLAYERS);
             data.roles = proposalRoles;
 
@@ -736,6 +873,14 @@ namespace lfg
 
             SetCompatibilityData(strGuids, data);
             return LFG_COMPATIBLES_WITH_LESS_PLAYERS;
+        }
+
+        // A full group that still lacks a required role can't grow any more.
+        if (missingRole)
+        {
+            SF_LOG_DEBUG("lfg.queue.match.compatibility.check", "Guids: (%s) full group lacks a required role", strGuids.c_str());
+            SetCompatibles(strGuids, LFG_INCOMPATIBLES_NO_ROLES);
+            return LFG_INCOMPATIBLES_NO_ROLES;
         }
 
         uint64 gguid = *check.begin();

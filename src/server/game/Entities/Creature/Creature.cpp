@@ -34,6 +34,7 @@
 #include "Player.h"
 #include "PoolMgr.h"
 #include "QuestDef.h"
+#include "SmartScriptMgr.h"
 #include "SpellAuraEffects.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
@@ -42,6 +43,7 @@
 #include "WaypointMovementGenerator.h"
 #include "World.h"
 #include "WorldPacket.h"
+#include <limits>
 
 #include "Transport.h"
 
@@ -145,8 +147,8 @@ lootForPickPocketed(false), lootForBody(false), m_groupLootTimer(0), lootingGrou
 m_PlayerDamageReq(0), m_lootRecipient(0), m_lootRecipientGroup(0), m_corpseRemoveTime(0), m_respawnTime(0),
 m_respawnDelay(300), m_corpseDelay(60), m_respawnradius(0.0f), m_reactState(REACT_AGGRESSIVE),
 m_defaultMovementType(IDLE_MOTION_TYPE), m_DBTableGuid(0), m_equipmentId(0), m_originalEquipmentId(0), m_AlreadyCallAssistance(false),
-m_AlreadySearchedAssistance(false), m_regenHealth(true), m_AI_locked(false), m_meleeDamageSchoolMask(SPELL_SCHOOL_MASK_NORMAL),
-m_creatureInfo(NULL), m_creatureData(NULL), m_path_id(0), m_formation(NULL)
+m_AlreadySearchedAssistance(false), m_regenHealth(true), m_AI_locked(false), m_cannotReachTarget(false), m_cannotReachTimer(0), m_meleeDamageSchoolMask(SPELL_SCHOOL_MASK_NORMAL),
+m_creatureInfo(NULL), m_creatureData(NULL), m_path_id(0), m_formation(NULL), m_inhabitType(INHABIT_GROUND)
 {
     m_regenTimer = CREATURE_REGEN_INTERVAL;
     m_valuesCount = UNIT_END;
@@ -163,6 +165,7 @@ m_creatureInfo(NULL), m_creatureData(NULL), m_path_id(0), m_formation(NULL)
 
     ResetLootMode(); // restore default loot mode
     TriggerJustRespawned = false;
+    TriggerJustAppeared = false;
     m_isTempWorldObject = false;
     _focusSpell = NULL;
 }
@@ -187,6 +190,7 @@ void Creature::AddToWorld()
         Unit::AddToWorld();
         SearchFormation();
         AIM_Initialize();
+        TriggerJustAppeared = true;
         if (IsVehicle())
             GetVehicleKit()->Install();
     }
@@ -294,6 +298,7 @@ bool Creature::InitEntry(uint32 entry, uint32 /*team*/, const CreatureData* data
 
     SetEntry(entry);                                        // normal entry always
     m_creatureInfo = cinfo;                                 // map mode related always
+    m_inhabitType = cinfo->InhabitType;
 
     // equal to player Race field, but creature does not have race
     SetRace(0);
@@ -445,6 +450,63 @@ bool Creature::UpdateEntry(uint32 Entry, uint32 team, const CreatureData* data)
     return true;
 }
 
+namespace
+{
+    // Out-of-combat scan so hostile creatures that are already standing in range
+    // start fighting. MoveInLineOfSight only runs when one of them moves.
+    class NearestStandingHostileCheck
+    {
+    public:
+        explicit NearestStandingHostileCheck(Creature const* creature, float range) : me(creature), m_range(range) { }
+
+        bool operator()(Unit* unit)
+        {
+            if (!me->IsWithinDistInMap(unit, m_range))
+                return false;
+
+            if (!me->CanStartAttack(unit, false))
+                return false;
+
+            m_range = me->GetDistance(unit);
+            return true;
+        }
+
+    private:
+        Creature const* me;
+        float m_range;
+    };
+}
+
+static void EngageNearestStandingHostile(Creature* creature)
+{
+    if (!creature->IsAIEnabled || creature->IsInCombat() || creature->IsInEvadeMode() || !creature->IsAlive())
+        return;
+
+    if (!creature->HasReactState(REACT_AGGRESSIVE) || creature->IsCivilian() || creature->IsPet() || creature->IsTotem()
+        || creature->IsTrigger() || creature->IsCharmed() || creature->IsVehicle() || creature->isWorldBoss() || creature->IsDungeonBoss())
+        return;
+
+    if (creature->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC))
+        return;
+
+    if (creature->HasUnitState(UNIT_STATE_STUNNED | UNIT_STATE_FLEEING | UNIT_STATE_CONFUSED | UNIT_STATE_EVADE))
+        return;
+
+    float range = creature->GetCreatureTemplate()->DetectionRange;
+    if (range < ATTACK_DISTANCE)
+        range = ATTACK_DISTANCE;
+    if (range > MAX_AGGRO_RADIUS)
+        range = MAX_AGGRO_RADIUS;
+
+    Unit* target = NULL;
+    NearestStandingHostileCheck check(creature, range);
+    Skyfire::UnitLastSearcher<NearestStandingHostileCheck> searcher(creature, target, check);
+    creature->VisitNearbyObject(range, searcher);
+
+    if (target)
+        creature->AI()->AttackStart(target);
+}
+
 void Creature::Update(uint32 diff)
 {
     if (IsAIEnabled && TriggerJustRespawned)
@@ -453,6 +515,12 @@ void Creature::Update(uint32 diff)
         AI()->JustRespawned();
         if (m_vehicleKit)
             m_vehicleKit->Reset();
+    }
+
+    if (IsAIEnabled && TriggerJustAppeared && m_deathState != DeathState::DEAD)
+    {
+        TriggerJustAppeared = false;
+        AI()->JustAppeared();
     }
 
     UpdateMovementFlags();
@@ -486,7 +554,18 @@ void Creature::Update(uint32 diff)
                     if (targetGuid == dbtableHighGuid) // if linking self, never respawn (check delayed to next day)
                         SetRespawnTime(DAY);
                     else
-                        m_respawnTime = (now > linkedRespawntime ? now : linkedRespawntime) + urand(5, MINUTE); // else copy time from master and add a little
+                    {
+                        // else copy time from master and add a little
+                        time_t baseRespawnTime = linkedRespawntime > now ? linkedRespawntime : now;
+                        time_t const offset = urand(5, MINUTE);
+
+                        // the master can be a boss that never respawns in this instance (time_t max):
+                        // inherit that instead of adding to it and overflowing
+                        if (baseRespawnTime <= (std::numeric_limits<time_t>::max)() - offset)
+                            m_respawnTime = baseRespawnTime + offset;
+                        else
+                            m_respawnTime = (std::numeric_limits<time_t>::max)();
+                    }
                     SaveRespawnTime(); // also save to DB immediately
                 }
             }
@@ -553,6 +632,16 @@ void Creature::Update(uint32 diff)
             if (!IsAlive())
                 break;
 
+            if (m_cannotReachTarget && (!GetVictim() || IsWithinMeleeRange(GetVictim())))
+                SetCannotReachTarget(false);
+
+            if (m_cannotReachTarget && !IsInEvadeMode() && !GetMap()->IsRaid() && !GetCharmerOrOwnerGUID())
+            {
+                m_cannotReachTimer += diff;
+                if (m_cannotReachTimer >= CREATURE_NOPATH_EVADE_TIME && IsAIEnabled)
+                    AI()->EnterEvadeMode();
+            }
+
             if (m_regenTimer > 0)
             {
                 if (diff >= m_regenTimer)
@@ -588,6 +677,11 @@ void Creature::Update(uint32 diff)
                 if (!bIsPolymorphed) // if polymorphed, skip the timer
                     m_regenTimer -= diff;*/
             m_regenTimer = CREATURE_REGEN_INTERVAL;
+
+            if (!IsInCombat() && !IsInEvadeMode())
+                EngageNearestStandingHostile(this);
+            else if (IsInCombat())
+                DropIdleBystanders();
             break;
         }
         default:
@@ -1077,6 +1171,8 @@ void Creature::SelectLevel(const CreatureTemplate* cinfo)
             break;
         case CLASS_ROGUE:
             setPowerType(POWER_ENERGY);
+            SetModifierValue(UNIT_MOD_ENERGY, BASE_VALUE, float(GetCreatePowers(POWER_ENERGY)));
+            SetPower(POWER_ENERGY, GetMaxPower(POWER_ENERGY));
             break;
         case CLASS_MONK:
             setPowerType(POWER_CHI);
@@ -1511,17 +1607,19 @@ void Creature::setDeathState(DeathState s)
         SetLootRecipient(NULL);
         ResetPlayerDamageReq();
 
+        m_inhabitType = GetCreatureTemplate()->InhabitType;
         UpdateMovementFlags();
 
         CreatureTemplate const* cinfo = GetCreatureTemplate();
         SetUInt32Value(UNIT_FIELD_NPC_FLAGS, cinfo->npcflag);
         ClearUnitState(uint32(UNIT_STATE_ALL_STATE));
         SetMeleeDamageSchool(SpellSchools(cinfo->dmgschool));
-        LoadCreaturesAddon(true);
         Motion_Initialize();
         //if (GetCreatureData() && GetPhaseMask() != GetCreatureData()->phaseMask)
         //    SetPhaseMask(GetCreatureData()->phaseMask, false);
         Unit::setDeathState(DeathState::ALIVE);
+        // After ALIVE: AddAura skips units that are not alive, so the addon's auras would be lost on every respawn.
+        LoadCreaturesAddon(true);
     }
 }
 
@@ -1571,7 +1669,10 @@ void Creature::Respawn(bool force)
 
         //Call AI respawn virtual function
         if (IsAIEnabled)
+        {
             TriggerJustRespawned = true;//delay event to next tick so all creatures are created on the map before processing
+            TriggerJustAppeared = true;
+        }
 
         uint32 poolid = GetDBTableGUIDLow() ? sPoolMgr->IsPartOfAPool<Creature>(GetDBTableGUIDLow()) : 0;
         if (poolid)
@@ -1597,8 +1698,13 @@ void Creature::ForcedDespawn(uint32 timeMSToDespawn)
         return;
     }
 
+    // A living creature leaves the clients first, so players see it vanish instead of dying on the spot before the
+    // corpse is removed.
     if (IsAlive())
+    {
+        DestroyForNearbyPlayers();
         setDeathState(DeathState::JUST_DIED);
+    }
 
     RemoveCorpse(false);
 }
@@ -1707,9 +1813,9 @@ SpellInfo const* Creature::reachWithSpellAttack(Unit* victim)
         float dist = GetDistance(victim);
         if (dist > range || dist < minrange)
             continue;
-        if (spellInfo->PreventionType == SPELL_PREVENTION_TYPE_SILENCE && HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SILENCED))
+        if ((spellInfo->PreventionType & SPELL_PREVENTION_TYPE_SILENCE) && HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SILENCED))
             continue;
-        if (spellInfo->PreventionType == SPELL_PREVENTION_TYPE_PACIFY && HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PACIFIED))
+        if ((spellInfo->PreventionType & SPELL_PREVENTION_TYPE_PACIFY) && HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PACIFIED))
             continue;
         return spellInfo;
     }
@@ -1754,13 +1860,85 @@ SpellInfo const* Creature::reachWithSpellCure(Unit* victim)
         //    continue;
         if (dist > range || dist < minrange)
             continue;
-        if (spellInfo->PreventionType == SPELL_PREVENTION_TYPE_SILENCE && HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SILENCED))
+        if ((spellInfo->PreventionType & SPELL_PREVENTION_TYPE_SILENCE) && HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SILENCED))
             continue;
-        if (spellInfo->PreventionType == SPELL_PREVENTION_TYPE_PACIFY && HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PACIFIED))
+        if ((spellInfo->PreventionType & SPELL_PREVENTION_TYPE_PACIFY) && HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PACIFIED))
             continue;
         return spellInfo;
     }
     return NULL;
+}
+
+// Whether the creature can hit a target out of melee reach (template spells or SmartAI casts).
+// C++ scripted creatures are assumed to have one, since their spells are not known here.
+bool Creature::HasRangedAttack() const
+{
+    if (m_hasRangedAttack >= 0)
+        return m_hasRangedAttack != 0;
+
+    auto isRangedSpell = [](uint32 spellId)
+    {
+        SpellInfo const* spellInfo = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        return spellInfo && !spellInfo->IsPositive() && spellInfo->GetMaxRange(false) > NOMINAL_MELEE_RANGE;
+    };
+
+    bool ranged = false;
+    for (uint32 i = 0; i < CREATURE_MAX_SPELLS && !ranged; ++i)
+        ranged = isRangedSpell(m_spells[i]);
+
+    if (!ranged)
+    {
+        if (GetAIName() == "SmartAI")
+        {
+            for (int32 id : { -int32(m_DBTableGuid), int32(GetEntry()) })
+            {
+                if (!id)
+                    continue;
+                for (SmartScriptHolder const& e : sSmartScriptMgr->GetScript(id, SMART_SCRIPT_TYPE_CREATURE))
+                {
+                    if (e.GetActionType() == SMART_ACTION_CAST && isRangedSpell(e.action.cast.spell))
+                    {
+                        ranged = true;
+                        break;
+                    }
+                }
+                if (ranged)
+                    break;
+            }
+        }
+        else if (!GetScriptName().empty())
+            ranged = true;
+    }
+
+    m_hasRangedAttack = ranged ? 1 : 0;
+    return ranged;
+}
+
+// While fighting another NPC, forget players and pets that only got pulled in (an area spell, healing or buffing
+// a unit in the fight) and have not hurt this creature for a while, so they can leave combat.
+void Creature::DropIdleBystanders()
+{
+    Unit* victim = GetVictim();
+    if (!victim || victim->IsControlledByPlayer() || !CanHaveThreatList())
+        return;
+
+    std::vector<HostileReference*> idle;
+    for (ThreatContainer::StorageType const* list : { &getThreatManager().getThreatList(), &getThreatManager().getOfflineThreatList() })
+    {
+        for (HostileReference* ref : *list)
+        {
+            Unit* target = ref->getTarget();
+            if (target && target != victim && target->IsControlledByPlayer()
+                && GetMSTimeDiffToNow(ref->getLastDirectThreatTime()) > CREATURE_BYSTANDER_THREAT_TIMEOUT)
+                idle.push_back(ref);
+        }
+    }
+
+    for (HostileReference* ref : idle)
+    {
+        ref->removeReference();
+        delete ref;
+    }
 }
 
 // select nearest hostile unit within the given distance (regardless of threat list).
@@ -2016,6 +2194,15 @@ void Creature::SaveRespawnTime()
     GetMap()->SaveCreatureRespawnTime(m_DBTableGuid, m_respawnTime);
 }
 
+void Creature::SetCannotReachTarget(bool cannotReach)
+{
+    if (cannotReach == m_cannotReachTarget)
+        return;
+
+    m_cannotReachTarget = cannotReach;
+    m_cannotReachTimer = 0;
+}
+
 // this should not be called by petAI or
 bool Creature::CanCreatureAttack(Unit const* victim, bool /*force*/) const
 {
@@ -2083,7 +2270,7 @@ bool Creature::LoadCreaturesAddon(bool reload, bool evading)
         //! Check using InhabitType as movement flags are assigned dynamically
         //! basing on whether the creature is in air or not
         //! Set MovementFlag_Hover. Otherwise do nothing.
-        if (GetByteValue(UNIT_FIELD_ANIM_TIER, 3) & UNIT_BYTE1_FLAG_HOVER && !(GetCreatureTemplate()->InhabitType & INHABIT_AIR))
+        if (GetByteValue(UNIT_FIELD_ANIM_TIER, 3) & UNIT_BYTE1_FLAG_HOVER && !(m_inhabitType & INHABIT_AIR))
             AddUnitMovementFlag(MOVEMENTFLAG_HOVER);
     }
 
@@ -2260,7 +2447,7 @@ void Creature::ProhibitSpellSchool(SpellSchoolMask idSchoolMask, uint32 unTimeMs
         if (spellInfo->IsCooldownStartedOnEvent())
             continue;
 
-        if (spellInfo->PreventionType != SPELL_PREVENTION_TYPE_SILENCE)
+        if (!(spellInfo->PreventionType & SPELL_PREVENTION_TYPE_SILENCE))
             continue;
 
         if ((idSchoolMask & spellInfo->GetSchoolMask()) && GetCreatureSpellCooldownDelay(unSpellId) < unTimeMs)
@@ -2601,7 +2788,7 @@ void Creature::UpdateMovementFlags()
     if (m_movedPlayer)
         return;
 
-    uint32 inhabitType = GetCreatureTemplate()->InhabitType;
+    uint32 inhabitType = m_inhabitType;
 
     if (CanFly() && !IsFalling())
     {
@@ -2620,14 +2807,12 @@ void Creature::UpdateMovementFlags()
     if (!(inhabitType & INHABIT_AIR) && !HasUnitMovementFlag(MOVEMENTFLAG_HOVER))
     {
         MovementGeneratorType const curMove = GetMotionMaster()->GetCurrentMovementGeneratorType();
-        if (curMove == CHASE_MOTION_TYPE)
+        if (curMove == CHASE_MOTION_TYPE || (!IsInCombat() && (curMove == IDLE_MOTION_TYPE || curMove == RANDOM_MOTION_TYPE)))
         {
             if (inhabitType & INHABIT_WATER)
                 SetSwim(IsInWater());
             return;
         }
-        if (!IsInCombat() && (curMove == IDLE_MOTION_TYPE || curMove == RANDOM_MOTION_TYPE))
-            return;
     }
 
     // Set the movement flags if the creature is in that mode. (Only fly if actually in air, only swim if in water, etc)
@@ -2674,6 +2859,14 @@ void Creature::SetDisplayId(uint32 modelId)
         SetFloatValue(UNIT_FIELD_BOUNDING_RADIUS, minfo->bounding_radius * GetObjectScale());
         SetFloatValue(UNIT_FIELD_COMBAT_REACH, minfo->combat_reach * GetObjectScale());
     }
+}
+
+void Creature::SetDisplayFromModel(uint32 modelIdx)
+{
+    CreatureTemplate const* cinfo = GetCreatureTemplate();
+    uint32 const models[] = { cinfo->Modelid1, cinfo->Modelid2, cinfo->Modelid3, cinfo->Modelid4 };
+    if (modelIdx < 4 && models[modelIdx])
+        SetDisplayId(models[modelIdx]);
 }
 
 void Creature::SetTarget(uint64 guid)

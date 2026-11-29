@@ -77,6 +77,14 @@ enum SpellCustomAttributes
     SPELL_ATTR0_CU_IGNORE_ARMOR = 0x00008000,
     SPELL_ATTR0_CU_REQ_TARGET_FACING_CASTER = 0x00010000,
     SPELL_ATTR0_CU_REQ_CASTER_BEHIND_TARGET = 0x00020000,
+    // From Legends of Azeroth Pandaria (C9). LoA uses other bit values: never copy its raw numbers.
+    SPELL_ATTR0_CU_IGNORE_PVP_POWER = 0x00000020,         // PvP power doesn't raise this spell's damage/healing/absorb
+    SPELL_ATTR0_CU_DONT_SET_IN_COMBAT_STATE = 0x00000080, // hitting a target doesn't start combat or aggro (Polymorph, AoE spreads)
+    SPELL_ATTR0_CU_IGNORE_RESILIENCE = 0x00040000,        // resilience doesn't reduce this spell's damage
+    SPELL_ATTR0_CU_DONT_SAVE_AURA_TO_DB = 0x00080000,     // aura isn't saved on logout/pet dismiss
+    SPELL_ATTR0_CU_ALWAYS_CHECK_LOS = 0x00100000,         // targets need line of sight even if the spell is triggered
+    SPELL_ATTR0_CU_ALWAYS_SEND_TO_CLIENT = 0x00200000,    // always send SPELL_START/SPELL_GO, even when triggered
+    SPELL_ATTR0_CU_CAN_STACK_FROM_DIFF_CASTERS = 0x00400000, // auras from different casters stack as one aura (from Legends of Azeroth Pandaria)
 
     SPELL_ATTR0_CU_NEGATIVE = SPELL_ATTR0_CU_NEGATIVE_EFF0 | SPELL_ATTR0_CU_NEGATIVE_EFF1 | SPELL_ATTR0_CU_NEGATIVE_EFF2
 };
@@ -201,6 +209,8 @@ public:
     uint32 ProcFlags;
     uint32 ProcChance;
     uint32 ProcCharges;
+    uint32 ProcCooldown;                                    // ms, from SpellAuraOptions (C10)
+    SpellProcsPerMinuteEntry const* ProcsPerMinute;         // RPPM base rate, NULL if none (C10)
     uint32 MaxLevel;
     uint32 BaseLevel;
     uint32 SpellLevel;
@@ -278,7 +288,7 @@ public:
     SpellShapeshiftEntry const* GetSpellShapeshift() const;
     SpellTotemsEntry const* GetSpellTotems() const;
 
-    SpellInfo(SpellEntry const* spellEntry, SpellEffectEntry const** effects);
+    SpellInfo(SpellEntry const* spellEntry, SpellEffectEntry const** effects, uint32 targetRestrictionsId = 0);
     ~SpellInfo();
 
     uint32 GetCategory() const;
@@ -360,6 +370,7 @@ public:
 
     uint32 CalcCastTime(uint8 level = 0, Spell* spell = NULL) const;
     uint32 GetRecoveryTime() const;
+    float CalcRppmRate(Player const* caster) const;         // RPPM rate after SpellProcsPerMinuteMod (C10)
 
     //int32 CalcPowerCost(Unit const* caster, SpellSchoolMask schoolMask) const;
 

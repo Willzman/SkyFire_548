@@ -10,6 +10,7 @@
 #include "CreatureAI.h"
 #include "CreatureAIImpl.h"
 #include "InstanceScript.h"
+#include "TaskScheduler.h"
 
 #define CAST_AI(a, b)   (dynamic_cast<a*>(b))
 
@@ -68,7 +69,10 @@ public:
 
     void Summon(Creature const* summon)
     {
-        storage_.push_back(summon->GetGUID());
+        // A creature can be registered twice (by the summon event and by its own script), and Despawn removes
+        // every entry of its guid, which leaves the iterators of DespawnEntry and similar loops dangling
+        if (std::find(storage_.begin(), storage_.end(), summon->GetGUID()) == storage_.end())
+            storage_.push_back(summon->GetGUID());
     }
     void Despawn(Creature const* summon)
     {
@@ -438,6 +442,7 @@ protected:
 
     EventMap events;
     SummonList summons;
+    TaskScheduler scheduler;
 
 private:
     BossBoundaryMap const* const _boundary;
@@ -484,6 +489,33 @@ protected:
     SummonList summons;
 };
 
+
+enum TargetPriority
+{
+    PRIORITY_VICTIM,
+    PRIORITY_NOT_VICTIM,
+    PRIORITY_CHANNELED,
+    PRIORITY_SELF,
+    PRIORITY_ALLY,
+};
+
+struct customCreatureAI : public ScriptedAI
+{
+    customCreatureAI(Creature* creature) : ScriptedAI(creature), summons(me), isCaster(false) { }
+
+    virtual uint64 GetLowestFriendGUID() { return 0; }
+
+    // Casts spell_id when curEventId == event_id and reschedules event_id after repeat ms (0 = once).
+    void ExecuteTargetEvent(uint32 spell_id, uint32 repeat, uint32 event_id, uint32 curEventId, TargetPriority pTarget = PRIORITY_VICTIM);
+
+protected:
+    EventMap events, nonCombatEvents;
+    SummonList summons;
+    bool isCaster;
+    uint64 targetGUID = 0;
+};
+
+// SD2 grid searchers.
 // SD2 grid searchers.
 Creature* GetClosestCreatureWithEntry(WorldObject* source, uint32 entry, float maxSearchRange, bool alive = true);
 GameObject* GetClosestGameObjectWithEntry(WorldObject* source, uint32 entry, float maxSearchRange);
