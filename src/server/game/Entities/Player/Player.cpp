@@ -23,6 +23,7 @@
 #include "CreatureAI.h"
 #include "DatabaseEnv.h"
 #include "Player.h"
+#include "ItemEnchantmentMgr.h"
 #include "RatedPvp.h"
 //#include "DBCStructure.h"
 #include "DB2Stores.h"
@@ -8807,14 +8808,20 @@ void Player::UpdateItemLevelCap()
             continue;
         }
 
+        // Random-suffix stats ("of the Bear") and reforging are sized from the item level too: take the
+        // enchantments off with the old cap and put them back with the new one
+        ApplyEnchantment(item, false);
+
         ItemTemplate const* before = item->GetStatTemplate();
         item->SetStatItemLevelCap(cap);
         ItemTemplate const* after = item->GetStatTemplate();
-        if (before == after)
-            continue;
+        if (before != after)
+        {
+            _ApplyItemBonuses(before, slot, false);
+            _ApplyItemBonuses(after, slot, true);
+        }
 
-        _ApplyItemBonuses(before, slot, false);
-        _ApplyItemBonuses(after, slot, true);
+        ApplyEnchantment(item, true);
     }
 }
 
@@ -11800,7 +11807,12 @@ void Player::ApplyEnchantment(Item* item, EnchantmentSlot slot, bool apply, bool
                             {
                                 if (item_rand_suffix->enchant_id[k] == enchant_id)
                                 {
-                                    enchant_amount = uint32((item_rand_suffix->prefix[k] * item->GetItemSuffixFactor()) / 10000);
+                                    // Under an item level cap (challenge modes) the suffix has the budget of the capped level
+                                    uint32 suffixFactor = item->GetItemSuffixFactor();
+                                    if (uint32 cap = item->GetStatItemLevelCap())
+                                        if (item->GetTemplate()->ItemLevel > cap)
+                                            suffixFactor = GenerateEnchSuffixFactor(item->GetEntry(), cap);
+                                    enchant_amount = uint32((item_rand_suffix->prefix[k] * suffixFactor) / 10000);
                                     break;
                                 }
                             }
