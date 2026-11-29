@@ -604,6 +604,34 @@ namespace BotTeleportMaps
         return true;
     }
 
+    bool PickRescueSpot(Player* bot, uint32& mapId, float& x, float& y, float& z)
+    {
+        // A hearth point this close is in the same city or camp the bot is stuck in.
+        constexpr float kSamePlaceRange = 300.0f;
+
+        if (!bot || !bot->IsInWorld())
+            return false;
+        if (bot->GetMapId() != bot->m_homebindMapId
+            || bot->GetExactDist2d(bot->m_homebindX, bot->m_homebindY) > kSamePlaceRange)
+            return false;
+
+        if (PickLevelSpot(bot, mapId, x, y, z))
+            return true;
+
+        PlayerInfo const* info = sObjectMgr->GetPlayerInfo(bot->getRace(), bot->getClass());
+        if (!info)
+            return false;
+        if (info->mapId == bot->GetMapId()
+            && bot->GetExactDist2d(info->positionX, info->positionY) <= kSamePlaceRange)
+            return false;
+
+        mapId = info->mapId;
+        x = info->positionX;
+        y = info->positionY;
+        z = info->positionZ;
+        return true;
+    }
+
     bool TeleportForLevel(Player* bot, bool fromPlayerCommand)
     {
         if (!bot || !bot->IsInWorld() || !bot->IsAlive())

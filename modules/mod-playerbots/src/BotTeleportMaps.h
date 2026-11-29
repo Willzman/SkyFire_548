@@ -49,6 +49,12 @@ namespace BotTeleportMaps
     // picks them, without teleporting. False below the scatter level or with no zone.
     bool PickLevelSpot(Player* bot, uint32& mapId, float& x, float& y, float& z);
 
+    // For a stuck bot whose hearth point is close to where it is stuck (bound in
+    // the city it cannot leave): a spot to send it to instead, a zone of its level
+    // or, below the scatter level, its race's starting point. False when the
+    // hearth point is far enough away to be the rescue, or there is no other spot.
+    bool PickRescueSpot(Player* bot, uint32& mapId, float& x, float& y, float& z);
+
     // Teleports to a creature or gameobject spawn point on an open-world map
     // (quest travel, directed tests). No level or faction gate: the caller
     // decides. Reverts when the bot does not arrive.
