@@ -8,6 +8,9 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-28
 
+- Quest fixes from upstream SkyFire across about 50 zones (missing quest givers and turn-ins, kill and spell credits that never counted, quest objects that could not be used, quest vehicles): the old-world zones of both continents, Outland, Northrend, Mount Hyjal, Vashj'ir, Kezan and the Lost Isles.
+- Dungeon and raid fixes from upstream SkyFire: Outland and Northrend dungeon bosses use their heroic abilities and remember kills, many trash creatures in Naxxramas, Icecrown Citadel, Black Temple, Pit of Saron and Forge of Souls now use their abilities, and Stratholme, Blackrock Spire, Maraudon, Deadmines, heroic Shadowfang Keep, Magisters' Terrace and Onyxia have boss fixes.
+- Molten Core, Blackwing Lair, Temple of Ahn'Qiraj, the Wrath raids and the Ruby Sanctum are spawned in 25 player normal mode.
 - Twilight Highlands: Thundermar and Firebeard's Patrol have their residents and vendors, and their quests work: the drake assault on Thundermar with Colin, and putting out the village fires with water buckets.
 - Shaman: Capacitor Totem stuns sooner with its glyph, Earth Shield raises the healing its target takes from you by 20%, and Deep Healing is now the standard version.
 - Mage: Ignite keeps all its remaining damage when refreshed; Alliance mage trainers teach Teleport: Shattrath.
