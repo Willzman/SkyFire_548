@@ -48,6 +48,7 @@ enum class BotFindingType : uint8
     BadPosition             = 15, // subject map, detail position cell
     SpellNeverCasts         = 16, // subject spell, detail specialization
     QuestInteractNoCredit   = 17, // subject quest, detail object or NPC entry
+    SoloDeath               = 18, // subject creature that fought the bot, detail the bot's level
     Max
 };
 

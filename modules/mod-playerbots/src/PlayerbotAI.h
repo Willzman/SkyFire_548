@@ -452,6 +452,15 @@ private:
     std::unique_ptr<BotAiEngine> _aiEngine;
     BotTargetValues _targets;
     time_t _combatStartTime = 0;
+
+    // The fight the bot is in, kept for the solo-death finding (TrackFight)
+    bool _fightActive = false;
+    uint8 _fightStartHealthPct = 0;
+    uint8 _fightMaxAttackers = 0;
+    uint32 _fightEnemyEntry = 0;
+    uint8 _fightEnemyLevel = 0;
+    void TrackFight();
+    void RecordSoloDeath();
     time_t _lastCombatFlee = 0;
     // Last avoid-aoe sidestep. The next dodge will not reverse straight back into the hazard.
     float _lastAvoidAngle = 0.0f;

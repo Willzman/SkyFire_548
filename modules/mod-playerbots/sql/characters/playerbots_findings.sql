@@ -22,6 +22,7 @@
 --   15 bad-position          map, 50-yard position cell
 --   16 spell-never-casts     spell, specialization
 --   17 interact-no-credit    quest, object or NPC entry
+--   18 solo-death            creature that fought the bot, the bot's level
 -- map/zone/position_* are where the first bot met the problem; first_seen and
 -- last_seen are unix timestamps; bot is the last reporter.
 

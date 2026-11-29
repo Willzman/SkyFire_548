@@ -107,6 +107,7 @@ restarts; failures are also stored as findings.
 | `objective-no-spawn` | A kill objective whose creature is not in the `creature` table. Scripted summons show up here too. |
 | `kill-no-credit` | The bot killed the objective creature and the counter did not move. |
 | `interact-no-credit` | The bot used the objective's object, or talked to its NPC, three times with no progress. |
+| `solo-death` | A bot questing alone was killed by this creature. One row per creature and bot level; the note has the bot's class and item level, its health when the fight began and how many attackers it had. |
 | `quest-stalled` | No objective progress for `Playerbots.Tester.QuestStallMinutes` while the bot was at the objective. |
 | `questgiver-no-quests` | A creature with the questgiver flag that starts and ends no quest. |
 | `path-failed`, `stuck` | No path to a destination, or the bot stopped making headway. One row per 50-yard cell. |
