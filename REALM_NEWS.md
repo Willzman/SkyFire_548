@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-28
 
+- Ten more creatures are scripted, among them Argent Confessor Paletress at the Argent Tournament, the Nerub'ar Sky Darkeners in the Borean Tundra and the Iron Rune dwarves of the Howling Fjord.
 - Ulduar: the Faceless Horrors before General Vezax call Void Beasts and shield themselves until the beast is dead.
 - Two Northrend-era quest events work: Brann Bronzebeard forges the keystone in the Storm Peaks ("Forging the Keystone"), and Thalorien Dawnseeker makes his last stand on the Isle of Quel'Danas (the Quel'Delar chain).
 - About 370 more doubled creatures are gone (Deepholm, Grim Batol, Gilneas, the Lost Isles, Midsummer bonfires): where a patrolling creature had a second copy standing on its starting point, only the patroller is left.
