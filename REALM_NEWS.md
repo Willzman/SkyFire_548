@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-11-29
+
+- Silverpine Forest: the Forsaken Rear Guard quests work. The Orc Sea Pup follows you and carries the crates for "Steel Thunder", Forest Ettins eat the Mutant Bush Chicken and are blown up by it, and cutting open Webbed Victims in the Skittering Dark frees Orc Sea Dogs (or something hungry). The drunk crew, Admiral Hatchet and Apothecary Wormcrud talk as you pass.
+
 ## 2026-11-28
 
 - Storm Peaks: the Wild Wyrm fight of the daily "Thrusting Hodir's Spear" works: throw the spear, hang on, stab, then pry the jaws open and land the fatal strike.
