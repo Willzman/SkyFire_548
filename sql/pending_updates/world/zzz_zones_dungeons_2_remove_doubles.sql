@@ -50,3 +50,7 @@ DELETE FROM `gameobject` WHERE `guid` IN (
 911886, 911887, 911888, 911889, 911890, 911891, 911892, 911893, 911908, 911911, 911912, 911930, 911931,
 911933, 911944, 1061245, 1061246, 1061247, 1061248, 1061249, 1061254, 1061255, 1061910, 1062220, 1062221,
 1062222, 1062223, 1062224, 1062225, 1062290);
+
+-- Four spell focus objects that upstream now spawns carry display 1287, which the 5.4.8 client data
+-- does not have, so the spawns were refused. A spell focus needs no model.
+UPDATE `gameobject_template` SET `displayId` = 0 WHERE `entry` IN (184143, 187690, 188711, 192523) AND `type` = 8 AND `displayId` = 1287;
