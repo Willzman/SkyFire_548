@@ -1681,6 +1681,15 @@ void PlayerbotAI::UpdateAI(uint32 diff)
                 // and ProcessPendingTeleport refuses bots in combat.
                 _bot->CombatStop();
                 _bot->getHostileRefManager().deleteReferences();
+                // Bound where it is stuck: the hearth would put it straight back.
+                uint32 rescueMap = 0;
+                float rescueX = 0.0f, rescueY = 0.0f, rescueZ = 0.0f;
+                if (BotTeleportMaps::PickRescueSpot(_bot, rescueMap, rescueX, rescueY, rescueZ)
+                    && BotTeleportMaps::TeleportToSpawn(_bot, rescueMap, rescueX, rescueY, rescueZ))
+                {
+                    _lastStep = "unstuck";
+                    return;
+                }
                 if (!BotTeleportMaps::TeleportToHomebind(_bot))
                     sBotFindings->RecordAt(BotFindingType::BadPosition, _bot, _bot->m_homebindX, _bot->m_homebindY,
                         _bot->m_homebindZ, "hearth point the bot could not be teleported to",
@@ -1695,6 +1704,11 @@ void PlayerbotAI::UpdateAI(uint32 diff)
             _pendingTeleport.x = _bot->m_homebindX;
             _pendingTeleport.y = _bot->m_homebindY;
             _pendingTeleport.z = _bot->m_homebindZ;
+            // Bound where it is stuck (a bot bound in the Exodar it cannot path out
+            // of): the hearth would put it straight back, so it goes to a zone of
+            // its level instead.
+            BotTeleportMaps::PickRescueSpot(_bot, _pendingTeleport.mapId, _pendingTeleport.x, _pendingTeleport.y,
+                _pendingTeleport.z);
             _pendingTeleport.active = true;
             _lastStep = "unstuck";
             return;
