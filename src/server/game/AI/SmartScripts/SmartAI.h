@@ -115,6 +115,7 @@ public:
 
     // Called when a summoned creature dissapears (UnSommoned)
     void SummonedCreatureDespawn(Creature* unit) OVERRIDE;
+    void SummonedCreatureDies(Creature* summon, Unit* killer) OVERRIDE;
 
     // called when the corpse of this creature gets removed
     void CorpseRemoved(uint32& respawnDelay) OVERRIDE;
