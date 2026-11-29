@@ -8,6 +8,8 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-28
 
+- Silences and interrupts now stop every spell they should. About 340 spells (Frostbolt and Kill Command among them) could still be cast while silenced and could not be interrupted or locked out.
+- Hex, Zen Flight and the toy controllers (Steam Tonk, Crashin' Thrashin' Racer) now stop you from using abilities such as shapeshifts, stances and mounts while they last.
 - Quest fixes from upstream SkyFire across about 50 zones (missing quest givers and turn-ins, kill and spell credits that never counted, quest objects that could not be used, quest vehicles): the old-world zones of both continents, Outland, Northrend, Mount Hyjal, Vashj'ir, Kezan and the Lost Isles.
 - Dungeon and raid fixes from upstream SkyFire: Outland and Northrend dungeon bosses use their heroic abilities and remember kills, many trash creatures in Naxxramas, Icecrown Citadel, Black Temple, Pit of Saron and Forge of Souls now use their abilities, and Stratholme, Blackrock Spire, Maraudon, Deadmines, heroic Shadowfang Keep, Magisters' Terrace and Onyxia have boss fixes.
 - Molten Core, Blackwing Lair, Temple of Ahn'Qiraj, the Wrath raids and the Ruby Sanctum are spawned in 25 player normal mode.

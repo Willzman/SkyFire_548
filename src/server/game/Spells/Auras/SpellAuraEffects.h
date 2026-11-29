@@ -123,6 +123,7 @@ public:
     void HandleModUnattackable(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModDisarm(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModSilence(AuraApplication const* aurApp, uint8 mode, bool apply) const;
+    void HandleAuraModNoActions(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModPacify(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraModPacifyAndSilence(AuraApplication const* aurApp, uint8 mode, bool apply) const;
     void HandleAuraAllowOnlyAbility(AuraApplication const* aurApp, uint8 mode, bool apply) const;
