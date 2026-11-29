@@ -8,6 +8,9 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-28
 
+- Twilight Highlands: Thundermar and Firebeard's Patrol have their residents and vendors, and their quests work: the drake assault on Thundermar with Colin, and putting out the village fires with water buckets.
+- Shaman: Capacitor Totem stuns sooner with its glyph, Earth Shield raises the healing its target takes from you by 20%, and Deep Healing is now the standard version.
+- Mage: Ignite keeps all its remaining damage when refreshed; Alliance mage trainers teach Teleport: Shattrath.
 - Challenge mode dungeons also scale down the "of the ..." random stats on items above item level 463.
 - Shaman: Ascendance works for Elemental and Restoration (it gave Elemental the Restoration form and failed for Restoration), and Chain Lightning no longer overloads on nearly every cast.
 - Mage: Teleport to Ironforge, Darnassus, Thunder Bluff, Theramore, Tol Barad, Ancient Dalaran and the Vale of Eternal Blossoms take you there, and you only learn your own faction's teleports and portals.
