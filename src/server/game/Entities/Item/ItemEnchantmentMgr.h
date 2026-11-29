@@ -10,5 +10,6 @@
 
 void LoadRandomEnchantmentsTable();
 uint32 GetItemEnchantMod(int32 entry);
-uint32 GenerateEnchSuffixFactor(uint32 item_id);
+// itemLevel 0 = the item's own level; another level gives the factor the item would have at that level (item level caps)
+uint32 GenerateEnchSuffixFactor(uint32 item_id, uint32 itemLevel = 0);
 #endif

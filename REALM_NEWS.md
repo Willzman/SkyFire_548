@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-28
 
+- Challenge mode dungeons also scale down the "of the ..." random stats on items above item level 463.
 - Shaman: Ascendance works for Elemental and Restoration (it gave Elemental the Restoration form and failed for Restoration), and Chain Lightning no longer overloads on nearly every cast.
 - Mage: Teleport to Ironforge, Darnassus, Thunder Bluff, Theramore, Tol Barad, Ancient Dalaran and the Vale of Eternal Blossoms take you there, and you only learn your own faction's teleports and portals.
 - Ten more creatures are scripted, among them Argent Confessor Paletress at the Argent Tournament, the Nerub'ar Sky Darkeners in the Borean Tundra and the Iron Rune dwarves of the Howling Fjord.
