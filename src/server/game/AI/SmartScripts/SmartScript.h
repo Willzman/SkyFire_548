@@ -74,6 +74,9 @@ public:
     void OnMoveInLineOfSight(Unit* who);
 
     Unit* DoSelectLowestHpFriendly(float range, uint32 MinHPDiff);
+    Unit* DoSelectLowestHpPercentFriendly(float range, uint32 minHpPct, uint32 maxHpPct);
+    void StoreCounter(uint32 id, uint32 value, uint32 reset);
+    uint32 GetCounterValue(uint32 id) const;
     void DoFindFriendlyCC(std::list<Creature*>& _list, float range);
     void DoFindFriendlyMissingBuff(std::list<Creature*>& list, float range, uint32 spellid);
     Unit* DoFindClosestFriendlyInRange(float range, bool playerOnly);
@@ -187,7 +190,7 @@ private:
     SmartScriptType mScriptType;
     uint32 mEventPhase;
 
-    UNORDERED_MAP<int32, int32> mStoredDecimals;
+    UNORDERED_MAP<uint32, uint32> mCounterList;
     uint32 mPathId;
     SmartAIEventList mStoredEvents;
     std::list<uint32> mRemIDs;

@@ -142,10 +142,13 @@ enum SMART_EVENT
     SMART_EVENT_GO_EVENT_INFORM = 71,      // eventId
     SMART_EVENT_ACTION_DONE = 72,      // eventId (SharedDefines.EventId)
     SMART_EVENT_ON_SPELLCLICK = 73,      // clicker (unit)
-    SMART_EVENT_FRIENDLY_HEALTH_PCT = 74,      // minHpPct, maxHpPct, repeatMin, repeatMax
+    SMART_EVENT_FRIENDLY_HEALTH_PCT = 74,      // minHpPct, maxHpPct, repeatMin, repeatMax, radius (param5, with target 7: the lowest friendly unit within radius)
     SMART_EVENT_DISTANCE_CREATURE = 75,      // guid, entry, distance, repeat
 
-    SMART_EVENT_END = 76
+    SMART_EVENT_RESERVED_76 = 76,      // TrinityCore: distance to gameobject, not ported
+    SMART_EVENT_COUNTER_SET = 77,      // counterId, value, cooldownMin, cooldownMax
+
+    SMART_EVENT_END = 78
 };
 
 struct SmartEvent
@@ -364,6 +367,7 @@ struct SmartEvent
             uint32 maxHpPct;
             uint32 repeatMin;
             uint32 repeatMax;
+            uint32 radius;
         } friendlyHealthPct;
 
         struct
@@ -396,7 +400,7 @@ enum SMART_SCRIPT_RESPAWN_CONDITION
 enum SMART_ACTION
 {
     SMART_ACTION_NONE = 0,      // No action
-    SMART_ACTION_TALK = 1,      // groupID from creature_text, duration to wait before TEXT_OVER event is triggered
+    SMART_ACTION_TALK = 1,      // groupID from creature_text, duration to wait before TEXT_OVER event is triggered, param3 useTalkTarget: the creature target is spoken to, not the speaker
     SMART_ACTION_SET_FACTION = 2,      // FactionId (or 0 for default)
     SMART_ACTION_MORPH_TO_ENTRY_OR_MODEL = 3,      // Creature_template entry(param1) OR ModelId (param2) (or 0 for both to demorph)
     SMART_ACTION_SOUND = 4,      // SoundId, onlySelf
@@ -458,7 +462,7 @@ enum SMART_ACTION
     SMART_ACTION_SET_FLY = 60,     // 0/1
     SMART_ACTION_SET_SWIM = 61,     // 0/1
     SMART_ACTION_TELEPORT = 62,     // mapID,
-    SMART_ACTION_STORE_VARIABLE_DECIMAL = 63,     // varID, number
+    SMART_ACTION_SET_COUNTER = 63,     // counterId, value, reset (0: add the value, 1: set it); fires SMART_EVENT_COUNTER_SET on the target's script
     SMART_ACTION_STORE_TARGET_LIST = 64,     // varID,
     SMART_ACTION_WP_RESUME = 65,     // none
     SMART_ACTION_SET_ORIENTATION = 66,     //
@@ -512,7 +516,14 @@ enum SMART_ACTION
     SMART_ACTION_MOVE_OFFSET = 114,    // target x = right, target y = forward, target z = up (relative to the target's facing)
     SMART_ACTION_RANDOM_SOUND = 115,    // soundId1, soundId2, soundId3, soundId4, soundId5, onlySelf
 
-    SMART_ACTION_END = 116
+    SMART_ACTION_SELF_CAST = 116,    // spellID, castFlags: each target casts the spell on itself (TrinityCore's 85; 85 here is the invoker cast)
+    // 117-143 and 147-151: TrinityCore actions that are not ported; the numbers below are TrinityCore's.
+    SMART_ACTION_SET_IMMUNE_PC = 144,    // 0/1
+    SMART_ACTION_SET_IMMUNE_NPC = 145,    // 0/1
+    SMART_ACTION_SET_UNINTERACTIBLE = 146,    // 0/1
+    SMART_ACTION_COMPLETE_QUEST = 152,    // QuestId: only quests completed by an event or exploration, and tracking quests
+
+    SMART_ACTION_END = 153
 };
 
 struct SmartAction
@@ -525,6 +536,7 @@ struct SmartAction
         {
             uint32 textGroupID;
             uint32 duration;
+            uint32 useTalkTarget;
         } talk;
 
         struct
@@ -807,9 +819,10 @@ struct SmartAction
 
         struct
         {
-            uint32 id;
-            uint32 number;
-        } storeVar;
+            uint32 counterId;
+            uint32 value;
+            uint32 reset;
+        } setCounter;
 
         struct
         {
@@ -1289,6 +1302,8 @@ const uint32 SmartAIEventMask[SMART_EVENT_END][2] =
     {SMART_EVENT_ON_SPELLCLICK,             SMART_SCRIPT_TYPE_MASK_CREATURE },
     {SMART_EVENT_FRIENDLY_HEALTH_PCT,       SMART_SCRIPT_TYPE_MASK_CREATURE },
     {SMART_EVENT_DISTANCE_CREATURE,         SMART_SCRIPT_TYPE_MASK_CREATURE + SMART_SCRIPT_TYPE_MASK_GAMEOBJECT },
+    {SMART_EVENT_RESERVED_76,               0 },
+    {SMART_EVENT_COUNTER_SET,               SMART_SCRIPT_TYPE_MASK_CREATURE + SMART_SCRIPT_TYPE_MASK_GAMEOBJECT },
 };
 
 enum SmartEventFlags
