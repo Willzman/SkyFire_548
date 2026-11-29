@@ -1438,10 +1438,37 @@ class at_catch_fall_5 : public AreaTriggerScript
         }
 };
 
+// Slipstream Landing Zone - 45504 (from TrinityCore cata_classic, GPL v2)
+struct npc_vp_slipstream_landing_zone : public NullCreatureAI
+{
+    npc_vp_slipstream_landing_zone(Creature* creature) : NullCreatureAI(creature) { }
+
+    void PassengerBoarded(Unit* /*who*/, int8 /*seatId*/, bool apply) OVERRIDE
+    {
+        if (!apply)
+            return;
+
+        // Each player who lands before the passengers are let off delays it
+        _events.RescheduleEvent(1, 2000);
+    }
+
+    void UpdateAI(uint32 diff) OVERRIDE
+    {
+        _events.Update(diff);
+
+        if (_events.ExecuteEvent())
+            DoCast(me, 79737); // Eject All Passengers
+    }
+
+private:
+    EventMap _events;
+};
+
 } // namespace
 
 void AddSC_the_vortex_pinnacle()
 {
+    RegisterCreatureAI(npc_vp_slipstream_landing_zone);
     new npc_vortex_pinnacle_slipsteam();
     new npc_skyfall_star();
     new npc_cloud_prince();

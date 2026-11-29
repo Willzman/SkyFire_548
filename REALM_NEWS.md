@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-28
 
+- Ulduar trash fights back properly (Ironwork Cannons, Runeforged Sentries, Mechagnome Battletanks, Storm Tempered Keepers with their Charged Spheres); in the Stockade, Warden Thelwater and Mortimer Moloch walk in after Hogger and Randolph Moloch die; Dumpy and Big Earl brawl in the Lakeshire Inn.
 - About 2,300 doubled creatures are gone: places where two or more of the same creature stood inside each other (Deepholm, the Lost Isles, Gilneas, Vashj'ir, the Vale of Eternal Blossoms, Midsummer bonfires and more) now have one.
 - About 300 more creatures act as they should: old-world quest NPCs that walk off, talk to each other or finish their quest for you (Galen Goodward, Bartleby, Braug Dimspirit), healers that heal the weakest ally near them, and event creatures that can't be attacked until their moment.
 - Six old-world rares and elites use their abilities again (Trigore the Lasher, Ironeye the Invincible, Scalebeard, Captain Wyrmak, Arcanist Nozzlespring, Archbishop Benedictus), Taskmaster Fizzule reacts to the flare and salute again, and the quest flights from Mudsprocket (to Westreach Summit and New Thalanaar) and Bambala (to Hardwrench Hideaway) work.

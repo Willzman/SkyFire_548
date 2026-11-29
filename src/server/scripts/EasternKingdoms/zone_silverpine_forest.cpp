@@ -684,6 +684,66 @@ namespace
 }
 
 /*######
+## Worgen Sentry - 44987 (from TrinityCore cata_classic, GPL v2)
+######*/
+
+namespace
+{
+enum WorgenSentry
+{
+    SPELL_SENTRY_BATTLE_ROAR    = 6507,
+    SPELL_SENTRY_UNDYING_FRENZY = 80515,
+
+    EVENT_SENTRY_UNDYING_FRENZY = 1,
+
+    TALK_SENTRY_WARNING         = 0
+};
+
+struct npc_silverpine_worgen_sentry : public ScriptedAI
+{
+    npc_silverpine_worgen_sentry(Creature* creature) : ScriptedAI(creature) { }
+
+    void Reset() OVERRIDE
+    {
+        _events.Reset();
+    }
+
+    void JustDied(Unit* /*killer*/) OVERRIDE
+    {
+        Talk(TALK_SENTRY_WARNING);
+    }
+
+    void EnterCombat(Unit* /*who*/) OVERRIDE
+    {
+        DoCastSelf(SPELL_SENTRY_BATTLE_ROAR);
+        _events.ScheduleEvent(EVENT_SENTRY_UNDYING_FRENZY, 3000);
+    }
+
+    void UpdateAI(uint32 diff) OVERRIDE
+    {
+        if (!UpdateVictim())
+            return;
+
+        _events.Update(diff);
+
+        while (uint32 eventId = _events.ExecuteEvent())
+        {
+            if (eventId == EVENT_SENTRY_UNDYING_FRENZY)
+            {
+                DoCastVictim(SPELL_SENTRY_UNDYING_FRENZY);
+                _events.ScheduleEvent(EVENT_SENTRY_UNDYING_FRENZY, urand(10000, 12000));
+            }
+        }
+
+        DoMeleeAttackIfReady();
+    }
+
+private:
+    EventMap _events;
+};
+} // namespace
+
+/*######
 ## AddSC
 ######*/
 
@@ -693,5 +753,6 @@ void AddSC_silverpine_forest()
     RegisterCreatureAI(npc_silverpine_grand_executor_mortuus);
     RegisterAuraScript(spell_silverpine_raise_forsaken_83173);
     RegisterCreatureAI(npc_silverpine_fallen_human);
+    RegisterCreatureAI(npc_silverpine_worgen_sentry);
     RegisterSpellScript(spell_silverpine_forsaken_trooper_masterscript_high_command);
 }

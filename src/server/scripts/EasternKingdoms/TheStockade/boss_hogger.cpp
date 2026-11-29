@@ -34,6 +34,25 @@ enum Events
     EVENT_ENRAGE = 3
 };
 
+// Warden Thelwater walks in once Hogger is dead (from TrinityCore, GPL v2)
+enum WardenThelwater
+{
+    NPC_WARDEN_THELWATER = 46409,
+
+    SAY_WARDEN_1 = 0,
+    SAY_WARDEN_2 = 1,
+    SAY_WARDEN_3 = 2,
+
+    EVENT_SAY_WARDEN_1 = 1,
+    EVENT_SAY_WARDEN_2 = 2,
+    EVENT_SAY_WARDEN_3 = 3,
+
+    POINT_FINISH = 1
+};
+
+Position const wardenThelwaterMovePoint = { 152.019f, 106.198f, -35.1896f, 1.082104f };
+Position const wardenThelwaterSpawnPosition = { 138.369f, 78.2932f, -33.85627f, 1.082104f };
+
 class boss_hogger : public CreatureScript
 {
 public:
@@ -62,6 +81,15 @@ public:
             Talk(SAY_DEATH);
             _JustDied();
             instance->SetBossState(DATA_HOGGER, DONE);
+            me->SummonCreature(NPC_WARDEN_THELWATER, wardenThelwaterSpawnPosition, TempSummonType::TEMPSUMMON_TIMED_DESPAWN, 5 * MINUTE * IN_MILLISECONDS);
+        }
+
+        void JustSummoned(Creature* summon) OVERRIDE
+        {
+            BossAI::JustSummoned(summon);
+
+            if (summon->GetEntry() == NPC_WARDEN_THELWATER)
+                summon->GetMotionMaster()->MovePoint(POINT_FINISH, wardenThelwaterMovePoint);
         }
 
         void JustReachedHome() OVERRIDE
@@ -116,7 +144,43 @@ public:
     }
 };
 
+// Warden Thelwater - 46409
+struct npc_warden_thelwater : public ScriptedAI
+{
+    npc_warden_thelwater(Creature* creature) : ScriptedAI(creature) { }
+
+    void MovementInform(uint32 type, uint32 id) OVERRIDE
+    {
+        if (type != POINT_MOTION_TYPE || id != POINT_FINISH)
+            return;
+
+        _events.ScheduleEvent(EVENT_SAY_WARDEN_1, 1000);
+        _events.ScheduleEvent(EVENT_SAY_WARDEN_2, 5000);
+        _events.ScheduleEvent(EVENT_SAY_WARDEN_3, 8000);
+    }
+
+    void UpdateAI(uint32 diff) OVERRIDE
+    {
+        _events.Update(diff);
+
+        while (uint32 eventId = _events.ExecuteEvent())
+        {
+            switch (eventId)
+            {
+                case EVENT_SAY_WARDEN_1: Talk(SAY_WARDEN_1); break;
+                case EVENT_SAY_WARDEN_2: Talk(SAY_WARDEN_2); break;
+                case EVENT_SAY_WARDEN_3: Talk(SAY_WARDEN_3); break;
+                default: break;
+            }
+        }
+    }
+
+private:
+    EventMap _events;
+};
+
 void AddSC_boss_hogger()
 {
     new boss_hogger();
+    RegisterCreatureAI(npc_warden_thelwater);
 };
