@@ -56,6 +56,7 @@ empty realm too.
 | `bad-position` | The bot stood where its map has no ground, or a spawn point it could not be teleported to. |
 | `spell-never-casts` | The rotation picked a known, ready spell 8 times in a row and the cast never started. |
 | `interact-no-credit` | The bot used the objective's object, or talked to its NPC, three times and the quest did not advance. |
+| `solo-death` | A bot questing alone was killed by this creature. One row per creature and bot level; the note has the bot's class and item level, its health when the fight began and how many attackers it had. |
 
 A finding is a lead, not a verdict: bots kill, loot, use objects, open chests
 and talk to NPCs, so a quest that needs an item used, an area explored or an

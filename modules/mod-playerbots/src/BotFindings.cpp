@@ -57,6 +57,7 @@ namespace
         { BotFindingType::BadPosition,           "bad-position",         Subject::Map,      "bot stood where the map has no ground" },
         { BotFindingType::SpellNeverCasts,       "spell-never-casts",    Subject::Spell,    "the rotation picks it but the cast never starts" },
         { BotFindingType::QuestInteractNoCredit, "interact-no-credit",   Subject::Quest,    "using the object or talking to the NPC advanced nothing" },
+        { BotFindingType::SoloDeath,             "solo-death",           Subject::Creature, "killed a bot questing alone" },
     };
 
     TypeInfo const* FindTypeInfo(BotFindingType type)

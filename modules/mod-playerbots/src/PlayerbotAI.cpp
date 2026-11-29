@@ -1580,6 +1580,63 @@ void PlayerbotAI::HandleSlowActivity()
         TeleportToLeader(leader);
 }
 
+// Remembers how the current fight started and how many attackers it reached, so a
+// death can be recorded with what the bot was up against.
+void PlayerbotAI::TrackFight()
+{
+    if (!_bot->IsInCombat())
+    {
+        _fightActive = false;
+        return;
+    }
+
+    if (!_fightActive)
+    {
+        _fightActive = true;
+        _fightStartHealthPct = uint8(std::min(100.0f, _bot->GetHealthPct()));
+        _fightMaxAttackers = 0;
+        _fightEnemyEntry = 0;
+        _fightEnemyLevel = 0;
+    }
+
+    Unit::AttackerSet const& attackers = _bot->getAttackers();
+    _fightMaxAttackers = std::max<uint8>(_fightMaxAttackers, uint8(std::min<size_t>(attackers.size(), 255)));
+
+    // The strongest creature on the bot is the one the finding is filed under
+    for (Unit* attacker : attackers)
+    {
+        Creature const* creature = attacker ? attacker->ToCreature() : nullptr;
+        if (!creature || creature->IsPet() || creature->GetCharmerOrOwnerPlayerOrPlayerItself())
+            continue;
+        if (creature->getLevel() >= _fightEnemyLevel)
+        {
+            _fightEnemyEntry = creature->GetEntry();
+            _fightEnemyLevel = creature->getLevel();
+        }
+    }
+}
+
+// Play-tester: a bot questing alone died to a creature. One finding per creature and
+// bot level; the note says what the bot was up against the last time.
+void PlayerbotAI::RecordSoloDeath()
+{
+    if (!_fightActive)
+        return;
+    _fightActive = false;
+
+    if (_clientControlled || _bot->GetGroup() || !_fightEnemyEntry)
+        return;
+    Map const* map = _bot->GetMap();
+    if (!map || map->Instanceable())
+        return;
+
+    char note[200];
+    snprintf(note, sizeof(note), "class %u, item level %u; fight began at %u%% health, up to %u attacker(s), the strongest level %u",
+        uint32(_bot->getClass()), uint32(_bot->GetAverageItemLevel()), uint32(_fightStartHealthPct),
+        uint32(_fightMaxAttackers), uint32(_fightEnemyLevel));
+    sBotFindings->Record(BotFindingType::SoloDeath, _fightEnemyEntry, _bot->getLevel(), _bot, note);
+}
+
 void PlayerbotAI::UpdateAI(uint32 diff)
 {
     if (!_bot || _bot->GetTypeId() != TypeID::TYPEID_PLAYER || !_bot->IsInWorld())
@@ -1607,12 +1664,14 @@ void PlayerbotAI::UpdateAI(uint32 diff)
     if (!_bot->IsAlive())
     {
         ReleaseSelfMovement();
+        RecordSoloDeath();
         if (!TryAcceptResurrect() && !HandleBattlegroundDeath(diff))
             HandleSoloDeath(diff);
         return;
     }
     _deadMs = 0;
     _pvpReleased = false;
+    TrackFight();
 
     if (!BotUpdateSchedule::Advance(_updateTimer, diff))
         return;
