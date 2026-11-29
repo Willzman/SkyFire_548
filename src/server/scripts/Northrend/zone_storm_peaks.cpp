@@ -13,6 +13,7 @@
 #include "CombatAI.h"
 #include "Player.h"
 #include "WorldSession.h"
+#include "TaskScheduler.h"
 
 /////////////////////
 ///npc_injured_goblin
@@ -611,6 +612,501 @@ private:
     uint8 sigilCount;
 };
 
+/*#####
+# Quest 13003 Thrusting Hodir's Spear (Wild Wyrm - 30275), from TrinityCore 3.3.5
+#####*/
+
+enum WildWyrm
+{
+    PATH_WILD_WYRM                      = (30275 * 10) << 3,
+
+    // Phase 1
+    SPELL_PLAYER_MOUNT_WYRM             = 56672,
+    SPELL_FIGHT_WYRM                    = 56673,
+    SPELL_SPEAR_OF_HODIR                = 56671,
+    SPELL_GRIP                          = 56689,
+    SPELL_GRAB_ON                       = 60533,
+    SPELL_DODGE_CLAWS                   = 56704,
+    SPELL_THRUST_SPEAR                  = 56690,
+    SPELL_MIGHTY_SPEAR_THRUST           = 60586,
+    SPELL_CLAW_SWIPE_PERIODIC           = 60689,
+    SPELL_LOW_HEALTH_TRIGGER            = 60596,
+
+    // Phase 2
+    SPELL_EJECT_PASSENGER_1             = 60603,
+    SPELL_PRY_JAWS_OPEN                 = 56706,
+    SPELL_FATAL_STRIKE                  = 60587,
+    SPELL_FATAL_STRIKE_DAMAGE           = 60881,
+    SPELL_JAWS_OF_DEATH_PERIODIC        = 56692,
+    SPELL_FLY_STATE_VISUAL              = 60865,
+
+    // Dead phase
+    SPELL_WYRM_KILL_CREDIT              = 56703,
+    SPELL_FALLING_DRAGON_FEIGN_DEATH    = 55795,
+    SPELL_EJECT_ALL_PASSENGERS          = 50630,
+
+    SAY_WYRM_SWIPE                      = 0,
+    SAY_WYRM_DODGED                     = 1,
+    SAY_WYRM_PHASE_2                    = 2,
+    SAY_WYRM_GRIP_WARN                  = 3,
+    SAY_WYRM_STRIKE_MISS                = 4,
+
+    ACTION_CLAW_SWIPE_WARN              = 1,
+    ACTION_CLAW_SWIPE_DODGE             = 2,
+    ACTION_GRIP_FAILING                 = 3,
+    ACTION_GRIP_LOST                    = 4,
+    ACTION_FATAL_STRIKE_MISS            = 5,
+
+    POINT_WYRM_START_FIGHT              = 1,
+    POINT_WYRM_FALL                     = 2,
+
+    SEAT_WYRM_INITIAL                   = 0,
+    SEAT_WYRM_MOUTH                     = 1,
+
+    PHASE_WYRM_INITIAL                  = 0,
+    PHASE_WYRM_MOUTH                    = 1,
+    PHASE_WYRM_DEAD                     = 2,
+    PHASE_WYRM_MAX                      = 3
+};
+
+uint8 const WyrmControllableSpellsCount = 4;
+uint32 const WyrmControlSpells[PHASE_WYRM_MAX][WyrmControllableSpellsCount] =
+{
+    { SPELL_GRAB_ON,       SPELL_DODGE_CLAWS, SPELL_THRUST_SPEAR, SPELL_MIGHTY_SPEAR_THRUST },
+    { SPELL_PRY_JAWS_OPEN, 0,                 SPELL_FATAL_STRIKE, 0                         },
+    { 0,                   0,                 0,                  0                         }
+};
+
+struct npc_wild_wyrm : public VehicleAI
+{
+    npc_wild_wyrm(Creature* creature) : VehicleAI(creature)
+    {
+        Initialize();
+    }
+
+    void Initialize()
+    {
+        _phase = PHASE_WYRM_INITIAL;
+        _playerCheckTimer = 1 * IN_MILLISECONDS;
+    }
+
+    void InitSpellsForPhase()
+    {
+        for (uint8 i = 0; i < WyrmControllableSpellsCount; ++i)
+            me->m_spells[i] = WyrmControlSpells[_phase][i];
+    }
+
+    void Reset() OVERRIDE
+    {
+        Initialize();
+
+        _playerGuid = 0;
+        _scheduler.CancelAll();
+
+        InitSpellsForPhase();
+
+        me->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC);
+    }
+
+    void DoAction(int32 action) OVERRIDE
+    {
+        Player* player = ObjectAccessor::GetPlayer(*me, _playerGuid);
+        if (!player)
+            return;
+
+        switch (action)
+        {
+            case ACTION_CLAW_SWIPE_WARN:
+                Talk(SAY_WYRM_SWIPE, player);
+                break;
+            case ACTION_CLAW_SWIPE_DODGE:
+                Talk(SAY_WYRM_DODGED, player);
+                break;
+            case ACTION_GRIP_FAILING:
+                Talk(SAY_WYRM_GRIP_WARN, player);
+                break;
+            case ACTION_GRIP_LOST:
+                DoCastAOE(SPELL_EJECT_PASSENGER_1, true);
+                EnterEvadeMode();
+                break;
+            case ACTION_FATAL_STRIKE_MISS:
+                Talk(SAY_WYRM_STRIKE_MISS, player);
+                break;
+            default:
+                break;
+        }
+    }
+
+    void SpellHit(Unit* caster, SpellInfo const* spellInfo) OVERRIDE
+    {
+        if (_playerGuid || spellInfo->Id != SPELL_SPEAR_OF_HODIR || caster->GetTypeId() != TypeID::TYPEID_PLAYER)
+            return;
+
+        _playerGuid = caster->GetGUID();
+        // Full Heal Mana (32432) is not in the 5.4.8 client
+        me->SetFullHealth();
+        me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC);
+
+        me->GetMotionMaster()->MovePoint(POINT_WYRM_START_FIGHT, caster->GetPositionX(), caster->GetPositionY(), caster->GetPositionZ());
+    }
+
+    void MovementInform(uint32 type, uint32 id) OVERRIDE
+    {
+        if (type != POINT_MOTION_TYPE && type != EFFECT_MOTION_TYPE)
+            return;
+
+        switch (id)
+        {
+            case POINT_WYRM_START_FIGHT:
+            {
+                Player* player = ObjectAccessor::GetPlayer(*me, _playerGuid);
+                if (!player)
+                    return;
+
+                DoCast(player, SPELL_PLAYER_MOUNT_WYRM);
+                me->GetMotionMaster()->Clear();
+                break;
+            }
+            case POINT_WYRM_FALL:
+                DoCastAOE(SPELL_EJECT_ALL_PASSENGERS);
+                me->Kill(me);
+                break;
+            default:
+                break;
+        }
+    }
+
+    void DamageTaken(Unit* /*attacker*/, uint32& damage) OVERRIDE
+    {
+        if (damage < me->GetHealth())
+            return;
+
+        damage = me->GetHealth() - 1;
+
+        if (_phase == PHASE_WYRM_DEAD)
+            return;
+
+        _phase = PHASE_WYRM_DEAD;
+        _scheduler.CancelAll();
+        _scheduler.Async([this]
+        {
+            InitSpellsForPhase();
+
+            if (Player* player = ObjectAccessor::GetPlayer(*me, _playerGuid))
+                player->VehicleSpellInitialize();
+
+            DoCastAOE(SPELL_WYRM_KILL_CREDIT);
+            DoCastAOE(SPELL_FALLING_DRAGON_FEIGN_DEATH);
+
+            me->RemoveAurasDueToSpell(SPELL_JAWS_OF_DEATH_PERIODIC);
+            me->RemoveAurasDueToSpell(SPELL_PRY_JAWS_OPEN);
+
+            me->SetUInt32Value(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_NONE);
+
+            me->GetMotionMaster()->MoveFall(POINT_WYRM_FALL);
+        });
+    }
+
+    void PassengerBoarded(Unit* passenger, int8 seatId, bool apply) OVERRIDE
+    {
+        if (!apply || passenger->GetGUID() != _playerGuid)
+            return;
+
+        if (seatId != SEAT_WYRM_INITIAL)
+            return;
+
+        me->CastCustomSpell(SPELL_GRIP, SPELLVALUE_AURA_STACK, 50, me, TRIGGERED_NONE);
+        DoCastAOE(SPELL_CLAW_SWIPE_PERIODIC);
+
+        _scheduler.Async([this]
+        {
+            me->GetMotionMaster()->MovePath(PATH_WILD_WYRM, true);
+        });
+        _scheduler.Schedule(std::chrono::milliseconds(500), [this](TaskContext context)
+        {
+            if (_phase == PHASE_WYRM_MOUTH)
+                return;
+
+            if (me->HealthBelowPct(25))
+            {
+                _phase = PHASE_WYRM_MOUTH;
+                context.Async([this]
+                {
+                    InitSpellsForPhase();
+                    DoCastAOE(SPELL_LOW_HEALTH_TRIGGER, true);
+                    me->RemoveAurasDueToSpell(SPELL_CLAW_SWIPE_PERIODIC);
+                    me->RemoveAurasDueToSpell(SPELL_GRIP);
+
+                    if (Player* player = ObjectAccessor::GetPlayer(*me, _playerGuid))
+                        Talk(SAY_WYRM_PHASE_2, player);
+
+                    DoCastAOE(SPELL_EJECT_PASSENGER_1, true);
+                    DoCastAOE(SPELL_JAWS_OF_DEATH_PERIODIC);
+                    DoCastAOE(SPELL_FLY_STATE_VISUAL);
+                });
+                return;
+            }
+
+            context.Repeat();
+        });
+    }
+
+    // the fight goes on while the rider is there and alive (or the wyrm is already falling)
+    bool EvadeCheck() const
+    {
+        Player* player = ObjectAccessor::GetPlayer(*me, _playerGuid);
+        if (!player)
+            return false;
+
+        return _phase == PHASE_WYRM_DEAD || player->IsAlive();
+    }
+
+    void UpdateAI(uint32 diff) OVERRIDE
+    {
+        if (!_playerGuid)
+        {
+            if (UpdateVictim())
+                DoMeleeAttackIfReady();
+            return;
+        }
+
+        if (_playerCheckTimer <= diff)
+        {
+            if (!EvadeCheck())
+                EnterEvadeMode();
+
+            _playerCheckTimer = 1 * IN_MILLISECONDS;
+        }
+        else
+            _playerCheckTimer -= diff;
+
+        _scheduler.Update(diff);
+    }
+
+private:
+    uint8 _phase;
+    uint32 _playerCheckTimer;
+    uint64 _playerGuid;
+    TaskScheduler _scheduler;
+};
+
+// 56689 - Grip
+class spell_grip : public AuraScript
+{
+    PrepareAuraScript(spell_grip);
+
+    void DummyTick(AuraEffect const* /*aurEff*/)
+    {
+        ++_tickNumber;
+
+        // each 15 ticks stack reduction increases by 2 (increases by 1 at each 7th and 15th tick)
+        // except for the first 15 ticks that remove 1 stack each
+        uint32 const period = ((_tickNumber - 1) % 15) + 1;
+        uint32 const sequence = (_tickNumber - 1) / 15;
+
+        uint32 stacksToRemove;
+        if (sequence == 0)
+            stacksToRemove = 1;
+        else
+        {
+            stacksToRemove = sequence * 2;
+            if (period > 7)
+                ++stacksToRemove;
+        }
+
+        Creature* wyrm = GetTarget()->ToCreature();
+
+        // the last stack going ends the aura: tell the wyrm first, the aura is gone afterwards
+        if (GetStackAmount() <= stacksToRemove)
+        {
+            if (wyrm && wyrm->IsAIEnabled)
+                wyrm->AI()->DoAction(ACTION_GRIP_LOST);
+            Remove(AURA_REMOVE_BY_EXPIRE);
+            return;
+        }
+
+        ModStackAmount(-int32(stacksToRemove));
+
+        if (GetStackAmount() < 15 && !_warning)
+        {
+            _warning = true;
+            if (wyrm && wyrm->IsAIEnabled)
+                wyrm->AI()->DoAction(ACTION_GRIP_FAILING);
+        }
+        else if (GetStackAmount() > 30)
+            _warning = false;
+    }
+
+    void Register() OVERRIDE
+    {
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_grip::DummyTick, EFFECT_0, SPELL_AURA_PERIODIC_DUMMY);
+    }
+
+    // tick number in the AuraEffect gets reset each time we stack the aura, so keep track of it locally
+    uint32 _tickNumber = 0;
+    bool _warning = false;
+};
+
+// 60533 - Grab On
+class spell_grab_on : public SpellScript
+{
+    PrepareSpellScript(spell_grab_on);
+
+    void HandleScript(SpellEffIndex /*effIndex*/)
+    {
+        if (Aura* grip = GetCaster()->GetAura(SPELL_GRIP, GetCaster()->GetGUID()))
+            grip->ModStackAmount(GetEffectValue());
+    }
+
+    void Register() OVERRIDE
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_grab_on::HandleScript, EFFECT_0, SPELL_EFFECT_SCRIPT_EFFECT);
+    }
+};
+
+// 56690 - Thrust Spear (5 stacks), 60586 - Mighty Spear Thrust (15 stacks)
+class spell_wyrm_loosen_grip : public SpellScript
+{
+    PrepareSpellScript(spell_wyrm_loosen_grip);
+
+    void HandleScript(SpellEffIndex /*effIndex*/)
+    {
+        int32 const stacksToLose = GetSpellInfo()->Id == SPELL_MIGHTY_SPEAR_THRUST ? 15 : 5;
+        Aura* grip = GetCaster()->GetAura(SPELL_GRIP);
+        if (!grip)
+            return;
+
+        if (grip->GetStackAmount() <= stacksToLose)
+        {
+            if (Creature* wyrm = GetCaster()->ToCreature())
+                if (wyrm->IsAIEnabled)
+                    wyrm->AI()->DoAction(ACTION_GRIP_LOST);
+            grip->Remove(AURA_REMOVE_BY_EXPIRE);
+        }
+        else
+            grip->ModStackAmount(-stacksToLose);
+    }
+
+    void Register() OVERRIDE
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_wyrm_loosen_grip::HandleScript, EFFECT_1, SPELL_EFFECT_SCRIPT_EFFECT);
+    }
+};
+
+// 60596 - Low Health Trigger
+class spell_low_health_trigger : public SpellScript
+{
+    PrepareSpellScript(spell_low_health_trigger);
+
+    void HandleScript(SpellEffIndex /*effIndex*/)
+    {
+        GetHitUnit()->CastSpell((Unit*)NULL, GetEffectValue(), true);
+    }
+
+    void Register() OVERRIDE
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_low_health_trigger::HandleScript, EFFECT_0, SPELL_EFFECT_SCRIPT_EFFECT);
+    }
+};
+
+// 60776 - Claw Swipe, 60864 - Jaws of Death: damage is a percentage of the target's health
+class spell_jaws_of_death_claw_swipe_pct_damage : public SpellScript
+{
+    PrepareSpellScript(spell_jaws_of_death_claw_swipe_pct_damage);
+
+    void HandleDamage(SpellEffIndex /*effIndex*/)
+    {
+        SetHitDamage(int32(GetHitUnit()->CountPctFromMaxHealth(GetEffectValue())));
+    }
+
+    void Register() OVERRIDE
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_jaws_of_death_claw_swipe_pct_damage::HandleDamage, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
+    }
+};
+
+// 56705 - Claw Swipe
+class spell_claw_swipe_check : public AuraScript
+{
+    PrepareAuraScript(spell_claw_swipe_check);
+
+    void OnApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        if (Creature* wyrm = GetTarget()->ToCreature())
+            if (wyrm->IsAIEnabled)
+                wyrm->AI()->DoAction(ACTION_CLAW_SWIPE_WARN);
+    }
+
+    void OnRemove(AuraEffect const* aurEff, AuraEffectHandleModes /*mode*/)
+    {
+        if (Vehicle* vehicle = GetTarget()->GetVehicleKit())
+        {
+            if (Unit* player = vehicle->GetPassenger(SEAT_WYRM_INITIAL))
+            {
+                if (player->HasAura(SPELL_DODGE_CLAWS))
+                {
+                    if (Creature* wyrm = GetTarget()->ToCreature())
+                        if (wyrm->IsAIEnabled)
+                            wyrm->AI()->DoAction(ACTION_CLAW_SWIPE_DODGE);
+                    return;
+                }
+            }
+        }
+
+        GetTarget()->CastSpell((Unit*)NULL, aurEff->GetAmount(), false);
+    }
+
+    void Register() OVERRIDE
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_claw_swipe_check::OnApply, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_claw_swipe_check::OnRemove, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
+// 60587 - Fatal Strike
+class spell_fatal_strike : public SpellScript
+{
+    PrepareSpellScript(spell_fatal_strike);
+
+    void HandleDummy(SpellEffIndex /*effIndex*/)
+    {
+        int32 chance = 0;
+        if (AuraEffect const* aurEff = GetCaster()->GetAuraEffect(SPELL_PRY_JAWS_OPEN, EFFECT_0))
+            chance = aurEff->GetAmount();
+
+        if (!roll_chance_i(chance))
+        {
+            if (Creature* wyrm = GetCaster()->ToCreature())
+                if (wyrm->IsAIEnabled)
+                    wyrm->AI()->DoAction(ACTION_FATAL_STRIKE_MISS);
+            return;
+        }
+
+        GetCaster()->CastSpell((Unit*)NULL, SPELL_FATAL_STRIKE_DAMAGE, true);
+    }
+
+    void Register() OVERRIDE
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_fatal_strike::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+    }
+};
+
+// 56672 - Player Mount Wyrm
+class spell_player_mount_wyrm : public AuraScript
+{
+    PrepareAuraScript(spell_player_mount_wyrm);
+
+    void HandleDummy(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        GetTarget()->CastSpell((Unit*)NULL, SPELL_FIGHT_WYRM, true);
+    }
+
+    void Register() OVERRIDE
+    {
+        AfterEffectRemove += AuraEffectRemoveFn(spell_player_mount_wyrm::HandleDummy, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
 void AddSC_storm_peaks()
 {
     RegisterCreatureAI(npc_brann_bronzebeard_keystone);
@@ -621,4 +1117,13 @@ void AddSC_storm_peaks()
     new npc_icefang();
     new npc_hyldsmeet_protodrake();
     new spell_close_rift();
+    RegisterCreatureAI(npc_wild_wyrm);
+    RegisterAuraScript(spell_grip);
+    RegisterSpellScript(spell_grab_on);
+    RegisterSpellScript(spell_wyrm_loosen_grip);
+    RegisterSpellScript(spell_low_health_trigger);
+    RegisterSpellScript(spell_jaws_of_death_claw_swipe_pct_damage);
+    RegisterAuraScript(spell_claw_swipe_check);
+    RegisterSpellScript(spell_fatal_strike);
+    RegisterAuraScript(spell_player_mount_wyrm);
 }
