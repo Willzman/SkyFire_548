@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- The Vortex Pinnacle: the heroic creatures have their heroic stats, the trash drops loot and heroic has the nine Golden Orbs for the achievement.
 - Deadmines: Foe Reaper 5000 becomes attackable when he comes on-line, heroic Foe Reaper drops Molten Slag, and heroic Vanessa VanCleef has her detonations, ropes and Nightmare event.
 - Throne of the Four Winds: Al'Akir's floor no longer drops players at the edge of the ring, the Heart of the Wind chests appear, and the Fall Catcher catches falling players.
 - Lost City of the Tol'vir: the wind tunnels carry you to Siamat once the other three bosses are dead (no more crash on landing), heroic Siamat drops heroic loot, his servants come one at a time, Augh survives Lockmaw's intro and the heroic trash is fixed.
