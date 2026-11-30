@@ -1,6 +1,7 @@
 -- Based on Legends of Azeroth 5.4.8.
 -- The two entrance shortcuts use the same entry as the platform currents.
-UPDATE `creature_template` SET `ScriptName` = 'npc_vortex_slipstream', `AIName` = '' WHERE `entry` = 45455;
+-- Our Slipstream script is npc_vortex_pinnacle_slipsteam (LoA port), which also takes the entrance shortcuts.
+-- UPDATE `creature_template` SET `ScriptName` = 'npc_vortex_slipstream', `AIName` = '' WHERE `entry` = 45455;
 
 DELETE FROM `creature` WHERE `guid` IN (9220127, 9220128) AND `id` = 45455 AND `map` = 657;
 INSERT INTO `creature` (`guid`, `id`, `map`, `spawnMask`, `phaseId`, `phaseGroup`, `modelid`, `equipment_id`, `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `spawndist`, `currentwaypoint`, `curhealth`, `curmana`, `MovementType`, `npcflag`, `unit_flags`, `dynamicflags`) VALUES
