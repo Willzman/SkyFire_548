@@ -178,7 +178,9 @@ class boss_jindo_the_godbreaker : public CreatureScript
                 chains = 0;
                 me->ClearPhases(true);
                 me->SetReactState(REACT_AGGRESSIVE);
-                me->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_NOT_SELECTABLE);
+                // His template keeps him immune until two other bosses are dead (upstream SkyFire)
+                if (instance->GetData(DATA_BOSSES) >= 2)
+                    me->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_IMMUNE_TO_PC);
                 me->LowerPlayerDamageReq(me->GetHealth());
 
                 me->GetMap()->SetWorldState(WORLDSTATE_SPIRIT_TWISTER, 1); // by default, controlled by inner timer
