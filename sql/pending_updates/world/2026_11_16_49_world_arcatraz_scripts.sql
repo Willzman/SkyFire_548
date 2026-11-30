@@ -4,7 +4,8 @@
 UPDATE `creature_template` SET `ScriptName` = 'boss_dalliah_the_doomsayer' WHERE `entry` = 20885 AND `ScriptName` = '';
 UPDATE `creature_template` SET `ScriptName` = 'boss_wrath_scryer_soccothrates' WHERE `entry` = 20886 AND `ScriptName` = '';
 
-DELETE FROM `creature_text` WHERE `entry` IN (20885, 20886);
+-- Groups 8 to 10 (their banter before the fight, used by our LoA scripts) are kept.
+DELETE FROM `creature_text` WHERE `entry` IN (20885, 20886) AND `groupid` <= 7;
 INSERT INTO `creature_text` (`entry`, `groupid`, `id`, `text`, `type`, `language`, `probability`, `emote`, `duration`, `sound`, `comment`) VALUES
 (20885, 0, 0, 'Don''t worry about me; kill that worthless dullard instead!', 14, 0, 100, 1, 0, 11085, 'Dalliah the Doomsayer - Aggro Soccothrates First'),
 (20885, 1, 0, 'It is unwise to anger me!', 14, 0, 100, 0, 0, 11086, 'Dalliah the Doomsayer - Aggro'),
