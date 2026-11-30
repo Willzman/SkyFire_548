@@ -53,6 +53,7 @@ namespace
 enum Spells
 {
     SPELL_GRIEVOUS_WOUND = 38772,
+    SPELL_GRIEVOUS_WOUND_H = 38801, // heroic (upstream SkyFire)
     SPELL_ENSNARING_MOSS = 31948,
     SPELL_WATER_SPIT = 35008,
     SPELL_FRENZY = 34970,
@@ -136,7 +137,7 @@ class boss_rokmar_the_crackler : public CreatureScript
                     {
                         case EVENT_WOUND:
                             if (Unit* vict = me->GetVictim())
-                                DoCast(vict, SPELL_GRIEVOUS_WOUND);
+                                DoCast(vict, IsHeroic() ? SPELL_GRIEVOUS_WOUND_H : SPELL_GRIEVOUS_WOUND);
 
                             events.ScheduleEvent(EVENT_WOUND, urand(8 * IN_MILLISECONDS, 21 * IN_MILLISECONDS));
                             break;

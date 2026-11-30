@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- The Slave Pens: Rokmar uses his heroic Grievous Wound, Mennu's Corrupted Nova Totem explodes and the captives are spawned.
 - Razorfen Downs: the rares Ragglesnout and Lady Falther'ess are spawned.
 - Sunken Temple: Hukku and Atal'alarion use their abilities, and the Avatar of Hakkar stands at the altar again.
 - Blackrock Depths: the Vault's twelve coffers wake the constructs and Watchman Doomgrip, the Grim Guzzler thefts anger Plugger, Hurley Blackbreath is spawned, and the Ring of Law dervishes, Gerstahn and Moira use their 5.4.8 spells.
