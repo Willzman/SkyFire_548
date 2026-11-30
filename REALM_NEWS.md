@@ -8,6 +8,24 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- Sunken Temple: Hukku and Atal'alarion use their abilities, and the Avatar of Hakkar stands at the altar again.
+- Blackrock Depths: the Vault's twelve coffers wake the constructs and Watchman Doomgrip, the Grim Guzzler thefts anger Plugger, Hurley Blackbreath is spawned, and the Ring of Law dervishes, Gerstahn and Moira use their 5.4.8 spells.
+- Uldaman: the Reliquary camp at the entrance is back, Archaedas resets properly after a wipe, Revelosh, Grimlok and Galgann use their full spell sets, and the chamber quests are offered again.
+- Ruins of Ahn'Qiraj: Lieutenant General Andorov leads the attack on Rajaxx, Rajaxx's waves come in order, the missing trash is spawned and Buru, Moam, Kurinnaxx, Ossirian and Ayamiss are fixed.
+- Dire Maul: missing trash, patrols and the Gordok tribute are back, and the crystals open Immol'thar's force field.
+- The Stockade: Hogger enrages at 30% health, Randolph Moloch vanishes and shadowsteps, Lord Overheat burns a random player, and the bosses respawn like a dungeon.
+- Wailing Caverns: the trash follows the sniffed 4.3.4 layout.
+- Scarlet Monastery: Commander Durand wakes up properly when Whitemane revives him and no longer makes players rideable, Thalnos no longer burns himself, and the dungeon finder credit, quests and Whitemane's loot roll work.
+- Zul'Gurub: Jin'do the Godbreaker can be fought once two other bosses are dead (he stayed immune before).
+- Zul'Aman: boss adds and totems (Akil'zon's, Halazzi's, Jan'alai's, the Hex Lord's and Daakara's) get their scripts, levels and factions.
+- The Vortex Pinnacle: the heroic creatures have their heroic stats, the trash drops loot and heroic has the nine Golden Orbs for the achievement.
+- Deadmines: Foe Reaper 5000 becomes attackable when he comes on-line, heroic Foe Reaper drops Molten Slag, and heroic Vanessa VanCleef has her detonations, ropes and Nightmare event.
+- Throne of the Four Winds: Al'Akir's floor no longer drops players at the edge of the ring, the Heart of the Wind chests appear, and the Fall Catcher catches falling players.
+- Lost City of the Tol'vir: the wind tunnels carry you to Siamat once the other three bosses are dead (no more crash on landing), heroic Siamat drops heroic loot, his servants come one at a time, Augh survives Lockmaw's intro and the heroic trash is fixed.
+- Hour of Twilight: the trash follows the sniffed layout and the Twilight Siege Breakers summon their adds.
+- Well of Eternity: the dungeon's spawns, texts and loot come from upstream SkyFire, and Sweet Lullaby uses the right spell.
+- End Time: the dungeon's spawns follow the 5.4.8 layout with patrol paths, Coridormi in Stormwind starts it, and the teleporters and loot work in both difficulties.
+- Halls of Origination: the Lift of the Makers controllers move the lift, Rajh leaps at players with Inferno Leap, Setesh's Void Sentinels cast Charged Fists, Earthrager Ptah no longer hurts himself with his quicksand, heroic Ammunae drops her heroic loot, and the trash casts its abilities.
 - Bug reports (the bug button by the minimap, or `/bug`) can now be filed under **SkyPlates add-on** or **SkyQuest add-on** (with launcher 1.13.1), so add-on problems reach their author.
 
 ## 2026-11-29
