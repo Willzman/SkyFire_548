@@ -73,7 +73,8 @@ namespace
     bool IsCategory(std::string const& name)
     {
         return name == "quest" || name == "creature" || name == "spell"
-            || name == "item" || name == "zone" || name == "other";
+            || name == "item" || name == "zone" || name == "skyplates"
+            || name == "skyquest" || name == "other";
     }
 
     void Reply(Player* player, std::string const& text)

@@ -50,7 +50,8 @@ RACES = {1: "Human", 2: "Orc", 3: "Dwarf", 4: "Night Elf", 5: "Undead", 6: "Taur
          8: "Troll", 9: "Goblin", 10: "Blood Elf", 11: "Draenei", 22: "Worgen",
          24: "Pandaren", 25: "Pandaren", 26: "Pandaren"}
 CATEGORIES = {"quest": "Quest", "creature": "Creature / NPC", "spell": "Spell / Ability",
-              "item": "Item", "zone": "Zone / Map", "other": "Other"}
+              "item": "Item", "zone": "Zone / Map", "skyplates": "SkyPlates add-on",
+              "skyquest": "SkyQuest add-on", "other": "Other"}
 WOWHEAD = "https://www.wowhead.com/mop-classic"
 
 
@@ -330,6 +331,8 @@ class Worker:
         if context.get("addon"):
             client += f", Bug Report {context['addon']}"
         rows.append(("Client", client or "?"))
+        if context.get("addons"):
+            rows.append(("Add-ons", context["addons"]))
         rows.append(("Server", r["core_revision"]))
         rows.append(("Reported", utc(r["created_at"])))
         return rows
