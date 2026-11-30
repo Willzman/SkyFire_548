@@ -24,7 +24,7 @@
 #ifndef DEF_NAXXRAMAS_H
 #define DEF_NAXXRAMAS_H
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "InstanceScript.h"
@@ -86,6 +86,7 @@ enum Data64
 enum CreaturesIds
 {
     NPC_FAERLINA                = 15953,
+    NPC_MOGRAINE                = 16062,
     NPC_THANE                   = 16064,
     NPC_LADY                    = 16065,
     NPC_BARON                   = 30549,
