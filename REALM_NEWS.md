@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-11-30
+
+- Bug reports (the bug button by the minimap, or `/bug`) can now be filed under **SkyPlates add-on** or **SkyQuest add-on** (with launcher 1.13.1), so add-on problems reach their author.
+
 ## 2026-11-29
 
 - Dungeon and raid bosses pay their Justice or Valor Points straight into the currency tab when they die (153 bosses, from Naxxramas to Siege of Orgrimmar).
