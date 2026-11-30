@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- Sunken Temple: Hukku and Atal'alarion use their abilities, and the Avatar of Hakkar stands at the altar again.
 - Blackrock Depths: the Vault's twelve coffers wake the constructs and Watchman Doomgrip, the Grim Guzzler thefts anger Plugger, Hurley Blackbreath is spawned, and the Ring of Law dervishes, Gerstahn and Moira use their 5.4.8 spells.
 - Uldaman: the Reliquary camp at the entrance is back, Archaedas resets properly after a wipe, Revelosh, Grimlok and Galgann use their full spell sets, and the chamber quests are offered again.
 - Ruins of Ahn'Qiraj: Lieutenant General Andorov leads the attack on Rajaxx, Rajaxx's waves come in order, the missing trash is spawned and Buru, Moam, Kurinnaxx, Ossirian and Ayamiss are fixed.
