@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- Wailing Caverns: the trash follows the sniffed 4.3.4 layout.
 - Scarlet Monastery: Commander Durand wakes up properly when Whitemane revives him and no longer makes players rideable, Thalnos no longer burns himself, and the dungeon finder credit, quests and Whitemane's loot roll work.
 - Zul'Gurub: Jin'do the Godbreaker can be fought once two other bosses are dead (he stayed immune before).
 - Zul'Aman: boss adds and totems (Akil'zon's, Halazzi's, Jan'alai's, the Hex Lord's and Daakara's) get their scripts, levels and factions.
