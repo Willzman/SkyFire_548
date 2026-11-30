@@ -1,7 +1,7 @@
 -- Stacked creature spawns (issues #363, #364 and the same fault elsewhere).
 -- The spawn data holds mobs that stand on top of an identical one: sniffed temporary
 -- summons saved as permanent spawns, and the same spawn imported more than once.
--- A spawn is removed only when it is not used by a game event, pool, formation,
+-- A spawn is removed only when it has no waypoint path (Grim Batol excepted) and is not used by a game event, pool, formation,
 -- linked respawn or SmartAI script, and one of these holds:
 --   Grim Batol: it has no counterpart in TDB 4.4.2 (TrinityCore Cataclysm Classic sniffs).
 --   Other maps TDB 4.4.2 covers: it stands within 1 yard of a same-entry spawn (same phase,
@@ -55,28 +55,12 @@ DELETE FROM `creature` WHERE `id` = 42571 AND `map` = 670 AND `guid` IN (222136,
 -- Stacks TDB 4.4.2 does not have.
 
 -- Map 0
--- Flesh Eater (3): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95600020);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 3 AND `c`.`map` = 0 AND `c`.`guid` IN (9560002);
-DELETE FROM `creature` WHERE `id` = 3 AND `map` = 0 AND `guid` IN (9560002);
 -- Kobold Miner (40): 2
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 40 AND `c`.`map` = 0 AND `c`.`guid` IN (166709, 166714);
 DELETE FROM `creature` WHERE `id` = 40 AND `map` = 0 AND `guid` IN (166709, 166714);
--- Murloc Forager (46): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95600210);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 46 AND `c`.`map` = 0 AND `c`.`guid` IN (9560021);
-DELETE FROM `creature` WHERE `id` = 46 AND `map` = 0 AND `guid` IN (9560021);
--- Stonard Grunt (866): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95601970);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 866 AND `c`.`map` = 0 AND `c`.`guid` IN (9560197);
-DELETE FROM `creature` WHERE `id` = 866 AND `map` = 0 AND `guid` IN (9560197);
 -- Wretched Ghoul (1502): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 1502 AND `c`.`map` = 0 AND `c`.`guid` IN (204082);
 DELETE FROM `creature` WHERE `id` = 1502 AND `map` = 0 AND `guid` IN (204082);
--- Prairie Dog (2620): 4
-DELETE FROM `waypoint_data` WHERE `id` IN (95604250, 95604260, 95604270, 95604280);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 2620 AND `c`.`map` = 0 AND `c`.`guid` IN (9560425, 9560426, 9560427, 9560428);
-DELETE FROM `creature` WHERE `id` = 2620 AND `map` = 0 AND `guid` IN (9560425, 9560426, 9560427, 9560428);
 -- Shadowforge Tunneler (2739): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 2739 AND `c`.`map` = 0 AND `c`.`guid` IN (190421);
 DELETE FROM `creature` WHERE `id` = 2739 AND `map` = 0 AND `guid` IN (190421);
@@ -89,17 +73,9 @@ DELETE FROM `creature` WHERE `id` = 5855 AND `map` = 0 AND `guid` IN (1102927);
 -- Twilight Fire Guard (5861): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 5861 AND `c`.`map` = 0 AND `c`.`guid` IN (1102916);
 DELETE FROM `creature` WHERE `id` = 5861 AND `map` = 0 AND `guid` IN (1102916);
--- Nethergarde Foreman (5998): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95605360);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 5998 AND `c`.`map` = 0 AND `c`.`guid` IN (9560536);
-DELETE FROM `creature` WHERE `id` = 5998 AND `map` = 0 AND `guid` IN (9560536);
 -- Shadowsworn Adept (6006): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 6006 AND `c`.`map` = 0 AND `c`.`guid` IN (92459);
 DELETE FROM `creature` WHERE `id` = 6006 AND `map` = 0 AND `guid` IN (92459);
--- Dockworker (6927): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95605630);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 6927 AND `c`.`map` = 0 AND `c`.`guid` IN (9560563);
-DELETE FROM `creature` WHERE `id` = 6927 AND `map` = 0 AND `guid` IN (9560563);
 -- Blackrock Soldier (7025): 9
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 7025 AND `c`.`map` = 0 AND `c`.`guid` IN (158811, 158820, 1104216, 1104221, 1104228, 1104229, 1104288, 1104338, 1104345);
 DELETE FROM `creature` WHERE `id` = 7025 AND `map` = 0 AND `guid` IN (158811, 158820, 1104216, 1104221, 1104228, 1104229, 1104288, 1104338, 1104345);
@@ -130,10 +106,6 @@ DELETE FROM `creature` WHERE `id` = 9776 AND `map` = 0 AND `guid` IN (159256, 15
 -- Flamekin Torcher (9778): 4
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 9778 AND `c`.`map` = 0 AND `c`.`guid` IN (159257, 159374, 159390, 1104848);
 DELETE FROM `creature` WHERE `id` = 9778 AND `map` = 0 AND `guid` IN (159257, 159374, 159390, 1104848);
--- Northshire Peasant (11260): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95606680);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 11260 AND `c`.`map` = 0 AND `c`.`guid` IN (9560668);
-DELETE FROM `creature` WHERE `id` = 11260 AND `map` = 0 AND `guid` IN (9560668);
 -- Coldridge Defender (37177): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 37177 AND `c`.`map` = 0 AND `c`.`guid` IN (145829);
 DELETE FROM `creature` WHERE `id` = 37177 AND `map` = 0 AND `guid` IN (145829);
@@ -152,34 +124,18 @@ DELETE FROM `creature` WHERE `id` = 43578 AND `map` = 0 AND `guid` IN (8247321);
 -- Muddied Water Elemental (44011): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 44011 AND `c`.`map` = 0 AND `c`.`guid` IN (8247589);
 DELETE FROM `creature` WHERE `id` = 44011 AND `map` = 0 AND `guid` IN (8247589);
--- Silent Shade (44028): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95617730);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 44028 AND `c`.`map` = 0 AND `c`.`guid` IN (9561773);
-DELETE FROM `creature` WHERE `id` = 44028 AND `map` = 0 AND `guid` IN (9561773);
 -- Highbank Marine (45174): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 45174 AND `c`.`map` = 0 AND `c`.`guid` IN (8248981);
 DELETE FROM `creature` WHERE `id` = 45174 AND `map` = 0 AND `guid` IN (8248981);
 -- Axebite Marine (45175): 2
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 45175 AND `c`.`map` = 0 AND `c`.`guid` IN (8248898, 8248906);
 DELETE FROM `creature` WHERE `id` = 45175 AND `map` = 0 AND `guid` IN (8248898, 8248906);
--- Forsaken Vanguard (45280): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95621730);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 45280 AND `c`.`map` = 0 AND `c`.`guid` IN (9562173);
-DELETE FROM `creature` WHERE `id` = 45280 AND `map` = 0 AND `guid` IN (9562173);
--- Worgen Rebel (45292): 3
-DELETE FROM `waypoint_data` WHERE `id` IN (95621860, 95621890, 95621900);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 45292 AND `c`.`map` = 0 AND `c`.`guid` IN (9562186, 9562189, 9562190);
-DELETE FROM `creature` WHERE `id` = 45292 AND `map` = 0 AND `guid` IN (9562186, 9562189, 9562190);
 -- Twilight Bonebreaker (45334): 3
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 45334 AND `c`.`map` = 0 AND `c`.`guid` IN (8249330, 8249332, 8249336);
 DELETE FROM `creature` WHERE `id` = 45334 AND `map` = 0 AND `guid` IN (8249330, 8249332, 8249336);
 -- Twilight Captivator (45359): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 45359 AND `c`.`map` = 0 AND `c`.`guid` IN (8249302);
 DELETE FROM `creature` WHERE `id` = 45359 AND `map` = 0 AND `guid` IN (8249302);
--- Worgen Rusher (45375): 3
-DELETE FROM `waypoint_data` WHERE `id` IN (95622330, 95622500, 95622790);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 45375 AND `c`.`map` = 0 AND `c`.`guid` IN (9562233, 9562250, 9562279);
-DELETE FROM `creature` WHERE `id` = 45375 AND `map` = 0 AND `guid` IN (9562233, 9562250, 9562279);
 -- Vermillion Deflector (45568): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 45568 AND `c`.`map` = 0 AND `c`.`guid` IN (8248187);
 DELETE FROM `creature` WHERE `id` = 45568 AND `map` = 0 AND `guid` IN (8248187);
@@ -204,10 +160,6 @@ DELETE FROM `creature` WHERE `id` = 46088 AND `map` = 0 AND `guid` IN (8252278, 
 -- Victor's Point Wildhammer (46106): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 46106 AND `c`.`map` = 0 AND `c`.`guid` IN (8251024);
 DELETE FROM `creature` WHERE `id` = 46106 AND `map` = 0 AND `guid` IN (8251024);
--- Obsidian Pyrewing (46141): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (82521440);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 46141 AND `c`.`map` = 0 AND `c`.`guid` IN (8252144);
-DELETE FROM `creature` WHERE `id` = 46141 AND `map` = 0 AND `guid` IN (8252144);
 -- Twilight Vindicator (46203): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 46203 AND `c`.`map` = 0 AND `c`.`guid` IN (8250144);
 DELETE FROM `creature` WHERE `id` = 46203 AND `map` = 0 AND `guid` IN (8250144);
@@ -244,14 +196,6 @@ DELETE FROM `creature` WHERE `id` = 47494 AND `map` = 0 AND `guid` IN (8250789);
 -- Axebite Soldier (47505): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 47505 AND `c`.`map` = 0 AND `c`.`guid` IN (8252070);
 DELETE FROM `creature` WHERE `id` = 47505 AND `map` = 0 AND `guid` IN (8252070);
--- Vermillion Slayer (47798): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (82502400);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 47798 AND `c`.`map` = 0 AND `c`.`guid` IN (8250240);
-DELETE FROM `creature` WHERE `id` = 47798 AND `map` = 0 AND `guid` IN (8250240);
--- Fettered Red Whelpling (47814): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (110400048);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 47814 AND `c`.`map` = 0 AND `c`.`guid` IN (1104469);
-DELETE FROM `creature` WHERE `id` = 47814 AND `map` = 0 AND `guid` IN (1104469);
 -- Fettered Bronze Whelpling (47822): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 47822 AND `c`.`map` = 0 AND `c`.`guid` IN (158531);
 DELETE FROM `creature` WHERE `id` = 47822 AND `map` = 0 AND `guid` IN (158531);
@@ -279,10 +223,6 @@ DELETE FROM `creature` WHERE `id` = 49628 AND `map` = 0 AND `guid` IN (8250998, 
 -- Krazzworks Defender (49629): 3
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 49629 AND `c`.`map` = 0 AND `c`.`guid` IN (8250620, 8250643, 8250646);
 DELETE FROM `creature` WHERE `id` = 49629 AND `map` = 0 AND `guid` IN (8250620, 8250643, 8250646);
--- Wildhammer Stormtalon (49683): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (82525560, 82525740);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 49683 AND `c`.`map` = 0 AND `c`.`guid` IN (8252556, 8252574);
-DELETE FROM `creature` WHERE `id` = 49683 AND `map` = 0 AND `guid` IN (8252556, 8252574);
 -- Victor's Point Soldier (50682): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 50682 AND `c`.`map` = 0 AND `c`.`guid` IN (8252344);
 DELETE FROM `creature` WHERE `id` = 50682 AND `map` = 0 AND `guid` IN (8252344);
@@ -357,14 +297,13 @@ DELETE FROM `creature` WHERE `id` = 9162 AND `map` = 1 AND `guid` IN (8368083);
 -- Tainted Rat (10016): 4
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 10016 AND `c`.`map` = 1 AND `c`.`guid` IN (8327450, 8327625, 8327654, 8327669);
 DELETE FROM `creature` WHERE `id` = 10016 AND `map` = 1 AND `guid` IN (8327450, 8327625, 8327654, 8327669);
--- Tainted Cockroach (10017): 33
-DELETE FROM `waypoint_data` WHERE `id` IN (83271730);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 10017 AND `c`.`map` = 1 AND `c`.`guid` IN (8327112, 8327113, 8327125, 8327126, 8327135, 8327136, 8327140, 8327162, 8327167, 8327171, 8327173, 8327177,
-8327183, 8327184, 8327185, 8327186, 8327188, 8327195, 8327196, 8327197, 8327206, 8327207, 8327208, 8327212,
-8327214, 8327215, 8327232, 8327236, 8327237, 8327240, 8327242, 8327250, 8327251);
-DELETE FROM `creature` WHERE `id` = 10017 AND `map` = 1 AND `guid` IN (8327112, 8327113, 8327125, 8327126, 8327135, 8327136, 8327140, 8327162, 8327167, 8327171, 8327173, 8327177,
-8327183, 8327184, 8327185, 8327186, 8327188, 8327195, 8327196, 8327197, 8327206, 8327207, 8327208, 8327212,
-8327214, 8327215, 8327232, 8327236, 8327237, 8327240, 8327242, 8327250, 8327251);
+-- Tainted Cockroach (10017): 32
+DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 10017 AND `c`.`map` = 1 AND `c`.`guid` IN (8327112, 8327113, 8327125, 8327126, 8327135, 8327136, 8327140, 8327162, 8327167, 8327171, 8327177, 8327183,
+8327184, 8327185, 8327186, 8327188, 8327195, 8327196, 8327197, 8327206, 8327207, 8327208, 8327212, 8327214,
+8327215, 8327232, 8327236, 8327237, 8327240, 8327242, 8327250, 8327251);
+DELETE FROM `creature` WHERE `id` = 10017 AND `map` = 1 AND `guid` IN (8327112, 8327113, 8327125, 8327126, 8327135, 8327136, 8327140, 8327162, 8327167, 8327171, 8327177, 8327183,
+8327184, 8327185, 8327186, 8327188, 8327195, 8327196, 8327197, 8327206, 8327207, 8327208, 8327212, 8327214,
+8327215, 8327232, 8327236, 8327237, 8327240, 8327242, 8327250, 8327251);
 -- Hive'Zora Waywatcher (11725): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 11725 AND `c`.`map` = 1 AND `c`.`guid` IN (8348062);
 DELETE FROM `creature` WHERE `id` = 11725 AND `map` = 1 AND `guid` IN (8348062);
@@ -383,10 +322,6 @@ DELETE FROM `creature` WHERE `id` = 12179 AND `map` = 1 AND `guid` IN (8347341);
 -- Lor'danel Sentinel (32969): 3
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 32969 AND `c`.`map` = 1 AND `c`.`guid` IN (8487238, 8487239, 8487240);
 DELETE FROM `creature` WHERE `id` = 32969 AND `map` = 1 AND `guid` IN (8487238, 8487239, 8487240);
--- Ashenvale Skirmisher (33193): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95631940);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 33193 AND `c`.`map` = 1 AND `c`.`guid` IN (9563194);
-DELETE FROM `creature` WHERE `id` = 33193 AND `map` = 1 AND `guid` IN (9563194);
 -- Shatterspear Raider (34309): 2
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 34309 AND `c`.`map` = 1 AND `c`.`guid` IN (8487248, 8487249);
 DELETE FROM `creature` WHERE `id` = 34309 AND `map` = 1 AND `guid` IN (8487248, 8487249);
@@ -396,10 +331,6 @@ DELETE FROM `creature` WHERE `id` = 34417 AND `map` = 1 AND `guid` IN (8487277);
 -- Slitherblade Invader (35605): 4
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 35605 AND `c`.`map` = 1 AND `c`.`guid` IN (8288954, 8288955, 8288957, 8288959);
 DELETE FROM `creature` WHERE `id` = 35605 AND `map` = 1 AND `guid` IN (8288954, 8288955, 8288957, 8288959);
--- Blackmaw Shaman (36012): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95634140);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 36012 AND `c`.`map` = 1 AND `c`.`guid` IN (9563414);
-DELETE FROM `creature` WHERE `id` = 36012 AND `map` = 1 AND `guid` IN (9563414);
 -- Elder Zhevra (37088): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 37088 AND `c`.`map` = 1 AND `c`.`guid` IN (153177);
 DELETE FROM `creature` WHERE `id` = 37088 AND `map` = 1 AND `guid` IN (153177);
@@ -427,10 +358,6 @@ DELETE FROM `creature` WHERE `id` = 39453 AND `map` = 1 AND `guid` IN (8271428);
 -- Goldrinn Defender (39637): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 39637 AND `c`.`map` = 1 AND `c`.`guid` IN (8268755);
 DELETE FROM `creature` WHERE `id` = 39637 AND `map` = 1 AND `guid` IN (8268755);
--- Twilight Buzzard (39833): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (82710450, 82710460);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 39833 AND `c`.`map` = 1 AND `c`.`guid` IN (8271045, 8271046);
-DELETE FROM `creature` WHERE `id` = 39833 AND `map` = 1 AND `guid` IN (8271045, 8271046);
 -- Howling Riftdweller (39844): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 39844 AND `c`.`map` = 1 AND `c`.`guid` IN (8268970);
 DELETE FROM `creature` WHERE `id` = 39844 AND `map` = 1 AND `guid` IN (8268970);
@@ -449,17 +376,12 @@ DELETE FROM `creature` WHERE `id` = 41028 AND `map` = 1 AND `guid` IN (8269126);
 -- Molten Tormentor (41565): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 41565 AND `c`.`map` = 1 AND `c`.`guid` IN (8267855);
 DELETE FROM `creature` WHERE `id` = 41565 AND `map` = 1 AND `guid` IN (8267855);
--- Muddy Crawfish (42548): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (95636290);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 42548 AND `c`.`map` = 1 AND `c`.`guid` IN (161658, 9563629);
-DELETE FROM `creature` WHERE `id` = 42548 AND `map` = 1 AND `guid` IN (161658, 9563629);
+-- Muddy Crawfish (42548): 1
+DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 42548 AND `c`.`map` = 1 AND `c`.`guid` IN (161658);
+DELETE FROM `creature` WHERE `id` = 42548 AND `map` = 1 AND `guid` IN (161658);
 -- Orgrimmar Skyway Peon (44158): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 44158 AND `c`.`map` = 1 AND `c`.`guid` IN (161498);
 DELETE FROM `creature` WHERE `id` = 44158 AND `map` = 1 AND `guid` IN (161498);
--- Sunchaser Gazelle (45302): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95636570);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 45302 AND `c`.`map` = 1 AND `c`.`guid` IN (9563657);
-DELETE FROM `creature` WHERE `id` = 45302 AND `map` = 1 AND `guid` IN (9563657);
 -- Lava Surger (46911): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 46911 AND `c`.`map` = 1 AND `c`.`guid` IN (8268147);
 DELETE FROM `creature` WHERE `id` = 46911 AND `map` = 1 AND `guid` IN (8268147);
@@ -469,40 +391,18 @@ DELETE FROM `creature` WHERE `id` = 47675 AND `map` = 1 AND `guid` IN (8328557, 
 -- Whisperwind Healer (48007): 3
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 48007 AND `c`.`map` = 1 AND `c`.`guid` IN (8327873, 8327875, 8327884);
 DELETE FROM `creature` WHERE `id` = 48007 AND `map` = 1 AND `guid` IN (8327873, 8327875, 8327884);
--- Talonbranch Wisp (48454): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (83280580);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 48454 AND `c`.`map` = 1 AND `c`.`guid` IN (8328058, 8328062);
-DELETE FROM `creature` WHERE `id` = 48454 AND `map` = 1 AND `guid` IN (8328058, 8328062);
--- Schnottz Infantryman (48629): 7
-DELETE FROM `waypoint_data` WHERE `id` IN (95638080, 95638590, 95638610, 95638620, 95638630, 95638690, 95638830);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 48629 AND `c`.`map` = 1 AND `c`.`guid` IN (9563808, 9563859, 9563861, 9563862, 9563863, 9563869, 9563883);
-DELETE FROM `creature` WHERE `id` = 48629 AND `map` = 1 AND `guid` IN (9563808, 9563859, 9563861, 9563862, 9563863, 9563869, 9563883);
+-- Talonbranch Wisp (48454): 1
+DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 48454 AND `c`.`map` = 1 AND `c`.`guid` IN (8328062);
+DELETE FROM `creature` WHERE `id` = 48454 AND `map` = 1 AND `guid` IN (8328062);
 -- Coldlurk Creeper (49346): 11
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 49346 AND `c`.`map` = 1 AND `c`.`guid` IN (170552, 170557, 170558, 170559, 170563, 170564, 170570, 170652, 170665, 170666, 170668);
 DELETE FROM `creature` WHERE `id` = 49346 AND `map` = 1 AND `guid` IN (170552, 170557, 170558, 170559, 170563, 170564, 170570, 170652, 170665, 170666, 170668);
 -- Coldlurk Burrower (49347): 4
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 49347 AND `c`.`map` = 1 AND `c`.`guid` IN (170555, 170565, 170633, 170659);
 DELETE FROM `creature` WHERE `id` = 49347 AND `map` = 1 AND `guid` IN (170555, 170565, 170633, 170659);
--- Horned Lizard (49732): 4
-DELETE FROM `waypoint_data` WHERE `id` IN (95640720, 95640830, 95640870, 95640950);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 49732 AND `c`.`map` = 1 AND `c`.`guid` IN (9564072, 9564083, 9564087, 9564095);
-DELETE FROM `creature` WHERE `id` = 49732 AND `map` = 1 AND `guid` IN (9564072, 9564083, 9564087, 9564095);
--- Dung Beetle (49743): 4
-DELETE FROM `waypoint_data` WHERE `id` IN (95641260, 95641450, 95641660);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 49743 AND `c`.`map` = 1 AND `c`.`guid` IN (162053, 9564126, 9564145, 9564166);
-DELETE FROM `creature` WHERE `id` = 49743 AND `map` = 1 AND `guid` IN (162053, 9564126, 9564145, 9564166);
--- Desert Spider (49835): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (95642210, 95642390);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 49835 AND `c`.`map` = 1 AND `c`.`guid` IN (9564221, 9564239);
-DELETE FROM `creature` WHERE `id` = 49835 AND `map` = 1 AND `guid` IN (9564221, 9564239);
--- Xorothian Imp (50321): 4
-DELETE FROM `waypoint_data` WHERE `id` IN (95642990, 95643000, 95643010, 95643020);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 50321 AND `c`.`map` = 1 AND `c`.`guid` IN (9564299, 9564300, 9564301, 9564302);
-DELETE FROM `creature` WHERE `id` = 50321 AND `map` = 1 AND `guid` IN (9564299, 9564300, 9564301, 9564302);
--- Essence of Doubt (53516): 4
-DELETE FROM `waypoint_data` WHERE `id` IN (95646510, 95646550, 95646560, 95646570);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 53516 AND `c`.`map` = 1 AND `c`.`guid` IN (9564651, 9564655, 9564656, 9564657);
-DELETE FROM `creature` WHERE `id` = 53516 AND `map` = 1 AND `guid` IN (9564651, 9564655, 9564656, 9564657);
+-- Dung Beetle (49743): 1
+DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 49743 AND `c`.`map` = 1 AND `c`.`guid` IN (162053);
+DELETE FROM `creature` WHERE `id` = 49743 AND `map` = 1 AND `guid` IN (162053);
 -- Baby Octopus (53522): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 53522 AND `c`.`map` = 1 AND `c`.`guid` IN (8467037);
 DELETE FROM `creature` WHERE `id` = 53522 AND `map` = 1 AND `guid` IN (8467037);
@@ -514,18 +414,6 @@ DELETE FROM `creature` WHERE `id` = 54113 AND `map` = 1 AND `guid` IN (161601);
 -- Spirestone Reaver (9200): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 9200 AND `c`.`map` = 229 AND `c`.`guid` IN (9692165);
 DELETE FROM `creature` WHERE `id` = 9200 AND `map` = 229 AND `guid` IN (9692165);
-
--- Map 230
--- Anvilrage Reservist (8901): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95647110);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 8901 AND `c`.`map` = 230 AND `c`.`guid` IN (9564711);
-DELETE FROM `creature` WHERE `id` = 8901 AND `map` = 230 AND `guid` IN (9564711);
-
--- Map 329
--- Spectral Citizen (10384): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (84470610);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 10384 AND `c`.`map` = 329 AND `c`.`guid` IN (8447061);
-DELETE FROM `creature` WHERE `id` = 10384 AND `map` = 329 AND `guid` IN (8447061);
 
 -- Map 429
 -- Residual Monstrosity (11484): 1
@@ -584,24 +472,6 @@ DELETE FROM `creature` WHERE `id` = 29103 AND `map` = 609 AND `guid` IN (130789)
 -- Deep Murloc Hunter (40579): 2
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 40579 AND `c`.`map` = 643 AND `c`.`guid` IN (9658019, 9658020);
 DELETE FROM `creature` WHERE `id` = 40579 AND `map` = 643 AND `guid` IN (9658019, 9658020);
-
--- Map 646
--- Fungal Behemoth (42475): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95655540);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 42475 AND `c`.`map` = 646 AND `c`.`guid` IN (9565554);
-DELETE FROM `creature` WHERE `id` = 42475 AND `map` = 646 AND `guid` IN (9565554);
--- Stone Bat (42523): 8
-DELETE FROM `waypoint_data` WHERE `id` IN (95655640, 95655650, 95655660, 95655670, 95655680, 95655750, 95655810, 95655900);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 42523 AND `c`.`map` = 646 AND `c`.`guid` IN (9565564, 9565565, 9565566, 9565567, 9565568, 9565575, 9565581, 9565590);
-DELETE FROM `creature` WHERE `id` = 42523 AND `map` = 646 AND `guid` IN (9565564, 9565565, 9565566, 9565567, 9565568, 9565575, 9565581, 9565590);
--- Verlok Grubthumper (43367): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95656110);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 43367 AND `c`.`map` = 646 AND `c`.`guid` IN (9565611);
-DELETE FROM `creature` WHERE `id` = 43367 AND `map` = 646 AND `guid` IN (9565611);
--- Fungal Terror (43954): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (2301270);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 43954 AND `c`.`map` = 646 AND `c`.`guid` IN (230127);
-DELETE FROM `creature` WHERE `id` = 43954 AND `map` = 646 AND `guid` IN (230127);
 
 -- Map 648
 -- Rat (4075): 1
@@ -668,12 +538,6 @@ DELETE FROM `creature` WHERE `id` = 45932 AND `map` = 657 AND `guid` IN (9662049
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 54277 AND `c`.`map` = 720 AND `c`.`guid` IN (9683152);
 DELETE FROM `creature` WHERE `id` = 54277 AND `map` = 720 AND `guid` IN (9683152);
 
--- Map 725
--- Rock Borer (42845): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (95658380, 95658400);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 42845 AND `c`.`map` = 725 AND `c`.`guid` IN (9565838, 9565840);
-DELETE FROM `creature` WHERE `id` = 42845 AND `map` = 725 AND `guid` IN (9565838, 9565840);
-
 -- Map 732
 -- Imprisoned Imp (47549): 3
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 47549 AND `c`.`map` = 732 AND `c`.`guid` IN (8427046, 8427047, 8427057);
@@ -697,10 +561,9 @@ DELETE FROM `creature` WHERE `id` = 52417 AND `map` = 859 AND `guid` IN (9507088
 -- Flamewaker Centurion (53308): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 53308 AND `c`.`map` = 861 AND `c`.`guid` IN (8411755);
 DELETE FROM `creature` WHERE `id` = 53308 AND `map` = 861 AND `guid` IN (8411755);
--- Cinderweb Skitterer (53477): 3
-DELETE FROM `waypoint_data` WHERE `id` IN (84117750, 84117850);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 53477 AND `c`.`map` = 861 AND `c`.`guid` IN (8411775, 8411785, 8411840);
-DELETE FROM `creature` WHERE `id` = 53477 AND `map` = 861 AND `guid` IN (8411775, 8411785, 8411840);
+-- Cinderweb Skitterer (53477): 1
+DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 53477 AND `c`.`map` = 861 AND `c`.`guid` IN (8411840);
+DELETE FROM `creature` WHERE `id` = 53477 AND `map` = 861 AND `guid` IN (8411840);
 -- Cinderweb Matriarch (53479): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 53479 AND `c`.`map` = 861 AND `c`.`guid` IN (8411844);
 DELETE FROM `creature` WHERE `id` = 53479 AND `map` = 861 AND `guid` IN (8411844);
@@ -708,58 +571,6 @@ DELETE FROM `creature` WHERE `id` = 53479 AND `map` = 861 AND `guid` IN (8411844
 -- Spawns standing exactly on an identical one, on maps TDB 4.4.2 does not cover.
 
 -- Map 0
--- Zin'jatar Raider (40759): 4
-DELETE FROM `waypoint_data` WHERE `id` IN (95608580, 95608600, 95608610, 95608620);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 40759 AND `c`.`map` = 0 AND `c`.`guid` IN (9560858, 9560860, 9560861, 9560862);
-DELETE FROM `creature` WHERE `id` = 40759 AND `map` = 0 AND `guid` IN (9560858, 9560860, 9560861, 9560862);
--- Zin'jatar Raider (40782): 6
-DELETE FROM `waypoint_data` WHERE `id` IN (95608780, 95608820, 95608830, 95608850, 95608910, 95608920);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 40782 AND `c`.`map` = 0 AND `c`.`guid` IN (9560878, 9560882, 9560883, 9560885, 9560891, 9560892);
-DELETE FROM `creature` WHERE `id` = 40782 AND `map` = 0 AND `guid` IN (9560878, 9560882, 9560883, 9560885, 9560891, 9560892);
--- Rockpool Murloc (41357): 3
-DELETE FROM `waypoint_data` WHERE `id` IN (95611420, 95611500, 95611790);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 41357 AND `c`.`map` = 0 AND `c`.`guid` IN (9561142, 9561150, 9561179);
-DELETE FROM `creature` WHERE `id` = 41357 AND `map` = 0 AND `guid` IN (9561142, 9561150, 9561179);
--- Rockpool Tadpole (41358): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (95612610, 95612890);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 41358 AND `c`.`map` = 0 AND `c`.`guid` IN (9561261, 9561289);
-DELETE FROM `creature` WHERE `id` = 41358 AND `map` = 0 AND `guid` IN (9561261, 9561289);
--- Kvaldir Sandterror (41451): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95614190);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 41451 AND `c`.`map` = 0 AND `c`.`guid` IN (9561419);
-DELETE FROM `creature` WHERE `id` = 41451 AND `map` = 0 AND `guid` IN (9561419);
--- Kvaldir Bonesnapper (42057): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (95615060, 95615070);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 42057 AND `c`.`map` = 0 AND `c`.`guid` IN (9561506, 9561507);
-DELETE FROM `creature` WHERE `id` = 42057 AND `map` = 0 AND `guid` IN (9561506, 9561507);
--- Faceless Shadoweaver (43475): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95617170);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 43475 AND `c`.`map` = 0 AND `c`.`guid` IN (9561717);
-DELETE FROM `creature` WHERE `id` = 43475 AND `map` = 0 AND `guid` IN (9561717);
--- Faceless Mauler (43476): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (95617250, 95617380);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 43476 AND `c`.`map` = 0 AND `c`.`guid` IN (9561725, 9561738);
-DELETE FROM `creature` WHERE `id` = 43476 AND `map` = 0 AND `guid` IN (9561725, 9561738);
--- Stickbone Berserker (44329): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95618510);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 44329 AND `c`.`map` = 0 AND `c`.`guid` IN (9561851);
-DELETE FROM `creature` WHERE `id` = 44329 AND `map` = 0 AND `guid` IN (9561851);
--- Idra'kess Harpooner (44421): 3
-DELETE FROM `waypoint_data` WHERE `id` IN (95618920, 95618980, 95619300);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 44421 AND `c`.`map` = 0 AND `c`.`guid` IN (9561892, 9561898, 9561930);
-DELETE FROM `creature` WHERE `id` = 44421 AND `map` = 0 AND `guid` IN (9561892, 9561898, 9561930);
--- Sira'kess Tide Priestess (44422): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (95619490, 95619570);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 44422 AND `c`.`map` = 0 AND `c`.`guid` IN (9561949, 9561957);
-DELETE FROM `creature` WHERE `id` = 44422 AND `map` = 0 AND `guid` IN (9561949, 9561957);
--- Stonard Ogre (46765): 3
-DELETE FROM `waypoint_data` WHERE `id` IN (95624890, 95624910, 95625070);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 46765 AND `c`.`map` = 0 AND `c`.`guid` IN (9562489, 9562491, 9562507);
-DELETE FROM `creature` WHERE `id` = 46765 AND `map` = 0 AND `guid` IN (9562489, 9562491, 9562507);
--- Blood of Iso'rath (48243): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (82494590);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 48243 AND `c`.`map` = 0 AND `c`.`guid` IN (8249459);
-DELETE FROM `creature` WHERE `id` = 48243 AND `map` = 0 AND `guid` IN (8249459);
 -- Obsidian Hatchling (50540): 13
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 50540 AND `c`.`map` = 0 AND `c`.`guid` IN (8251304, 8251326, 8251327, 8251328, 8251329, 8251330, 8251331, 8251350, 8251351, 8251352, 8251353, 8251354,
 8251355);
@@ -767,18 +578,9 @@ DELETE FROM `creature` WHERE `id` = 50540 AND `map` = 0 AND `guid` IN (8251304, 
 8251355);
 
 -- Map 1
--- Nijel's Point Defender (35506): 12
-DELETE FROM `waypoint_data` WHERE `id` IN (82903570, 82903580, 82903640, 82904070, 82904170, 82904230);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 35506 AND `c`.`map` = 1 AND `c`.`guid` IN (8290357, 8290358, 8290364, 8290382, 8290389, 8290392, 8290400, 8290402, 8290407, 8290414, 8290417, 8290423);
-DELETE FROM `creature` WHERE `id` = 35506 AND `map` = 1 AND `guid` IN (8290357, 8290358, 8290364, 8290382, 8290389, 8290392, 8290400, 8290402, 8290407, 8290414, 8290417, 8290423);
--- Gnomish Flying Machine (42016): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95636000);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 42016 AND `c`.`map` = 1 AND `c`.`guid` IN (9563600);
-DELETE FROM `creature` WHERE `id` = 42016 AND `map` = 1 AND `guid` IN (9563600);
--- Schnottz Rifleman (47067): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (95637510);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 47067 AND `c`.`map` = 1 AND `c`.`guid` IN (9563751);
-DELETE FROM `creature` WHERE `id` = 47067 AND `map` = 1 AND `guid` IN (9563751);
+-- Nijel's Point Defender (35506): 6
+DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 35506 AND `c`.`map` = 1 AND `c`.`guid` IN (8290382, 8290389, 8290392, 8290400, 8290402, 8290414);
+DELETE FROM `creature` WHERE `id` = 35506 AND `map` = 1 AND `guid` IN (8290382, 8290389, 8290392, 8290400, 8290402, 8290414);
 -- Alpine Songbird (52595): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 52595 AND `c`.`map` = 1 AND `c`.`guid` IN (8270344);
 DELETE FROM `creature` WHERE `id` = 52595 AND `map` = 1 AND `guid` IN (8270344);
@@ -792,10 +594,6 @@ DELETE FROM `creature` WHERE `id` = 8317 AND `map` = 109 AND `guid` IN (9687336)
 -- Rookery Guardian (10258): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 10258 AND `c`.`map` = 229 AND `c`.`guid` IN (9692187);
 DELETE FROM `creature` WHERE `id` = 10258 AND `map` = 229 AND `guid` IN (9692187);
--- Rookery Hatcher (10683): 2
-DELETE FROM `waypoint_data` WHERE `id` IN (95646990, 95647000);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 10683 AND `c`.`map` = 229 AND `c`.`guid` IN (9564699, 9564700);
-DELETE FROM `creature` WHERE `id` = 10683 AND `map` = 229 AND `guid` IN (9564699, 9564700);
 
 -- Map 329
 -- Broken Cadaver (10383): 1
@@ -815,25 +613,6 @@ DELETE FROM `creature` WHERE `id` = 42975 AND `map` = 329 AND `guid` IN (8447029
 -- Basking Shark (5186): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 5186 AND `c`.`map` = 369 AND `c`.`guid` IN (34120);
 DELETE FROM `creature` WHERE `id` = 5186 AND `map` = 369 AND `guid` IN (34120);
-
--- Map 530
--- Cursed Scarab (21306): 4
-DELETE FROM `waypoint_data` WHERE `id` IN (95649730, 95649740, 95649850, 95649870);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 21306 AND `c`.`map` = 530 AND `c`.`guid` IN (9564973, 9564974, 9564985, 9564987);
-DELETE FROM `creature` WHERE `id` = 21306 AND `map` = 530 AND `guid` IN (9564973, 9564974, 9564985, 9564987);
--- Wood Mite (22419): 6
-DELETE FROM `waypoint_data` WHERE `id` IN (95650140, 95650190, 95650240, 95650250, 95650280, 95650290);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 22419 AND `c`.`map` = 530 AND `c`.`guid` IN (9565014, 9565019, 9565024, 9565025, 9565028, 9565029);
-DELETE FROM `creature` WHERE `id` = 22419 AND `map` = 530 AND `guid` IN (9565014, 9565019, 9565024, 9565025, 9565028, 9565029);
-
--- Map 648
--- Goblin Zombie (38815): 13
-DELETE FROM `waypoint_data` WHERE `id` IN (95657750, 95657770, 95657810, 95657920, 95657950, 95658000, 95658020, 95658030, 95658040, 95658050, 95658090, 95658100,
-95658110);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 38815 AND `c`.`map` = 648 AND `c`.`guid` IN (9565775, 9565777, 9565781, 9565792, 9565795, 9565800, 9565802, 9565803, 9565804, 9565805, 9565809, 9565810,
-9565811);
-DELETE FROM `creature` WHERE `id` = 38815 AND `map` = 648 AND `guid` IN (9565775, 9565777, 9565781, 9565792, 9565795, 9565800, 9565802, 9565803, 9565804, 9565805, 9565809, 9565810,
-9565811);
 
 -- Map 720
 -- Descend (53361): 2
@@ -861,10 +640,9 @@ DELETE FROM `creature` WHERE `id` = 53411 AND `map` = 861 AND `guid` IN (8407195
 -- Hyjal Druid (53412): 1
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 53412 AND `c`.`map` = 861 AND `c`.`guid` IN (8407205);
 DELETE FROM `creature` WHERE `id` = 53412 AND `map` = 861 AND `guid` IN (8407205);
--- Cinderweb Broodling (53753): 5
-DELETE FROM `waypoint_data` WHERE `id` IN (84119960);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 53753 AND `c`.`map` = 861 AND `c`.`guid` IN (8411996, 8412011, 8412015, 8412020, 8412023);
-DELETE FROM `creature` WHERE `id` = 53753 AND `map` = 861 AND `guid` IN (8411996, 8412011, 8412015, 8412020, 8412023);
+-- Cinderweb Broodling (53753): 4
+DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 53753 AND `c`.`map` = 861 AND `c`.`guid` IN (8412011, 8412015, 8412020, 8412023);
+DELETE FROM `creature` WHERE `id` = 53753 AND `map` = 861 AND `guid` IN (8412011, 8412015, 8412020, 8412023);
 -- Seed of Fury (53928): 2
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 53928 AND `c`.`map` = 861 AND `c`.`guid` IN (8407031, 8407049);
 DELETE FROM `creature` WHERE `id` = 53928 AND `map` = 861 AND `guid` IN (8407031, 8407049);
@@ -1179,12 +957,6 @@ DELETE FROM `creature` WHERE `id` = 67792 AND `map` = 1095 AND `guid` IN (959910
 -- Corrupted Darkhatched Egg (67798): 4
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 67798 AND `c`.`map` = 1095 AND `c`.`guid` IN (9599090, 9599093, 9599240, 9599243);
 DELETE FROM `creature` WHERE `id` = 67798 AND `map` = 1095 AND `guid` IN (9599090, 9599093, 9599240, 9599243);
-
--- Map 1098
--- Spirit Flayer (70246): 1
-DELETE FROM `waypoint_data` WHERE `id` IN (96519990);
-DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 70246 AND `c`.`map` = 1098 AND `c`.`guid` IN (9651999);
-DELETE FROM `creature` WHERE `id` = 70246 AND `map` = 1098 AND `guid` IN (9651999);
 
 -- Map 1104
 -- Kor'kron Paratrooper (67708): 1
