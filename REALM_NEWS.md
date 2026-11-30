@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- Karazhan: the chess event can be played; the pieces are on the board and move, attack and turn when you control them.
 - The Arcatraz: killed bosses stay dead after a server restart (the security fields stay open), the Warden's Cage releases every prisoner, Zereketh casts Seed of Corruption, Soccothrates uses his heroic Felfire Shock and the trash uses its abilities.
 - The Slave Pens: Rokmar uses his heroic Grievous Wound, Mennu's Corrupted Nova Totem explodes and the captives are spawned.
 - Razorfen Downs: the rares Ragglesnout and Lady Falther'ess are spawned.
