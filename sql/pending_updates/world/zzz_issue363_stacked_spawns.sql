@@ -1083,3 +1083,11 @@ DELETE FROM `creature` WHERE `id` = 70691 AND `map` = 1144 AND `guid` IN (960917
 -- Quivering Blood (71112): 7
 DELETE `ca` FROM `creature_addon` `ca` JOIN `creature` `c` ON `c`.`guid` = `ca`.`guid` WHERE `c`.`id` = 71112 AND `c`.`map` = 1144 AND `c`.`guid` IN (9609065, 9609144, 9609160, 9609162, 9609164, 9609173, 9609230);
 DELETE FROM `creature` WHERE `id` = 71112 AND `map` = 1144 AND `guid` IN (9609065, 9609144, 9609160, 9609162, 9609164, 9609173, 9609230);
+
+-- Northshire Peasant (issue #400): the stock spawn 168426 wanders on the spot where the patrol
+-- 9560668 starts, and its SmartAI (waypoint events on a spawn without a path) never ran.
+-- The patrol does the same work through waypoint scripts 9580030 and 9580031, so the stock one goes.
+DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` = -168426;
+DELETE FROM `smart_scripts` WHERE `source_type` = 9 AND `entryorguid` = 1126002;
+DELETE FROM `creature_addon` WHERE `guid` = 168426;
+DELETE FROM `creature` WHERE `id` = 11260 AND `map` = 0 AND `guid` = 168426;
