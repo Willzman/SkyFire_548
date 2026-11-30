@@ -8,6 +8,8 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- End Time: the dungeon's spawns follow the 5.4.8 layout with patrol paths, Coridormi in Stormwind starts it, and the teleporters and loot work in both difficulties.
+- Halls of Origination: the Lift of the Makers controllers move the lift, Rajh leaps at players with Inferno Leap, Setesh's Void Sentinels cast Charged Fists, Earthrager Ptah no longer hurts himself with his quicksand, heroic Ammunae drops her heroic loot, and the trash casts its abilities.
 - Bug reports (the bug button by the minimap, or `/bug`) can now be filed under **SkyPlates add-on** or **SkyQuest add-on** (with launcher 1.13.1), so add-on problems reach their author.
 
 ## 2026-11-29
