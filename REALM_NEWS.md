@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- Icecrown Citadel: the 25 player run has its missing trash, the rampart healers and marksmen use their abilities, and Marrowgar's Bone Slice no longer crashes the server.
 - The Black Morass: the quest chain is connected again, the event restarts after Medivh falls, the rift attackers use their abilities, the bosses reset on a wipe and Aeonus cleaves.
 - The Shattered Halls: the heroic executioner event runs with its timer, missing trash and chests are back, Kargath's kill is saved and Nethekurse keeps his abilities during Dark Spin.
 - Karazhan: the chess event can be played; the pieces are on the board and move, attack and turn when you control them.
