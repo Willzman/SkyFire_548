@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- Ruins of Ahn'Qiraj: Lieutenant General Andorov leads the attack on Rajaxx, Rajaxx's waves come in order, the missing trash is spawned and Buru, Moam, Kurinnaxx, Ossirian and Ayamiss are fixed.
 - Dire Maul: missing trash, patrols and the Gordok tribute are back, and the crystals open Immol'thar's force field.
 - The Stockade: Hogger enrages at 30% health, Randolph Moloch vanishes and shadowsteps, Lord Overheat burns a random player, and the bosses respawn like a dungeon.
 - Wailing Caverns: the trash follows the sniffed 4.3.4 layout.
