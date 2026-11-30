@@ -62,6 +62,7 @@ enum Spells
     SPELL_TRAMPLE                                 = 48016,
     SPELL_TRAMPLE_H                               = 57066,
     SPELL_FRENZY                                  = 48017,
+    SPELL_FRENZY_H                                = 57086, // heroic (upstream SkyFire)
     SPELL_SUMMON_CRYSTALLINE_TANGLER              = 61564, // summons npc 32665
     SPELL_ROOTS                                   = 28858  // proper spell id is unknown
 };
@@ -173,13 +174,13 @@ class boss_ormorok : public CreatureScript
 
                 if (!bFrenzy && HealthBelowPct(25))
                 {
-                    DoCast(me, SPELL_FRENZY);
+                    DoCast(me, IsHeroic() ? SPELL_FRENZY_H : SPELL_FRENZY);
                     bFrenzy = true;
                 }
 
                 if (uiTrampleTimer <= diff)
                 {
-                    DoCast(me, SPELL_TRAMPLE);
+                    DoCast(me, IsHeroic() ? SPELL_TRAMPLE_H : SPELL_TRAMPLE);
                     uiTrampleTimer = 10 * IN_MILLISECONDS;
                 } else uiTrampleTimer -= diff;
 
