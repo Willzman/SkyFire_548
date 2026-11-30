@@ -10,3 +10,6 @@ DELETE FROM `linked_respawn` WHERE `linkType` = 0 AND (`guid` IN (9689016, 96890
 
 -- Objects: upstream's copy goes.
 DELETE FROM `gameobject` WHERE `guid` IN (910551, 910552, 910553, 910554, 910555);
+
+-- Our Blackbreath Cronies that went had their own SmartAI rows; upstream's copies stay.
+DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` IN (-9689017, -9689018);
