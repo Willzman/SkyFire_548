@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- The Black Morass: the quest chain is connected again, the event restarts after Medivh falls, the rift attackers use their abilities, the bosses reset on a wipe and Aeonus cleaves.
 - The Shattered Halls: the heroic executioner event runs with its timer, missing trash and chests are back, Kargath's kill is saved and Nethekurse keeps his abilities during Dark Spin.
 - Karazhan: the chess event can be played; the pieces are on the board and move, attack and turn when you control them.
 - The Arcatraz: killed bosses stay dead after a server restart (the security fields stay open), the Warden's Cage releases every prisoner, Zereketh casts Seed of Corruption, Soccothrates uses his heroic Felfire Shock and the trash uses its abilities.
