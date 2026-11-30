@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- Lost City of the Tol'vir: the wind tunnels carry you to Siamat once the other three bosses are dead (no more crash on landing), heroic Siamat drops heroic loot, his servants come one at a time, Augh survives Lockmaw's intro and the heroic trash is fixed.
 - Hour of Twilight: the trash follows the sniffed layout and the Twilight Siege Breakers summon their adds.
 - Well of Eternity: the dungeon's spawns, texts and loot come from upstream SkyFire, and Sweet Lullaby uses the right spell.
 - End Time: the dungeon's spawns follow the 5.4.8 layout with patrol paths, Coridormi in Stormwind starts it, and the teleporters and loot work in both difficulties.
