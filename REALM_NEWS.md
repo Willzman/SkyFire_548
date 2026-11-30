@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- Grim Batol: the packs that stood five and six deep on one spot are gone, as are the doubled trogg groups and the doubled Battered Red Drakes; about a thousand other mobs standing on top of an identical one were removed across the world, dungeons and scenarios.
 - Utgarde Keep and Pinnacle: Keleseth and Ingvar use their heroic spells, Svala can be attacked after her intro, Skadi's gauntlet sends its waves and King Bjorn has his heroic level.
 - The Forge of Souls: the Devourer of Souls fight saves its state.
 - The Nexus: the commander's pack is complete and Ormorok uses his heroic Trample and Frenzy.
