@@ -125,6 +125,8 @@ class boss_earthrager_ptah : public CreatureScript
                 me->ApplySpellImmune(0, IMMUNITY_MECHANIC, MECHANIC_CHARM, true);
                 me->ApplySpellImmune(0, IMMUNITY_MECHANIC, MECHANIC_DISORIENTED, true);
                 me->ApplySpellImmune(0, IMMUNITY_STATE, SPELL_AURA_MOD_CONFUSE, true);
+                // The quicksand burst hits everything near it, Ptah included (upstream SkyFire)
+                me->ApplySpellImmune(0, IMMUNITY_ID, SPELL_QUICKSAND_DIS, true);
             }
 
             uint8 count;
