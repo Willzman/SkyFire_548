@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- The Arcatraz: killed bosses stay dead after a server restart (the security fields stay open), the Warden's Cage releases every prisoner, Zereketh casts Seed of Corruption, Soccothrates uses his heroic Felfire Shock and the trash uses its abilities.
 - The Slave Pens: Rokmar uses his heroic Grievous Wound, Mennu's Corrupted Nova Totem explodes and the captives are spawned.
 - Razorfen Downs: the rares Ragglesnout and Lady Falther'ess are spawned.
 - Sunken Temple: Hukku and Atal'alarion use their abilities, and the Avatar of Hakkar stands at the altar again.
