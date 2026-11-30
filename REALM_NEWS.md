@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- Scarlet Monastery: Commander Durand wakes up properly when Whitemane revives him and no longer makes players rideable, Thalnos no longer burns himself, and the dungeon finder credit, quests and Whitemane's loot roll work.
 - Zul'Gurub: Jin'do the Godbreaker can be fought once two other bosses are dead (he stayed immune before).
 - Zul'Aman: boss adds and totems (Akil'zon's, Halazzi's, Jan'alai's, the Hex Lord's and Daakara's) get their scripts, levels and factions.
 - The Vortex Pinnacle: the heroic creatures have their heroic stats, the trash drops loot and heroic has the nine Golden Orbs for the achievement.
