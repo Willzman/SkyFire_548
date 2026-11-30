@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-11-30
 
+- The Forge of Souls: the Devourer of Souls fight saves its state.
 - The Nexus: the commander's pack is complete and Ormorok uses his heroic Trample and Frenzy.
 - Naxxramas: killing the Four Horsemen credits the encounter.
 - Icecrown Citadel: the 25 player run has its missing trash, the rampart healers and marksmen use their abilities, and Marrowgar's Bone Slice no longer crashes the server.
