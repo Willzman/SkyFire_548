@@ -124,6 +124,8 @@ class instance_throne_of_the_four_winds : public InstanceMapScript
                             go->SetGoState(GOState::GO_STATE_ACTIVE);
                         break;
                     case GO_FLOOR_ALAKIR:
+                        // the ring floor's origin lies far from the ring, so keep its grid loaded while players stand on it (upstream SkyFire)
+                        go->setActive(true);
                         if (GetBossState(DATA_ALAKIR) == DONE)
                             go->SetDestructibleState(GO_DESTRUCTIBLE_DESTROYED);
                         break;
