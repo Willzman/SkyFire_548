@@ -114,13 +114,29 @@ struct npc_deadmines_prototype_reaper : public ScriptedAI
 {
     npc_deadmines_prototype_reaper(Creature* creature) : ScriptedAI(creature) { }
 
-    void DamageTaken(Unit* /*attacker*/, uint32& /*damage*/) OVERRIDE
+    void DamageTaken(Unit* /*attacker*/, uint32& damage) OVERRIDE
     {
-        if (HealthBelowPct(90) && me->GetMap()->GetWorldState(WORLDSTATE_PROTOTYPE_PRODIGY))
+        if (me->HealthBelowPctDamaged(90, damage) && me->GetMap()->GetWorldState(WORLDSTATE_PROTOTYPE_PRODIGY))
             me->GetMap()->SetWorldState(WORLDSTATE_PROTOTYPE_PRODIGY, 0);
     }
 
     void UpdateAI(uint32 /*diff*/) OVERRIDE { }
+};
+
+// Steam Valve 49457: each of the four valves of Vanessa's trap counts once
+struct npc_deadmines_steam_valve : public ScriptedAI
+{
+    npc_deadmines_steam_valve(Creature* creature) : ScriptedAI(creature) { }
+
+    void OnSpellClick(Unit* /*clicker*/, bool& /*result*/) OVERRIDE
+    {
+        if (me->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE))
+            return;
+
+        me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+        if (InstanceScript* instance = me->GetInstanceScript())
+            instance->SetData(DATA_ACTIVATED_VALVE, DONE);
+    }
 };
 
 class go_defias_cannon : public GameObjectScript
@@ -197,8 +213,9 @@ class spell_deadmines_off_line : public SpellScriptLoader
 
             void OnAuraEffectRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
             {
+                // The template keeps Foe Reaper 5000 immune to players until he comes on-line
                 if (Creature* m_caster = GetOwner()->ToCreature())
-                    m_caster->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PACIFIED | UNIT_FLAG_NON_ATTACKABLE);
+                    m_caster->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PACIFIED | UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_IMMUNE_TO_PC);
             }
 
             void Register() OVERRIDE
@@ -221,5 +238,6 @@ void AddSC_deadmines()
     new go_deadmines_teleport();
     new spell_deadmines_off_line();
     RegisterCreatureAI(npc_deadmines_defias_watcher);
+    RegisterCreatureAI(npc_deadmines_steam_valve);
     RegisterAuraScript(spell_deadmines_on_fire);
 }
