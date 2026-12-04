@@ -158,8 +158,13 @@ namespace
     // or too high for them.
     constexpr uint32 kZoneQuestsNeeded = 15;
     constexpr uint8 kZoneLevelsAbove = 2;
-    // Wider than this is not a levelling zone (a capital's quests span every level).
+    // Wider than this is not a levelling zone.
     constexpr uint8 kZoneMaxSpread = 15;
+    // Quests more than this many levels from the zone's median are old ones left in
+    // the DB (Azshara still has its pre-Cataclysm 47-57 quests next to its 11-20
+    // ones) and do not count; a zone where they are more than 30% (a capital, whose
+    // quests span every level) is not a levelling zone.
+    constexpr uint8 kZoneMedianWindow = 8;
     std::unordered_map<uint32, std::pair<uint8, uint8>> g_questBrackets;
     bool g_questBracketsReady = false;
 
@@ -201,10 +206,17 @@ namespace
 
         for (auto& zone : levels)
         {
-            std::vector<uint8>& list = zone.second;
-            if (list.size() < kZoneQuestsNeeded)
+            std::vector<uint8>& all = zone.second;
+            if (all.size() < kZoneQuestsNeeded)
                 continue;
-            std::sort(list.begin(), list.end());
+            std::sort(all.begin(), all.end());
+            int32 const median = all[all.size() / 2];
+            std::vector<uint8> list;
+            for (uint8 level : all)
+                if (std::abs(int32(level) - median) <= kZoneMedianWindow)
+                    list.push_back(level);
+            if (list.size() * 10 < all.size() * 7)
+                continue;
             uint8 const low = list[list.size() / 10];
             uint8 const high = list[std::min<size_t>(list.size() - 1, list.size() * 9 / 10)];
             if (high - low > kZoneMaxSpread)
