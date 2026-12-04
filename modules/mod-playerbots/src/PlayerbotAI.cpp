@@ -5544,11 +5544,19 @@ namespace
     // cannot dual-wield).
     // Rogues and warriors still hold the Guns skill from older versions, and a rifle's DPS
     // outscored their dagger, so they meleed with a gun. Thrown weapons left the game in MoP.
+    // Assassination (Mutilate) and Subtlety (Backstab) rogues need daggers.
     bool UsesWeaponType(Player* bot, ItemTemplate const* proto)
     {
         if (proto->Class != ITEM_CLASS_WEAPON)
             return true;
         bool const hunter = bot->getClass() == CLASS_HUNTER;
+        if (bot->getClass() == CLASS_ROGUE)
+        {
+            uint32 const spec = bot->GetTalentSpecialization(bot->GetActiveSpec());
+            if ((spec == SPEC_ROGUE_ASSASSINATION || spec == SPEC_ROGUE_SUBTLETY)
+                && proto->SubClass != ITEM_SUBCLASS_WEAPON_DAGGER)
+                return false;
+        }
         switch (proto->SubClass)
         {
             case ITEM_SUBCLASS_WEAPON_BOW:
