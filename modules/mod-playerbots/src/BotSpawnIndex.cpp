@@ -59,6 +59,27 @@ void BotSpawnIndex::LoadQuestAreaTriggers()
         if (sAreaTriggerStore.LookupEntry(id))
             if (uint32 questId = sObjectMgr->GetQuestForAreaTrigger(id))
                 _questAreaTriggers[questId].push_back(id);
+
+    // Triggers whose SmartAI script runs only for a player on the quest (conditions
+    // source type 22, source id 2): walking in gives the credit or starts the event,
+    // as the King's Command's Stormwind Keep trigger does.
+    QueryResult result = WorldDatabase.Query(
+        "SELECT DISTINCT c.ConditionValue1, c.SourceEntry FROM conditions c "
+        "JOIN areatrigger_scripts s ON s.entry = c.SourceEntry AND s.ScriptName = 'SmartTrigger' "
+        "WHERE c.SourceTypeOrReferenceId = 22 AND c.SourceId = 2 AND c.NegativeCondition = 0 "
+        "AND (c.ConditionTypeOrReference = 9 OR (c.ConditionTypeOrReference = 47 AND (c.ConditionValue2 & 8) <> 0))");
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const triggerId = fields[1].GetUInt32();
+            std::vector<uint32>& triggers = _questAreaTriggers[fields[0].GetUInt32()];
+            if (sAreaTriggerStore.LookupEntry(triggerId)
+                && std::find(triggers.begin(), triggers.end(), triggerId) == triggers.end())
+                triggers.push_back(triggerId);
+        } while (result->NextRow());
+    }
     SF_LOG_INFO("modules", "[mod-playerbots] BotSpawnIndex: %u quests explored through area triggers.",
         uint32(_questAreaTriggers.size()));
 }
