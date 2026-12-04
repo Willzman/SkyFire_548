@@ -194,7 +194,7 @@ void PlayerbotMgr::LoadConfig()
     BotEnchants::SetEnchantBudgetShare(sConfigMgr->GetFloatDefault("Playerbots.Maintenance.EnchantBudgetShare", 1.0f));
 
     // Optional numeric thresholds (strategies themselves are runtime co/nc only).
-    _restHealthPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.HealthPct", 50.0f));
+    _restHealthPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.HealthPct", 65.0f));
     _restManaPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.ManaPct", 50.0f));
     _almostFullHealthPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.AlmostFullHealth", 85.0f));
     _mediumManaPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.MediumMana", 40.0f));

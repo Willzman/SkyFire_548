@@ -267,7 +267,7 @@ Send these as the message text (case-insensitive).
 | `flee` | Clear combat orders and teleport to the issuer. Self-bot: no-op. Ranged bots also kite in combat when too close (config `Playerbots.Flee`). |
 | `leave` | Leave the current group. Self-bot: ignored. |
 | `summon` | Teleport the bot to the issuer. Self-bot: ignored. |
-| `grind` | Aggressive; pick nearest attackable hostiles. |
+| `grind` | Aggressive; pick nearest attackable hostiles. A bot on its own skips elites, mobs more than 2 levels above it, mobs another player has tagged, and mobs with 2 or more hostile mobs within 10 yards. |
 | `reset` | Clear stay/passive/grind/forced target, stop attack/casts. |
 | `passive` | Do not assist or pull; still fight back if attacked. |
 | `aggressive` / `aggro` | Resume normal assist behaviour. |

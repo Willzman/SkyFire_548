@@ -71,6 +71,7 @@
 #include <fstream>
 #include <limits>
 #include <list>
+#include <set>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -96,20 +97,65 @@ namespace
     constexpr uint32 BOT_APPROACH_GIVE_UP_MS = 20 * IN_MILLISECONDS;
     constexpr uint32 BOT_TRAVEL_GIVE_UP_MS = 45 * IN_MILLISECONDS;
 
+    // A solo bot fights nothing more than this many levels above its own.
+    constexpr uint8 BOT_SOLO_MAX_LEVEL_ABOVE = 2;
+    // A solo bot passes over a mob with this many other hostile mobs this close to it.
+    constexpr float BOT_PACK_RADIUS = 10.0f;
+    constexpr uint32 BOT_PACK_SIZE = 2;
+    // Grind targets tried per search before giving up for this tick.
+    constexpr uint32 BOT_GRIND_TRIES = 4;
+
+    // A creature someone else has tagged gives the bot neither XP, loot nor quest credit.
+    bool IsTappedByOther(Unit const* u, Player const* bot)
+    {
+        Creature const* creature = u->ToCreature();
+        return creature && creature->hasLootRecipient() && !creature->isTappedBy(bot);
+    }
+
+    // Hostile, living creatures near a grind target that would join the fight.
+    class BotPackMemberCheck
+    {
+    public:
+        BotPackMemberCheck(Player* bot, Unit* target) : _bot(bot), _target(target) { }
+        bool operator()(Creature* c) const
+        {
+            return c != _target && c->IsAlive() && !c->IsInCombat() && c->GetCreatureType() != CREATURE_TYPE_CRITTER
+                && _target->IsWithinDistInMap(c, BOT_PACK_RADIUS)
+                && _bot->GetReactionTo(c) <= REP_HOSTILE && _bot->isHonorOrXPTarget(c)
+                && c->isTargetableForAttack();
+        }
+    private:
+        Player* _bot;
+        Unit* _target;
+    };
+
     // Nearest unit worth grinding. Besides the units the bot gave up on, it passes over
     // what AC's GrindTargetValue::FindTargetForGrinding skips: no XP (gray, critters,
     // totems, pets), more than INTERACTION_DISTANCE above or below the bot (rooftops,
     // ledges), no line of sight, and neutral creatures with no loot. Quest kill
     // objectives are picked by SelectQuestObjectiveTarget, not here.
+    // A solo bot also passes over elites, mobs more than BOT_SOLO_MAX_LEVEL_ABOVE
+    // levels above it, and mobs another player has tagged.
     class BotGrindTargetCheck
     {
     public:
-        BotGrindTargetCheck(PlayerbotAI const* ai, Player* bot, float range) : _ai(ai), _bot(bot), _range(range) { }
+        BotGrindTargetCheck(PlayerbotAI const* ai, Player* bot, float range, std::set<uint64> const& skip)
+            : _ai(ai), _bot(bot), _range(range), _skip(skip), _solo(!bot->GetGroup()) { }
         bool operator()(Unit* u)
         {
             if (!u->isTargetableForAttack() || !_bot->IsWithinDistInMap(u, _range) || _bot->IsFriendlyTo(u)
-                || !_bot->CanSeeOrDetect(u) || _ai->IsUnreachableTarget(u))
+                || !_bot->CanSeeOrDetect(u) || _ai->IsUnreachableTarget(u) || _skip.count(u->GetGUID()))
                 return false;
+            if (IsTappedByOther(u, _bot))
+                return false;
+            if (_solo)
+            {
+                if (u->getLevel() > _bot->getLevel() + BOT_SOLO_MAX_LEVEL_ABOVE)
+                    return false;
+                if (Creature const* creature = u->ToCreature())
+                    if (creature->isElite() || creature->isWorldBoss())
+                        return false;
+            }
             if (u->GetCreatureType() == CREATURE_TYPE_CRITTER || !_bot->isHonorOrXPTarget(u))
                 return false;
             if (std::fabs(_bot->GetPositionZ() - u->GetPositionZ()) > INTERACTION_DISTANCE)
@@ -127,6 +173,8 @@ namespace
         PlayerbotAI const* _ai;
         Player* _bot;
         float _range;
+        std::set<uint64> const& _skip;
+        bool _solo;
     };
 
     // Auto Shot / wand stay on CURRENT_AUTOREPEAT forever. Callers that mean
@@ -2785,12 +2833,27 @@ Unit* PlayerbotAI::SelectTarget()
 
 Unit* PlayerbotAI::SelectGrindTarget()
 {
-    Unit* target = nullptr;
-    BotGrindTargetCheck check(this, _bot, BOT_LOOT_SEEK_DIST);
-    Skyfire::UnitLastSearcher<BotGrindTargetCheck> searcher(_bot, target, check);
-    _bot->VisitNearbyObject(BOT_LOOT_SEEK_DIST, searcher);
-    if (target && _bot->IsValidAttackTarget(target))
-        return target;
+    // Nearest first; a solo bot moves on to the next when the nearest stands in a pack.
+    std::set<uint64> skip;
+    for (uint32 attempt = 0; attempt < BOT_GRIND_TRIES; ++attempt)
+    {
+        Unit* target = nullptr;
+        BotGrindTargetCheck check(this, _bot, BOT_LOOT_SEEK_DIST, skip);
+        Skyfire::UnitLastSearcher<BotGrindTargetCheck> searcher(_bot, target, check);
+        _bot->VisitNearbyObject(BOT_LOOT_SEEK_DIST, searcher);
+        if (!target || !_bot->IsValidAttackTarget(target))
+            return nullptr;
+        if (_bot->GetGroup())
+            return target;
+
+        std::list<Creature*> pack;
+        BotPackMemberCheck packCheck(_bot, target);
+        Skyfire::CreatureListSearcher<BotPackMemberCheck> packSearcher(target, pack, packCheck);
+        target->VisitNearbyObject(BOT_PACK_RADIUS, packSearcher);
+        if (pack.size() < BOT_PACK_SIZE)
+            return target;
+        skip.insert(target->GetGUID());
+    }
     return nullptr;
 }
 
@@ -2921,7 +2984,7 @@ Unit* PlayerbotAI::SelectQuestObjectiveTarget()
     {
         if (!unit || !unit->IsAlive() || !needEntries.count(unit->GetEntry()))
             continue;
-        if (!_bot->IsValidAttackTarget(unit) || IsUnreachableTarget(unit))
+        if (!_bot->IsValidAttackTarget(unit) || IsUnreachableTarget(unit) || IsTappedByOther(unit, _bot))
             continue;
         float const dist = _bot->GetDistance(unit);
         if (dist > bestDist)
