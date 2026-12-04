@@ -665,7 +665,9 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
                 entries.push_back(std::make_pair(source, false));
         if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
             for (BotCreditSource const& source : sBotSpawnIndex->GetScriptCreditSources(objective->ObjectId))
-                if (CanUseCreditSource(source))
+                // The objective's own creature (one whose gossip casts the credit, as
+                // Sky Admiral Rogers does) is a goal to travel to, not a nearby helper.
+                if (source.entry != objective->ObjectId && CanUseCreditSource(source))
                 {
                     entries.push_back(std::make_pair(source.entry, false));
                     scripted.insert(source.entry);
