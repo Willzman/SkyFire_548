@@ -277,8 +277,17 @@ void Map::InitChildTerrain()
     }
 }
 
+void Map::EnsureChildTerrain() const
+{
+    // Terrain swaps of a world map (instances keep the base terrain).
+    if (i_InstanceId)
+        return;
+    std::call_once(_childTerrainOnce, [this]() { const_cast<Map*>(this)->InitChildTerrain(); });
+}
+
 void Map::LoadChildTerrain(int gx, int gy)
 {
+    EnsureChildTerrain();
     for (ChildTerrain* child : _childTerrain)
     {
         if (!child->gridFiles[gx * MAX_NUMBER_OF_GRIDS + gy] || child->grids[gx][gy])
@@ -317,6 +326,7 @@ void Map::UnloadChildTerrain(int gx, int gy)
 
 uint32 Map::GetTerrainMapId(float x, float y, TerrainSwapSet const* swaps) const
 {
+    EnsureChildTerrain();
     if (_childTerrain.empty() || !Skyfire::IsValidMapCoord(x, y))
         return GetId();
     GridCoord const gridCoord = Skyfire::ComputeGridCoord(x, y);
@@ -369,10 +379,6 @@ Map::Map(uint32 id, time_t expiry, uint32 InstanceId, uint8 SpawnMode, Map* _par
             setNGrid(NULL, idx, j);
         }
     }
-
-    // Terrain swaps of a world map (instances keep the base terrain).
-    if (!InstanceId)
-        InitChildTerrain();
 
     //lets initialize visibility distance for map
     Map::InitVisibilityDistance();

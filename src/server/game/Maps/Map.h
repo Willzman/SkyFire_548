@@ -22,6 +22,7 @@
 #include <bitset>
 #include <list>
 #include <mutex>
+#include <mutex>
 #include <set>
 #include <vector>
 
@@ -532,6 +533,10 @@ private:
     };
     std::vector<ChildTerrain*> _childTerrain;   // only on maps with no instance id
     void InitChildTerrain();
+    // Builds _childTerrain on first use: base maps can be made while the world loads,
+    // before terrain_swap_defaults is read.
+    void EnsureChildTerrain() const;
+    mutable std::once_flag _childTerrainOnce;
     void LoadChildTerrain(int gx, int gy);
     void UnloadChildTerrain(int gx, int gy);
 
