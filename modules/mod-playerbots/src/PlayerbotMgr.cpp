@@ -207,6 +207,7 @@ void PlayerbotMgr::LoadConfig()
     _vendorHubMaxDistance = float(sConfigMgr->GetFloatDefault("Playerbots.Vendor.HubMaxDistance", 500.0f));
     _questAutoPickReward = sConfigMgr->GetBoolDefault("Playerbots.Quest.AutoPickReward", true);
     _questTeleportDistance = sConfigMgr->GetFloatDefault("Playerbots.Quest.TeleportDistance", 300.0f);
+    _useFlightPaths = sConfigMgr->GetBoolDefault("Playerbots.Quest.FlightPaths", true);
     if (_questTeleportDistance < 0.0f)
         _questTeleportDistance = 0.0f;
 

@@ -705,6 +705,9 @@ bool PlayerbotAI::TravelToSpawn(BotSpawn const& spawn)
         return false;
     if (_bot->IsInCombat() || _bot->IsInFlight() || !_bot->IsAlive())
         return false;
+    // A known flight point near the bot and one near the spawn: fly, as a player would.
+    if (sameMap && PlanFlight(spawn.mapId, spawn.x, spawn.y, spawn.z))
+        return true;
 
     // Map changes are not safe from a map thread: PlayerbotMgr::Update finishes it.
     ClearTravelDestination();

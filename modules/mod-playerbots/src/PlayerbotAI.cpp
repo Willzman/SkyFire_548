@@ -1938,6 +1938,14 @@ void PlayerbotAI::UpdateAI(uint32 diff)
         return;
     }
 
+    // On a flight, or at the flight master about to take one.
+    if (_bot->IsInFlight() || UpdateFlightPlan())
+    {
+        _lastStep = "flight";
+        return;
+    }
+    DiscoverNearbyFlightMaster();
+
     if (UpdateQuestTest(BOT_AI_UPDATE_INTERVAL))
     {
         _lastStep = "quest test";
@@ -7515,6 +7523,13 @@ bool PlayerbotAI::TravelToNextZone()
 
     for (uint32 questId : leftBehind)
         AbandonQuest(questId);
+    _starterRetry.clear();
+    if (PlanFlight(mapId, x, y, z))
+    {
+        SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left here: flying to (%.1f, %.1f, %.1f).",
+            _bot->GetName().c_str(), uint32(_bot->getLevel()), x, y, z);
+        return true;
+    }
     ClearTravelDestination();
     _pendingTeleport.mapId = mapId;
     _pendingTeleport.x = x;

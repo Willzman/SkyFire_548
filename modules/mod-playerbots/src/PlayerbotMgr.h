@@ -121,6 +121,7 @@ public:
     // Questing bots teleport to an objective or turn-in farther away than this
     // (or on another map); 0 = walk only, same map only.
     float GetQuestTeleportDistance() const { return _questTeleportDistance; }
+    bool UseFlightPaths() const { return _useFlightPaths; }
     uint32 GetTestObjectiveTimeoutMs() const { return _testObjectiveTimeoutMs; }
     uint32 GetTestMaxConcurrent() const { return _testMaxConcurrent; }
     // Random bots exempt from the activity throttle so they keep playing with no real player around.
@@ -395,6 +396,7 @@ private:
     uint32 _testerQuestStallMs = 20 * 60 * 1000;
     bool _testerAbandonStalled = true;
     float _questTeleportDistance = 300.0f;
+    bool _useFlightPaths = true;
     uint32 _testObjectiveTimeoutMs = 5 * 60 * 1000;
     uint32 _testMaxConcurrent = 5;
     uint32 _testerActiveBots = 10;

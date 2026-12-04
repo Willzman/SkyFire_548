@@ -667,6 +667,23 @@ private:
     void ReleasePracticeCombat();
     // Empty quest log and no quest giver left on this map: move on to a zone of the bot's level.
     bool TravelToNextZone();
+    // Flight paths (PlayerbotAITaxi.cpp): learn flight points on the way, and fly a long
+    // trip on one map between known points instead of teleporting.
+    struct TaxiPlan
+    {
+        bool active = false;
+        std::vector<uint32> nodes;
+        uint32 mapId = 0;
+        float x = 0.0f, y = 0.0f, z = 0.0f;
+        uint32 until = 0;
+    };
+    TaxiPlan _taxiPlan;
+    uint32 _taxiDiscoverMs = 0;
+    void DiscoverNearbyFlightMaster();
+    bool PlanFlight(uint32 mapId, float x, float y, float z);
+    // True while the plan holds the bot (in flight, at the flight master).
+    bool UpdateFlightPlan();
+    void CancelFlightPlan(bool teleportInstead);
     // Nobody resurrects a bot that dies alone: it gets up where it fell after
     // a while, and a directed test gives up after a few deaths.
     void HandleSoloDeath(uint32 diff);
