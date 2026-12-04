@@ -42,6 +42,7 @@ class SpellInfo;
 class Item;
 struct ItemTemplate;
 class Quest;
+struct AreaTriggerEntry;
 struct MountCapabilityEntry;
 enum class BotTestOutcome : uint8;
 
@@ -680,6 +681,10 @@ private:
     TaxiPlan _taxiPlan;
     uint32 _taxiDiscoverMs = 0;
     void DiscoverNearbyFlightMaster();
+    // Exploration objectives: fire the quest's area trigger when the bot is inside it.
+    uint32 _areaTriggerCheckMs = 0;
+    void CheckQuestAreaTriggers();
+    bool IsInsideAreaTrigger(AreaTriggerEntry const* trigger) const;
     bool PlanFlight(uint32 mapId, float x, float y, float z);
     // True while the plan holds the bot (in flight, at the flight master).
     bool UpdateFlightPlan();

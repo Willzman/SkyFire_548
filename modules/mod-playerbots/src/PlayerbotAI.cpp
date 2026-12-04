@@ -1945,6 +1945,7 @@ void PlayerbotAI::UpdateAI(uint32 diff)
         return;
     }
     DiscoverNearbyFlightMaster();
+    CheckQuestAreaTriggers();
 
     if (UpdateQuestTest(BOT_AI_UPDATE_INTERVAL))
     {

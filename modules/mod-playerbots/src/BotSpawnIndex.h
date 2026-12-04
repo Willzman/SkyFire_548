@@ -92,6 +92,9 @@ public:
     // Creatures whose SmartAI script credits the objective entry, and how.
     std::vector<BotCreditSource> const& GetScriptCreditSources(uint32 objectiveEntry) const;
 
+    // AreaTrigger.dbc ids that explore the quest (areatrigger_involvedrelation).
+    std::vector<uint32> const& GetQuestAreaTriggers(uint32 questId) const;
+
 private:
     BotSpawnIndex() = default;
 
@@ -109,6 +112,7 @@ private:
     static std::vector<uint32> const& Lookup(EntryMap const& map, uint32 key);
     void LoadItemDroppers();
     void LoadScriptCreditSources();
+    void LoadQuestAreaTriggers();
 
     bool _loaded = false;
     RowVec _creatures;    // sorted by entry
@@ -118,6 +122,7 @@ private:
     EntryMap _gameobjectStarters;
     EntryMap _itemDroppers;
     EntryMap _itemContainers;
+    EntryMap _questAreaTriggers;
     EntryMap _killCreditSources;
     std::unordered_map<uint32, std::vector<BotCreditSource>> _scriptCreditSources;
     // Phases some area puts a player in (`phase_area`), so a spawn in one is

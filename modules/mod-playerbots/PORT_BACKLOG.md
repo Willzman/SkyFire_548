@@ -73,7 +73,11 @@ independent review. Exercise them on the dev realm first and fix what turns up:
   `PlayerbotAIQuestObjects.cpp` is where new target kinds go.
 * **Notes**: explore objectives are `QUEST_SPECIAL_FLAGS_EXPLORATION_OR_EVENT`
   plus `areatrigger_involvedrelation`; the trigger positions are in
-  `AreaTrigger.dbc` (index them like spawns). Item use: the quest's source item
+  `AreaTrigger.dbc` (index them like spawns). **Area triggers done
+  2026-12-04** (`BotSpawnIndex::GetQuestAreaTriggers`,
+  `PlayerbotAI::CheckQuestAreaTriggers`): the bot travels to the trigger and,
+  inside it, runs what `HandleAreaTriggerOpcode` runs for a quest trigger.
+  Still open: item use. Item use: the quest's source item
   or an item objective with a `spellid_1`; find the target from the spell's
   conditions / `conditions` table, then cast through the normal item-use path.
 

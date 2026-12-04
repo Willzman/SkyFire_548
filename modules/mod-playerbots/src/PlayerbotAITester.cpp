@@ -474,7 +474,16 @@ std::string PlayerbotAI::DescribeOpenObjective(Quest const* quest, bool& support
     }
 
     if (!open)
+    {
+        std::vector<uint32> const& triggers = sBotSpawnIndex->GetQuestAreaTriggers(quest->GetQuestId());
+        if (!triggers.empty())
+        {
+            supported = true;
+            objectId = triggers.front();
+            return "explore area trigger " + std::to_string(triggers.front());
+        }
         return "every counted objective is done but the quest is not complete (needs an event, area or script)";
+    }
 
     std::ostringstream out;
     switch (open->Type)
@@ -617,7 +626,81 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
         foundSameMap = sameMap;
         bestDist = dist;
     }
+
+    // An area to explore: its trigger's centre.
+    if (_bot->GetQuestStatus(quest->GetQuestId()) == QUEST_STATUS_INCOMPLETE)
+        for (uint32 triggerId : sBotSpawnIndex->GetQuestAreaTriggers(quest->GetQuestId()))
+        {
+            AreaTriggerEntry const* trigger = sAreaTriggerStore.LookupEntry(triggerId);
+            if (!trigger)
+                continue;
+            bool const sameMap = trigger->mapid == _bot->GetMapId();
+            float const dist = sameMap ? _bot->GetExactDist(trigger->x, trigger->y, trigger->z) : 0.0f;
+            if (found && foundSameMap && (!sameMap || dist >= bestDist))
+                continue;
+            if (found && !foundSameMap && !sameMap)
+                continue;
+            out = BotSpawn();
+            out.mapId = trigger->mapid;
+            out.x = trigger->x;
+            out.y = trigger->y;
+            out.z = trigger->z;
+            found = true;
+            foundSameMap = sameMap;
+            bestDist = dist;
+        }
     return found;
+}
+
+// What the client reports when a player walks into an area trigger
+// (WorldSession::HandleAreaTriggerOpcode), for the triggers that explore a quest in
+// the bot's log: bots have no client to send CMSG_AREATRIGGER. Instance and
+// teleport triggers are never fired this way.
+void PlayerbotAI::CheckQuestAreaTriggers()
+{
+    if (!_bot || _bot->IsInFlight() || !_bot->IsAlive())
+        return;
+    uint32 const now = getMSTime();
+    if (int32(_areaTriggerCheckMs - now) > 0)
+        return;
+    _areaTriggerCheckMs = now + 1000;
+
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+            continue;
+        for (uint32 triggerId : sBotSpawnIndex->GetQuestAreaTriggers(questId))
+        {
+            AreaTriggerEntry const* trigger = sAreaTriggerStore.LookupEntry(triggerId);
+            if (!trigger || trigger->mapid != _bot->GetMapId() || !IsInsideAreaTrigger(trigger))
+                continue;
+            if (!sScriptMgr->OnAreaTrigger(_bot, trigger))
+                _bot->AreaExploredOrEventHappens(questId);
+            SF_LOG_DEBUG("modules", "[mod-playerbots] %s entered area trigger %u for quest %u.",
+                _bot->GetName().c_str(), triggerId, questId);
+            break;
+        }
+    }
+}
+
+// The core handler's test, with its 5 yard margin.
+bool PlayerbotAI::IsInsideAreaTrigger(AreaTriggerEntry const* trigger) const
+{
+    float const delta = 5.0f;
+    if (trigger->radius > 0.0f)
+        return _bot->GetDistance(trigger->x, trigger->y, trigger->z) <= trigger->radius + delta;
+
+    double const rotation = 2 * M_PI - trigger->box_orientation;
+    double const sinVal = std::sin(rotation);
+    double const cosVal = std::cos(rotation);
+    float const distX = _bot->GetPositionX() - trigger->x;
+    float const distY = _bot->GetPositionY() - trigger->y;
+    float const rotX = float(trigger->x + distX * cosVal - distY * sinVal);
+    float const rotY = float(trigger->y + distY * cosVal + distX * sinVal);
+    return std::fabs(rotX - trigger->x) <= trigger->box_x / 2 + delta
+        && std::fabs(rotY - trigger->y) <= trigger->box_y / 2 + delta
+        && std::fabs(_bot->GetPositionZ() - trigger->z) <= trigger->box_z / 2 + delta;
 }
 
 bool PlayerbotAI::FindQuestGiverSpawn(Quest const* quest, bool ender, uint32& entry, bool& isObject,
