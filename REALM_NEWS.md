@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-03
 
+- Low-level bots that ran out of quests go back home, and a bot that gave up on a quest tries it again later, so new bots no longer stand around their starting area for hours.
 - Bots no longer travel to holiday NPCs whose event is not on (low-level bots kept dying in Silithus and the Plaguelands), no longer wait at quest givers they cannot see in Gilneas, and stop walking at the same unreachable ledge over and over.
 
 ## 2026-11-30
