@@ -326,7 +326,7 @@ Strategies are **role-gated** from the bot's current specialization:
 | `food` | Auto sit + regen HP/mana when low (default on) |
 | `follow` / `stay` | Follow leader or hold position |
 | `loot` | Loot corpses |
-| `quests` | Open-world accept/turn-in + same-map objective travel (default on for ungrouped random bots with `+grind`; cleared by `follow` pack). Grouped bots still mirror the master’s accepts into their logs while following. |
+| `quests` | Open-world accept/turn-in + same-map objective travel (default on for ungrouped random bots with `+grind`; cleared by `follow` pack). Grouped bots still mirror the master’s accepts into their logs while following. A bot on its own only takes quests it can do alone: not grey, at most 3 levels above it, not repeatable or a holiday quest, and not a group, dungeon, raid, PvP, scenario or legendary quest; with fewer than 2 free log slots it drops the ones that no longer qualify (a quest ready to hand in is kept). |
 | `passive` / `grind` | Same shared flags |
 | `walk` | Self-bot only. One switch on both `nc` and `co`: the bot paths to loot, to the right target, and out of ground hazards, then gives movement back while idle. Default off. |
 

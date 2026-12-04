@@ -653,6 +653,14 @@ private:
     bool CanUseCreditSource(BotCreditSource const& source) const;
     Item* FindItemCastingSpell(uint32 spellId) const;
     void DropFailedQuests();
+    // AC NewRpgHelpers IsQuestWorthDoing + IsQuestCapableDoing, for a bot questing on
+    // its own: not grey, at most 3 levels above it, not repeatable or a holiday quest,
+    // and a solo quest (no group, dungeon, raid, PvP, scenario or legendary type, no
+    // suggested group size). A grouped bot takes what its leader takes.
+    bool IsQuestWorthTaking(Quest const* quest) const;
+    // AC NewRpgBaseAction::OrganizeQuestLog: with fewer than 2 free slots, drop the
+    // quests that are no longer worth taking (grey by now, or never doable alone).
+    void OrganizeQuestLog();
     void RebindHearthHere();
     // After a practice cast on a creature that does not fight back (a training
     // dummy), the bot leaves the combat the cast put it in.

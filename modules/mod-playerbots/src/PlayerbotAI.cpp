@@ -6400,7 +6400,7 @@ bool PlayerbotAI::QuestgiverHasUsefulWork(Creature const* npc) const
             continue;
         if (_bot->GetQuestStatus(itr->second) != QUEST_STATUS_NONE || IsQuestAbandoned(itr->second))
             continue;
-        if (_bot->CanTakeQuest(quest, false) && _bot->CanAddQuest(quest, false))
+        if (IsQuestWorthTaking(quest) && _bot->CanTakeQuest(quest, false) && _bot->CanAddQuest(quest, false))
             return true;
     }
 
@@ -7081,6 +7081,9 @@ bool PlayerbotAI::HandleQuestNpcs()
             }
             if (status == QUEST_STATUS_NONE && !IsQuestAbandoned(mi.QuestId))
             {
+                // Grey, too high or not doable alone: not a reason to come back either.
+                if (!IsQuestWorthTaking(quest))
+                    continue;
                 if (AcceptQuest(quest, npc))
                     return true;
             }
@@ -7303,6 +7306,7 @@ bool PlayerbotAI::HandleAutoQuesting()
     }
 
     DropFailedQuests();
+    OrganizeQuestLog();
 
     if (HasTravelDestination())
         return false;
@@ -7370,7 +7374,7 @@ bool PlayerbotAI::TravelToQuestStarter()
         {
             Quest const* quest = sObjectMgr->GetQuestTemplate(itr->second);
             if (!(quest && _bot->GetQuestStatus(itr->second) == QUEST_STATUS_NONE
-                && !IsQuestAbandoned(itr->second)
+                && !IsQuestAbandoned(itr->second) && IsQuestWorthTaking(quest)
                 && _bot->CanTakeQuest(quest, false) && _bot->CanAddQuest(quest, false)))
                 continue;
             available = true;
