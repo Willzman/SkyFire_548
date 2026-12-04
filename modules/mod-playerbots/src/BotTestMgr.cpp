@@ -152,7 +152,7 @@ bool BotTestMgr::Dispatch(Queued& job)
     {
         for (uint64 guid : guids)
         {
-            if (!sPlayerbotMgr->IsRandomBot(guid))
+            if (!sPlayerbotMgr->IsRandomBot(guid) || sPlayerbotMgr->IsTestBot(guid))
                 continue;
             PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(guid);
             if (!ai || ai->IsQuestTesting())
