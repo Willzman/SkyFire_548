@@ -18,6 +18,7 @@
 #include "engine/BotMovement.h"
 #include "Creature.h"
 #include "CreatureAI.h"
+#include "Bag.h"
 #include "CellImpl.h"
 #include "GameObject.h"
 #include "GridNotifiers.h"
@@ -53,6 +54,8 @@ namespace
     // Ticks of walking to one before it counts as out of reach for a while.
     uint32 const QUEST_GIVER_OBJECT_APPROACH_TICKS = 40;
     uint32 const QUEST_GIVER_OBJECT_RETRY_MS = 5 * MINUTE * IN_MILLISECONDS;
+    // How often the bags are checked for items that start a quest.
+    uint32 const QUEST_START_ITEM_INTERVAL = 30 * IN_MILLISECONDS;
 
     class QuestGiverObjectCheck
     {
@@ -525,4 +528,54 @@ bool PlayerbotAI::HandleQuestGameObjects()
         _questObjectRetry[target->GetGUID()] = now + QUEST_GIVER_OBJECT_RETRY_MS;
     _questGiverObjectGuid = 0;
     return acted;
+}
+
+void PlayerbotAI::UseQuestStartItems()
+{
+    if (!_bot || _clientControlled || !_bot->IsAlive() || IsQuestTesting() || _bot->IsInCombat())
+        return;
+    uint32 const now = getMSTime();
+    if (int32(_questStartItemMs - now) > 0)
+        return;
+    _questStartItemMs = now + QUEST_START_ITEM_INTERVAL;
+
+    std::vector<Item*> items;
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+        if (Item* item = _bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+            items.push_back(item);
+    for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+        if (Bag* pBag = _bot->GetBagByPos(bag))
+            for (uint32 slot = 0; slot < pBag->GetBagSize(); ++slot)
+                if (Item* item = _bot->GetItemByPos(bag, slot))
+                    items.push_back(item);
+
+    for (Item* item : items)
+    {
+        ItemTemplate const* proto = item->GetTemplate();
+        Quest const* quest = proto && proto->StartQuest ? sObjectMgr->GetQuestTemplate(proto->StartQuest) : nullptr;
+        if (!quest)
+            continue;
+        uint32 const questId = quest->GetQuestId();
+
+        // Done already and not to be done again: the item is only taking a bag slot.
+        if (_bot->IsQuestRewarded(questId) && !quest->IsRepeatable())
+        {
+            SF_LOG_DEBUG("modules", "[mod-playerbots] %s threw away %s (quest %u already done).",
+                _bot->GetName().c_str(), proto->Name1.c_str(), questId);
+            _bot->DestroyItem(item->GetBagSlot(), item->GetSlot(), true);
+            return;
+        }
+        // Not yet (too high), or never for this bot: it stays in the bags.
+        if (_bot->GetQuestStatus(questId) != QUEST_STATUS_NONE || IsQuestAbandoned(questId)
+            || !IsQuestWorthTaking(quest) || !_bot->CanTakeQuest(quest, false) || !_bot->CanAddQuest(quest, false))
+            continue;
+
+        std::string const name = proto->Name1;
+        if (AcceptQuest(quest, item))
+        {
+            SF_LOG_DEBUG("modules", "[mod-playerbots] %s took quest %u from %s.",
+                _bot->GetName().c_str(), questId, name.c_str());
+            return;
+        }
+    }
 }

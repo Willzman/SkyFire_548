@@ -7355,6 +7355,7 @@ bool PlayerbotAI::HandleAutoQuesting()
 
     DropFailedQuests();
     OrganizeQuestLog();
+    UseQuestStartItems();
 
     if (HasTravelDestination())
         return false;
