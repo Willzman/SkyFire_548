@@ -1921,6 +1921,13 @@ void PlayerbotAI::UpdateAI(uint32 diff)
 
     HandleInteractions();
 
+    // In a vehicle: drive it and use its spells, or wait out a scripted ride.
+    if (UpdateVehicle())
+    {
+        _lastStep = "vehicle";
+        return;
+    }
+
     // Armor can only be changed out of combat.
     if (!_clientControlled && !_bot->IsInCombat())
     {

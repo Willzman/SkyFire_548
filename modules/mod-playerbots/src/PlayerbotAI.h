@@ -691,6 +691,12 @@ private:
     };
     TaxiPlan _taxiPlan;
     uint32 _taxiDiscoverMs = 0;
+    uint64 _vehicleBaseGuid = 0;
+    uint32 _vehicleIdleMs = 0;
+    uint32 _vehicleCastMs = 0;
+    uint32 _vehicleSignature = 0;
+    float _vehicleLastX = 0.0f;
+    float _vehicleLastY = 0.0f;
     void DiscoverNearbyFlightMaster();
     // Exploration objectives: fire the quest's area trigger when the bot is inside it.
     uint32 _areaTriggerCheckMs = 0;
@@ -699,6 +705,10 @@ private:
     bool PlanFlight(uint32 mapId, float x, float y, float z);
     // True while the plan holds the bot (in flight, at the flight master).
     bool UpdateFlightPlan();
+    // In a vehicle (PlayerbotAIVehicle.cpp): drive it and use its spells on the
+    // quest's targets, or sit out a scripted ride; true while it handled the tick.
+    bool UpdateVehicle();
+    uint32 QuestLogProgressSignature() const;
     void CancelFlightPlan(bool teleportInstead);
     // Nobody resurrects a bot that dies alone: it gets up where it fell after
     // a while, and a directed test gives up after a few deaths.

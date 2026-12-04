@@ -94,6 +94,9 @@ public:
 
     // AreaTrigger.dbc ids that explore the quest (areatrigger_involvedrelation).
     std::vector<uint32> const& GetQuestAreaTriggers(uint32 questId) const;
+    // NPCs that are clicked (npc_spellclick_spells) while on the quest, from the
+    // quest conditions of their click (conditions source type 18).
+    std::vector<uint32> const& GetQuestSpellClickers(uint32 questId) const;
 
 private:
     BotSpawnIndex() = default;
@@ -113,6 +116,7 @@ private:
     void LoadItemDroppers();
     void LoadScriptCreditSources();
     void LoadQuestAreaTriggers();
+    void LoadQuestSpellClickers();
 
     bool _loaded = false;
     RowVec _creatures;    // sorted by entry
@@ -123,6 +127,7 @@ private:
     EntryMap _itemDroppers;
     EntryMap _itemContainers;
     EntryMap _questAreaTriggers;
+    EntryMap _questSpellClickers;
     EntryMap _killCreditSources;
     std::unordered_map<uint32, std::vector<BotCreditSource>> _scriptCreditSources;
     // Phases some area puts a player in (`phase_area`), so a spawn in one is
