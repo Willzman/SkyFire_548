@@ -422,7 +422,7 @@ Closest equivalents for older one-shot orders:
 | Resume assist | `aggressive` or `co -passive` |
 | Clear bot state | `reset` |
 | Re-gear | `autogear` / `autogear reset` or `.playerbots init` |
-| Spells / talents refresh | `maintenance` or `.playerbots init` |
+| Spells / talents refresh | `maintenance` or `.playerbots init`; random bots do the spell, talent, glyph and riding part on their own at each level-up (`Playerbots.LevelUp.Maintenance`) |
 | Eat / drink | `eat` / `drink` or `nc +food` |
 | Strict healer / healer DPS | `co +heal` / `co +healer dps` |
 | Conserve healer mana | `co +save mana` |

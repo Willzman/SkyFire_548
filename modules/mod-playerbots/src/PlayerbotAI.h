@@ -205,6 +205,8 @@ public:
     // --- Play-tester (PlayerbotAITester.cpp) ---
     // A kill that should have advanced a quest objective and did not is a finding.
     void NoteCreatureKill(Creature* killed);
+    // The bot reached a new level: run the level-up upkeep when out of combat.
+    void NoteLevelChanged() { _levelUpPending = true; }
     // Rotation cast outcome. A spell that is picked again and again and never starts is a finding.
     void NoteSpellResult(uint32 spellId, bool started);
     // Accept / turn in the way the client opcode handlers do. False when the quest
@@ -440,6 +442,8 @@ private:
     int8 _gearSetPvp = -1;
     // Automatic bag upgrades: requested by a new item, else every Playerbots.AutoEquip.Interval.
     bool _equipUpgradesPending = true;
+    // Level-up upkeep due; true at login so a bot that levelled before it existed catches up.
+    bool _levelUpPending = true;
     uint32 _equipUpgradesTimer = 0;
     // spellId -> getMSTime() until which the rotation skips it.
     std::unordered_map<uint32, uint32> _spellBackoff;

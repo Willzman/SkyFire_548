@@ -175,6 +175,7 @@ void PlayerbotMgr::LoadConfig()
     _maintenanceCommand = sConfigMgr->GetBoolDefault("Playerbots.Maintenance.Command", true);
     _altMaintenanceSpells = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Spells", true);
     _altMaintenanceTalents = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Talents", true);
+    _levelUpMaintenance = sConfigMgr->GetBoolDefault("Playerbots.LevelUp.Maintenance", true);
     _altMaintenanceGlyphs = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Glyphs", true);
     _altMaintenanceMounts = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Mounts", true);
     _altMaintenancePet = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Pet", true);
@@ -3827,6 +3828,38 @@ void PlayerbotMgr::MaintainBot(Player* bot)
         "%u enchant(s), %u gem(s)).",
         bot->GetName().c_str(), bot->getLevel(), SafeClassName(bot->getClass()), SpecName(specId),
         alt ? ", alt bot" : "", bagsAdded, enchanted.enchants, enchanted.gems);
+}
+
+bool PlayerbotMgr::MaintainOnLevelUp(Player* bot)
+{
+    if (!_levelUpMaintenance || !bot || !bot->IsInWorld() || !IsRandomBot(bot->GetGUID()))
+        return false;
+
+    uint8 const level = bot->getLevel();
+    BotRole role = BOT_ROLE_DPS;
+    // A bot without a spec questing alone takes the class's damage spec.
+    uint32 const specId = CurrentSpecAndRole(bot, role);
+    bool const newSpec = specId && !bot->GetTalentSpecialization(bot->GetActiveSpec());
+    if (newSpec)
+        bot->LearnSpecialization(specId);
+
+    // ApplyRecommendedTalents clears and re-picks every row, so only when a row is open.
+    uint32 const usedBefore = bot->GetUsedTalentCount();
+    bot->InitTalentForLevel();
+    if (usedBefore < bot->CalculateTalentsPoints())
+        BotRotation::ApplyRecommendedTalents(bot);
+    BotRotation::ApplyRecommendedGlyphs(bot);
+    LearnArmorProficiencies(bot);
+    LearnClassTrainerSpells(bot);
+    LearnLevelClassSpells(bot, specId);
+    LearnRidingAndMounts(bot);
+    FillHunterPetSlots(bot);
+    bot->SendTalentsInfoData();
+
+    SF_LOG_DEBUG("modules", "[mod-playerbots] Level-up upkeep for '%s' (level %u %s, spec %s%s, %u talent(s)).",
+        bot->GetName().c_str(), level, SafeClassName(bot->getClass()), SpecName(specId),
+        newSpec ? ", new" : "", bot->GetUsedTalentCount());
+    return true;
 }
 
 uint32 PlayerbotMgr::EnqueueInitializeAllBots(int roleOverride, uint32 specOverride,
