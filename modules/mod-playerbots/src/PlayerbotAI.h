@@ -646,6 +646,10 @@ private:
     void CollectQuestInteractTargets(std::vector<QuestInteractTarget>& out) const;
     // Walks to the nearest of them and uses it. True when it used this tick.
     bool HandleQuestObjects();
+    // Quest givers that are objects (wanted posters, the Horde Communication Panel):
+    // hand in and take quests there, as HandleQuestNpcs does with NPCs.
+    bool HandleQuestGameObjects();
+    bool QuestObjectHasUsefulWork(GameObject const* go) const;
     bool UseQuestObject(GameObject* object);
     // attempt: which of the NPC's conversation options to pick this time.
     bool TalkToQuestNpc(Creature* npc, uint32 questId, uint8 attempt = 0);
@@ -733,6 +737,9 @@ private:
     // The object or NPC being walked to, and for how many AI ticks.
     uint64 _questApproachGuid = 0;
     uint32 _questApproachTicks = 0;
+    uint32 _questGiverObjectSearchMs = 0;
+    uint64 _questGiverObjectGuid = 0;
+    uint32 _questGiverObjectTicks = 0;
     float _travelLastX = 0.0f;
     float _travelLastY = 0.0f;
     uint32 _travelStillMs = 0;

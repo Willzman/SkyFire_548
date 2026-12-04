@@ -18,7 +18,10 @@
 #include "engine/BotMovement.h"
 #include "Creature.h"
 #include "CreatureAI.h"
+#include "CellImpl.h"
 #include "GameObject.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "GossipDef.h"
 #include "LootMgr.h"
 #include "ObjectMgr.h"
@@ -44,6 +47,26 @@ namespace
     // How close the bot walks before it casts a spell or uses an item on a quest creature.
     float const QUEST_CAST_RANGE = 15.0f;
     uint32 const QUEST_CAST_RETRY_MS = 3 * IN_MILLISECONDS;
+    // A quest giver object this close is walked to (the NPC search uses about as much).
+    float const QUEST_GIVER_OBJECT_RANGE = 30.0f;
+    uint32 const QUEST_GIVER_OBJECT_SEARCH_MS = 2 * IN_MILLISECONDS;
+    // Ticks of walking to one before it counts as out of reach for a while.
+    uint32 const QUEST_GIVER_OBJECT_APPROACH_TICKS = 40;
+    uint32 const QUEST_GIVER_OBJECT_RETRY_MS = 5 * MINUTE * IN_MILLISECONDS;
+
+    class QuestGiverObjectCheck
+    {
+    public:
+        QuestGiverObjectCheck(Player const* bot, float range) : _bot(bot), _range(range) { }
+        bool operator()(GameObject* go) const
+        {
+            return go->GetGoType() == GAMEOBJECT_TYPE_QUESTGIVER && go->isSpawned()
+                && _bot->IsWithinDistInMap(go, _range) && _bot->CanSeeOrDetect(go);
+        }
+    private:
+        Player const* _bot;
+        float _range;
+    };
 
     uint16 ObjectiveNeed(QuestObjective const* objective)
     {
@@ -371,4 +394,135 @@ bool PlayerbotAI::HandleQuestObjects()
     state.signature = signature;
     ClearTravelDestination();
     return true;
+}
+
+// A quest giver object with a quest the bot can hand in there, or one worth taking.
+bool PlayerbotAI::QuestObjectHasUsefulWork(GameObject const* go) const
+{
+    QuestRelationBounds const ends = sObjectMgr->GetGOQuestInvolvedRelationBounds(go->GetEntry());
+    for (auto itr = ends.first; itr != ends.second; ++itr)
+    {
+        Quest const* quest = sObjectMgr->GetQuestTemplate(itr->second);
+        if (quest && _bot->GetQuestStatus(itr->second) == QUEST_STATUS_COMPLETE && _bot->CanRewardQuest(quest, false))
+            return true;
+    }
+    QuestRelationBounds const starts = sObjectMgr->GetGOQuestRelationBounds(go->GetEntry());
+    for (auto itr = starts.first; itr != starts.second; ++itr)
+    {
+        Quest const* quest = sObjectMgr->GetQuestTemplate(itr->second);
+        if (quest && _bot->GetQuestStatus(itr->second) == QUEST_STATUS_NONE && !IsQuestAbandoned(itr->second)
+            && IsQuestWorthTaking(quest) && _bot->CanTakeQuest(quest, false) && _bot->CanAddQuest(quest, false))
+            return true;
+    }
+    return false;
+}
+
+// HandleQuestNpcs for objects: the bot walks to a quest giver object close by that
+// has work for it, then hands in what it can and takes what is worth taking, as a
+// player clicking it does.
+bool PlayerbotAI::HandleQuestGameObjects()
+{
+    if (!_bot || _clientControlled || !_bot->IsAlive() || IsQuestTesting())
+        return false;
+    if (_bot->IsInCombat() || !_bot->getAttackers().empty() || BotMovement::IsCasting(_bot))
+        return false;
+
+    uint32 const now = getMSTime();
+    GameObject* target = nullptr;
+    if (_questGiverObjectGuid)
+    {
+        target = _bot->GetMap()->GetGameObject(_questGiverObjectGuid);
+        if (!target || !target->isSpawned() || !QuestObjectHasUsefulWork(target))
+        {
+            target = nullptr;
+            _questGiverObjectGuid = 0;
+        }
+    }
+    if (!target)
+    {
+        if (int32(_questGiverObjectSearchMs - now) > 0)
+            return false;
+        _questGiverObjectSearchMs = now + QUEST_GIVER_OBJECT_SEARCH_MS;
+
+        std::list<GameObject*> objects;
+        QuestGiverObjectCheck check(_bot, QUEST_GIVER_OBJECT_RANGE);
+        Skyfire::GameObjectListSearcher<QuestGiverObjectCheck> searcher(_bot, objects, check);
+        _bot->VisitNearbyGridObject(QUEST_GIVER_OBJECT_RANGE, searcher);
+
+        float bestDist = QUEST_GIVER_OBJECT_RANGE;
+        for (GameObject* go : objects)
+        {
+            auto const retry = _questObjectRetry.find(go->GetGUID());
+            if (retry != _questObjectRetry.end() && int32(retry->second - now) > 0)
+                continue;
+            float const dist = _bot->GetDistance(go);
+            if (dist >= bestDist || !QuestObjectHasUsefulWork(go))
+                continue;
+            bestDist = dist;
+            target = go;
+        }
+        if (!target)
+            return false;
+        _questGiverObjectGuid = target->GetGUID();
+        _questGiverObjectTicks = 0;
+    }
+
+    if (!_bot->IsWithinDistInMap(target, INTERACTION_DISTANCE))
+    {
+        // Behind a fence, on a ledge: leave it for a while instead of walking at it.
+        if (++_questGiverObjectTicks > QUEST_GIVER_OBJECT_APPROACH_TICKS)
+        {
+            _questObjectRetry[target->GetGUID()] = now + QUEST_GIVER_OBJECT_RETRY_MS;
+            _questGiverObjectGuid = 0;
+            sBotFindings->RecordAt(BotFindingType::PathFailed, _bot, target->GetPositionX(), target->GetPositionY(),
+                target->GetPositionZ(), "quest giver object the bot could not walk to");
+            return false;
+        }
+        if (_bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != POINT_MOTION_TYPE)
+        {
+            float x, y, z;
+            target->GetContactPoint(_bot, x, y, z, 1.0f);
+            MoveToPosition(x, y, z);
+        }
+        return true;
+    }
+
+    _bot->StopMoving();
+    bool acted = false;
+    QuestRelationBounds const ends = sObjectMgr->GetGOQuestInvolvedRelationBounds(target->GetEntry());
+    std::vector<uint32> endIds;
+    for (auto itr = ends.first; itr != ends.second; ++itr)
+        endIds.push_back(itr->second);
+    for (uint32 questId : endIds)
+    {
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        if (quest && _bot->GetQuestStatus(questId) == QUEST_STATUS_COMPLETE && TurnInQuest(quest, target))
+        {
+            acted = true;
+            SF_LOG_DEBUG("modules", "[mod-playerbots] %s handed in quest %u at %s.",
+                _bot->GetName().c_str(), questId, target->GetName().c_str());
+        }
+    }
+    QuestRelationBounds const starts = sObjectMgr->GetGOQuestRelationBounds(target->GetEntry());
+    std::vector<uint32> startIds;
+    for (auto itr = starts.first; itr != starts.second; ++itr)
+        startIds.push_back(itr->second);
+    for (uint32 questId : startIds)
+    {
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        if (quest && _bot->GetQuestStatus(questId) == QUEST_STATUS_NONE && !IsQuestAbandoned(questId)
+            && IsQuestWorthTaking(quest) && AcceptQuest(quest, target))
+        {
+            acted = true;
+            SF_LOG_DEBUG("modules", "[mod-playerbots] %s took quest %u from %s.",
+                _bot->GetName().c_str(), questId, target->GetName().c_str());
+        }
+    }
+
+    // Nothing more to do here (bags too full for the reward, the core refused the
+    // quest): not again for a while, or the bot would stand at it for good.
+    if (!acted || QuestObjectHasUsefulWork(target))
+        _questObjectRetry[target->GetGUID()] = now + QUEST_GIVER_OBJECT_RETRY_MS;
+    _questGiverObjectGuid = 0;
+    return acted;
 }

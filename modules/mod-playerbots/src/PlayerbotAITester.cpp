@@ -903,8 +903,10 @@ bool PlayerbotAI::TravelToQuestEnder()
             continue;
         }
 
-        // Only creatures are handed in to by HandleQuestNpcs.
-        if (isObject || IsQuestAbandoned(questId))
+        // At the spot, HandleQuestNpcs hands in to the NPC and HandleQuestGameObjects
+        // to the object. (Objects were skipped before: Banohul held Reinforcements
+        // from Fenris, handed in at the Horde Communication Panel, for good.)
+        if (IsQuestAbandoned(questId))
             continue;
 
         // Standing at the spawn point (the tolerance travel arrives with) and the
