@@ -76,6 +76,8 @@ namespace
     float const ENDER_TRIP_PROGRESS = 10.0f;
     // Trips a fight cut short before giving up all the same.
     uint32 const ENDER_MAX_FOUGHT_TRIPS = 10;
+    // A quest given up on as stalled is picked up again after this long.
+    uint32 const BOT_ABANDON_RETRY_MS = 30 * MINUTE * IN_MILLISECONDS;
     // Failed casts further apart than this are not "in a row".
     uint32 const SPELL_FAIL_WINDOW_MS = 30 * IN_MILLISECONDS;
     // A bot this close to an objective spawn was on site when its quest stalled.
@@ -200,7 +202,7 @@ bool PlayerbotAI::AcceptQuest(Quest const* quest, Object* giver)
     sBotFindings->Record(BotFindingType::QuestAcceptFailed, questId, 0, _bot,
         "every check passed but the quest did not enter the log");
     // Not offered again this session, or the bot would retry it every tick.
-    _abandonedQuests.insert(questId);
+    MarkQuestAbandoned(questId, true);
     return false;
 }
 
@@ -320,6 +322,25 @@ Item* PlayerbotAI::FindItemCastingSpell(uint32 spellId) const
     return nullptr;
 }
 
+bool PlayerbotAI::IsQuestAbandoned(uint32 questId) const
+{
+    auto const it = _abandonedQuests.find(questId);
+    if (it == _abandonedQuests.end())
+        return false;
+    return !it->second || getMSTimeDiff(it->second, getMSTime()) < BOT_ABANDON_RETRY_MS;
+}
+
+// A stalled quest is tried again after a while: Womijemo gave up "The First Step"
+// once (Camp Narache) and, with every later quest of the zone behind it, wandered
+// at level 3 for hours. A quest given up on for good stays so.
+void PlayerbotAI::MarkQuestAbandoned(uint32 questId, bool forGood)
+{
+    uint32 const now = forGood ? 0u : std::max<uint32>(1u, getMSTime());
+    auto const result = _abandonedQuests.emplace(questId, now);
+    if (!result.second && result.first->second)
+        result.first->second = now;
+}
+
 void PlayerbotAI::AbandonQuest(uint32 questId)
 {
     if (!_bot)
@@ -337,7 +358,7 @@ void PlayerbotAI::AbandonQuest(uint32 questId)
         _bot->SetQuestSlot(slot, 0);
     }
 
-    _abandonedQuests.insert(questId);
+    MarkQuestAbandoned(questId, false);
     _questWatch.erase(questId);
 }
 
@@ -698,7 +719,7 @@ bool PlayerbotAI::TravelToQuestEnder()
             }
 
             // Once per bot and quest: without abandoning, the quest stays complete in the log.
-            if (_abandonedQuests.insert(questId).second)
+            if (_abandonedQuests.emplace(questId, 0u).second)
             {
                 if (!anyRelation)
                     sBotFindings->Record(BotFindingType::QuestNoEnder, questId, 0, _bot);
@@ -744,7 +765,7 @@ bool PlayerbotAI::TravelToQuestEnder()
             _enderWaits.erase(questId);
             _enderBestDist.erase(questId);
             _enderFoughtTrips.erase(questId);
-            _abandonedQuests.insert(questId);
+            MarkQuestAbandoned(questId, false);
             if (sPlayerbotMgr->ShouldAbandonStalledQuests())
                 AbandonQuest(questId);
             continue;

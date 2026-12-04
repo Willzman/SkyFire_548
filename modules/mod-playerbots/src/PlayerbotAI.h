@@ -211,8 +211,10 @@ public:
     // log did not change as it should have.
     bool AcceptQuest(Quest const* quest, Object* giver);
     bool TurnInQuest(Quest const* quest, Object* giver);
-    // Given up on by this bot (stalled or failed a test): not picked up again this session.
-    bool IsQuestAbandoned(uint32 questId) const { return _abandonedQuests.count(questId) != 0; }
+    // Given up on by this bot: a quest the core would not accept or that has no
+    // ender for good (this session), a stalled one for BOT_ABANDON_RETRY_MS.
+    bool IsQuestAbandoned(uint32 questId) const;
+    void MarkQuestAbandoned(uint32 questId, bool forGood);
 
     // Directed test: play one quest from its starter to the turn-in and report the
     // outcome to BotTestMgr. World thread. prepare lets a random bot be leveled
@@ -652,7 +654,9 @@ private:
     QuestTest _test;
     TravelDest _pendingTeleport;
     std::unordered_map<uint32, QuestWatch> _questWatch;
-    std::unordered_set<uint32> _abandonedQuests;
+    // Quest id -> getMSTime() when it was given up on (0: for good). Expired
+    // entries stay, so a finding recorded once per quest is not recorded again.
+    std::unordered_map<uint32, uint32> _abandonedQuests;
     // (quest id << 8 | objective index) -> counter when it was last looked at.
     std::unordered_map<uint64, uint16> _objectiveCounters;
     // spell id -> casts in a row that did not start; 0xFF once it has cast.

@@ -255,6 +255,8 @@ namespace
     constexpr float BOT_WANDER_REANCHOR_DIST = 120.0f;
     // With an empty quest log and no giver on the map, a new zone is tried this often.
     constexpr uint32 BOT_NEXT_ZONE_RETRY_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // A bot this close to its hearth with nothing to do is already home.
+    constexpr float BOT_HEARTH_HOME_RANGE = 300.0f;
     // A quest this many levels under the bot is not worth a trip across the map.
     constexpr int32 BOT_QUEST_FAR_LEVEL_GAP = 4;
     // The farthest quest giver a bot with nothing nearby travels to.
@@ -1653,7 +1655,7 @@ void PlayerbotAI::RecordSoloDeath()
 
     char note[200];
     snprintf(note, sizeof(note), "class %u, item level %u; fight began at %u%% health, up to %u attacker(s), the strongest level %u",
-        uint32(_bot->getClass()), uint32(_bot->GetAverageItemLevel()), uint32(_fightStartHealthPct),
+        uint32(_bot->getClass()), WornItemLevelAverage(_bot), uint32(_fightStartHealthPct),
         uint32(_fightMaxAttackers), uint32(_fightEnemyLevel));
     sBotFindings->Record(BotFindingType::SoloDeath, _fightEnemyEntry, _bot->getLevel(), _bot, note);
 }
@@ -7284,7 +7286,18 @@ bool PlayerbotAI::TravelToNextZone()
     uint32 mapId = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;
     if (!BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z))
-        return false;
+    {
+        // Below the level zone moves start at (or with no zone of its level): back
+        // to the hearth, when that is somewhere else. Dipope, level 3, wandered
+        // the Hinterlands for hours with nothing to do.
+        if (_bot->GetMapId() == _bot->m_homebindMapId
+            && _bot->GetExactDist2d(_bot->m_homebindX, _bot->m_homebindY) <= BOT_HEARTH_HOME_RANGE)
+            return false;
+        mapId = _bot->m_homebindMapId;
+        x = _bot->m_homebindX;
+        y = _bot->m_homebindY;
+        z = _bot->m_homebindZ;
+    }
 
     ClearTravelDestination();
     _pendingTeleport.mapId = mapId;
