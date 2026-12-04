@@ -15,6 +15,7 @@
 #include "MapManager.h"
 #include "MotionMaster.h"
 #include "ObjectMgr.h"
+#include "QuestDef.h"
 #include "Player.h"
 #include "SharedDefines.h"
 #include "World.h"
@@ -24,6 +25,7 @@
 #include <cmath>
 #include <cstdio>
 #include <random>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -149,8 +151,80 @@ namespace
         return false;
     }
 
+    // Zone levels from the world DB's own quests. The table above is AC's WotLK
+    // list, and Cataclysm moved most old-world zones: it has Azshara at 45-52 (its
+    // quests are 11-20 in 5.4.8), the Swamp of Sorrows at 36-46 (52-55) and the
+    // Western Plaguelands at 50-60 (35-40), so bots went where every quest was grey
+    // or too high for them.
+    constexpr uint32 kZoneQuestsNeeded = 15;
+    constexpr uint8 kZoneLevelsAbove = 2;
+    // Wider than this is not a levelling zone (a capital's quests span every level).
+    constexpr uint8 kZoneMaxSpread = 15;
+    std::unordered_map<uint32, std::pair<uint8, uint8>> g_questBrackets;
+    bool g_questBracketsReady = false;
+
+    // Quests a bot questing alone takes (as PlayerbotAI::IsQuestWorthTaking) from an NPC.
+    bool CountsForZoneLevel(Quest const* quest)
+    {
+        if (quest->GetZoneOrSort() <= 0 || quest->GetQuestLevel() <= 0 || quest->GetQuestLevel() > 90)
+            return false;
+        if (quest->IsRepeatable() || quest->IsSeasonal() || quest->GetSuggestedPlayers() >= 2)
+            return false;
+        switch (quest->GetType())
+        {
+            case 1: case 41: case 62: case 81: case 83: case 85: case 88: case 89: case 98:
+                return false;
+            default:
+                return true;
+        }
+    }
+
+    void BuildQuestBrackets()
+    {
+        if (g_questBracketsReady)
+            return;
+        g_questBracketsReady = true;
+
+        std::unordered_set<uint32> started;
+        if (QuestRelations const* relations = sObjectMgr->GetCreatureQuestRelationMap())
+            for (auto const& relation : *relations)
+                started.insert(relation.second);
+
+        std::unordered_map<uint32, std::vector<uint8>> levels;
+        for (auto const& entry : sObjectMgr->GetQuestTemplates())
+        {
+            Quest const* quest = entry.second;
+            if (!quest || !started.count(quest->GetQuestId()) || !CountsForZoneLevel(quest))
+                continue;
+            levels[uint32(quest->GetZoneOrSort())].push_back(uint8(quest->GetQuestLevel()));
+        }
+
+        for (auto& zone : levels)
+        {
+            std::vector<uint8>& list = zone.second;
+            if (list.size() < kZoneQuestsNeeded)
+                continue;
+            std::sort(list.begin(), list.end());
+            uint8 const low = list[list.size() / 10];
+            uint8 const high = list[std::min<size_t>(list.size() - 1, list.size() * 9 / 10)];
+            if (high - low > kZoneMaxSpread)
+                continue;
+            g_questBrackets[zone.first] = std::make_pair(low, uint8(std::min<uint32>(90, high + kZoneLevelsAbove)));
+        }
+        SF_LOG_INFO("modules", "[mod-playerbots] Zone levels from quests: %u zones (%u with too few quests use the built-in list).",
+            uint32(g_questBrackets.size()), uint32(levels.size() - g_questBrackets.size()));
+    }
+
     bool BracketForZone(uint32 zoneId, uint8& minLevel, uint8& maxLevel)
     {
+        BuildQuestBrackets();
+        auto const fromQuests = g_questBrackets.find(zoneId);
+        if (fromQuests != g_questBrackets.end())
+        {
+            minLevel = fromQuests->second.first;
+            maxLevel = fromQuests->second.second;
+            return true;
+        }
         for (ZoneBracket const& b : kZoneBrackets)
         {
             if (b.zoneId != zoneId)
