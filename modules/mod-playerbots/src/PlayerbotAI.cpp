@@ -235,6 +235,10 @@ namespace
     constexpr float BOT_QUEST_STARTER_RADIUS = 400.0f;
     constexpr uint32 BOT_QUEST_STARTER_SEARCH_MS = 15 * IN_MILLISECONDS;
     constexpr uint32 BOT_QUEST_STARTER_RETRY_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // A spot the bot found no path to is not travelled to again for this long;
+    // destinations this close to it count as the same spot.
+    constexpr uint32 BOT_FAILED_TRAVEL_MS = 10 * MINUTE * IN_MILLISECONDS;
+    constexpr float BOT_FAILED_TRAVEL_RADIUS = 10.0f;
     // Skip quest NPCs with no takeable/turn-in work (bugged flags, wrong phase,
     // already done). Re-check after this so level-ups can unlock them later.
     constexpr uint32 BOT_QUEST_NPC_IGNORE_MS = 10 * MINUTE * IN_MILLISECONDS;
@@ -660,6 +664,8 @@ bool PlayerbotAI::SetTravelDestination(uint32 mapId, float x, float y, float z)
         return false;
     if (_bot->GetMapId() != mapId)
         return false;
+    if (IsFailedTravelSpot(mapId, x, y))
+        return false;
 
     _bot->UpdateAllowedPositionZ(x, y, z);
     _travel.mapId = mapId;
@@ -875,6 +881,8 @@ bool PlayerbotAI::RunTravel()
             why, moved.pathType, _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ(),
             _travel.x, _travel.y, _travel.z, moved.destZ, _bot->GetExactDist(_travel.x, _travel.y, _travel.z));
         sBotFindings->RecordAt(BotFindingType::PathFailed, _bot, _travel.x, _travel.y, _travel.z, note);
+        if (moved.why == BotMovement::MoveFail::NoPath || moved.why == BotMovement::MoveFail::BadCoords)
+            _failedTravel.push_back({ _travel.mapId, _travel.x, _travel.y, getMSTime() + BOT_FAILED_TRAVEL_MS });
         // No path to a vendor hub: pass it over like an empty one, or the vendor
         // action sends the bot back at once (Gilneas: 100 failures in 10 minutes).
         if (_vendorHubTravelGuid)
@@ -888,10 +896,23 @@ bool PlayerbotAI::RunTravel()
     return true;
 }
 
+bool PlayerbotAI::IsFailedTravelSpot(uint32 mapId, float x, float y)
+{
+    uint32 const now = getMSTime();
+    _failedTravel.erase(std::remove_if(_failedTravel.begin(), _failedTravel.end(),
+        [now](FailedTravel const& spot) { return int32(spot.until - now) <= 0; }), _failedTravel.end());
+    for (FailedTravel const& spot : _failedTravel)
+        if (spot.mapId == mapId && std::hypot(spot.x - x, spot.y - y) <= BOT_FAILED_TRAVEL_RADIUS)
+            return true;
+    return false;
+}
+
 bool PlayerbotAI::BeginTravelTo(float x, float y, float z, Player* from, bool acknowledge)
 {
     if (!_bot)
         return false;
+    // An order from a player is tried even where the bot failed on its own.
+    _failedTravel.clear();
     if (_clientControlled)
     {
         if (acknowledge)
@@ -7194,7 +7215,11 @@ bool PlayerbotAI::TravelToQuestStarter()
             // A quest of the bot's own level range: not grey, and not one of a higher zone
             // that only has a low minimum level.
             int32 const questLevel = quest->GetQuestLevel() > 0 ? quest->GetQuestLevel() : int32(quest->GetMinLevel());
-            worthTrip = questLevel + BOT_QUEST_FAR_LEVEL_GAP >= botLevel && questLevel <= botLevel + 2;
+            // Holiday, class and profession quests that scale to the player say nothing
+            // about the zone: a Midsummer Flame Keeper in Silithus offers a level-1 bot
+            // "level 1" quests.
+            bool const scaling = quest->GetQuestLevel() <= 0 && quest->GetZoneOrSort() < 0;
+            worthTrip = !scaling && questLevel + BOT_QUEST_FAR_LEVEL_GAP >= botLevel && questLevel <= botLevel + 2;
         }
         if (!available)
             continue;
@@ -7206,7 +7231,7 @@ bool PlayerbotAI::TravelToQuestStarter()
 
         BotSpawn spawn;
         if (!sBotSpawnIndex->FindNearest(entry, false, _bot->GetMapId(), _bot->GetPositionX(),
-            _bot->GetPositionY(), _bot->GetPositionZ(), true, spawn))
+            _bot->GetPositionY(), _bot->GetPositionZ(), true, spawn, _bot))
             continue;
         float const dist = _bot->GetExactDist(spawn.x, spawn.y, spawn.z);
         if (dist >= bestDist)
@@ -7233,10 +7258,10 @@ bool PlayerbotAI::TravelToQuestStarter()
     }
     if (!bestEntry)
         return TravelToNextZone();
-    if (!TravelToSpawn(best))
-        return false;
+    // A giver the bot cannot travel to (no path last time) waits its turn too, so
+    // the next search tries the one after it.
     _starterRetry[bestEntry] = now + BOT_QUEST_STARTER_RETRY_MS;
-    return true;
+    return TravelToSpawn(best);
 }
 
 // The quest log is empty and no giver on this map has a quest for the bot: it

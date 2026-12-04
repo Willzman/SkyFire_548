@@ -7,8 +7,10 @@
 #include "Creature.h"
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
+#include "GameEventMgr.h"
 #include "Log.h"
 #include "ObjectMgr.h"
+#include "Player.h"
 #include "QuestDef.h"
 
 #include <algorithm>
@@ -24,7 +26,10 @@ BotSpawnIndex* BotSpawnIndex::instance()
 void BotSpawnIndex::LoadSpawns(char const* table, RowVec& rows)
 {
     rows.clear();
-    QueryResult result = WorldDatabase.PQuery("SELECT id, map, position_x, position_y, position_z FROM %s", table);
+    // A spawn in several events is listed once per event; each row is judged on its own.
+    QueryResult result = WorldDatabase.PQuery(
+        "SELECT s.id, s.map, s.position_x, s.position_y, s.position_z, s.phaseId, s.phaseGroup, COALESCE(e.eventEntry, 0) "
+        "FROM %s s LEFT JOIN game_event_%s e ON e.guid = s.guid", table, table);
     if (!result)
         return;
 
@@ -38,6 +43,9 @@ void BotSpawnIndex::LoadSpawns(char const* table, RowVec& rows)
         row.spawn.x = fields[2].GetFloat();
         row.spawn.y = fields[3].GetFloat();
         row.spawn.z = fields[4].GetFloat();
+        row.spawn.phaseId = fields[5].GetUInt32();
+        row.spawn.phaseGroup = fields[6].GetUInt32();
+        row.spawn.gameEvent = fields[7].GetInt32();
         rows.push_back(row);
     } while (result->NextRow());
 
@@ -188,6 +196,12 @@ void BotSpawnIndex::Load()
     LoadSpawns("creature", _creatures);
     LoadSpawns("gameobject", _gameobjects);
 
+    _areaPhases.clear();
+    if (QueryResult result = WorldDatabase.Query("SELECT DISTINCT PhaseId FROM phase_area"))
+        do
+            _areaPhases.insert(result->Fetch()[0].GetUInt32());
+        while (result->NextRow());
+
     _creatureStarters.clear();
     _creatureStarterEntries.clear();
     _gameobjectStarters.clear();
@@ -229,8 +243,37 @@ bool BotSpawnIndex::HasSpawn(uint32 entry, bool gameobject) const
     return it != rows.end() && it->entry == entry;
 }
 
+bool BotSpawnIndex::IsPhaseReachable(uint32 phaseId, Player const* viewer) const
+{
+    // 169 is the default phase: a player with no phase sees it (WorldObject::IsPhased).
+    return viewer->IsPhased(phaseId) || _areaPhases.count(phaseId)
+        || (phaseId == 169 && viewer->GetPhases().empty());
+}
+
+bool BotSpawnIndex::IsSpawnUsable(BotSpawn const& spawn, Player const* viewer) const
+{
+    if (spawn.gameEvent)
+    {
+        bool const running = sGameEventMgr->IsActiveEvent(uint16(spawn.gameEvent > 0 ? spawn.gameEvent : -spawn.gameEvent));
+        if (running != (spawn.gameEvent > 0))
+            return false;
+    }
+    if (!viewer)
+        return true;
+    if (spawn.phaseId)
+        return IsPhaseReachable(spawn.phaseId, viewer);
+    if (spawn.phaseGroup)
+    {
+        for (uint32 phase : GetPhasesForGroup(spawn.phaseGroup))
+            if (IsPhaseReachable(phase, viewer))
+                return true;
+        return false;
+    }
+    return true;
+}
+
 bool BotSpawnIndex::FindNearest(uint32 entry, bool gameobject, uint32 mapId, float x, float y, float z,
-    bool sameMapOnly, BotSpawn& out) const
+    bool sameMapOnly, BotSpawn& out, Player const* viewer) const
 {
     RowVec const& rows = gameobject ? _gameobjects : _creatures;
     auto it = std::lower_bound(rows.begin(), rows.end(), entry,
@@ -243,6 +286,8 @@ bool BotSpawnIndex::FindNearest(uint32 entry, bool gameobject, uint32 mapId, flo
     for (; it != rows.end() && it->entry == entry; ++it)
     {
         BotSpawn const& spawn = it->spawn;
+        if (viewer && !IsSpawnUsable(spawn, viewer))
+            continue;
         if (spawn.mapId != mapId)
         {
             // A spawn out in the world is worth more than one inside an instance.
