@@ -14,7 +14,10 @@
 
 #include "Define.h"
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
+
+class Player;
 
 struct BotSpawn
 {
@@ -22,6 +25,10 @@ struct BotSpawn
     float x = 0.0f;
     float y = 0.0f;
     float z = 0.0f;
+    uint32 phaseId = 0;     // creature/gameobject phaseId (0: none)
+    uint32 phaseGroup = 0;  // creature/gameobject phaseGroup (0: none)
+    int32 gameEvent = 0;    // game_event_creature/gameobject eventEntry: > 0 only while the event
+                            // runs, < 0 only while it does not, 0 always
 };
 
 // How a creature gives quest credit through its SmartAI script (smart_scripts
@@ -56,8 +63,15 @@ public:
     // Nearest spawn of the entry. Same-map spawns always win; with
     // sameMapOnly = false a spawn on another map is returned when the entry
     // does not exist on mapId at all. False when there is no such spawn.
+    // With a viewer, spawns IsSpawnUsable() rejects for it are passed over.
     bool FindNearest(uint32 entry, bool gameobject, uint32 mapId, float x, float y, float z,
-        bool sameMapOnly, BotSpawn& out) const;
+        bool sameMapOnly, BotSpawn& out, Player const* viewer = nullptr) const;
+
+    // False for a spawn that is not in the world now (its game event is not
+    // running, or it is removed while one runs) or that stands in a phase the
+    // viewer is not in and will not enter by walking there (a phase given by
+    // a quest aura rather than by an area in `phase_area`).
+    bool IsSpawnUsable(BotSpawn const& spawn, Player const* viewer) const;
 
     // Creature / gameobject entries that start the quest (empty when none).
     std::vector<uint32> const& GetCreatureStarters(uint32 questId) const;
@@ -91,6 +105,7 @@ private:
     typedef std::unordered_map<uint32, std::vector<uint32>> EntryMap;
 
     static void LoadSpawns(char const* table, RowVec& rows);
+    bool IsPhaseReachable(uint32 phaseId, Player const* viewer) const;
     static std::vector<uint32> const& Lookup(EntryMap const& map, uint32 key);
     void LoadItemDroppers();
     void LoadScriptCreditSources();
@@ -105,6 +120,9 @@ private:
     EntryMap _itemContainers;
     EntryMap _killCreditSources;
     std::unordered_map<uint32, std::vector<BotCreditSource>> _scriptCreditSources;
+    // Phases some area puts a player in (`phase_area`), so a spawn in one is
+    // worth walking to even while the bot is not in that phase yet.
+    std::unordered_set<uint32> _areaPhases;
 };
 
 #define sBotSpawnIndex BotSpawnIndex::instance()

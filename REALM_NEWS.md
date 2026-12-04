@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-03
+
+- Bots no longer travel to holiday NPCs whose event is not on (low-level bots kept dying in Silithus and the Plaguelands), no longer wait at quest givers they cannot see in Gilneas, and stop walking at the same unreachable ledge over and over.
+
 ## 2026-11-30
 
 - Grim Batol: the packs that stood five and six deep on one spot are gone, as are the doubled trogg groups and the doubled Battered Red Drakes; about a thousand other mobs standing on top of an identical one were removed across the world, dungeons and scenarios.

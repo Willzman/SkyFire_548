@@ -489,6 +489,18 @@ private:
     // Counts time next to target without line of sight; true once it is given up on.
     bool NoteTargetLineOfSight(Unit* target);
     uint8 _travelFailCount = 0;
+    // Spots the travel action found no path to: not set as a destination again
+    // until `until` (getMSTime()), or a bot walks at a ledge every few seconds
+    // (Murawoka, Sunspire: 228 failures in 13 minutes).
+    struct FailedTravel
+    {
+        uint32 mapId;
+        float x;
+        float y;
+        uint32 until;
+    };
+    std::vector<FailedTravel> _failedTravel;
+    bool IsFailedTravelSpot(uint32 mapId, float x, float y);
     std::unordered_map<std::string, TravelPoint> _savedPositions;
     bool _forceVendor = false;
     bool _forceSellAll = false;
