@@ -88,7 +88,7 @@ namespace
     constexpr uint32 BOT_STILL_MS = 5 * MINUTE * IN_MILLISECONDS;
     // A destination this close across but this far above or below (a lift, a
     // tower, a mesa) that the bot cannot walk to is reached as by the lift.
-    constexpr float BOT_LIFT_MAX_ACROSS = 120.0f;
+    constexpr float BOT_LIFT_MAX_ACROSS = 150.0f;
     constexpr float BOT_LIFT_MIN_RISE = 15.0f;
     // Within this range a target without line of sight is inside or behind world
     // geometry (a ranged bot farther out may just need to step around a corner).
@@ -757,6 +757,26 @@ bool PlayerbotAI::SetTravelDestination(uint32 mapId, float x, float y, float z)
     return true;
 }
 
+bool PlayerbotAI::TryTravelByLift()
+{
+    if (!_travel.active || _bot->GetGroup() || sPlayerbotMgr->GetQuestTeleportDistance() <= 0.0f
+        || _bot->GetMapId() != _travel.mapId)
+        return false;
+    float const rise = std::fabs(_travel.z - _bot->GetPositionZ());
+    if (_bot->GetExactDist2d(_travel.x, _travel.y) > BOT_LIFT_MAX_ACROSS || rise < BOT_LIFT_MIN_RISE)
+        return false;
+    SF_LOG_DEBUG("modules", "[mod-playerbots] %s could not walk %.0f yd up or down to %.1f %.1f %.1f: taken there.",
+        _bot->GetName().c_str(), rise, _travel.x, _travel.y, _travel.z);
+    _pendingTeleport.mapId = _travel.mapId;
+    _pendingTeleport.x = _travel.x;
+    _pendingTeleport.y = _travel.y;
+    _pendingTeleport.z = _travel.z;
+    _pendingTeleport.active = true;
+    ClearTravelDestination();
+    BotMovement::StopAndIdle(_bot);
+    return true;
+}
+
 void PlayerbotAI::ClearTravelDestination()
 {
     _travel.active = false;
@@ -918,21 +938,8 @@ bool PlayerbotAI::RunTravel()
     {
         // Up a lift or a tower the paths do not climb (the Thunder Bluff mesas:
         // Womijemo kept walking under them): go up as the lift would take it.
-        float const across = _bot->GetExactDist2d(_travel.x, _travel.y);
-        if (!_bot->GetGroup() && sPlayerbotMgr->GetQuestTeleportDistance() > 0.0f && _bot->GetMapId() == _travel.mapId
-            && across <= BOT_LIFT_MAX_ACROSS && std::fabs(_travel.z - _bot->GetPositionZ()) >= BOT_LIFT_MIN_RISE)
-        {
-            SF_LOG_DEBUG("modules", "[mod-playerbots] %s could not walk %.0f yd up or down to %.1f %.1f %.1f: taken there.",
-                _bot->GetName().c_str(), std::fabs(_travel.z - _bot->GetPositionZ()), _travel.x, _travel.y, _travel.z);
-            _pendingTeleport.mapId = _travel.mapId;
-            _pendingTeleport.x = _travel.x;
-            _pendingTeleport.y = _travel.y;
-            _pendingTeleport.z = _travel.z;
-            _pendingTeleport.active = true;
-            ClearTravelDestination();
-            BotMovement::StopAndIdle(_bot);
+        if (TryTravelByLift())
             return true;
-        }
 
         char note[200];
         snprintf(note, sizeof(note), "no closer than %.0f yd for %u s on the way to %.1f %.1f %.1f; now at %.1f %.1f %.1f",
@@ -969,6 +976,10 @@ bool PlayerbotAI::RunTravel()
         _travelFailCount = 0;
         return true;
     }
+
+    // Down from a mesa there is often no path at all (only the lift).
+    if (moved.why == BotMovement::MoveFail::NoPath && TryTravelByLift())
+        return true;
 
     if (++_travelFailCount >= 5)
     {
