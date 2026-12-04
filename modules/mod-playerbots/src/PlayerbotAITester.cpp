@@ -266,7 +266,7 @@ bool PlayerbotAI::IsQuestWorthTaking(Quest const* quest) const
 
     int32 const botLevel = int32(_bot->getLevel());
     int32 const questLevel = _bot->GetQuestLevel(quest);
-    if (botLevel > questLevel + int32(sWorld->getIntConfig(CONFIG_QUEST_LOW_LEVEL_HIDE_DIFF)))
+    if (botLevel > questLevel + int32(sWorld->getIntConfig(WorldIntConfigs::CONFIG_QUEST_LOW_LEVEL_HIDE_DIFF)))
         return false;
     if (questLevel > botLevel + BOT_QUEST_MAX_LEVELS_ABOVE)
         return false;
