@@ -28,6 +28,8 @@
 
 #include <cstdio>
 #include <filesystem>
+#include <map>
+#include <mutex>
 #include <unordered_map>
 
 u_map_magic MapMagic = { {'M', 'A', 'P', 'S'} };
