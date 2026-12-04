@@ -90,6 +90,11 @@ namespace
     constexpr float BOT_NO_LOS_NEAR = 8.0f;
     constexpr uint32 BOT_NO_LOS_GIVE_UP_MS = 10 * IN_MILLISECONDS;
     constexpr uint32 BOT_UNREACHABLE_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // Progress watchdogs (AC NewRpgBaseAction::MoveFarTo): a bot that has not got
+    // this much closer to what it is walking to in this long gives up on it.
+    constexpr float BOT_PROGRESS_STEP = 5.0f;
+    constexpr uint32 BOT_APPROACH_GIVE_UP_MS = 20 * IN_MILLISECONDS;
+    constexpr uint32 BOT_TRAVEL_GIVE_UP_MS = 45 * IN_MILLISECONDS;
 
     // Nearest unit worth grinding. Besides the units the bot gave up on, it passes over
     // what AC's GrindTargetValue::FindTargetForGrinding skips: no XP (gray, critters,
@@ -676,6 +681,8 @@ bool PlayerbotAI::SetTravelDestination(uint32 mapId, float x, float y, float z)
     _travel.z = z;
     _travel.active = true;
     _travelFailCount = 0;
+    _travelBest = _bot->GetExactDist(x, y, z);
+    _travelNoProgressMs = 0;
     _wanderAnchor.mapId = mapId;
     _wanderAnchor.x = x;
     _wanderAnchor.y = y;
@@ -842,6 +849,35 @@ bool PlayerbotAI::RunTravel()
         ClearTravelDestination();
         // Keep mount if master is still mounted; otherwise Sync will dismount.
         SyncMountWithMaster();
+        BotMovement::StopAndIdle(_bot);
+        return true;
+    }
+
+    // A route that keeps being found but never brings the bot closer (it slides
+    // along a wall, bounces off a ledge or walks a loop) is given up like a
+    // route that cannot be found.
+    float const travelDist = _bot->GetExactDist(_travel.x, _travel.y, _travel.z);
+    if (travelDist < _travelBest - BOT_PROGRESS_STEP)
+    {
+        _travelBest = travelDist;
+        _travelNoProgressMs = 0;
+    }
+    else if ((_travelNoProgressMs += BOT_AI_UPDATE_INTERVAL) >= BOT_TRAVEL_GIVE_UP_MS)
+    {
+        char note[200];
+        snprintf(note, sizeof(note), "no closer than %.0f yd for %u s on the way to %.1f %.1f %.1f; now at %.1f %.1f %.1f",
+            _travelBest, BOT_TRAVEL_GIVE_UP_MS / IN_MILLISECONDS, _travel.x, _travel.y, _travel.z,
+            _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ());
+        sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
+            _bot->GetPositionZ(), note);
+        _failedTravel.push_back({ _travel.mapId, _travel.x, _travel.y, getMSTime() + BOT_FAILED_TRAVEL_MS });
+        if (_vendorHubTravelGuid)
+        {
+            if (_emptyVendorHubs.empty())
+                _emptyVendorHubsSince = getMSTime();
+            _emptyVendorHubs.insert(_vendorHubTravelGuid);
+        }
+        ClearTravelDestination();
         BotMovement::StopAndIdle(_bot);
         return true;
     }
@@ -2260,6 +2296,9 @@ bool PlayerbotAI::HandleCombat()
     // Next to it with no line of sight for a while: it cannot be hit from here.
     if (NoteTargetLineOfSight(target))
         return false;
+    // Walking to it out of combat and getting no closer: it cannot be reached.
+    if (NoteTargetProgress(target))
+        return false;
 
     // Only abort eat/drink once we actually have something to fight.
     StopResting();
@@ -2788,7 +2827,57 @@ bool PlayerbotAI::NoteTargetLineOfSight(Unit* target)
         target->GetName().c_str(), target->ToCreature() ? target->ToCreature()->GetEntry() : 0u, _bot->GetDistance(target));
     sBotFindings->RecordAt(BotFindingType::Stuck, _bot, target->GetPositionX(), target->GetPositionY(),
         target->GetPositionZ(), note);
+    PassOverTarget(target);
+    return true;
+}
 
+bool PlayerbotAI::NoteTargetProgress(Unit* target)
+{
+    // Only a target the bot walks to on its own: in a fight, in a group or under
+    // a player's order it keeps trying.
+    if (!target || _clientControlled || _bot->IsInCombat() || _bot->GetGroup()
+        || _forcedTargetGuid == target->GetGUID() || IsQuestTesting())
+    {
+        _approachGuid = 0;
+        return false;
+    }
+
+    // In range to hit it: not stuck (line of sight is NoteTargetLineOfSight's job).
+    float const dist = _bot->GetDistance(target);
+    if (_bot->IsWithinMeleeRange(target) || (dist <= BOT_CAST_DIST && _bot->IsWithinLOSInMap(target)))
+    {
+        _approachGuid = 0;
+        return false;
+    }
+
+    if (target->GetGUID() != _approachGuid)
+    {
+        _approachGuid = target->GetGUID();
+        _approachBest = dist;
+        _approachMs = 0;
+        return false;
+    }
+    if (dist < _approachBest - BOT_PROGRESS_STEP)
+    {
+        _approachBest = dist;
+        _approachMs = 0;
+        return false;
+    }
+    if ((_approachMs += BOT_AI_UPDATE_INTERVAL) < BOT_APPROACH_GIVE_UP_MS)
+        return false;
+
+    char note[200];
+    snprintf(note, sizeof(note), "could not get closer to %s (entry %u) than %.0f yd in %u s; passed over for 10 minutes",
+        target->GetName().c_str(), target->ToCreature() ? target->ToCreature()->GetEntry() : 0u, _approachBest,
+        BOT_APPROACH_GIVE_UP_MS / IN_MILLISECONDS);
+    sBotFindings->RecordAt(BotFindingType::Stuck, _bot, target->GetPositionX(), target->GetPositionY(),
+        target->GetPositionZ(), note);
+    PassOverTarget(target);
+    return true;
+}
+
+void PlayerbotAI::PassOverTarget(Unit* target)
+{
     for (auto it = _unreachableTargets.begin(); it != _unreachableTargets.end();)
     {
         if (int32(it->second - getMSTime()) <= 0)
@@ -2799,6 +2888,7 @@ bool PlayerbotAI::NoteTargetLineOfSight(Unit* target)
     _unreachableTargets[target->GetGUID()] = getMSTime() + BOT_UNREACHABLE_MS;
     _noLosGuid = 0;
     _noLosMs = 0;
+    _approachGuid = 0;
     if (_forcedTargetGuid == target->GetGUID())
         ClearForcedTarget();
     _targets.SetCurrentTarget(nullptr);
@@ -2806,7 +2896,6 @@ bool PlayerbotAI::NoteTargetLineOfSight(Unit* target)
     _bot->AttackStop();
     _bot->SetSelection(0);
     BotMovement::StopAndIdle(_bot);
-    return true;
 }
 
 Unit* PlayerbotAI::SelectQuestObjectiveTarget()
