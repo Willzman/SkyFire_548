@@ -659,6 +659,7 @@ private:
     // and a solo quest (no group, dungeon, raid, PvP, scenario or legendary type, no
     // suggested group size). A grouped bot takes what its leader takes.
     bool IsQuestWorthTaking(Quest const* quest) const;
+    bool CanReachQuestEnder(Quest const* quest) const;
     // AC NewRpgBaseAction::OrganizeQuestLog: with fewer than 2 free slots, drop the
     // quests that are no longer worth taking (grey by now, or never doable alone).
     void OrganizeQuestLog();

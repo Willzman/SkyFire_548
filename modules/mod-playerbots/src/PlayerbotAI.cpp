@@ -7480,9 +7480,11 @@ bool PlayerbotAI::TravelToQuestStarter()
 
 // Nothing in the quest log is worth doing and no giver on this map has a quest for
 // the bot: it has outgrown the zone, so it moves on as a player would, to a zone of
-// its level, and leaves its grey quests behind. A quest ready to hand in, or one
-// still worth doing, keeps it here. (Only an empty log counted before: Womijemo,
-// level 14, wandered Mulgore with 20 quests, most of them grey.)
+// its level, and leaves its grey quests behind. A quest ready to hand in at an
+// ender it can reach, or one still worth doing, keeps it here. (Only an empty log
+// counted before: Womijemo, level 14, wandered Mulgore with 20 quests, most of
+// them grey; Banohul held two finished quests whose enders are missing or only in
+// Ragefire Chasm.)
 bool PlayerbotAI::TravelToNextZone()
 {
     if (!_bot || _clientControlled || _bot->GetGroup() || _pendingTeleport.active || IsQuestTesting())
@@ -7496,7 +7498,10 @@ bool PlayerbotAI::TravelToNextZone()
         if (!questId)
             continue;
         Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
-        if (!quest || _bot->GetQuestStatus(questId) == QUEST_STATUS_COMPLETE || IsQuestWorthTaking(quest))
+        if (!quest)
+            return false;
+        bool const complete = _bot->GetQuestStatus(questId) == QUEST_STATUS_COMPLETE;
+        if (complete ? CanReachQuestEnder(quest) : IsQuestWorthTaking(quest))
             return false;
         leftBehind.push_back(questId);
     }
