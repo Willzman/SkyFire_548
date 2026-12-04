@@ -237,7 +237,8 @@ public:
     void GetBotActivityCounts(uint32& full, uint32& slow, uint32& dormant) const;
 
     uint32 GetActiveBotCount() const { return uint32(_bots.size()); }
-    uint32 GetRandomBotCount() const { return uint32(_randomBots.size()); }
+    uint32 GetRandomBotCount() const { return RandomPoolCount(); }
+    uint32 GetTestBotCount() const { return uint32(_testBots.size()); }
     uint32 GetCandidateCount() const { return uint32(_candidates.size()); }
     uint32 GetPendingLoginCount() const { return uint32(_pendingLogins.size()); }
     uint32 GetLoginsPerTick() const { return _loginsPerTick; }

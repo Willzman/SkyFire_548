@@ -300,7 +300,8 @@ public:
         handler->PSendSysMessage("Login pacing: %u per tick, max %u pending (Init.PerTick=%u is gear only).",
             sPlayerbotMgr->GetLoginsPerTick(), sPlayerbotMgr->GetMaxPendingLogins(),
             sPlayerbotMgr->GetInitPerTick());
-        handler->PSendSysMessage("Active bots: %u.", sPlayerbotMgr->GetActiveBotCount());
+        handler->PSendSysMessage("Active bots: %u (test bots: %u).", sPlayerbotMgr->GetActiveBotCount(),
+            sPlayerbotMgr->GetTestBotCount());
         uint32 full = 0;
         uint32 slow = 0;
         uint32 dormant = 0;
