@@ -667,6 +667,9 @@ private:
     // suggested group size). A grouped bot takes what its leader takes.
     bool IsQuestWorthTaking(Quest const* quest) const;
     bool CanReachQuestEnder(Quest const* quest) const;
+    // The bot stood still for minutes at the site of these quests: it cannot work
+    // on them (a vehicle quest's credit marker on a ledge), so they are dropped.
+    void DropQuestsAtStuckSite();
     // AC NewRpgBaseAction::OrganizeQuestLog: with fewer than 2 free slots, drop the
     // quests that are no longer worth taking (grey by now, or never doable alone).
     void OrganizeQuestLog();

@@ -440,6 +440,39 @@ bool PlayerbotAI::CanReachQuestEnder(Quest const* quest) const
     return map && !map->Instanceable();
 }
 
+void PlayerbotAI::DropQuestsAtStuckSite()
+{
+    if (!_bot || !_quests)
+        return;
+    std::vector<uint32> drop;
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+            continue;
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        BotSpawn spawn;
+        if (!quest || !FindObjectiveSpawn(quest, spawn) || spawn.mapId != _bot->GetMapId()
+            || _bot->GetExactDist(spawn.x, spawn.y, spawn.z) > STALL_SITE_RANGE)
+            continue;
+        drop.push_back(questId);
+    }
+    for (uint32 questId : drop)
+    {
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        bool supported = false;
+        uint32 objectId = 0;
+        std::string const objective = DescribeOpenObjective(quest, supported, objectId);
+        sBotFindings->Record(BotFindingType::QuestStalled, questId, objectId, _bot,
+            objective + " (the bot stood still at the site for 5 minutes)");
+        // Not taken again this session: Banohul went back to What Tomorrow Brings
+        // (a telescope vehicle; its credit marker stands on a ledge) 58 times.
+        MarkQuestAbandoned(questId, true);
+        if (sPlayerbotMgr->ShouldAbandonStalledQuests())
+            AbandonQuest(questId);
+    }
+}
+
 void PlayerbotAI::AbandonQuest(uint32 questId)
 {
     if (!_bot)
