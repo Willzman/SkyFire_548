@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-04
 
+- Bots that have outgrown their zone move on to one of their level even when their quest log still holds grey quests.
 - Bots now wear the quest rewards and drops they pick up (many were still in starting gear), and only hunters use bows, guns and crossbows, so rogues no longer fight with a rifle.
 - Bots questing alone skip grey, group, dungeon and holiday quests and drop old ones when their quest log fills up, so they keep moving through a zone instead of holding quests they will never finish.
 - Bots on their own no longer pull elites, mobs well above their level, packs, or mobs another player has already tagged, and they rest to 65% health before the next fight.
