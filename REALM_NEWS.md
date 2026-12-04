@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-04
 
+- Bots that finish a zone pick up the next zone's quest from the Hero's Call or Warchief's Command board, as players do.
 - Bots use vehicles: they fire a vehicle's weapons at quest targets, ride along on scripted rides, and click the NPCs a quest asks them to.
 - Bots moving on to a new zone pick one whose quests match their level in this version of the game.
 - Bots reach NPCs up on the Thunder Bluff mesas and similar lifts, and no longer stand for minutes at quests they cannot do.
