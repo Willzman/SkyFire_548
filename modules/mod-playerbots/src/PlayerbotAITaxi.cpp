@@ -122,7 +122,7 @@ namespace
         FlightMasterCheck(Player* bot, float range) : _bot(bot), _range(range) { }
         bool operator()(Creature* c)
         {
-            if (!c->IsAlive() || !c->HasFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_FLIGHTMASTER)
+            if (!c->IsAlive() || !c->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_FLIGHTMASTER)
                 || !_bot->IsWithinDistInMap(c, _range) || _bot->IsHostileTo(c) || !_bot->CanSeeOrDetect(c))
                 return false;
             _range = _bot->GetDistance(c);
