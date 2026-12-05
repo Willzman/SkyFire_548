@@ -682,6 +682,10 @@ private:
     void ReleasePracticeCombat();
     // Empty quest log and no quest giver left on this map: move on to a zone of the bot's level.
     bool TravelToNextZone();
+    // A quest giver object (a capital's Hero's Call or Warchief's Command board)
+    // with a quest worth taking, on any map: the breadcrumb that sends a player to
+    // the next zone, Pandaria included.
+    bool TravelToBreadcrumbBoard();
     // Flight paths (PlayerbotAITaxi.cpp): learn flight points on the way, and fly a long
     // trip on one map between known points instead of teleporting.
     struct TaxiPlan
@@ -773,6 +777,7 @@ private:
     TravelDest _wanderAnchor;
     // getMSTime() before which the bot does not look for a new zone again.
     uint32 _nextZoneMs = 0;
+    std::unordered_map<uint32, uint8> _boardTrips;
     bool _pvpReleased = false;
     uint32 _pvpAdvanceMs = 0;
 };

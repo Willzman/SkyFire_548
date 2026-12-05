@@ -90,6 +90,9 @@ namespace
     // tower, a mesa) that the bot cannot walk to is reached as by the lift.
     constexpr float BOT_LIFT_MAX_ACROSS = 150.0f;
     constexpr float BOT_LIFT_MIN_RISE = 15.0f;
+    // Trips to one quest board a session: a board whose quest the bot cannot take
+    // there (another phase) does not pull it back every time it moves on.
+    constexpr uint8 BOT_BOARD_MAX_TRIPS = 2;
     // Within this range a target without line of sight is inside or behind world
     // geometry (a ranged bot farther out may just need to step around a corner).
     constexpr float BOT_NO_LOS_NEAR = 8.0f;
@@ -7577,6 +7580,12 @@ bool PlayerbotAI::TravelToNextZone()
     for (uint32 questId : leftBehind)
         AbandonQuest(questId);
     _starterRetry.clear();
+    if (TravelToBreadcrumbBoard())
+    {
+        SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left here: going to a quest board.",
+            _bot->GetName().c_str(), uint32(_bot->getLevel()));
+        return true;
+    }
     if (PlanFlight(mapId, x, y, z))
     {
         SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left here: flying to (%.1f, %.1f, %.1f).",
@@ -7594,6 +7603,55 @@ bool PlayerbotAI::TravelToNextZone()
         "moving to map %u (%.1f, %.1f, %.1f).", _bot->GetName().c_str(), uint32(_bot->getLevel()), _bot->GetMapId(),
         uint32(leftBehind.size()), mapId, x, y, z);
     return true;
+}
+
+bool PlayerbotAI::TravelToBreadcrumbBoard()
+{
+    QuestRelations const* relations = sObjectMgr->GetGOQuestRelationMap();
+    if (!relations || !sBotSpawnIndex->IsLoaded())
+        return false;
+
+    uint32 bestEntry = 0;
+    BotSpawn best;
+    bool bestSameMap = false;
+    float bestDist = 0.0f;
+    for (auto const& relation : *relations)
+    {
+        uint32 const entry = relation.first;
+        uint32 const questId = relation.second;
+        if (entry == bestEntry || _boardTrips[entry] >= BOT_BOARD_MAX_TRIPS)
+            continue;
+        GameObjectTemplate const* goInfo = sObjectMgr->GetGameObjectTemplate(entry);
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        if (!goInfo || goInfo->type != GAMEOBJECT_TYPE_QUESTGIVER || !quest)
+            continue;
+        if (_bot->GetQuestStatus(questId) != QUEST_STATUS_NONE || IsQuestAbandoned(questId) || !IsQuestWorthTaking(quest)
+            || !_bot->CanTakeQuest(quest, false) || !_bot->CanAddQuest(quest, false) || !CanReachQuestEnder(quest))
+            continue;
+
+        BotSpawn spawn;
+        if (!sBotSpawnIndex->FindNearest(entry, true, _bot->GetMapId(), _bot->GetPositionX(), _bot->GetPositionY(),
+            _bot->GetPositionZ(), false, spawn, _bot))
+            continue;
+        MapEntry const* map = sMapStore.LookupEntry(spawn.mapId);
+        if (!map || map->Instanceable() || !BotTeleportMaps::CanBotTeleportTo(_bot, spawn.mapId, 0))
+            continue;
+        bool const sameMap = spawn.mapId == _bot->GetMapId();
+        float const dist = sameMap ? _bot->GetExactDist(spawn.x, spawn.y, spawn.z) : 0.0f;
+        if (bestEntry && (bestSameMap > sameMap || (bestSameMap == sameMap && dist >= bestDist)))
+            continue;
+        bestEntry = entry;
+        best = spawn;
+        bestSameMap = sameMap;
+        bestDist = dist;
+    }
+    if (!bestEntry)
+        return false;
+
+    ++_boardTrips[bestEntry];
+    SF_LOG_DEBUG("modules", "[mod-playerbots] %s goes to quest board %u on map %u (%.1f, %.1f, %.1f).",
+        _bot->GetName().c_str(), bestEntry, best.mapId, best.x, best.y, best.z);
+    return TravelToSpawn(best);
 }
 
 void PlayerbotAI::ReleasePracticeCombat()
