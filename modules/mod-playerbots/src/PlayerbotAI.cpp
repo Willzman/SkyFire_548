@@ -5539,6 +5539,37 @@ namespace
         }
     }
 
+    // MoP weapon rules the stat weights do not see: bows, guns and crossbows are for hunters
+    // only, and a hunter wields nothing else (its shots come from the main hand, and it
+    // cannot dual-wield).
+    // Rogues and warriors still hold the Guns skill from older versions, and a rifle's DPS
+    // outscored their dagger, so they meleed with a gun. Thrown weapons left the game in MoP.
+    // Assassination (Mutilate) and Subtlety (Backstab) rogues need daggers.
+    bool UsesWeaponType(Player* bot, ItemTemplate const* proto)
+    {
+        if (proto->Class != ITEM_CLASS_WEAPON)
+            return true;
+        bool const hunter = bot->getClass() == CLASS_HUNTER;
+        if (bot->getClass() == CLASS_ROGUE)
+        {
+            uint32 const spec = bot->GetTalentSpecialization(bot->GetActiveSpec());
+            if ((spec == SPEC_ROGUE_ASSASSINATION || spec == SPEC_ROGUE_SUBTLETY)
+                && proto->SubClass != ITEM_SUBCLASS_WEAPON_DAGGER)
+                return false;
+        }
+        switch (proto->SubClass)
+        {
+            case ITEM_SUBCLASS_WEAPON_BOW:
+            case ITEM_SUBCLASS_WEAPON_GUN:
+            case ITEM_SUBCLASS_WEAPON_CROSSBOW:
+                return hunter;
+            case ITEM_SUBCLASS_WEAPON_THROWN:
+                return false;
+            default:
+                return !hunter;
+        }
+    }
+
     // Equipment slots an item of this type would go to (two for rings, trinkets and, for
     // classes that dual-wield, one-hand weapons). Bows, guns and wands are main hand in MoP.
     std::vector<uint8> RollSlots(Player* bot, ItemTemplate const* proto)
@@ -5579,7 +5610,8 @@ namespace
     float WornValue(Player* bot, uint32 specId, uint8 slot, float capBoost)
     {
         Item* worn = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
-        if (!worn || !worn->GetTemplate())
+        // A weapon the class should not wield (a rogue's rifle) is replaced by any that it should.
+        if (!worn || !worn->GetTemplate() || !UsesWeaponType(bot, worn->GetTemplate()))
             return 0.0f;
         return BotEnchants::GearValue(bot, specId, worn->GetStatTemplate(), worn, slot, capBoost);
     }
@@ -5597,7 +5629,7 @@ namespace
     {
         if (proto->Class != ITEM_CLASS_WEAPON && proto->Class != ITEM_CLASS_ARMOR)
             return false;
-        if (bot->CanUseItem(proto) != EQUIP_ERR_OK || !WearsArmorType(bot, proto))
+        if (bot->CanUseItem(proto) != EQUIP_ERR_OK || !WearsArmorType(bot, proto) || !UsesWeaponType(bot, proto))
             return false;
 
         std::vector<uint8> slots = RollSlots(bot, proto);
@@ -5694,7 +5726,9 @@ bool PlayerbotAI::IsLootUpgrade(Player* bot, ItemTemplate const* proto)
 }
 
 // Equips every bag item that beats what the bot wears by the same rule as a Need roll (as
-// AzerothCore's "equip upgrades"), best gain first. The PvP gear bag is never searched.
+// AzerothCore's "equip upgrades"), best gain first. In the PvP gear bag only items that are
+// not PvP gear are looked at: loot lands in any free slot, the gear bag's included, and
+// skipping the whole bag left bots in starting gear with their upgrades in it.
 // The replaced piece goes where the new one was. Returns how many items were equipped.
 uint32 PlayerbotAI::EquipBagUpgrades(std::vector<std::string>* equipped)
 {
@@ -5744,10 +5778,15 @@ uint32 PlayerbotAI::EquipBagUpgrades(std::vector<std::string>* equipped)
         for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
         {
             Bag* container = _bot->GetBagByPos(bag);
-            if (!container || container == gearBag)
+            if (!container)
                 continue;
             for (uint32 slot = 0; slot < container->GetBagSize(); ++slot)
-                consider(container->GetItemByPos(uint8(slot)));
+            {
+                Item* item = container->GetItemByPos(uint8(slot));
+                if (container == gearBag && item && BotGearSets::IsPvpItem(item->GetTemplate()))
+                    continue;
+                consider(item);
+            }
         }
         if (!best)
             break;
