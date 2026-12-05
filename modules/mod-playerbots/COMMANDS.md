@@ -32,6 +32,10 @@ Whisper replies with a short ack. Party/raid orders apply silently (no spam).
 | `.playerbots test status` | Queued and running tests, and the pass / fail / skipped counts since startup. |
 | `.playerbots test results [fail]` | The last 20 results, or the last 20 failures. |
 | `.playerbots test stop` | Drop the queue and abort the running tests. |
+| `.playerbots testbot add <alliance\|horde> <level> [<class>] [tank\|healer\|dps] [here\|<tele name>]` | Make one bot for a test, on its own `<AccountPrefix>TEST<n>` account, at that level, logged in at a `.tele` location (`here` = your position, in game only; the faction capital when left out), geared and specced there. It plays like a random bot but is outside the pool: no `MaxBots` or tester-crew slot, never picked for LFG or battleground fill or for an unnamed `test quest`, and only logs in when told. Name it in `test quest <id> <bot>`. |
+| `.playerbots testbot list` | The test bots, their level, class, place and whether they are online. |
+| `.playerbots testbot login <name>` | Log a test bot in again (after a restart they stay offline). |
+| `.playerbots testbot remove <name>` | Log the test bot out and delete it with its account. |
 
 ### Play-tester
 

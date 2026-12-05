@@ -205,7 +205,7 @@ namespace
     // A random bot with nothing better to do.
     bool IsFreeBot(uint64 guid, Player*& bot)
     {
-        if (!sPlayerbotMgr->IsRandomBot(guid))
+        if (!sPlayerbotMgr->IsRandomBot(guid) || sPlayerbotMgr->IsTestBot(guid))
             return false;
         PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(guid);
         bot = ai ? ai->GetBot() : nullptr;

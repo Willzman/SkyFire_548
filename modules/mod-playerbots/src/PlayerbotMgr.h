@@ -108,6 +108,19 @@ public:
     float GetVendorHubMaxDistance() const { return _vendorHubMaxDistance; }
     bool GetQuestAutoPickReward() const { return _questAutoPickReward; }
     bool IsRandomBot(uint64 characterGuid) const { return _randomBots.count(characterGuid) > 0; }
+    // A bot made with .playerbots testbot: plays like a random bot, but is not part
+    // of the pool (no MaxBots slot, no tester-crew slot, never picked for LFG, BG
+    // or an unnamed quest test) and only logs in when told to.
+    bool IsTestBot(uint64 characterGuid) const { return _testBots.count(characterGuid) > 0; }
+
+    // Test bots (.playerbots testbot). cls 0 = any class for the role; role -1 =
+    // any role the class has. mapId/x/y/z/o is where the character first logs in.
+    bool CreateTestBot(bool alliance, uint8 level, uint8 cls, int role, uint32 mapId,
+        float x, float y, float z, float o, std::string* report);
+    bool LoginTestBot(std::string const& name, std::string* report);
+    bool DeleteTestBot(std::string const& name, std::string* report);
+    void ListTestBots(std::vector<std::string>& lines) const;
+    std::string GetTestAccountPrefix() const { return _accountPrefix + "TEST"; }
 
     // Battleground / arena fill next to a queued real player (Playerbots.RandomBotJoinBG / JoinArena).
     bool IsJoinBgEnabled() const { return _joinBg; }
@@ -224,7 +237,8 @@ public:
     void GetBotActivityCounts(uint32& full, uint32& slow, uint32& dormant) const;
 
     uint32 GetActiveBotCount() const { return uint32(_bots.size()); }
-    uint32 GetRandomBotCount() const { return uint32(_randomBots.size()); }
+    uint32 GetRandomBotCount() const { return RandomPoolCount(); }
+    uint32 GetTestBotCount() const { return uint32(_testBots.size()); }
     uint32 GetCandidateCount() const { return uint32(_candidates.size()); }
     uint32 GetPendingLoginCount() const { return uint32(_pendingLogins.size()); }
     uint32 GetLoginsPerTick() const { return _loginsPerTick; }
@@ -298,7 +312,18 @@ private:
     };
 
     uint32 PopulateAccount(uint32 accountId, std::vector<PendingBotInit>* pending);
-    bool CreateOneCharacter(uint32 accountId, std::vector<PendingBotInit>* pending);
+    // Overrides for one character (test bots); 0 / -1 = as the AutoCreate settings say.
+    struct BotCreateSpec
+    {
+        int alliance = -1;
+        uint8 level = 0;
+        uint8 cls = 0;
+        int role = -1;
+    };
+    bool CreateOneCharacter(uint32 accountId, std::vector<PendingBotInit>* pending,
+        BotCreateSpec const* spec = nullptr, uint32* guidOut = nullptr);
+    bool IsTestAccount(uint32 accountId) const;
+    uint32 RandomPoolCount() const;
     void InitCreatedBot(PendingBotInit const& pending);
     bool BotNeedsGearInit(Player* bot) const;
 
@@ -438,6 +463,9 @@ private:
     std::unordered_map<uint64 /*characterGuid*/, WorldSession*> _bots;
     std::unordered_map<uint64 /*characterGuid*/, PlayerbotAI*> _ai;
     std::unordered_set<uint64 /*characterGuid*/> _randomBots; // subset managed by the pool
+    std::unordered_set<uint64 /*characterGuid*/> _testBots;   // test bots online (also in _randomBots)
+    // Role and spec of a test bot not yet geared, for its first login.
+    std::unordered_map<uint64 /*characterGuid*/, PendingBotInit> _testBotInits;
     std::unordered_set<uint64 /*characterGuid*/> _selfBots;   // real players with cast-only AI
     std::unordered_map<uint64 /*playerGuid*/, uint32> _viewerVisTimers;
 };

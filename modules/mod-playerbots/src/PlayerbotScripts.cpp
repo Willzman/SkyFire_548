@@ -279,6 +279,7 @@ public:
             { "self",   rbac::RBAC_PERM_COMMAND_GM, false, &HandlePlayerbotSelfCommand,  "", },
             { "findings", rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotFindingsCommand, "", },
             { "test",   rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotTestCommand,   "", },
+            { "testbot", rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotTestbotCommand, "", },
         };
 
         static std::vector<ChatCommand> commandTable =
@@ -299,7 +300,8 @@ public:
         handler->PSendSysMessage("Login pacing: %u per tick, max %u pending (Init.PerTick=%u is gear only).",
             sPlayerbotMgr->GetLoginsPerTick(), sPlayerbotMgr->GetMaxPendingLogins(),
             sPlayerbotMgr->GetInitPerTick());
-        handler->PSendSysMessage("Active bots: %u.", sPlayerbotMgr->GetActiveBotCount());
+        handler->PSendSysMessage("Active bots: %u (test bots: %u).", sPlayerbotMgr->GetActiveBotCount(),
+            sPlayerbotMgr->GetTestBotCount());
         uint32 full = 0;
         uint32 slow = 0;
         uint32 dormant = 0;
@@ -1030,6 +1032,147 @@ public:
     }
 
     // .playerbots test quest <id> [bot] | zone [id] | status | results [fail] | stop
+    // .playerbots testbot add <alliance|horde> <level> [class] [tank|healer|dps] [here|<tele name>]
+    // .playerbots testbot list | login <name> | remove <name>
+    // A single bot for a test, on its own account, outside the random pool.
+    static bool HandlePlayerbotTestbotCommand(ChatHandler* handler, char const* args)
+    {
+        if (!sPlayerbotMgr->IsEnabled())
+        {
+            handler->SendSysMessage("Playerbots module is disabled (set Playerbots.Enable = 1).");
+            handler->SetSentErrorMessage(true);
+            return false;
+        }
+
+        std::istringstream in(args ? args : "");
+        std::string action;
+        in >> action;
+        std::transform(action.begin(), action.end(), action.begin(),
+            [](unsigned char c) { return char(std::tolower(c)); });
+        auto usage = [handler]() -> bool
+        {
+            handler->SendSysMessage("Usage: .playerbots testbot add <alliance|horde> <level> [class] [tank|healer|dps] [here|<tele name>]");
+            handler->SendSysMessage("       .playerbots testbot list | login <name> | remove <name>");
+            handler->SetSentErrorMessage(true);
+            return false;
+        };
+
+        if (action == "list" || action.empty())
+        {
+            std::vector<std::string> lines;
+            sPlayerbotMgr->ListTestBots(lines);
+            if (lines.empty())
+                handler->SendSysMessage("No test bots.");
+            for (std::string const& line : lines)
+                handler->PSendSysMessage("%s", line.c_str());
+            return true;
+        }
+
+        if (action == "login" || action == "remove")
+        {
+            std::string name;
+            in >> name;
+            if (name.empty() || !normalizePlayerName(name))
+                return usage();
+            std::string report;
+            bool const ok = action == "login" ? sPlayerbotMgr->LoginTestBot(name, &report)
+                : sPlayerbotMgr->DeleteTestBot(name, &report);
+            handler->PSendSysMessage("%s", report.c_str());
+            if (!ok)
+                handler->SetSentErrorMessage(true);
+            return ok;
+        }
+
+        if (action != "add")
+            return usage();
+
+        std::string faction;
+        uint32 level = 0;
+        in >> faction >> level;
+        std::transform(faction.begin(), faction.end(), faction.begin(),
+            [](unsigned char c) { return char(std::tolower(c)); });
+        if ((faction != "alliance" && faction != "horde") || !level)
+            return usage();
+        bool const alliance = faction == "alliance";
+
+        static std::pair<char const*, uint8> const classes[] =
+        {
+            { "warrior", CLASS_WARRIOR }, { "paladin", CLASS_PALADIN }, { "hunter", CLASS_HUNTER },
+            { "rogue", CLASS_ROGUE }, { "priest", CLASS_PRIEST }, { "shaman", CLASS_SHAMAN },
+            { "mage", CLASS_MAGE }, { "warlock", CLASS_WARLOCK }, { "monk", CLASS_MONK }, { "druid", CLASS_DRUID },
+        };
+        uint8 cls = 0;
+        int role = -1;
+        std::string place;
+        std::string word;
+        while (in >> word)
+        {
+            std::string lower = word;
+            std::transform(lower.begin(), lower.end(), lower.begin(),
+                [](unsigned char c) { return char(std::tolower(c)); });
+            bool known = false;
+            for (auto const& c : classes)
+                if (lower == c.first)
+                {
+                    cls = c.second;
+                    known = true;
+                }
+            if (lower == "tank")
+                role = 0, known = true; // tank
+            else if (lower == "healer" || lower == "heal")
+                role = 1, known = true; // healer
+            else if (lower == "dps")
+                role = 2, known = true; // dps (PlayerbotMgr.cpp BotRole order)
+            if (!known)
+                place = place.empty() ? word : place + " " + word;
+        }
+
+        uint32 mapId = 0;
+        float x = 0.0f, y = 0.0f, z = 0.0f, o = 0.0f;
+        std::string where;
+        Player* issuer = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
+        if (place == "here")
+        {
+            if (!issuer)
+            {
+                handler->SendSysMessage("'here' only works in game; give a .tele name instead.");
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
+            mapId = issuer->GetMapId();
+            issuer->GetPosition(x, y, z, o);
+            where = "your position";
+        }
+        else
+        {
+            if (place.empty())
+                place = alliance ? "Stormwind" : "Orgrimmar";
+            GameTele const* tele = sObjectMgr->GetGameTele(place);
+            if (!tele)
+            {
+                handler->PSendSysMessage("No .tele location called '%s'.", place.c_str());
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
+            mapId = tele->mapId;
+            x = tele->position_x;
+            y = tele->position_y;
+            z = tele->position_z;
+            o = tele->orientation;
+            where = tele->name;
+        }
+
+        std::string report;
+        if (!sPlayerbotMgr->CreateTestBot(alliance, uint8(std::min<uint32>(level, 255)), cls, role, mapId, x, y, z, o, &report))
+        {
+            handler->PSendSysMessage("%s", report.c_str());
+            handler->SetSentErrorMessage(true);
+            return false;
+        }
+        handler->PSendSysMessage("%s Location: %s.", report.c_str(), where.c_str());
+        return true;
+    }
+
     static bool HandlePlayerbotTestCommand(ChatHandler* handler, char const* args)
     {
         if (!sPlayerbotMgr->IsEnabled())
