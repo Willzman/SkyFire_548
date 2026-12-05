@@ -1278,6 +1278,10 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
         if (WorldSession* session = _bot->GetSession())
             session->FinalizeBotTeleport();
 
+    // Where it was going: a bot can die on the way, in a pack far above its level
+    // between it and the objective (Depunu, Lingering Doubts in the Jade Forest).
+    TravelDest const lastTravel = _travel;
+
     _bot->ResurrectPlayer(0.5f, false);
     _bot->SpawnCorpseBones();
     ClearTravelDestination();
@@ -1319,9 +1323,13 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
                     uint32 const questId = _bot->GetQuestSlotQuestId(slot);
                     Quest const* quest = questId ? sObjectMgr->GetQuestTemplate(questId) : nullptr;
                     BotSpawn spawn;
-                    if (quest && _bot->GetQuestStatus(questId) == QUEST_STATUS_INCOMPLETE
-                        && FindObjectiveSpawn(quest, spawn) && spawn.mapId == _bot->GetMapId()
-                        && _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= SOLO_DEATH_QUEST_RANGE)
+                    if (!quest || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE
+                        || !FindObjectiveSpawn(quest, spawn) || spawn.mapId != _bot->GetMapId())
+                        continue;
+                    bool const nearDeath = _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= SOLO_DEATH_QUEST_RANGE;
+                    bool const nearGoal = lastTravel.mapId == spawn.mapId
+                        && std::hypot(lastTravel.x - spawn.x, lastTravel.y - spawn.y) <= SOLO_DEATH_QUEST_RANGE;
+                    if (nearDeath || nearGoal)
                         drop.push_back(questId);
                 }
                 for (uint32 questId : drop)
