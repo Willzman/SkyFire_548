@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-04
 
+- Bots read letters and other items that start a quest and take the quest.
 - Bots hand in and pick up quests at wanted posters and other quest objects, not only at NPCs.
 - Bots now finish "explore" quests (find a place, scout an area) instead of giving up on them.
 - Bots learn flight points as they pass flight masters and fly to far-off quests and zones instead of teleporting there.

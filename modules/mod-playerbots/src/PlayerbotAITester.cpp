@@ -192,6 +192,22 @@ bool PlayerbotAI::AcceptQuest(Quest const* quest, Object* giver)
 
     if (GameObject* object = giver->ToGameObject())
         object->AI()->QuestAccept(_bot, quest);
+    else if (giver->GetTypeId() == TypeID::TYPEID_ITEM || giver->GetTypeId() == TypeID::TYPEID_CONTAINER)
+    {
+        Item* item = static_cast<Item*>(giver);
+        // As HandleQuestgiverAcceptQuestOpcode: the item that started the quest is
+        // used up, unless the quest asks for that item back.
+        bool destroyItem = true;
+        for (QuestObjective const* objective : quest->m_questObjectives)
+            if (objective && objective->Type == QUEST_OBJECTIVE_TYPE_ITEM && objective->ObjectId == item->GetEntry()
+                && item->GetTemplate()->MaxCount > 0)
+            {
+                destroyItem = false;
+                break;
+            }
+        if (destroyItem)
+            _bot->DestroyItem(item->GetBagSlot(), item->GetSlot(), true);
+    }
 
     if (_bot->PlayerTalkClass)
         _bot->PlayerTalkClass->SendCloseGossip();

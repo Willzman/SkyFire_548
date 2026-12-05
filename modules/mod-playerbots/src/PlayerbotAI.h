@@ -650,6 +650,9 @@ private:
     // hand in and take quests there, as HandleQuestNpcs does with NPCs.
     bool HandleQuestGameObjects();
     bool QuestObjectHasUsefulWork(GameObject const* go) const;
+    // Items that start a quest (a letter, a wanted poster that dropped): read them
+    // and take the quest when it is worth doing, as AC's "use start quest item".
+    void UseQuestStartItems();
     bool UseQuestObject(GameObject* object);
     // attempt: which of the NPC's conversation options to pick this time.
     bool TalkToQuestNpc(Creature* npc, uint32 questId, uint8 attempt = 0);
@@ -740,6 +743,7 @@ private:
     uint32 _questGiverObjectSearchMs = 0;
     uint64 _questGiverObjectGuid = 0;
     uint32 _questGiverObjectTicks = 0;
+    uint32 _questStartItemMs = 0;
     float _travelLastX = 0.0f;
     float _travelLastY = 0.0f;
     uint32 _travelStillMs = 0;
