@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-04
 
+- Bots moving on to a new zone pick one whose quests match their level in this version of the game.
 - Bots reach NPCs up on the Thunder Bluff mesas and similar lifts, and no longer stand for minutes at quests they cannot do.
 - Bots read letters and other items that start a quest and take the quest.
 - Bots hand in and pick up quests at wanted posters and other quest objects, not only at NPCs.
