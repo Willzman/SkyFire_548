@@ -641,6 +641,10 @@ private:
     {
         uint32 signature = 0;
         uint8 tries = 0;
+        // Giving up holds on this map only: another map's spawn of the same entry
+        // may be the one that gives the credit (Sky Admiral Rogers in Pandaria
+        // vs. on the Skyfire over Stormwind).
+        uint32 mapId = 0;
     };
     // Objects to use, chests to open and NPCs to talk to for the open objectives.
     void CollectQuestInteractTargets(std::vector<QuestInteractTarget>& out) const;

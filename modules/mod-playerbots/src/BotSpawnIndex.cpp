@@ -12,6 +12,8 @@
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "QuestDef.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 
 #include <algorithm>
 #include <set>
@@ -182,7 +184,7 @@ void BotSpawnIndex::LoadScriptCreditSources()
     QueryResult result = WorldDatabase.Query(
         "SELECT s.entryorguid, s.id, s.link, s.event_type, s.event_param1, s.event_param2, s.action_type, s.action_param1 "
         "FROM smart_scripts s WHERE s.source_type = 0 AND s.entryorguid > 0 AND s.entryorguid IN "
-        "(SELECT entryorguid FROM (SELECT DISTINCT entryorguid FROM smart_scripts WHERE source_type = 0 AND action_type = 33) c)");
+        "(SELECT entryorguid FROM (SELECT DISTINCT entryorguid FROM smart_scripts WHERE source_type = 0 AND action_type IN (11, 33, 85)) c)");
     if (!result)
         return;
 
@@ -210,7 +212,20 @@ void BotSpawnIndex::LoadScriptCreditSources()
     {
         for (ScriptRow const& credit : kv.second)
         {
-            if (credit.actionType != 33 || !credit.actionParam1)
+            // Kill credit given straight (33), or by a spell the script casts (11 cast,
+            // 85 invoker cast) whose effect is a kill credit: General Nazgrim's and
+            // Sky Admiral Rogers' gossips cast the credit for the Pandaria intro.
+            std::vector<uint32> creditEntries;
+            if (credit.actionType == 33 && credit.actionParam1)
+                creditEntries.push_back(credit.actionParam1);
+            else if ((credit.actionType == 11 || credit.actionType == 85) && credit.actionParam1)
+                if (SpellInfo const* spell = sSpellMgr->GetSpellInfo(credit.actionParam1))
+                    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+                        if ((spell->Effects[i].Effect == SPELL_EFFECT_KILL_CREDIT
+                                || spell->Effects[i].Effect == SPELL_EFFECT_KILL_CREDIT2)
+                            && spell->Effects[i].MiscValue > 0)
+                            creditEntries.push_back(uint32(spell->Effects[i].MiscValue));
+            if (creditEntries.empty())
                 continue;
 
             // Walk back through linked rows to the row with a real event.
@@ -244,8 +259,11 @@ void BotSpawnIndex::LoadScriptCreditSources()
                 case 73: source.kind = BotCreditKind::SpellClick; break;
                 default: continue;
             }
-            _scriptCreditSources[credit.actionParam1].push_back(source);
-            ++count;
+            for (uint32 creditEntry : creditEntries)
+            {
+                _scriptCreditSources[creditEntry].push_back(source);
+                ++count;
+            }
         }
     }
 

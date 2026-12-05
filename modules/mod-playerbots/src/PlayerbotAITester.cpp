@@ -665,7 +665,9 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
                 entries.push_back(std::make_pair(source, false));
         if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
             for (BotCreditSource const& source : sBotSpawnIndex->GetScriptCreditSources(objective->ObjectId))
-                if (CanUseCreditSource(source))
+                // The objective's own creature (one whose gossip casts the credit, as
+                // Sky Admiral Rogers does) is a goal to travel to, not a nearby helper.
+                if (source.entry != objective->ObjectId && CanUseCreditSource(source))
                 {
                     entries.push_back(std::make_pair(source.entry, false));
                     scripted.insert(source.entry);
@@ -1361,6 +1363,9 @@ bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prep
         _bot->RemoveRewardedQuest(questId);
     }
     _abandonedQuests.erase(questId);
+    // A test starts fresh: nothing the bot gave up on before is held against it.
+    _questInteractTries.clear();
+    _questObjectRetry.clear();
 
     if (wrongLevel)
     {
