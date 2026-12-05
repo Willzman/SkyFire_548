@@ -356,7 +356,7 @@ bool BotSpawnIndex::IsSpawnUsable(BotSpawn const& spawn, Player const* viewer) c
 }
 
 bool BotSpawnIndex::FindNearest(uint32 entry, bool gameobject, uint32 mapId, float x, float y, float z,
-    bool sameMapOnly, BotSpawn& out, Player const* viewer) const
+    bool sameMapOnly, BotSpawn& out, Player const* viewer, uint32 preferMapId) const
 {
     RowVec const& rows = gameobject ? _gameobjects : _creatures;
     auto it = std::lower_bound(rows.begin(), rows.end(), entry,
@@ -364,7 +364,10 @@ bool BotSpawnIndex::FindNearest(uint32 entry, bool gameobject, uint32 mapId, flo
 
     bool found = false;
     bool foundSameMap = false;
-    bool foundOpenWorld = false;
+    // Off the bot's map: 2 the preferred map (where the quest is played), 1 the open
+    // world, 0 an instance. Sky Admiral Rogers stands on the Skyfire (map 0) and in
+    // Pandaria (870); a bot in Kalimdor took the first row, Pandaria's (#429).
+    uint8 foundRank = 0;
     float bestD2 = 0.0f;
     for (; it != rows.end() && it->entry == entry; ++it)
     {
@@ -373,16 +376,15 @@ bool BotSpawnIndex::FindNearest(uint32 entry, bool gameobject, uint32 mapId, flo
             continue;
         if (spawn.mapId != mapId)
         {
-            // A spawn out in the world is worth more than one inside an instance.
-            if (!sameMapOnly && !foundSameMap && (!found || !foundOpenWorld))
+            if (!sameMapOnly && !foundSameMap)
             {
                 MapEntry const* map = sMapStore.LookupEntry(spawn.mapId);
-                bool const openWorld = map && !map->Instanceable();
-                if (!found || openWorld)
+                uint8 const rank = spawn.mapId == preferMapId ? 2 : (map && !map->Instanceable()) ? 1 : 0;
+                if (!found || rank > foundRank)
                 {
                     out = spawn;
                     found = true;
-                    foundOpenWorld = openWorld;
+                    foundRank = rank;
                 }
             }
             continue;

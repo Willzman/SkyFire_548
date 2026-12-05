@@ -829,6 +829,18 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
                 }
     }
 
+    // On another continent than every spawn: the one on the quest giver's map,
+    // where the quest is played (#429).
+    uint32 preferMap = UINT32_MAX;
+    {
+        uint32 giverEntry = 0;
+        bool giverIsObject = false;
+        bool anyRelation = false;
+        BotSpawn giver;
+        if (FindQuestGiverSpawn(quest, false, giverEntry, giverIsObject, giver, anyRelation))
+            preferMap = giver.mapId;
+    }
+
     bool found = false;
     bool foundSameMap = false;
     float bestDist = 0.0f;
@@ -836,7 +848,7 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
     {
         BotSpawn spawn;
         if (!sBotSpawnIndex->FindNearest(entry.first, entry.second, _bot->GetMapId(), _bot->GetPositionX(),
-            _bot->GetPositionY(), _bot->GetPositionZ(), false, spawn))
+            _bot->GetPositionY(), _bot->GetPositionZ(), false, spawn, nullptr, preferMap))
             continue;
 
         bool const sameMap = spawn.mapId == _bot->GetMapId();
