@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-04
 
+- The Skyfire and Hellscream's Fist gunships and the Pandaria landing areas are solid on the server: you can stand on the decks, and NPCs and bots there keep their footing.
 - The King's Command (Alliance, level 85) completes when you walk into Stormwind Keep: the intro movie plays and Rell Nightwind takes the quest in.
 - Bots that finish a zone pick up the next zone's quest from the Hero's Call or Warchief's Command board, as players do.
 - Bots use vehicles: they fire a vehicle's weapons at quest targets, ride along on scripted rides, and click the NPCs a quest asks them to.

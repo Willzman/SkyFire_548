@@ -1641,17 +1641,17 @@ void WorldObject::RemoveFromWorld()
 
 uint32 WorldObject::GetZoneId() const
 {
-    return GetBaseMap()->GetZoneId(m_positionX, m_positionY, m_positionZ);
+    return GetBaseMap()->GetZoneId(m_positionX, m_positionY, m_positionZ, &GetTerrainSwaps());
 }
 
 uint32 WorldObject::GetAreaId() const
 {
-    return GetBaseMap()->GetAreaId(m_positionX, m_positionY, m_positionZ);
+    return GetBaseMap()->GetAreaId(m_positionX, m_positionY, m_positionZ, &GetTerrainSwaps());
 }
 
 void WorldObject::GetZoneAndAreaId(uint32& zoneid, uint32& areaid) const
 {
-    GetBaseMap()->GetZoneAndAreaId(zoneid, areaid, m_positionX, m_positionY, m_positionZ);
+    GetBaseMap()->GetZoneAndAreaId(zoneid, areaid, m_positionX, m_positionY, m_positionZ, &GetTerrainSwaps());
 }
 
 InstanceScript* WorldObject::GetInstanceScript()
@@ -1789,7 +1789,7 @@ bool WorldObject::IsWithinLOS(float ox, float oy, float oz, VMAP::ModelIgnoreFla
     VMAP::IVMapManager* vMapManager = VMAP::VMapFactory::createOrGetVMapManager();
     return vMapManager->isInLineOfSight(GetMapId(), x, y, z+2.0f, ox, oy, oz+2.0f);*/
     if (IsInWorld())
-        return GetMap()->isInLineOfSight(GetPositionX(), GetPositionY(), GetPositionZ() + 2.f, ox, oy, oz + 2.f, GetPhaseMask(), ignoreFlags);
+        return GetMap()->isInLineOfSight(GetPositionX(), GetPositionY(), GetPositionZ() + 2.f, ox, oy, oz + 2.f, GetPhaseMask(), ignoreFlags, &GetTerrainSwaps());
 
     return true;
 }
@@ -2030,7 +2030,7 @@ void WorldObject::GetRandomPoint(const Position& srcPos, float distance, Positio
 
 void WorldObject::UpdateGroundPositionZ(float x, float y, float& z) const
 {
-    float new_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true);
+    float new_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
     if (new_z > INVALID_HEIGHT)
         z = new_z + 0.05f;                                   // just to be sure that we are not a few pixel under the surface
 }
@@ -2048,8 +2048,8 @@ void WorldObject::UpdateAllowedPositionZ(float x, float y, float& z) const
                 bool canSwim = ToCreature()->CanSwim();
                 float ground_z = z;
                 float max_z = canSwim
-                    ? GetBaseMap()->GetWaterOrGroundLevel(x, y, z, &ground_z, !ToUnit()->HasAuraType(SPELL_AURA_WATER_WALK))
-                    : ((ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true)));
+                    ? GetBaseMap()->GetWaterOrGroundLevel(x, y, z, &ground_z, !ToUnit()->HasAuraType(SPELL_AURA_WATER_WALK), &GetTerrainSwaps())
+                    : ((ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps())));
                 if (max_z > INVALID_HEIGHT)
                 {
                     if (z > max_z)
@@ -2060,7 +2060,7 @@ void WorldObject::UpdateAllowedPositionZ(float x, float y, float& z) const
             }
             else
             {
-                float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true);
+                float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
                 if (z < ground_z)
                     z = ground_z;
             }
@@ -2072,7 +2072,7 @@ void WorldObject::UpdateAllowedPositionZ(float x, float y, float& z) const
             if (!ToPlayer()->CanFly())
             {
                 float ground_z = z;
-                float max_z = GetBaseMap()->GetWaterOrGroundLevel(x, y, z, &ground_z, !ToUnit()->HasAuraType(SPELL_AURA_WATER_WALK));
+                float max_z = GetBaseMap()->GetWaterOrGroundLevel(x, y, z, &ground_z, !ToUnit()->HasAuraType(SPELL_AURA_WATER_WALK), &GetTerrainSwaps());
                 if (max_z > INVALID_HEIGHT)
                 {
                     if (z > max_z)
@@ -2083,7 +2083,7 @@ void WorldObject::UpdateAllowedPositionZ(float x, float y, float& z) const
             }
             else
             {
-                float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true);
+                float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
                 if (z < ground_z)
                     z = ground_z;
             }
@@ -2091,7 +2091,7 @@ void WorldObject::UpdateAllowedPositionZ(float x, float y, float& z) const
         }
         default:
         {
-            float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true);
+            float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
             if (ground_z > INVALID_HEIGHT)
                 z = ground_z;
             break;
@@ -3237,8 +3237,8 @@ void WorldObject::MovePosition(Position& pos, float dist, float angle)
         return;
     }
 
-    ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true);
-    floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true);
+    ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
+    floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
     destz = fabs(ground - pos.m_positionZ) <= fabs(floor - pos.m_positionZ) ? ground : floor;
 
     float step = dist / 10.0f;
@@ -3250,8 +3250,8 @@ void WorldObject::MovePosition(Position& pos, float dist, float angle)
         {
             destx -= step * std::cos(angle);
             desty -= step * std::sin(angle);
-            ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true);
-            floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true);
+            ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
+            floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
             destz = fabs(ground - pos.m_positionZ) <= fabs(floor - pos.m_positionZ) ? ground : floor;
         }
         // we have correct destz now
@@ -3283,8 +3283,8 @@ void WorldObject::MovePositionToFirstCollision(Position& pos, float dist, float 
         return;
     }
 
-    ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true);
-    floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true);
+    ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
+    floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
     destz = fabs(ground - pos.m_positionZ) <= fabs(floor - pos.m_positionZ) ? ground : floor;
 
     bool col = VMAP::VMapFactory::createOrGetVMapManager()->getObjectHitPos(GetMapId(), pos.m_positionX, pos.m_positionY, pos.m_positionZ + 0.5f, destx, desty, destz + 0.5f, destx, desty, destz, -0.5f);
@@ -3318,8 +3318,8 @@ void WorldObject::MovePositionToFirstCollision(Position& pos, float dist, float 
         {
             destx -= step * std::cos(angle);
             desty -= step * std::sin(angle);
-            ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true);
-            floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true);
+            ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
+            floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
             destz = fabs(ground - pos.m_positionZ) <= fabs(floor - pos.m_positionZ) ? ground : floor;
         }
         // we have correct destz now
@@ -3338,8 +3338,8 @@ void WorldObject::MovePositionToFirstCollision(Position& pos, float dist, float 
 
 static float NormalizeZforCollision(WorldObject* obj, float x, float y, float z)
 {
-    float ground = obj->GetMap()->GetHeight(obj->GetPhaseMask(), x, y, MAX_HEIGHT, true, MAX_HEIGHT * 2);
-    float floor = obj->GetMap()->GetHeight(obj->GetPhaseMask(), x, y, z, true, MAX_HEIGHT * 2);
+    float ground = obj->GetMap()->GetHeight(obj->GetPhaseMask(), x, y, MAX_HEIGHT, true, MAX_HEIGHT * 2, &obj->GetTerrainSwaps());
+    float floor = obj->GetMap()->GetHeight(obj->GetPhaseMask(), x, y, z, true, MAX_HEIGHT * 2, &obj->GetTerrainSwaps());
     float helper = fabs(ground - z) <= fabs(floor - z) ? ground : floor;
     if (z > helper) // must be above ground
     {
@@ -3349,7 +3349,7 @@ static float NormalizeZforCollision(WorldObject* obj, float x, float y, float z)
                 return z;
         }
         LiquidData liquid_status;
-        ZLiquidStatus res = obj->GetMap()->getLiquidStatus(x, y, z, MAP_ALL_LIQUIDS, &liquid_status);
+        ZLiquidStatus res = obj->GetMap()->getLiquidStatus(x, y, z, MAP_ALL_LIQUIDS, &liquid_status, &obj->GetTerrainSwaps());
         if (res && liquid_status.level > helper) // water must be above ground
         {
             if (liquid_status.level > z) // z is underwater
@@ -3376,7 +3376,7 @@ void WorldObject::MovePositionToFirstCollosionBySteps(Position& pos, float dist,
     // Snap to ground...
     destz = NormalizeZforCollision(this, destx, desty, destz);
     // ...unless underwater
-    bool swimming = m_movementInfo.HasMovementFlag(MOVEMENTFLAG_SWIMMING) && map->IsInWater(destx, desty, lastGroundPos.m_positionZ);
+    bool swimming = m_movementInfo.HasMovementFlag(MOVEMENTFLAG_SWIMMING) && map->IsInWater(destx, desty, lastGroundPos.m_positionZ, nullptr, &GetTerrainSwaps());
     if (allowInAir)
         swimming = true;
     if (swimming && destz < lastGroundPos.m_positionZ)
@@ -3400,7 +3400,7 @@ void WorldObject::MovePositionToFirstCollosionBySteps(Position& pos, float dist,
         if (heightDifference > distanceDifference * HeightCheckThresholdMultiplier)
             break;
         // Maintain at least the initial height when underwater
-        swimming = m_movementInfo.HasMovementFlag(MOVEMENTFLAG_SWIMMING) && map->IsInWater(destx, desty, lastGroundPos.m_positionZ);
+        swimming = m_movementInfo.HasMovementFlag(MOVEMENTFLAG_SWIMMING) && map->IsInWater(destx, desty, lastGroundPos.m_positionZ, nullptr, &GetTerrainSwaps());
         if (!swimming && allowInAir)
             swimming = true;
         if (swimming)

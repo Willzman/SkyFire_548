@@ -22,6 +22,9 @@
 #include <bitset>
 #include <list>
 #include <mutex>
+#include <mutex>
+#include <set>
+#include <vector>
 
 class Unit;
 class WorldPacket;
@@ -313,43 +316,52 @@ public:
 
     Map const* GetParent() const { return m_parentMap; }
 
+    // Terrain swaps (TrinityCore's child terrain, TerrainMgr.cpp / PhasingHandler::GetTerrainMapId):
+    // a swap map (Map.dbc rootPhaseMap = this map) has its own grid, vmap and mmap files for
+    // the grids it changes, such as the Skyfire moored over Stormwind (1066). The terrain
+    // queries below answer from the swap's data where the object sees that swap and the
+    // swap has a grid there; swaps = nullptr means the map's unconditional default swaps,
+    // which every object on the map is sent.
+    typedef std::set<uint32> TerrainSwapSet;
+    uint32 GetTerrainMapId(float x, float y, TerrainSwapSet const* swaps = nullptr) const;
+
     // some calls like isInWater should not use vmaps due to processor power
     // can return INVALID_HEIGHT if under z+2 z coord not found height
-    float GetHeight(float x, float y, float z, bool checkVMap = true, float maxSearchDist = DEFAULT_HEIGHT_SEARCH) const;
+    float GetHeight(float x, float y, float z, bool checkVMap = true, float maxSearchDist = DEFAULT_HEIGHT_SEARCH, TerrainSwapSet const* swaps = nullptr) const;
 
-    ZLiquidStatus getLiquidStatus(float x, float y, float z, uint8 ReqLiquidType, LiquidData* data = 0) const;
+    ZLiquidStatus getLiquidStatus(float x, float y, float z, uint8 ReqLiquidType, LiquidData* data = 0, TerrainSwapSet const* swaps = nullptr) const;
 
-    uint16 GetAreaFlag(float x, float y, float z, bool* isOutdoors = 0) const;
-    bool GetAreaInfo(float x, float y, float z, uint32& mogpflags, int32& adtId, int32& rootId, int32& groupId) const;
+    uint16 GetAreaFlag(float x, float y, float z, bool* isOutdoors = 0, TerrainSwapSet const* swaps = nullptr) const;
+    bool GetAreaInfo(float x, float y, float z, uint32& mogpflags, int32& adtId, int32& rootId, int32& groupId, TerrainSwapSet const* swaps = nullptr) const;
 
-    bool IsOutdoors(float x, float y, float z) const;
+    bool IsOutdoors(float x, float y, float z, TerrainSwapSet const* swaps = nullptr) const;
 
-    uint8 GetTerrainType(float x, float y) const;
-    float GetWaterLevel(float x, float y) const;
-    bool IsInWater(float x, float y, float z, LiquidData* data = 0) const;
-    bool IsUnderWater(float x, float y, float z) const;
+    uint8 GetTerrainType(float x, float y, TerrainSwapSet const* swaps = nullptr) const;
+    float GetWaterLevel(float x, float y, TerrainSwapSet const* swaps = nullptr) const;
+    bool IsInWater(float x, float y, float z, LiquidData* data = 0, TerrainSwapSet const* swaps = nullptr) const;
+    bool IsUnderWater(float x, float y, float z, TerrainSwapSet const* swaps = nullptr) const;
 
     static uint32 GetAreaIdByAreaFlag(uint16 areaflag, uint32 map_id);
     static uint32 GetZoneIdByAreaFlag(uint16 areaflag, uint32 map_id);
     static void GetZoneAndAreaIdByAreaFlag(uint32& zoneid, uint32& areaid, uint16 areaflag, uint32 map_id);
 
-    uint32 GetAreaId(float x, float y, float z) const
+    uint32 GetAreaId(float x, float y, float z, TerrainSwapSet const* swaps = nullptr) const
     {
-        return GetAreaIdByAreaFlag(GetAreaFlag(x, y, z), GetId());
+        return GetAreaIdByAreaFlag(GetAreaFlag(x, y, z, nullptr, swaps), GetId());
     }
 
-    uint32 GetZoneId(float x, float y, float z) const
+    uint32 GetZoneId(float x, float y, float z, TerrainSwapSet const* swaps = nullptr) const
     {
-        return GetZoneIdByAreaFlag(GetAreaFlag(x, y, z), GetId());
+        return GetZoneIdByAreaFlag(GetAreaFlag(x, y, z, nullptr, swaps), GetId());
     }
     uint32 GetZoneId(uint32 /*phaseMask*/, float x, float y, float z) const
     {
         return GetZoneId(x, y, z);
     }
 
-    void GetZoneAndAreaId(uint32& zoneid, uint32& areaid, float x, float y, float z) const
+    void GetZoneAndAreaId(uint32& zoneid, uint32& areaid, float x, float y, float z, TerrainSwapSet const* swaps = nullptr) const
     {
-        GetZoneAndAreaIdByAreaFlag(zoneid, areaid, GetAreaFlag(x, y, z), GetId());
+        GetZoneAndAreaIdByAreaFlag(zoneid, areaid, GetAreaFlag(x, y, z, nullptr, swaps), GetId());
     }
 
     void MoveAllCreaturesInMoveList();
@@ -451,9 +463,9 @@ public:
 
     InstanceMap* ToInstanceMap() { if (IsInstance())  return reinterpret_cast<InstanceMap*>(this); else return NULL; }
     const InstanceMap* ToInstanceMap() const { if (IsInstance())  return (const InstanceMap*)((InstanceMap*)this); else return NULL; }
-    float GetWaterOrGroundLevel(float x, float y, float z, float* ground = NULL, bool swim = false) const;
-    float GetHeight(uint32 phasemask, float x, float y, float z, bool vmap = true, float maxSearchDist = DEFAULT_HEIGHT_SEARCH) const;
-    bool isInLineOfSight(float x1, float y1, float z1, float x2, float y2, float z2, uint32 phasemask, VMAP::ModelIgnoreFlags ignoreFlags = VMAP::ModelIgnoreFlags::Nothing) const;
+    float GetWaterOrGroundLevel(float x, float y, float z, float* ground = NULL, bool swim = false, TerrainSwapSet const* swaps = nullptr) const;
+    float GetHeight(uint32 phasemask, float x, float y, float z, bool vmap = true, float maxSearchDist = DEFAULT_HEIGHT_SEARCH, TerrainSwapSet const* swaps = nullptr) const;
+    bool isInLineOfSight(float x1, float y1, float z1, float x2, float y2, float z2, uint32 phasemask, VMAP::ModelIgnoreFlags ignoreFlags = VMAP::ModelIgnoreFlags::Nothing, TerrainSwapSet const* swaps = nullptr) const;
     void Balance() { _dynamicTree.balance(); }
     void RemoveGameObjectModel(const GameObjectModel& model) { _dynamicTree.remove(model); }
     void InsertGameObjectModel(const GameObjectModel& model) { _dynamicTree.insert(model); }
@@ -509,6 +521,24 @@ private:
     void LoadMap(int gx, int gy, bool reload = false);
     void LoadMMap(int gx, int gy);
     GridMap* GetGrid(float x, float y);
+    GridMap* GetGrid(float x, float y, uint32 terrainMapId);
+
+    // One terrain swap of this (base) map: its grid files and the grids loaded from them.
+    struct ChildTerrain
+    {
+        uint32 mapId = 0;
+        bool unconditionalDefault = false;      // a default swap with no conditions: seen by every object
+        std::bitset<MAX_NUMBER_OF_GRIDS * MAX_NUMBER_OF_GRIDS> gridFiles;
+        GridMap* grids[MAX_NUMBER_OF_GRIDS][MAX_NUMBER_OF_GRIDS] = { };
+    };
+    std::vector<ChildTerrain*> _childTerrain;   // only on maps with no instance id
+    void InitChildTerrain();
+    // Builds _childTerrain on first use: base maps can be made while the world loads,
+    // before terrain_swap_defaults is read.
+    void EnsureChildTerrain() const;
+    mutable std::once_flag _childTerrainOnce;
+    void LoadChildTerrain(int gx, int gy);
+    void UnloadChildTerrain(int gx, int gy);
 
     void SetTimer(uint32 t) { i_gridExpiry = t < MIN_GRID_DELAY ? MIN_GRID_DELAY : t; }
 

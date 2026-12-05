@@ -26,6 +26,12 @@
 #include "VMapFactory.h"
 #include "WorldSession.h"
 
+#include <cstdio>
+#include <filesystem>
+#include <map>
+#include <mutex>
+#include <unordered_map>
+
 u_map_magic MapMagic = { {'M', 'A', 'P', 'S'} };
 u_map_magic MapVersionMagic = { {'v', '1', '.', '5'} };
 u_map_magic MapAreaMagic = { {'A', 'R', 'E', 'A'} };
@@ -46,6 +52,15 @@ Map::~Map()
     sScriptMgr->OnDestroyMap(this);
 
     UnloadAll();
+
+    for (ChildTerrain* child : _childTerrain)
+    {
+        for (int gx = 0; gx < MAX_NUMBER_OF_GRIDS; ++gx)
+            for (int gy = 0; gy < MAX_NUMBER_OF_GRIDS; ++gy)
+                delete child->grids[gx][gy];
+        delete child;
+    }
+    _childTerrain.clear();
 
     while (!i_worldObjects.empty())
     {
@@ -204,7 +219,129 @@ void Map::LoadMapAndVMap(int gx, int gy)
     {
         LoadVMap(gx, gy);
         LoadMMap(gx, gy);
+        LoadChildTerrain(gx, gy);
     }
+}
+
+namespace
+{
+    // Which grids have a .map file, per map id: read once from the maps folder, as
+    // TrinityCore's TerrainInfo::DiscoverGridMapFiles does for each terrain.
+    std::unordered_map<uint32, std::bitset<MAX_NUMBER_OF_GRIDS * MAX_NUMBER_OF_GRIDS>> const& GridMapFiles()
+    {
+        static std::unordered_map<uint32, std::bitset<MAX_NUMBER_OF_GRIDS * MAX_NUMBER_OF_GRIDS>> files;
+        static std::once_flag scanned;
+        std::call_once(scanned, []()
+        {
+            std::error_code ec;
+            for (std::filesystem::directory_entry const& entry
+                : std::filesystem::directory_iterator(sWorld->GetDataPath() + "maps", ec))
+            {
+                unsigned int mapId = 0, gx = 0, gy = 0;
+                char tail = 0;
+                std::string const name = entry.path().filename().string();
+                if (std::sscanf(name.c_str(), "%u_%u_%u.ma%c", &mapId, &gx, &gy, &tail) == 4 && tail == 'p'
+                    && gx < MAX_NUMBER_OF_GRIDS && gy < MAX_NUMBER_OF_GRIDS)
+                    files[mapId].set(gx * MAX_NUMBER_OF_GRIDS + gy);
+            }
+        });
+        return files;
+    }
+}
+
+void Map::InitChildTerrain()
+{
+    // The swaps of this map: its default swaps and every phase swap whose root map it is.
+    std::map<uint32, bool> swaps;   // swap map id -> seen by every object
+    if (std::vector<PhaseInfoStruct> const* defaults = sObjectMgr->GetDefaultTerrainSwaps(GetId()))
+        for (PhaseInfoStruct const& swap : *defaults)
+            swaps[swap.id] = swaps[swap.id] || swap.Conditions.empty();
+    for (auto const& phase : sObjectMgr->GetPhaseTerrainSwapStore())
+        for (PhaseInfoStruct const& swap : phase.second)
+            if (MapEntry const* entry = sMapStore.LookupEntry(swap.id))
+                if (entry->rootPhaseMap == int32(GetId()))
+                    swaps.emplace(swap.id, false);
+
+    for (auto const& swap : swaps)
+    {
+        auto files = GridMapFiles().find(swap.first);
+        if (swap.first == GetId() || files == GridMapFiles().end() || files->second.none())
+            continue;
+        ChildTerrain* child = new ChildTerrain();
+        child->mapId = swap.first;
+        child->unconditionalDefault = swap.second;
+        child->gridFiles = files->second;
+        _childTerrain.push_back(child);
+        SF_LOG_INFO("maps", "Map %u: terrain swap %u has %u grid(s)%s.", GetId(), swap.first,
+            uint32(files->second.count()), swap.second ? ", seen by everyone" : "");
+    }
+}
+
+void Map::EnsureChildTerrain() const
+{
+    // Terrain swaps of a world map (instances keep the base terrain).
+    if (i_InstanceId)
+        return;
+    std::call_once(_childTerrainOnce, [this]() { const_cast<Map*>(this)->InitChildTerrain(); });
+}
+
+void Map::LoadChildTerrain(int gx, int gy)
+{
+    EnsureChildTerrain();
+    for (ChildTerrain* child : _childTerrain)
+    {
+        if (!child->gridFiles[gx * MAX_NUMBER_OF_GRIDS + gy] || child->grids[gx][gy])
+            continue;
+
+        char fileName[512];
+        snprintf(fileName, sizeof(fileName), "%smaps/%04u_%02u_%02u.map", sWorld->GetDataPath().c_str(), child->mapId, gx, gy);
+        GridMap* grid = new GridMap();
+        if (!grid->loadData(fileName))
+        {
+            SF_LOG_ERROR("maps", "Error loading terrain swap map file: %s", fileName);
+            delete grid;
+            continue;
+        }
+        child->grids[gx][gy] = grid;
+
+        // The swap's own models (its vmtree holds only its own tiles).
+        if (VMAP::VMapFactory::createOrGetVMapManager()->isMapLoadingEnabled())
+            VMAP::VMapFactory::createOrGetVMapManager()->loadMap((sWorld->GetDataPath() + "vmaps").c_str(), child->mapId, gx, gy);
+        SF_LOG_INFO("maps", "Loaded terrain swap %u grid [%d, %d] for map %u.", child->mapId, gx, gy, GetId());
+    }
+}
+
+void Map::UnloadChildTerrain(int gx, int gy)
+{
+    for (ChildTerrain* child : _childTerrain)
+    {
+        if (!child->grids[gx][gy])
+            continue;
+        child->grids[gx][gy]->unloadData();
+        delete child->grids[gx][gy];
+        child->grids[gx][gy] = nullptr;
+        VMAP::VMapFactory::createOrGetVMapManager()->unloadMap(child->mapId, gx, gy);
+    }
+}
+
+uint32 Map::GetTerrainMapId(float x, float y, TerrainSwapSet const* swaps) const
+{
+    EnsureChildTerrain();
+    if (_childTerrain.empty() || !Skyfire::IsValidMapCoord(x, y))
+        return GetId();
+    GridCoord const gridCoord = Skyfire::ComputeGridCoord(x, y);
+    if (!gridCoord.IsCoordValid())
+        return GetId();
+    int const gx = (MAX_NUMBER_OF_GRIDS - 1) - gridCoord.x_coord;
+    int const gy = (MAX_NUMBER_OF_GRIDS - 1) - gridCoord.y_coord;
+    for (ChildTerrain const* child : _childTerrain)
+    {
+        if (!child->gridFiles[gx * MAX_NUMBER_OF_GRIDS + gy])
+            continue;
+        if (swaps ? swaps->count(child->mapId) != 0 : child->unconditionalDefault)
+            return child->mapId;
+    }
+    return GetId();
 }
 
 void Map::InitStateMachine()
@@ -1505,6 +1642,7 @@ bool Map::UnloadGrid(NGridType& ngrid, bool unloadAll)
             }
             VMAP::VMapFactory::createOrGetVMapManager()->unloadMap(GetId(), gx, gy);
             MMAP::MMapFactory::createOrGetMMapManager()->unloadMap(GetId(), gx, gy);
+            UnloadChildTerrain(gx, gy);
         }
         else
             ((MapInstanced*)m_parentMap)->RemoveGridMapReference(GridCoord(gx, gy));
@@ -2140,29 +2278,44 @@ inline GridMap* Map::GetGrid(float x, float y)
     return GridMaps[gx][gy];
 }
 
-float Map::GetWaterOrGroundLevel(float x, float y, float z, float* ground /*= NULL*/, bool /*swim = false*/) const
+GridMap* Map::GetGrid(float x, float y, uint32 terrainMapId)
+{
+    GridMap* base = GetGrid(x, y);   // creates the grid, and with it the swaps' grids
+    if (terrainMapId == GetId() || !base)
+        return base;
+    GridCoord const gridCoord = Skyfire::ComputeGridCoord(x, y);
+    int const gx = (MAX_NUMBER_OF_GRIDS - 1) - gridCoord.x_coord;
+    int const gy = (MAX_NUMBER_OF_GRIDS - 1) - gridCoord.y_coord;
+    for (ChildTerrain* child : _childTerrain)
+        if (child->mapId == terrainMapId)
+            return child->grids[gx][gy] ? child->grids[gx][gy] : base;
+    return base;
+}
+
+float Map::GetWaterOrGroundLevel(float x, float y, float z, float* ground /*= NULL*/, bool /*swim = false*/, TerrainSwapSet const* swaps) const
 {
     if (const_cast<Map*>(this)->GetGrid(x, y))
     {
         // we need ground level (including grid height version) for proper return water level in point
-        float ground_z = GetHeight(PHASEMASK_NORMAL, x, y, z, true, 50.0f);
+        float ground_z = GetHeight(PHASEMASK_NORMAL, x, y, z, true, 50.0f, swaps);
         if (ground)
             *ground = ground_z;
 
         LiquidData liquid_status;
 
-        ZLiquidStatus res = getLiquidStatus(x, y, ground_z, MAP_ALL_LIQUIDS, &liquid_status);
+        ZLiquidStatus res = getLiquidStatus(x, y, ground_z, MAP_ALL_LIQUIDS, &liquid_status, swaps);
         return res ? liquid_status.level : ground_z;
     }
 
     return VMAP_INVALID_HEIGHT_VALUE;
 }
 
-float Map::GetHeight(float x, float y, float z, bool checkVMap /*= true*/, float maxSearchDist /*= DEFAULT_HEIGHT_SEARCH*/) const
+float Map::GetHeight(float x, float y, float z, bool checkVMap /*= true*/, float maxSearchDist /*= DEFAULT_HEIGHT_SEARCH*/, TerrainSwapSet const* swaps) const
 {
+    uint32 const terrainMapId = GetTerrainMapId(x, y, swaps);
     // find raw .map surface under Z coordinates
     float mapHeight = VMAP_INVALID_HEIGHT_VALUE;
-    if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y))
+    if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y, terrainMapId))
     {
         float gridHeight = gmap->getHeight(x, y);
         // look from a bit higher pos to find the floor, ignore under surface case
@@ -2175,7 +2328,7 @@ float Map::GetHeight(float x, float y, float z, bool checkVMap /*= true*/, float
     {
         VMAP::IVMapManager* vmgr = VMAP::VMapFactory::createOrGetVMapManager();
         if (vmgr->isHeightCalcEnabled())
-            vmapHeight = vmgr->getHeight(GetId(), x, y, z + 2.0f, maxSearchDist);   // look from a bit higher pos to find the floor
+            vmapHeight = vmgr->getHeight(terrainMapId, x, y, z + 2.0f, maxSearchDist);   // look from a bit higher pos to find the floor
     }
 
     // mapHeight set for any above raw ground Z or <= INVALID_HEIGHT
@@ -2221,13 +2374,13 @@ inline bool IsOutdoorWMO(uint32 mogpFlags, int32 /*adtId*/, int32 /*rootId*/, in
     return outdoor;
 }
 
-bool Map::IsOutdoors(float x, float y, float z) const
+bool Map::IsOutdoors(float x, float y, float z, TerrainSwapSet const* swaps) const
 {
     uint32 mogpFlags;
     int32 adtId, rootId, groupId;
 
     // no wmo found? -> outside by default
-    if (!GetAreaInfo(x, y, z, mogpFlags, adtId, rootId, groupId))
+    if (!GetAreaInfo(x, y, z, mogpFlags, adtId, rootId, groupId, swaps))
         return true;
 
     AreaTableEntry const* atEntry = 0;
@@ -2240,14 +2393,15 @@ bool Map::IsOutdoors(float x, float y, float z) const
     return IsOutdoorWMO(mogpFlags, adtId, rootId, groupId, wmoEntry, atEntry);
 }
 
-bool Map::GetAreaInfo(float x, float y, float z, uint32& flags, int32& adtId, int32& rootId, int32& groupId) const
+bool Map::GetAreaInfo(float x, float y, float z, uint32& flags, int32& adtId, int32& rootId, int32& groupId, TerrainSwapSet const* swaps) const
 {
+    uint32 const terrainMapId = GetTerrainMapId(x, y, swaps);
     float vmap_z = z;
     VMAP::IVMapManager* vmgr = VMAP::VMapFactory::createOrGetVMapManager();
-    if (vmgr->getAreaInfo(GetId(), x, y, vmap_z, flags, adtId, rootId, groupId))
+    if (vmgr->getAreaInfo(terrainMapId, x, y, vmap_z, flags, adtId, rootId, groupId))
     {
         // check if there's terrain between player height and object height
-        if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y))
+        if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y, terrainMapId))
         {
             float _mapheight = gmap->getHeight(x, y);
             // z + 2.0f condition taken from GetHeight(), not sure if it's such a great choice...
@@ -2259,7 +2413,7 @@ bool Map::GetAreaInfo(float x, float y, float z, uint32& flags, int32& adtId, in
     return false;
 }
 
-uint16 Map::GetAreaFlag(float x, float y, float z, bool* isOutdoors) const
+uint16 Map::GetAreaFlag(float x, float y, float z, bool* isOutdoors, TerrainSwapSet const* swaps) const
 {
     uint32 mogpFlags;
     int32 adtId, rootId, groupId;
@@ -2267,7 +2421,7 @@ uint16 Map::GetAreaFlag(float x, float y, float z, bool* isOutdoors) const
     AreaTableEntry const* atEntry = 0;
     bool haveAreaInfo = false;
 
-    if (GetAreaInfo(x, y, z, mogpFlags, adtId, rootId, groupId))
+    if (GetAreaInfo(x, y, z, mogpFlags, adtId, rootId, groupId, swaps))
     {
         haveAreaInfo = true;
         wmoEntry = GetWMOAreaTableEntryByTripple(rootId, adtId, groupId);
@@ -2281,7 +2435,7 @@ uint16 Map::GetAreaFlag(float x, float y, float z, bool* isOutdoors) const
         areaflag = atEntry->m_AreaBit;
     else
     {
-        if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y))
+        if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y, GetTerrainMapId(x, y, swaps)))
             areaflag = gmap->getArea(x, y);
         // this used while not all *.map files generated (instances)
         else
@@ -2298,22 +2452,23 @@ uint16 Map::GetAreaFlag(float x, float y, float z, bool* isOutdoors) const
     return areaflag;
 }
 
-uint8 Map::GetTerrainType(float x, float y) const
+uint8 Map::GetTerrainType(float x, float y, TerrainSwapSet const* swaps) const
 {
-    if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y))
+    if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y, GetTerrainMapId(x, y, swaps)))
         return gmap->getTerrainType(x, y);
     else
         return 0;
 }
 
-ZLiquidStatus Map::getLiquidStatus(float x, float y, float z, uint8 ReqLiquidType, LiquidData* data) const
+ZLiquidStatus Map::getLiquidStatus(float x, float y, float z, uint8 ReqLiquidType, LiquidData* data, TerrainSwapSet const* swaps) const
 {
+    uint32 const terrainMapId = GetTerrainMapId(x, y, swaps);
     ZLiquidStatus result = LIQUID_MAP_NO_WATER;
     VMAP::IVMapManager* vmgr = VMAP::VMapFactory::createOrGetVMapManager();
     float liquid_level = INVALID_HEIGHT;
     float ground_level = INVALID_HEIGHT;
     uint32 liquid_type = 0;
-    if (vmgr->GetLiquidLevel(GetId(), x, y, z, ReqLiquidType, liquid_level, ground_level, liquid_type))
+    if (vmgr->GetLiquidLevel(terrainMapId, x, y, z, ReqLiquidType, liquid_level, ground_level, liquid_type))
     {
         SF_LOG_DEBUG("maps", "getLiquidStatus(): vmap liquid level: %f ground: %f type: %u", liquid_level, ground_level, liquid_type);
         // Check water level and ground level
@@ -2332,7 +2487,7 @@ ZLiquidStatus Map::getLiquidStatus(float x, float y, float z, uint8 ReqLiquidTyp
 
                 if (liquid_type && liquid_type < 21)
                 {
-                    if (AreaTableEntry const* area = GetAreaEntryByAreaFlagAndMap(GetAreaFlag(x, y, z), GetId()))
+                    if (AreaTableEntry const* area = GetAreaEntryByAreaFlagAndMap(GetAreaFlag(x, y, z, nullptr, swaps), GetId()))
                     {
                         uint32 overrideLiquid = area->m_LiquidType[liquidFlagType];
                         if (!overrideLiquid && area->m_ParentAreaID)
@@ -2370,7 +2525,7 @@ ZLiquidStatus Map::getLiquidStatus(float x, float y, float z, uint8 ReqLiquidTyp
         }
     }
 
-    if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y))
+    if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y, terrainMapId))
     {
         LiquidData map_data;
         ZLiquidStatus map_result = gmap->getLiquidStatus(x, y, z, ReqLiquidType, &map_data);
@@ -2391,9 +2546,9 @@ ZLiquidStatus Map::getLiquidStatus(float x, float y, float z, uint8 ReqLiquidTyp
     return result;
 }
 
-float Map::GetWaterLevel(float x, float y) const
+float Map::GetWaterLevel(float x, float y, TerrainSwapSet const* swaps) const
 {
-    if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y))
+    if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y, GetTerrainMapId(x, y, swaps)))
         return gmap->getLiquidLevel(x, y);
     else
         return 0;
@@ -2427,9 +2582,9 @@ void Map::GetZoneAndAreaIdByAreaFlag(uint32& zoneid, uint32& areaid, uint16 area
     zoneid = entry ? ((entry->m_ParentAreaID != 0) ? entry->m_ParentAreaID : entry->m_ID) : 0;
 }
 
-bool Map::isInLineOfSight(float x1, float y1, float z1, float x2, float y2, float z2, uint32 phasemask, VMAP::ModelIgnoreFlags ignoreFlags) const
+bool Map::isInLineOfSight(float x1, float y1, float z1, float x2, float y2, float z2, uint32 phasemask, VMAP::ModelIgnoreFlags ignoreFlags, TerrainSwapSet const* swaps) const
 {
-    return VMAP::VMapFactory::createOrGetVMapManager()->isInLineOfSight(GetId(), x1, y1, z1, x2, y2, z2, ignoreFlags)
+    return VMAP::VMapFactory::createOrGetVMapManager()->isInLineOfSight(GetTerrainMapId(x1, y1, swaps), x1, y1, z1, x2, y2, z2, ignoreFlags)
         && _dynamicTree.isInLineOfSight(x1, y1, z1, x2, y2, z2, phasemask);
 }
 
@@ -2447,21 +2602,21 @@ bool Map::getObjectHitPos(uint32 phasemask, float x1, float y1, float z1, float 
     return result;
 }
 
-float Map::GetHeight(uint32 phasemask, float x, float y, float z, bool vmap/*=true*/, float maxSearchDist/*=DEFAULT_HEIGHT_SEARCH*/) const
+float Map::GetHeight(uint32 phasemask, float x, float y, float z, bool vmap/*=true*/, float maxSearchDist/*=DEFAULT_HEIGHT_SEARCH*/, TerrainSwapSet const* swaps) const
 {
-    return std::max<float>(GetHeight(x, y, z, vmap, maxSearchDist), _dynamicTree.getHeight(x, y, z, maxSearchDist, phasemask));
+    return std::max<float>(GetHeight(x, y, z, vmap, maxSearchDist, swaps), _dynamicTree.getHeight(x, y, z, maxSearchDist, phasemask));
 }
 
-bool Map::IsInWater(float x, float y, float pZ, LiquidData* data) const
+bool Map::IsInWater(float x, float y, float pZ, LiquidData* data, TerrainSwapSet const* swaps) const
 {
     LiquidData liquid_status;
     LiquidData* liquid_ptr = data ? data : &liquid_status;
-    return getLiquidStatus(x, y, pZ, MAP_ALL_LIQUIDS, liquid_ptr) & (LIQUID_MAP_IN_WATER | LIQUID_MAP_UNDER_WATER);
+    return getLiquidStatus(x, y, pZ, MAP_ALL_LIQUIDS, liquid_ptr, swaps) & (LIQUID_MAP_IN_WATER | LIQUID_MAP_UNDER_WATER);
 }
 
-bool Map::IsUnderWater(float x, float y, float z) const
+bool Map::IsUnderWater(float x, float y, float z, TerrainSwapSet const* swaps) const
 {
-    return getLiquidStatus(x, y, z, MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN) & LIQUID_MAP_UNDER_WATER;
+    return getLiquidStatus(x, y, z, MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN, nullptr, swaps) & LIQUID_MAP_UNDER_WATER;
 }
 
 bool Map::CheckGridIntegrity(Creature* c, bool moved) const

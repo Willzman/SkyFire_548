@@ -1161,6 +1161,7 @@ public:
         return itr != _phases.end() ? &itr->second : nullptr;
     }
     TerrainPhaseInfo const& GetDefaultTerrainSwapStore() const { return _terrainMapDefaultStore; }
+    TerrainPhaseInfo const& GetPhaseTerrainSwapStore() const { return _terrainPhaseInfoStore; }
     PhaseInfo const& GetAreaPhases() const { return _phases; }
 
     std::vector<PhaseInfoStruct>* GetPhasesForAreaForLoading(uint32 area)
