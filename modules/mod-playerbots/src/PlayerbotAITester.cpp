@@ -1363,6 +1363,9 @@ bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prep
         _bot->RemoveRewardedQuest(questId);
     }
     _abandonedQuests.erase(questId);
+    // A test starts fresh: nothing the bot gave up on before is held against it.
+    _questInteractTries.clear();
+    _questObjectRetry.clear();
 
     if (wrongLevel)
     {
