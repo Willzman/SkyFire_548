@@ -11,6 +11,7 @@ merged: what players will notice, not how it was done.
 - The hidden "Invisible Man" creatures in Krasarang Wilds no longer pull you into a fight you can't leave.
 - Freewheelin' Juntz Fitztittle in the Cape of Stranglethorn throws Ticking Bombs of his own level instead of level-73 ones that hit far too hard.
 - Questing bots keep their gear up to their level and pick the quest reward that suits them, so they no longer die to ordinary mobs of their own level.
+- Questing bots use quest items on the right creature (drums, runes, flares and the like), and a bot that keeps dying to the same mob leaves it alone for a while instead of running back to it.
 
 ## 2026-12-04
 
