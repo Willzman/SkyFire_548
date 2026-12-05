@@ -172,6 +172,13 @@ public:
     bool HasTravelDestination() const { return _travel.active; }
     bool SetTravelDestination(uint32 mapId, float x, float y, float z);
     void ClearTravelDestination();
+    // A GM command (.tele, .summon, .recall, ...) moved the bot: drop its own
+    // travel plans and keep it in that area for a while. Called each AI update and
+    // before a queued teleport.
+    void CheckMovedByCommand();
+    // True while such a hold keeps the bot from going to (mapId, x, y).
+    bool IsHeldAwayFrom(uint32 mapId, float x, float y) const;
+    bool IsHeldInPlace() const;
     bool IsTravelArrived(float tol = 3.0f) const;
 
     // .playerbots state: what the bot did on its last AI tick and why it may be idle.
@@ -488,6 +495,11 @@ private:
     float _stillX = 0.0f;
     float _stillY = 0.0f;
     uint32 _stillMs = 0;
+    // Where a GM command put the bot, and until when (getMSTime()) it stays near it.
+    uint32 _placedUntilMs = 0;
+    uint32 _placedMapId = 0;
+    float _placedX = 0.0f;
+    float _placedY = 0.0f;
     // Mobs the bot stood next to without line of sight (inside or behind world
     // geometry): GUID -> getMSTime() until which no target picker takes them.
     std::unordered_map<uint64, uint32> _unreachableTargets;

@@ -86,6 +86,9 @@ namespace
     // A solo bot out of combat that stays this close to one spot this long is stuck.
     constexpr float BOT_STILL_RADIUS = 5.0f;
     constexpr uint32 BOT_STILL_MS = 5 * MINUTE * IN_MILLISECONDS;
+    // A bot a GM teleported stays within this range of where it was put, this long.
+    constexpr uint32 BOT_PLACED_HOLD_MS = 30 * MINUTE * IN_MILLISECONDS;
+    constexpr float BOT_PLACED_RANGE = 600.0f;
     // A destination this close across but this far above or below (a lift, a
     // tower, a mesa) that the bot cannot walk to is reached as by the lift.
     constexpr float BOT_LIFT_MAX_ACROSS = 150.0f;
@@ -726,6 +729,8 @@ bool PlayerbotAI::SetTravelDestination(uint32 mapId, float x, float y, float z)
         return false;
     if (_bot->GetMapId() != mapId)
         return false;
+    if (IsHeldAwayFrom(mapId, x, y))
+        return false;
     if (IsFailedTravelSpot(mapId, x, y))
         return false;
 
@@ -817,7 +822,7 @@ std::string PlayerbotAI::DescribeState() const
     snprintf(buf, sizeof(buf),
         "%s lvl %u: tick %u, last step '%s'; %s%s%s%s; at %.1f %.1f %.1f map %u zone %u; motion %u; "
         "travel %s (to %.1f %.1f %.1f, %.0f yd, fails %u); quests %u (%u complete), abandoned %u; "
-        "flags quests %d grind %d stay %d resting %d follow %d; group %d; hp %u/%u; still %u s",
+        "flags quests %d grind %d stay %d resting %d follow %d placed %u; group %d; hp %u/%u; still %u s",
         _bot->GetName().c_str(), uint32(_bot->getLevel()), _ticks, _lastStep.c_str(),
         _bot->IsAlive() ? "alive" : "dead", _bot->IsInCombat() ? ", in combat" : "",
         _bot->IsSitState() ? ", sitting" : "", BotMovement::IsCasting(_bot) ? ", casting" : "",
@@ -827,6 +832,7 @@ std::string PlayerbotAI::DescribeState() const
         _travel.active ? _bot->GetExactDist(_travel.x, _travel.y, _travel.z) : 0.0f, uint32(_travelFailCount),
         quests, complete, uint32(_abandonedQuests.size()),
         int(_quests), int(_grind), int(_stay), int(_resting), int(ShouldFollowPublic()),
+        IsHeldInPlace() ? uint32(int32(_placedUntilMs - getMSTime()) / IN_MILLISECONDS) : 0u,
         int(_bot->GetGroup() != nullptr), _bot->GetHealth(), _bot->GetMaxHealth(), _stillMs / IN_MILLISECONDS);
     std::string out = buf;
 
@@ -1780,10 +1786,50 @@ void PlayerbotAI::RecordSoloDeath()
     sBotFindings->Record(BotFindingType::SoloDeath, _fightEnemyEntry, _bot->getLevel(), _bot, note);
 }
 
+void PlayerbotAI::CheckMovedByCommand()
+{
+    if (!_bot || !_bot->TakeTeleportedByCommand())
+        return;
+
+    // The bot's own plans would take it straight back (a far quest is a teleport
+    // away): forget them, and stay in the area the GM chose.
+    ClearTravelDestination();
+    _pendingTeleport.active = false;
+    _followGuid = 0;
+    _chaseGuid = 0;
+    _stillMs = 0;
+    _placedUntilMs = getMSTime() + BOT_PLACED_HOLD_MS;
+    WorldLocation const& dest = _bot->IsBeingTeleported() ? _bot->GetTeleportDest() : WorldLocation(_bot->GetMapId(),
+        _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ());
+    _placedMapId = dest.GetMapId();
+    _placedX = dest.GetPositionX();
+    _placedY = dest.GetPositionY();
+    SF_LOG_INFO("modules", "[mod-playerbots] '%s' was moved by a GM command to map %u (%.1f, %.1f): staying within %.0f yd for %u min.",
+        _bot->GetName().c_str(), _placedMapId, _placedX, _placedY, BOT_PLACED_RANGE, BOT_PLACED_HOLD_MS / MINUTE / IN_MILLISECONDS);
+}
+
+bool PlayerbotAI::IsHeldInPlace() const
+{
+    return _placedUntilMs && int32(_placedUntilMs - getMSTime()) > 0 && !IsQuestTesting();
+}
+
+bool PlayerbotAI::IsHeldAwayFrom(uint32 mapId, float x, float y) const
+{
+    if (!IsHeldInPlace())
+        return false;
+    if (mapId != _placedMapId)
+        return true;
+    float const dx = x - _placedX;
+    float const dy = y - _placedY;
+    return dx * dx + dy * dy > BOT_PLACED_RANGE * BOT_PLACED_RANGE;
+}
+
 void PlayerbotAI::UpdateAI(uint32 diff)
 {
     if (!_bot || _bot->GetTypeId() != TypeID::TYPEID_PLAYER || !_bot->IsInWorld())
         return;
+
+    CheckMovedByCommand();
 
     if (WorldSession* session = _bot->GetSession())
     {
@@ -7538,6 +7584,8 @@ bool PlayerbotAI::TravelToQuestStarter()
 bool PlayerbotAI::TravelToNextZone()
 {
     if (!_bot || _clientControlled || _bot->GetGroup() || _pendingTeleport.active || IsQuestTesting())
+        return false;
+    if (IsHeldInPlace())
         return false;
     if (_bot->GetMap()->Instanceable() || sPlayerbotMgr->GetQuestTeleportDistance() <= 0.0f)
         return false;

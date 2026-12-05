@@ -2588,6 +2588,9 @@ public:
     }
     // True while TeleportTo deferred the port until Player::Update finishes.
     bool HasDelayedTeleport() const { return IsHasDelayedTeleport(); }
+    // Set when a GM command teleported the player; read and cleared by its owner
+    // (a playerbot drops its own travel plans and stays where it was put).
+    bool TakeTeleportedByCommand() { bool const moved = m_teleportedByCommand; m_teleportedByCommand = false; return moved; }
     void SetSemaphoreTeleportNear(bool semphsetting)
     {
         mSemaphoreTeleport_Near = semphsetting;
@@ -3715,6 +3718,7 @@ private:
     uint32 m_DelayedOperations;
     bool m_bCanDelayTeleport;
     bool m_bHasDelayedTeleport;
+    bool m_teleportedByCommand = false;
 
     // Temporary removed pet cache
     uint32 m_temporaryUnsummonedPetNumber;
