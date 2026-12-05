@@ -200,7 +200,7 @@ void PlayerbotAI::CollectQuestInteractTargets(std::vector<QuestInteractTarget>& 
         }
 
         // Items the quest gives or needs, used on or next to the creature their spell's
-        // conditions name (Swoop Eggs next to a Swoop, a flare on a lurker). Most quests
+        // conditions name (Revantusk War Drums on a Hexxer, Runes of Return on a miner). Most quests
         // with a credit creature that is never spawned get the credit this way; about 400
         // of them name their target in conditions. No progress after a few uses and the
         // entry is given up on, as for any other interact target.
@@ -483,7 +483,10 @@ bool PlayerbotAI::HandleQuestObjects()
     _questApproachGuid = 0;
     TryDismount();
     BotMovement::StopAndIdle(_bot);
-    _bot->SetFacingToObject(best);
+    // Orientation only: SetFacingToObject launches a spline that marks the bot as moving,
+    // and every item with a cast time then failed with SPELL_FAILED_MOVING (Jolupaf's
+    // Revantusk War Drums, Stomp To My Beat: four uses, no credit, given up).
+    _bot->SetInFront(best);
 
     bool const done = bestTarget.gameobject ? UseQuestObject(best->ToGameObject())
         : bestTarget.scripted ? UseCreditSource(best->ToCreature(), bestTarget, state.tries)
