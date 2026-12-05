@@ -7364,6 +7364,11 @@ bool PlayerbotAI::HandleAutoQuesting()
         _forceQuest = false;
         return true;
     }
+    if (HandleQuestGameObjects())
+    {
+        _forceQuest = false;
+        return true;
+    }
 
     if (_quests || _forceQuest)
     {
