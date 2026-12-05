@@ -312,8 +312,11 @@ void PlayerbotAI::OrganizeQuestLog()
         if (!questId)
             continue;
         Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
-        // A quest ready to hand in still pays out: keep it.
-        if (quest && _bot->GetQuestStatus(questId) != QUEST_STATUS_COMPLETE && !IsQuestWorthTaking(quest))
+        // A quest ready to hand in still pays out: keep it, if its ender can be reached.
+        if (!quest)
+            continue;
+        bool const complete = _bot->GetQuestStatus(questId) == QUEST_STATUS_COMPLETE;
+        if (complete ? !CanReachQuestEnder(quest) : !IsQuestWorthTaking(quest))
             AbandonQuest(questId);
     }
 }
@@ -396,12 +399,29 @@ bool PlayerbotAI::IsQuestAbandoned(uint32 questId) const
 // A stalled quest is tried again after a while: Womijemo gave up "The First Step"
 // once (Camp Narache) and, with every later quest of the zone behind it, wandered
 // at level 3 for hours. A quest given up on for good stays so.
+// A quest given up on a second time stays given up on: Banohul's Gilneas vehicle
+// quests stalled, came back 30 minutes later, stalled again, and kept the bot in
+// the zone for good.
 void PlayerbotAI::MarkQuestAbandoned(uint32 questId, bool forGood)
 {
     uint32 const now = forGood ? 0u : std::max<uint32>(1u, getMSTime());
     auto const result = _abandonedQuests.emplace(questId, now);
-    if (!result.second && result.first->second)
-        result.first->second = now;
+    if (!result.second)
+        result.first->second = 0;
+}
+
+// A quest ready to hand in whose ender is spawned where the bot can go: not
+// missing from the world DB, not only inside a dungeon.
+bool PlayerbotAI::CanReachQuestEnder(Quest const* quest) const
+{
+    uint32 entry = 0;
+    bool isObject = false;
+    bool anyRelation = false;
+    BotSpawn spawn;
+    if (!FindQuestGiverSpawn(quest, true, entry, isObject, spawn, anyRelation))
+        return false;
+    MapEntry const* map = sMapStore.LookupEntry(spawn.mapId);
+    return map && !map->Instanceable();
 }
 
 void PlayerbotAI::AbandonQuest(uint32 questId)

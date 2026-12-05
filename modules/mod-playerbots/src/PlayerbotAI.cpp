@@ -7469,17 +7469,33 @@ bool PlayerbotAI::TravelToQuestStarter()
     return TravelToSpawn(best);
 }
 
-// The quest log is empty and no giver on this map has a quest for the bot: it
-// has outgrown the zone, so it moves on as a player would, to a zone of its level.
+// Nothing in the quest log is worth doing and no giver on this map has a quest for
+// the bot: it has outgrown the zone, so it moves on as a player would, to a zone of
+// its level, and leaves its grey quests behind. A quest ready to hand in at an
+// ender it can reach, or one still worth doing, keeps it here. (Only an empty log
+// counted before: Womijemo, level 14, wandered Mulgore with 20 quests, most of
+// them grey; Banohul held two finished quests whose enders are missing or only in
+// Ragefire Chasm.)
 bool PlayerbotAI::TravelToNextZone()
 {
     if (!_bot || _clientControlled || _bot->GetGroup() || _pendingTeleport.active || IsQuestTesting())
         return false;
     if (_bot->GetMap()->Instanceable() || sPlayerbotMgr->GetQuestTeleportDistance() <= 0.0f)
         return false;
+    std::vector<uint32> leftBehind;
     for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
-        if (_bot->GetQuestSlotQuestId(slot))
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId)
+            continue;
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        if (!quest)
             return false;
+        bool const complete = _bot->GetQuestStatus(questId) == QUEST_STATUS_COMPLETE;
+        if (complete ? CanReachQuestEnder(quest) : IsQuestWorthTaking(quest))
+            return false;
+        leftBehind.push_back(questId);
+    }
 
     uint32 const now = getMSTime();
     if (int32(_nextZoneMs - now) > 0)
@@ -7502,6 +7518,8 @@ bool PlayerbotAI::TravelToNextZone()
         z = _bot->m_homebindZ;
     }
 
+    for (uint32 questId : leftBehind)
+        AbandonQuest(questId);
     ClearTravelDestination();
     _pendingTeleport.mapId = mapId;
     _pendingTeleport.x = x;
@@ -7509,8 +7527,9 @@ bool PlayerbotAI::TravelToNextZone()
     _pendingTeleport.z = z;
     _pendingTeleport.active = true;
     _starterRetry.clear();
-    SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests left on map %u: moving to map %u (%.1f, %.1f, %.1f).",
-        _bot->GetName().c_str(), uint32(_bot->getLevel()), _bot->GetMapId(), mapId, x, y, z);
+    SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left on map %u (%u grey dropped): "
+        "moving to map %u (%.1f, %.1f, %.1f).", _bot->GetName().c_str(), uint32(_bot->getLevel()), _bot->GetMapId(),
+        uint32(leftBehind.size()), mapId, x, y, z);
     return true;
 }
 
