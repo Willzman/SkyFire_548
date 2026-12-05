@@ -597,6 +597,16 @@ Playerbots.Quest.AutoPickReward = 1
 
 Playerbots.Quest.TeleportDistance = 300
 
+#
+#    Playerbots.Quest.FlightPaths
+#        Description: A bot learns a flight point when it passes its flight master,
+#                     and for a trip longer than TeleportDistance on the same map
+#                     flies between the known flight points nearest to it and to
+#                     the destination (paying the fare) instead of teleporting.
+#                     Teleports stay the fallback (no known route, no money).
+#        Default:     1
+Playerbots.Quest.FlightPaths = 1
+
 ###################################################################################################
 # PLAY-TESTER
 #
