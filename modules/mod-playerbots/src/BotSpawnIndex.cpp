@@ -52,6 +52,22 @@ void BotSpawnIndex::LoadSpawns(char const* table, RowVec& rows)
     std::stable_sort(rows.begin(), rows.end(), [](Row const& a, Row const& b) { return a.entry < b.entry; });
 }
 
+void BotSpawnIndex::LoadQuestAreaTriggers()
+{
+    _questAreaTriggers.clear();
+    for (uint32 id = 1; id < sAreaTriggerStore.GetNumRows(); ++id)
+        if (sAreaTriggerStore.LookupEntry(id))
+            if (uint32 questId = sObjectMgr->GetQuestForAreaTrigger(id))
+                _questAreaTriggers[questId].push_back(id);
+    SF_LOG_INFO("modules", "[mod-playerbots] BotSpawnIndex: %u quests explored through area triggers.",
+        uint32(_questAreaTriggers.size()));
+}
+
+std::vector<uint32> const& BotSpawnIndex::GetQuestAreaTriggers(uint32 questId) const
+{
+    return Lookup(_questAreaTriggers, questId);
+}
+
 void BotSpawnIndex::LoadItemDroppers()
 {
     _itemDroppers.clear();
@@ -227,6 +243,7 @@ void BotSpawnIndex::Load()
 
     LoadItemDroppers();
     LoadScriptCreditSources();
+    LoadQuestAreaTriggers();
     _loaded = true;
 
     SF_LOG_INFO("modules",
