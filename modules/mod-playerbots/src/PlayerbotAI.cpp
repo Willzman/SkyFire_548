@@ -114,6 +114,8 @@ namespace
     // A solo bot fights nothing more than this many levels above its own.
     constexpr uint8 BOT_SOLO_MAX_LEVEL_ABOVE = 2;
     // A solo bot passes over a mob with this many other hostile mobs this close to it.
+    // Leftover quest items are deleted only with fewer free bag slots than this.
+    constexpr uint32 BOT_DISCARD_FREE_SLOTS = 4;
     constexpr float BOT_PACK_RADIUS = 10.0f;
     constexpr uint32 BOT_PACK_SIZE = 2;
     // Grind targets tried per search before giving up for this tick.
@@ -2033,6 +2035,7 @@ void PlayerbotAI::UpdateAI(uint32 diff)
                 _equipUpgradesPending = false;
                 _equipUpgradesTimer = 0;
                 EquipBagUpgrades();
+                DiscardDeadQuestItems();
             }
         }
     }
@@ -6446,8 +6449,7 @@ bool PlayerbotAI::ShouldVendorDumpItem(Item* item) const
         return false;
     if (item->HasFlag(ITEM_FIELD_DYNAMIC_FLAGS, ITEM_FLAG_REFUNDABLE))
         return false;
-    if (item->IsSoulBound())
-        return false;
+    bool const soulbound = item->IsSoulBound();
     if (proto->Class == ITEM_CLASS_QUEST || proto->Bonding == BIND_QUEST_ITEM || proto->Bonding == BIND_QUEST_ITEM1)
         return false;
     if (proto->StartQuest)
@@ -6464,10 +6466,85 @@ bool PlayerbotAI::ShouldVendorDumpItem(Item* item) const
     // Keep usable gear at or above bot level-ish; dump junk greens.
     if (proto->Class == ITEM_CLASS_WEAPON || proto->Class == ITEM_CLASS_ARMOR)
     {
+        // Bound gear (quest rewards) is sold as a player sells it once replaced: unless it
+        // beats what the bot wears, it never will be worn (upgrades are put on every
+        // minute). Kept: the PvP set in its bag, heirlooms, shirts and tabards. Before,
+        // nothing bound was ever sold and every random bot's bags were full.
+        if (soulbound)
+        {
+            if (proto->Quality > ITEM_QUALITY_EPIC || proto->InventoryType == INVTYPE_BODY
+                || proto->InventoryType == INVTYPE_TABARD)
+                return false;
+            Bag const* gearBag = BotGearSets::FindGearBag(_bot);
+            if (gearBag && item->GetBagSlot() == gearBag->GetSlot())
+                return false;
+            uint8 slot = 0;
+            float worn = 0.0f;
+            float candidate = 0.0f;
+            return !CompareToWorn(_bot, proto, item->GetStatTemplate(), item, slot, worn, candidate)
+                || !BeatsWorn(worn, candidate);
+        }
         if (_bot->CanUseItem(proto) == EQUIP_ERR_OK && int32(proto->RequiredLevel) + 10 >= int32(_bot->getLevel()))
             return false;
     }
+    else if (soulbound)
+        return false;
     return true;
+}
+
+// Quest items no quest in the log uses any more (finished or dropped quests) are
+// deleted, as a player does, but only when the bags are nearly full, so an item for
+// a later quest of a chain stays while there is room. They were never sold or
+// deleted: every random bot had all 52 bag slots full and could not loot or take
+// gear upgrades. Returns how many stacks were deleted.
+uint32 PlayerbotAI::DiscardDeadQuestItems()
+{
+    if (!_bot || _clientControlled || sPlayerbotMgr->IsAltBot(_bot) || _bot->IsInCombat()
+        || CountFreeBagSlots() >= BOT_DISCARD_FREE_SLOTS)
+        return 0;
+
+    std::unordered_set<uint32> needed;
+    for (uint8 i = 0; i < MAX_QUEST_LOG_SIZE; ++i)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(i);
+        Quest const* quest = questId ? sObjectMgr->GetQuestTemplate(questId) : nullptr;
+        if (!quest)
+            continue;
+        if (quest->GetSrcItemId())
+            needed.insert(quest->GetSrcItemId());
+        for (uint8 j = 0; j < QUEST_SOURCE_ITEM_IDS_COUNT; ++j)
+            if (quest->RequiredSourceItemId[j])
+                needed.insert(quest->RequiredSourceItemId[j]);
+        for (QuestObjective const* objective : quest->m_questObjectives)
+            if (objective && objective->Type == QUEST_OBJECTIVE_TYPE_ITEM)
+                needed.insert(objective->ObjectId);
+    }
+
+    std::vector<std::pair<uint8, uint8>> drop;
+    auto consider = [&](uint8 bag, uint8 slot)
+    {
+        Item* item = _bot->GetItemByPos(bag, slot);
+        ItemTemplate const* proto = item ? item->GetTemplate() : nullptr;
+        if (!proto || item->IsNotEmptyBag() || _bot->GetLootGUID() == item->GetGUID())
+            return;
+        bool const questItem = proto->Class == ITEM_CLASS_QUEST || proto->Bonding == BIND_QUEST_ITEM
+            || proto->Bonding == BIND_QUEST_ITEM1;
+        if (questItem && !proto->StartQuest && !needed.count(proto->ItemId))
+            drop.emplace_back(bag, slot);
+    };
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+        consider(INVENTORY_SLOT_BAG_0, slot);
+    for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+        if (Bag* container = _bot->GetBagByPos(bag))
+            for (uint32 slot = 0; slot < container->GetBagSize(); ++slot)
+                consider(bag, uint8(slot));
+
+    for (auto const& [bag, slot] : drop)
+        _bot->DestroyItem(bag, slot, true);
+    if (!drop.empty())
+        SF_LOG_DEBUG("modules", "[mod-playerbots] '%s' deleted %u quest item stack(s) no quest in its log uses.",
+            _bot->GetName().c_str(), uint32(drop.size()));
+    return uint32(drop.size());
 }
 
 bool PlayerbotAI::HasGrayJunk() const

@@ -3893,7 +3893,7 @@ bool PlayerbotMgr::MaintainOnLevelUp(Player* bot)
 
     // Gear of about its level where it beats what the bot wears (AzerothCore's
     // AutoUpgradeEquip): quest rewards and loot alone fall far behind.
-    if (_levelUpGear)
+    if (_levelUpGear && !IsTestBot(bot->GetGUID()))
         AutoGearBot(bot, _levelUpGearQuality, 0, false);
 
     SF_LOG_DEBUG("modules", "[mod-playerbots] Level-up upkeep for '%s' (level %u %s, spec %s%s, %u talent(s)).",
