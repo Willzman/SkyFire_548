@@ -315,7 +315,8 @@ bool PlayerbotAI::HandleQuestObjects()
     for (QuestInteractTarget const& target : targets)
     {
         auto const tries = _questInteractTries.find(target.entry);
-        if (tries != _questInteractTries.end() && tries->second.tries == QUEST_OBJECT_GIVEN_UP)
+        if (tries != _questInteractTries.end() && tries->second.tries == QUEST_OBJECT_GIVEN_UP
+            && tries->second.mapId == _bot->GetMapId())
             continue;
 
         WorldObject* object = nullptr;
@@ -376,6 +377,11 @@ bool PlayerbotAI::HandleQuestObjects()
 
     // The last use of this entry is judged now: scripted credit can arrive late.
     QuestInteractTries& state = _questInteractTries[bestTarget.entry];
+    if (state.mapId != _bot->GetMapId())
+    {
+        state = QuestInteractTries();
+        state.mapId = _bot->GetMapId();
+    }
     uint32 const signature = QuestProgressSignature(quest);
     if (bestTarget.container)
         state.tries = 0;
