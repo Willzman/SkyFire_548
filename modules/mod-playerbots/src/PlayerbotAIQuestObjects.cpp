@@ -93,6 +93,17 @@ void PlayerbotAI::CollectQuestInteractTargets(std::vector<QuestInteractTarget>& 
         if (!quest)
             continue;
 
+        // NPCs the quest has the bot click (a cage, a mount, a cannon to man).
+        for (uint32 clicker : sBotSpawnIndex->GetQuestSpellClickers(questId))
+        {
+            QuestInteractTarget target;
+            target.questId = questId;
+            target.entry = clicker;
+            target.scripted = true;
+            target.kind = BotCreditKind::SpellClick;
+            out.push_back(target);
+        }
+
         for (QuestObjective const* objective : quest->m_questObjectives)
         {
             if (!objective)

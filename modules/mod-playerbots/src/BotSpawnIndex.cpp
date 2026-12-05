@@ -68,6 +68,32 @@ std::vector<uint32> const& BotSpawnIndex::GetQuestAreaTriggers(uint32 questId) c
     return Lookup(_questAreaTriggers, questId);
 }
 
+void BotSpawnIndex::LoadQuestSpellClickers()
+{
+    _questSpellClickers.clear();
+    // 9 CONDITION_QUESTTAKEN, 47 CONDITION_QUESTSTATE with the incomplete bit (8).
+    QueryResult result = WorldDatabase.Query(
+        "SELECT DISTINCT c.ConditionValue1, c.SourceGroup FROM conditions c "
+        "WHERE c.SourceTypeOrReferenceId = 18 AND c.NegativeCondition = 0 "
+        "AND (c.ConditionTypeOrReference = 9 OR (c.ConditionTypeOrReference = 47 AND (c.ConditionValue2 & 8) <> 0)) "
+        "AND c.SourceGroup IN (SELECT npc_entry FROM npc_spellclick_spells)");
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            _questSpellClickers[fields[0].GetUInt32()].push_back(fields[1].GetUInt32());
+        } while (result->NextRow());
+    }
+    SF_LOG_INFO("modules", "[mod-playerbots] BotSpawnIndex: %u quests with NPCs to click.",
+        uint32(_questSpellClickers.size()));
+}
+
+std::vector<uint32> const& BotSpawnIndex::GetQuestSpellClickers(uint32 questId) const
+{
+    return Lookup(_questSpellClickers, questId);
+}
+
 void BotSpawnIndex::LoadItemDroppers()
 {
     _itemDroppers.clear();
@@ -244,6 +270,7 @@ void BotSpawnIndex::Load()
     LoadItemDroppers();
     LoadScriptCreditSources();
     LoadQuestAreaTriggers();
+    LoadQuestSpellClickers();
     _loaded = true;
 
     SF_LOG_INFO("modules",
