@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -821,10 +821,18 @@ struct npc_unga_captain_ook : public ScriptedAI
 // Banana Ship 64367
 struct npc_unga_banana_ship : public ScriptedAI
 {
-    npc_unga_banana_ship(Creature* creature) : ScriptedAI(creature), instance(creature->GetInstanceScript()) { }
+    // Entry 64367 is also the generic hostile "Invisible Man" trigger (nine
+    // Krasarang spawns). It must never start a fight: this AI never drops one.
+    npc_unga_banana_ship(Creature* creature) : ScriptedAI(creature), instance(creature->GetInstanceScript())
+    {
+        me->SetReactState(REACT_PASSIVE);
+    }
 
     TaskScheduler scheduler;
     InstanceScript* instance;
+
+    void MoveInLineOfSight(Unit* /*who*/) override { }
+    void AttackStart(Unit* /*who*/) override { }
 
     void IsSummonedBy(Unit* summoner) override
     {
