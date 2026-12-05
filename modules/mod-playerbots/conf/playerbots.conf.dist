@@ -505,9 +505,11 @@ Playerbots.AutoEquip.Interval = 60
 #    Playerbots.Rest.ManaPct
 #        Description: With nc +food, bots sit and regenerate when health or mana
 #                     falls below this percent. Enable/disable via chat: nc +food.
-#        Default:     50
+#                     Health at 65 keeps a solo bot from starting its next fight
+#                     half dead (most solo deaths began below 55% health).
+#        Default:     65 (HealthPct), 50 (ManaPct)
 
-Playerbots.Rest.HealthPct = 50
+Playerbots.Rest.HealthPct = 65
 Playerbots.Rest.ManaPct = 50
 
 #

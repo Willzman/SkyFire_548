@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-04
 
+- Bots on their own no longer pull elites, mobs well above their level, packs, or mobs another player has already tagged, and they rest to 65% health before the next fight.
 - Bots that cannot reach a mob or a spot give up on it in under a minute and pick something else, instead of running into the same wall for five minutes.
 - Bots now pick their specialization at level 10 and their talents, glyphs and riding as they level, as a player would, so levelling bots hit much harder and die less.
 
