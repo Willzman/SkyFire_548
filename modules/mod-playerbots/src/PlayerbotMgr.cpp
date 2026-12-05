@@ -3303,7 +3303,11 @@ namespace
             std::string const slot = std::string(" AND ") + slotClause;
             std::string const plateOrPrimary =
                 "class=4 AND subclass=" + std::to_string(uint32(primaryArmor)) + slot;
-            if (equipOne(plateOrPrimary, 0, equipSlot))
+            // An upgrade roll returns the worn piece when no plate beats it; below Plate
+            // Specialization (50) mail may still beat it (level-28 paladins kept ilvl 1
+            // starter plate and level-10 mail: there are no green plate pieces that low).
+            bool const tryMailToo = g_gearRoll.incremental && fallbackArmor && bot->getLevel() < 50;
+            if (equipOne(plateOrPrimary, 0, equipSlot) && !tryMailToo)
                 return;
 
             std::string const mail =
