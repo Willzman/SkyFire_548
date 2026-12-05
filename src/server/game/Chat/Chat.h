@@ -44,6 +44,10 @@ public:
     explicit ChatHandler(WorldSession* session) : m_session(session), sentErrorMessage(false) { }
     virtual ~ChatHandler() { }
 
+    // True on this thread while a chat or console command's handler runs. Player::TeleportTo
+    // uses it to mark a player moved by a GM command (.tele, .summon, .recall, ...).
+    static bool IsRunningCommand();
+
     // Builds chat packet and returns receiver guid position in the packet to substitute in whisper builders
     static size_t BuildChatPacket(WorldPacket& data, ChatMsg chatType, Language language, ObjectGuid senderGUID, ObjectGuid receiverGUID, std::string const& message, uint8 chatTag,
         std::string const& senderName = "", std::string const& receiverName = "",

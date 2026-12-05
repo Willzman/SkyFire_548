@@ -844,6 +844,8 @@ bool PlayerbotAI::TravelToSpawn(BotSpawn const& spawn)
 {
     if (!_bot || _clientControlled || _pendingTeleport.active)
         return false;
+    if (IsHeldAwayFrom(spawn.mapId, spawn.x, spawn.y))
+        return false;
 
     bool const sameMap = spawn.mapId == _bot->GetMapId();
     float const dist = sameMap ? _bot->GetExactDist(spawn.x, spawn.y, spawn.z) : 0.0f;
@@ -875,6 +877,8 @@ bool PlayerbotAI::TravelToSpawn(BotSpawn const& spawn)
 
 void PlayerbotAI::ProcessPendingTeleport()
 {
+    // A GM moved the bot since it queued this: the GM's choice wins.
+    CheckMovedByCommand();
     if (!_pendingTeleport.active)
         return;
     _pendingTeleport.active = false;
@@ -1363,9 +1367,11 @@ bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prep
         _bot->RemoveRewardedQuest(questId);
     }
     _abandonedQuests.erase(questId);
-    // A test starts fresh: nothing the bot gave up on before is held against it.
+    // A test starts fresh: nothing the bot gave up on before is held against it,
+    // and a GM's hold on where it is ends (the test says where it goes).
     _questInteractTries.clear();
     _questObjectRetry.clear();
+    _placedUntilMs = 0;
 
     if (wrongLevel)
     {

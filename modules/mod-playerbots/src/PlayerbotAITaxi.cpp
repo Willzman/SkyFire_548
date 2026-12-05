@@ -168,6 +168,8 @@ bool PlayerbotAI::PlanFlight(uint32 mapId, float x, float y, float z)
         return false;
     if (_bot->GetMapId() != mapId || _bot->IsInFlight() || _bot->GetTransport())
         return false;
+    if (IsHeldAwayFrom(mapId, x, y))
+        return false;
 
     float const direct = _bot->GetExactDist(x, y, z);
     uint32 const from = NearestKnownNode(_bot, mapId, _bot->GetPositionX(), _bot->GetPositionY(),
