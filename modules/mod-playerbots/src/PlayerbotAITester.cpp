@@ -37,6 +37,9 @@
 #include "ScriptMgr.h"
 #include "World.h"
 #include "WorldSession.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 
 #include <cmath>
 #include <sstream>
@@ -84,6 +87,10 @@ namespace
     uint32 const SPELL_FAIL_WINDOW_MS = 30 * IN_MILLISECONDS;
     // A bot this close to an objective spawn was on site when its quest stalled.
     float const STALL_SITE_RANGE = 150.0f;
+    // A solo bot keeps this many quest log slots free for the quests where it is.
+    uint32 const QUEST_LOG_FREE_SLOTS = 3;
+    // An objective farther than this (same map) makes a quest a candidate to drop.
+    float const QUEST_ROOM_FAR = 1500.0f;
     uint32 const TEST_MAX_DEATHS = 3;
     // PlayerbotAI pulls quest mobs from this far (BOT_QUEST_HUNT_RADIUS).
     float const QUEST_HUNT_RADIUS = 40.0f;
@@ -319,7 +326,7 @@ void PlayerbotAI::OrganizeQuestLog()
     for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
         if (!_bot->GetQuestSlotQuestId(slot))
             ++freeSlots;
-    if (freeSlots >= 2)
+    if (freeSlots >= QUEST_LOG_FREE_SLOTS)
         return;
 
     for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
@@ -335,6 +342,10 @@ void PlayerbotAI::OrganizeQuestLog()
         if (complete ? !CanReachQuestEnder(quest) : !IsQuestWorthTaking(quest))
             AbandonQuest(questId);
     }
+
+    // Still full of quests worth doing somewhere (Lomihiba held 25 Cataclysm quests
+    // in Pandaria and could take nothing new): drop the least useful ones.
+    MakeQuestLogRoom(QUEST_LOG_FREE_SLOTS);
 }
 
 void PlayerbotAI::DropFailedQuests()
@@ -471,6 +482,150 @@ void PlayerbotAI::DropQuestsAtStuckSite()
         if (sPlayerbotMgr->ShouldAbandonStalledQuests())
             AbandonQuest(questId);
     }
+}
+
+namespace
+{
+    // Idle hostile creatures that would attack a bot standing near them.
+    class BotReviveThreatCheck
+    {
+    public:
+        explicit BotReviveThreatCheck(Player* bot) : _bot(bot) { }
+        bool operator()(Creature* c) const
+        {
+            return c->IsAlive() && c->GetCreatureType() != CREATURE_TYPE_CRITTER && !c->IsPet()
+                && _bot->GetReactionTo(c) <= REP_HOSTILE && c->isTargetableForAttack()
+                && c->getLevel() + 10 > _bot->getLevel();
+        }
+    private:
+        Player* _bot;
+    };
+
+    float const REVIVE_SEARCH_RADIUS = 70.0f;   // mobs considered around the corpse
+    float const REVIVE_THREAT_RADIUS = 25.0f;   // a mob this close to the spot counts against it
+    float const REVIVE_RINGS[] = { 20.0f, 30.0f, 38.0f };
+    uint32 const REVIVE_DIRECTIONS = 12;
+}
+
+bool PlayerbotAI::PickSafeRevivePoint(float& outX, float& outY, float& outZ) const
+{
+    if (!_bot || !_bot->IsInWorld())
+        return false;
+    Map* map = _bot->GetMap();
+
+    std::list<Creature*> threats;
+    BotReviveThreatCheck check(_bot);
+    Skyfire::CreatureListSearcher<BotReviveThreatCheck> searcher(_bot, threats, check);
+    _bot->VisitNearbyObject(REVIVE_SEARCH_RADIUS, searcher);
+
+    auto threatsNear = [&](float x, float y, float z) -> uint32
+    {
+        uint32 count = 0;
+        for (Creature* c : threats)
+            if (c->GetExactDist(x, y, z) < REVIVE_THREAT_RADIUS)
+                ++count;
+        return count;
+    };
+
+    float const x0 = _bot->GetPositionX();
+    float const y0 = _bot->GetPositionY();
+    float const z0 = _bot->GetPositionZ();
+    uint32 best = threatsNear(x0, y0, z0);
+    if (!best)
+        return false;
+
+    bool found = false;
+    for (float ring : REVIVE_RINGS)
+    {
+        for (uint32 i = 0; i < REVIVE_DIRECTIONS; ++i)
+        {
+            float const angle = 2.0f * float(M_PI) * float(i) / float(REVIVE_DIRECTIONS);
+            float const x = x0 + ring * std::cos(angle);
+            float const y = y0 + ring * std::sin(angle);
+            float const ground = map->GetHeight(_bot->GetPhaseMask(), x, y, z0 + 10.0f, true, 50.0f,
+                &_bot->GetTerrainSwaps());
+            // Somewhere to stand, not far up or down a cliff, out of deep water, in sight of the corpse.
+            if (ground <= INVALID_HEIGHT || std::fabs(ground - z0) > 12.0f)
+                continue;
+            if (map->IsInWater(x, y, ground + 1.0f, nullptr, &_bot->GetTerrainSwaps()))
+                continue;
+            if (!map->isInLineOfSight(x0, y0, z0 + 2.0f, x, y, ground + 2.0f, _bot->GetPhaseMask(),
+                    VMAP::ModelIgnoreFlags::Nothing, &_bot->GetTerrainSwaps()))
+                continue;
+            uint32 const near = threatsNear(x, y, ground);
+            if (near >= best)
+                continue;
+            best = near;
+            outX = x;
+            outY = y;
+            outZ = ground + 0.5f;
+            found = true;
+            if (!best)
+                return true;
+        }
+    }
+    return found;
+}
+
+uint32 PlayerbotAI::MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId, bool nearToo)
+{
+    if (!_bot)
+        return 0;
+
+    uint32 freeSlots = 0;
+    struct Candidate
+    {
+        uint32 questId;
+        uint32 rank;      // 0 another map, 1 far, 2 near; dropped lowest rank first
+        int32 level;
+    };
+    std::vector<Candidate> candidates;
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId)
+        {
+            ++freeSlots;
+            continue;
+        }
+        // A quest ready to hand in pays out; the one being tested stays.
+        if (questId == keepQuestId || _bot->GetQuestStatus(questId) == QUEST_STATUS_COMPLETE)
+            continue;
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        if (!quest)
+            continue;
+        Candidate c{ questId, 2, _bot->GetQuestLevel(quest) };
+        BotSpawn spawn;
+        if (!FindObjectiveSpawn(quest, spawn) || spawn.mapId != _bot->GetMapId())
+            c.rank = 0;
+        else if (_bot->GetExactDist2d(spawn.x, spawn.y) > QUEST_ROOM_FAR)
+            c.rank = 1;
+        candidates.push_back(c);
+    }
+    if (freeSlots >= wantFree)
+        return 0;
+
+    std::sort(candidates.begin(), candidates.end(), [](Candidate const& a, Candidate const& b)
+    {
+        return a.rank != b.rank ? a.rank < b.rank : a.level < b.level;
+    });
+    uint32 dropped = 0;
+    for (Candidate const& c : candidates)
+    {
+        if (freeSlots >= wantFree)
+            break;
+        // Routine upkeep keeps the quests of the zone the bot is in: dropping them
+        // for room the bot then fills again would cost it a quest every pass.
+        if (c.rank == 2 && !nearToo)
+            break;
+        AbandonQuest(c.questId);
+        ++freeSlots;
+        ++dropped;
+    }
+    if (dropped)
+        SF_LOG_DEBUG("modules", "[mod-playerbots] '%s' dropped %u quest(s) to keep %u quest log slot(s) free.",
+            _bot->GetName().c_str(), dropped, wantFree);
+    return dropped;
 }
 
 void PlayerbotAI::AbandonQuest(uint32 questId)
@@ -1086,6 +1241,17 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
     _lastDeathMs = now;
     ++_deathStreak;
 
+    // Revive a little way off, as a player picks where to stand up: at the corpse
+    // the mobs that killed it attack again at once, with the bot on half health
+    // (half the solo deaths began below 65% health; 'died 2 times in a row' was the
+    // most common stuck finding).
+    float reviveX = 0.0f, reviveY = 0.0f, reviveZ = 0.0f;
+    if (_deathStreak < 2 && PickSafeRevivePoint(reviveX, reviveY, reviveZ))
+        _bot->NearTeleportTo(reviveX, reviveY, reviveZ, _bot->GetOrientation());
+    if (_bot->IsBeingTeleportedNear())
+        if (WorldSession* session = _bot->GetSession())
+            session->FinalizeBotTeleport();
+
     _bot->ResurrectPlayer(0.5f, false);
     _bot->SpawnCorpseBones();
     ClearTravelDestination();
@@ -1353,6 +1519,9 @@ bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prep
         return fail(refusal);
     if (!_bot->SatisfyQuestTimed(quest, false))
         return fail("the bot is on another timed quest");
+    // A random bot's log is cleared for a test: a full log stopped tests of The Mission.
+    if (_bot->FindQuestSlot(questId) >= MAX_QUEST_LOG_SIZE && !_bot->SatisfyQuestLog(false) && random)
+        MakeQuestLogRoom(1, questId, true);
     if (_bot->FindQuestSlot(questId) >= MAX_QUEST_LOG_SIZE && !_bot->SatisfyQuestLog(false))
         return fail("the quest log is full");
 

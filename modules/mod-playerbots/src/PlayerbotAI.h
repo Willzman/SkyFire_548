@@ -364,6 +364,8 @@ private:
     bool IsUrgentTankPeel(Unit* target) const;
     int ScoreTankPeelMember(Player* member) const;
     float HealthPct() const;
+    // Health below which this bot rests: Rest.SoloHealthPct when it has no group.
+    float RestHealthThreshold() const;
     float ManaPct() const;
     bool UsesMana() const;
     bool ShouldThrottleThreat(Unit* target) const;
@@ -736,6 +738,14 @@ private:
     // Nobody resurrects a bot that dies alone: it gets up where it fell after
     // a while, and a directed test gives up after a few deaths.
     void HandleSoloDeath(uint32 diff);
+    // Before a solo bot revives at its corpse: a spot within reach of the corpse
+    // with as few idle hostile mobs near it as possible. False when none is better
+    // than where it lies.
+    bool PickSafeRevivePoint(float& x, float& y, float& z) const;
+    // Drops incomplete quests, the least useful first (another map, far away,
+    // lowest level), until the log has this many free slots; quests near the bot
+    // only with nearToo. Returns the number dropped.
+    uint32 MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId = 0, bool nearToo = false);
     void NoteTravelProgress(uint32 elapsed);
 
     uint32 _testerTimer = 0;

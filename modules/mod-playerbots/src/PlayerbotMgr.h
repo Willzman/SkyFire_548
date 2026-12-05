@@ -96,6 +96,8 @@ public:
     int GetGearMaxQuality() const { return _gearMaxQuality; }
 
     float GetRestHealthPct() const { return _restHealthPct; }
+    // A bot with no group rests below this health instead (no healer to save it).
+    float GetSoloRestHealthPct() const { return _soloRestHealthPct; }
     float GetRestManaPct() const { return _restManaPct; }
     float GetAlmostFullHealthPct() const { return _almostFullHealthPct; }
     float GetMediumManaPct() const { return _mediumManaPct; }
@@ -406,6 +408,7 @@ private:
 
     // Rest / save-mana numeric thresholds only (enable/disable is co/nc runtime).
     float _restHealthPct = 50.0f;
+    float _soloRestHealthPct = 80.0f;
     float _restManaPct = 50.0f;
     float _almostFullHealthPct = 85.0f; // party holds follow until allies reach this
     float _mediumManaPct = 40.0f;       // mana users must reach this before "ready"

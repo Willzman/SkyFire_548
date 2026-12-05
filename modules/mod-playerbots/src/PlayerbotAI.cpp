@@ -114,6 +114,8 @@ namespace
     constexpr uint32 BOT_PACK_SIZE = 2;
     // Grind targets tried per search before giving up for this tick.
     constexpr uint32 BOT_GRIND_TRIES = 4;
+    // Quest kill candidates whose surroundings are checked for a pack, nearest first.
+    constexpr uint32 BOT_QUEST_PACK_CHECKS = 6;
 
     // A creature someone else has tagged gives the bot neither XP, loot nor quest credit.
     bool IsTappedByOther(Unit const* u, Player const* bot)
@@ -1648,6 +1650,13 @@ bool PlayerbotAI::ShouldFollowPublic() const
     return leaderGuid && leaderGuid != _bot->GetGUID();
 }
 
+float PlayerbotAI::RestHealthThreshold() const
+{
+    if (!_bot || _bot->GetGroup() || _clientControlled)
+        return sPlayerbotMgr->GetRestHealthPct();
+    return sPlayerbotMgr->GetSoloRestHealthPct();
+}
+
 bool PlayerbotAI::NeedsRestPublic() const
 {
     if (!_bot)
@@ -1679,7 +1688,7 @@ bool PlayerbotAI::NeedsRestPublic() const
 
     float const hpPct = HealthPct();
     float const manaPct = ManaPct();
-    bool const needHp = hpPct < sPlayerbotMgr->GetRestHealthPct();
+    bool const needHp = hpPct < RestHealthThreshold();
     bool const needMana = UsesMana() && manaPct < sPlayerbotMgr->GetRestManaPct();
     // Only THIS bot's resources — never park because an ally is drinking.
     return needHp || needMana;
@@ -3072,26 +3081,61 @@ Unit* PlayerbotAI::SelectQuestObjectiveTarget()
         return nullptr;
 
     // Prefer objective mobs out to hunt radius before generic grind (25y).
-    Unit* best = nullptr;
     float bestDist = BOT_QUEST_HUNT_RADIUS;
     std::list<Unit*> units;
     Skyfire::AnyUnfriendlyUnitInObjectRangeCheck check(_bot, _bot, BOT_QUEST_HUNT_RADIUS);
     Skyfire::UnitListSearcher<Skyfire::AnyUnfriendlyUnitInObjectRangeCheck> searcher(_bot, units, check);
     _bot->VisitNearbyObject(BOT_QUEST_HUNT_RADIUS, searcher);
 
+    // A solo bot picks its fights as the grind picker does: nothing far above its
+    // level, no elites, and a mob with others idle beside it only at full health
+    // and then only a small group (two thirds of solo deaths had 2+ attackers).
+    bool const solo = !_bot->GetGroup() && !_clientControlled;
+    bool const fullHealth = HealthPct() >= 95.0f;
+    std::vector<std::pair<float, Unit*>> candidates;
     for (Unit* unit : units)
     {
         if (!unit || !unit->IsAlive() || !needEntries.count(unit->GetEntry()))
             continue;
         if (!_bot->IsValidAttackTarget(unit) || IsUnreachableTarget(unit) || IsTappedByOther(unit, _bot))
             continue;
+        if (solo && !unit->IsInCombat())
+        {
+            if (unit->getLevel() > _bot->getLevel() + BOT_SOLO_MAX_LEVEL_ABOVE + 1)
+                continue;
+            if (Creature const* creature = unit->ToCreature())
+                if (creature->isWorldBoss() || (creature->isElite() && unit->getLevel() + 3 > _bot->getLevel()))
+                    continue;
+        }
         float const dist = _bot->GetDistance(unit);
         if (dist > bestDist)
             continue;
-        bestDist = dist;
-        best = unit;
+        candidates.emplace_back(dist, unit);
     }
-    return best;
+    std::sort(candidates.begin(), candidates.end(),
+        [](std::pair<float, Unit*> const& a, std::pair<float, Unit*> const& b) { return a.first < b.first; });
+
+    // Already fighting it, or grouped: nearest. Solo: nearest lone mob, else the
+    // nearest small group if the bot is at full health.
+    Unit* fallback = nullptr;
+    uint32 checked = 0;
+    for (auto const& candidate : candidates)
+    {
+        Unit* unit = candidate.second;
+        if (!solo || unit->IsInCombat())
+            return unit;
+        if (++checked > BOT_QUEST_PACK_CHECKS)
+            break;
+        std::list<Creature*> pack;
+        BotPackMemberCheck packCheck(_bot, unit);
+        Skyfire::CreatureListSearcher<BotPackMemberCheck> packSearcher(unit, pack, packCheck);
+        unit->VisitNearbyObject(BOT_PACK_RADIUS, packSearcher);
+        if (pack.size() < BOT_PACK_SIZE)
+            return unit;
+        if (!fallback && fullHealth && pack.size() <= BOT_PACK_SIZE)
+            fallback = unit;
+    }
+    return fallback;
 }
 
 Unit* PlayerbotAI::GetForcedTarget() const
@@ -8065,7 +8109,7 @@ bool PlayerbotAI::PartyNeedsRest() const
             return false;
         float const hp = member->GetMaxHealth()
             ? (100.0f * float(member->GetHealth()) / float(member->GetMaxHealth())) : 100.0f;
-        if (hp < sPlayerbotMgr->GetRestHealthPct())
+        if (hp < (member == _bot ? RestHealthThreshold() : sPlayerbotMgr->GetRestHealthPct()))
             return true;
         if (member->GetMaxPower(POWER_MANA) > 0)
         {
@@ -8280,7 +8324,7 @@ bool PlayerbotAI::HandleRest()
 
     float const hpPct = HealthPct();
     float const manaPct = ManaPct();
-    bool const needHp = hpPct < sPlayerbotMgr->GetRestHealthPct();
+    bool const needHp = hpPct < RestHealthThreshold();
     bool const needMana = UsesMana() && manaPct < sPlayerbotMgr->GetRestManaPct();
     bool const lowResources = needHp || needMana;
     bool const nearlyFull = hpPct >= 98.0f && (!UsesMana() || manaPct >= 98.0f);
