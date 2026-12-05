@@ -106,6 +106,10 @@ namespace
     constexpr float BOT_PROGRESS_STEP = 5.0f;
     constexpr uint32 BOT_APPROACH_GIVE_UP_MS = 20 * IN_MILLISECONDS;
     constexpr uint32 BOT_TRAVEL_GIVE_UP_MS = 45 * IN_MILLISECONDS;
+    // A solo fight in which the bot can reach or hit nothing, takes no damage and
+    // gets no closer for this long is dropped (a mob deep under water, an
+    // untargetable trigger that started a fight it never ends).
+    constexpr uint32 BOT_STALEMATE_GIVE_UP_MS = 45 * IN_MILLISECONDS;
 
     // A solo bot fights nothing more than this many levels above its own.
     constexpr uint8 BOT_SOLO_MAX_LEVEL_ABOVE = 2;
@@ -1877,6 +1881,9 @@ void PlayerbotAI::UpdateAI(uint32 diff)
         return;
     ++_ticks;
 
+    if (NoteCombatStalemate())
+        return;
+
     // Wander pauses are tracked in real time so they don't depend on the AI
     // throttle; clamp so a long hitch doesn't skip forever.
     if (_wanderTimer > BOT_AI_UPDATE_INTERVAL)
@@ -3071,6 +3078,66 @@ void PlayerbotAI::PassOverTarget(Unit* target)
     _bot->AttackStop();
     _bot->SetSelection(0);
     BotMovement::StopAndIdle(_bot);
+}
+
+bool PlayerbotAI::NoteCombatStalemate()
+{
+    Unit::AttackerSet const& attackers = _bot->getAttackers();
+    Map const* map = _bot->GetMap();
+    if (_clientControlled || _bot->GetGroup() || !_bot->IsInCombat() || attackers.empty()
+        || !map || map->Instanceable())
+    {
+        _stalemateMs = 0;
+        return false;
+    }
+
+    // An attacker the bot can hit from where it stands makes it a real fight.
+    float nearest = std::numeric_limits<float>::max();
+    for (Unit* attacker : attackers)
+    {
+        if (!attacker || !_bot->IsValidAttackTarget(attacker) || IsUnreachableTarget(attacker))
+            continue;
+        float const dist = _bot->GetDistance(attacker);
+        if (_bot->IsWithinMeleeRange(attacker) || (dist <= BOT_CAST_DIST && _bot->IsWithinLOSInMap(attacker)))
+        {
+            _stalemateMs = 0;
+            return false;
+        }
+        nearest = std::min(nearest, dist);
+    }
+
+    // So does losing health, or getting closer to a mob.
+    uint32 const health = _bot->GetHealth();
+    if (!_stalemateMs || health < _stalemateHealth || nearest < _stalemateBest - BOT_PROGRESS_STEP)
+    {
+        _stalemateMs = BOT_AI_UPDATE_INTERVAL;
+        _stalemateHealth = health;
+        _stalemateBest = nearest;
+        return false;
+    }
+    _stalemateHealth = health;
+    if ((_stalemateMs += BOT_AI_UPDATE_INTERVAL) < BOT_STALEMATE_GIVE_UP_MS)
+        return false;
+
+    Unit* first = *attackers.begin();
+    char note[220];
+    snprintf(note, sizeof(note), "in combat for %u s with nothing it could reach or hit (%u attacker(s), e.g. %s (entry %u) %.0f yd away%s); fight dropped",
+        BOT_STALEMATE_GIVE_UP_MS / IN_MILLISECONDS, uint32(attackers.size()), first->GetName().c_str(),
+        first->ToCreature() ? first->ToCreature()->GetEntry() : 0u, _bot->GetDistance(first),
+        _bot->IsValidAttackTarget(first) ? "" : ", not attackable");
+    sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
+        _bot->GetPositionZ(), note);
+    SF_LOG_INFO("modules", "[mod-playerbots] '%s' %s", _bot->GetName().c_str(), note);
+
+    // Copy first: dropping the fight empties the attacker set.
+    std::vector<Unit*> const held(attackers.begin(), attackers.end());
+    for (Unit* attacker : held)
+        if (attacker)
+            PassOverTarget(attacker);
+    _bot->getHostileRefManager().deleteReferences();
+    _bot->CombatStopWithPets(true);
+    _stalemateMs = 0;
+    return true;
 }
 
 Unit* PlayerbotAI::SelectQuestObjectiveTarget()
