@@ -44,6 +44,8 @@
 namespace
 {
     uint32 const QUEST_WATCH_INTERVAL = 15 * IN_MILLISECONDS;
+    // AC QuestLevelRules.h QUEST_MAX_LEVELS_ABOVE_BOT.
+    int32 const BOT_QUEST_MAX_LEVELS_ABOVE = 3;
     // Directed test: time to find, reach and use a starter or ender.
     uint32 const TEST_GIVER_MISSING_MS = 20 * IN_MILLISECONDS;
     uint32 const TEST_GIVER_TIMEOUT_MS = 2 * MINUTE * IN_MILLISECONDS;
@@ -255,6 +257,67 @@ bool PlayerbotAI::TurnInQuest(Quest const* quest, Object* giver)
 
 // A failed quest (a dead escort, a timer run out) never completes: drop it, so
 // the slot is free and the stall clock does not wait on it.
+bool PlayerbotAI::IsQuestWorthTaking(Quest const* quest) const
+{
+    if (!_bot || !quest)
+        return false;
+    if (_bot->GetGroup())
+        return true;
+
+    int32 const botLevel = int32(_bot->getLevel());
+    int32 const questLevel = _bot->GetQuestLevel(quest);
+    if (botLevel > questLevel + int32(sWorld->getIntConfig(WorldIntConfigs::CONFIG_QUEST_LOW_LEVEL_HIDE_DIFF)))
+        return false;
+    if (questLevel > botLevel + BOT_QUEST_MAX_LEVELS_ABOVE)
+        return false;
+    if (quest->IsRepeatable() || quest->IsSeasonal())
+        return false;
+    if (quest->GetSuggestedPlayers() >= 2)
+        return false;
+
+    // QuestInfo.dbc. 0 normal, 21 class, 82 world event, 84 escort and 102 account
+    // quests can be done alone.
+    switch (quest->GetType())
+    {
+        case 1:   // Group
+        case 41:  // PvP
+        case 62:  // Raid
+        case 81:  // Dungeon
+        case 83:  // Legendary
+        case 85:  // Heroic
+        case 88:  // Raid (10)
+        case 89:  // Raid (25)
+        case 98:  // Scenario
+            return false;
+        default:
+            return true;
+    }
+}
+
+void PlayerbotAI::OrganizeQuestLog()
+{
+    if (!_bot || IsQuestTesting() || _bot->GetGroup())
+        return;
+
+    uint32 freeSlots = 0;
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+        if (!_bot->GetQuestSlotQuestId(slot))
+            ++freeSlots;
+    if (freeSlots >= 2)
+        return;
+
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId)
+            continue;
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        // A quest ready to hand in still pays out: keep it.
+        if (quest && _bot->GetQuestStatus(questId) != QUEST_STATUS_COMPLETE && !IsQuestWorthTaking(quest))
+            AbandonQuest(questId);
+    }
+}
+
 void PlayerbotAI::DropFailedQuests()
 {
     if (!_bot || IsQuestTesting())
