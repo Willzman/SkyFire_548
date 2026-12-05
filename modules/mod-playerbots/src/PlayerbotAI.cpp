@@ -7305,8 +7305,14 @@ uint32 PlayerbotAI::BestRewardItem(Quest const* quest) const
     if (count == 1 || !sPlayerbotMgr->GetQuestAutoPickReward())
         return quest->RewardChoiceItemId[0];
 
-    int bestIdx = 0;
-    int bestScore = -1;
+    // As a player picks: the biggest upgrade for the bot's spec, armor type and weapon
+    // type, by the same rule as a Need roll; with no upgrade, the one that sells for
+    // most. Picking the highest item level the bot could use gave paladins cloth and
+    // rogues maces they never wore (level-30 bots in item level 10-19 gear).
+    uint32 upgradeItem = 0;
+    float upgradeGain = 0.0f;
+    uint32 priceItem = quest->RewardChoiceItemId[0];
+    int64 bestPrice = -1;
     for (uint32 i = 0; i < count; ++i)
     {
         uint32 const itemId = quest->RewardChoiceItemId[i];
@@ -7316,20 +7322,32 @@ uint32 PlayerbotAI::BestRewardItem(Quest const* quest) const
         if (!proto)
             continue;
 
-        int score = int(proto->SellPrice);
-        if (_bot->CanUseItem(proto) == EQUIP_ERR_OK)
+        if (int64(proto->SellPrice) > bestPrice)
         {
-            score += int(proto->ItemLevel) * 1000;
-            if (proto->Class == ITEM_CLASS_WEAPON || proto->Class == ITEM_CLASS_ARMOR)
-                score += 5000;
+            bestPrice = int64(proto->SellPrice);
+            priceItem = itemId;
         }
-        if (score > bestScore)
+
+        // With Destiny Weaver item scaling the reward is raised to the bot's level.
+        ItemTemplate const* valued = proto;
+        if (ItemScalingHooks::LootPreviewFn preview = ItemScalingHooks::LootPreview.load(std::memory_order_relaxed))
+            if (ItemTemplate const* raised = preview(_bot, proto))
+                valued = raised;
+
+        uint8 slot = 0;
+        float worn = 0.0f;
+        float candidate = 0.0f;
+        if (!CompareToWorn(_bot, proto, valued, nullptr, slot, worn, candidate) || !BeatsWorn(worn, candidate))
+            continue;
+        // An empty slot is the biggest gain of all (as EquipBagUpgrades).
+        float const gain = worn > 0.0f ? candidate / worn : 1000.0f + candidate;
+        if (gain > upgradeGain)
         {
-            bestScore = score;
-            bestIdx = int(i);
+            upgradeGain = gain;
+            upgradeItem = itemId;
         }
     }
-    return quest->RewardChoiceItemId[bestIdx];
+    return upgradeItem ? upgradeItem : priceItem;
 }
 
 bool PlayerbotAI::SelectGossipOption(Creature* npc, uint32 gossipListId)

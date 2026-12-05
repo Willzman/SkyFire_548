@@ -177,6 +177,9 @@ void PlayerbotMgr::LoadConfig()
     _altMaintenanceSpells = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Spells", true);
     _altMaintenanceTalents = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Talents", true);
     _levelUpMaintenance = sConfigMgr->GetBoolDefault("Playerbots.LevelUp.Maintenance", true);
+    _levelUpGear = sConfigMgr->GetBoolDefault("Playerbots.LevelUp.Gear", true);
+    _levelUpGearQuality = std::max(int(ITEM_QUALITY_NORMAL), std::min(int(ITEM_QUALITY_EPIC),
+        sConfigMgr->GetIntDefault("Playerbots.LevelUp.GearQuality", ITEM_QUALITY_UNCOMMON)));
     _altMaintenanceGlyphs = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Glyphs", true);
     _altMaintenanceMounts = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Mounts", true);
     _altMaintenancePet = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Pet", true);
@@ -3887,6 +3890,11 @@ bool PlayerbotMgr::MaintainOnLevelUp(Player* bot)
     LearnRidingAndMounts(bot);
     FillHunterPetSlots(bot);
     bot->SendTalentsInfoData();
+
+    // Gear of about its level where it beats what the bot wears (AzerothCore's
+    // AutoUpgradeEquip): quest rewards and loot alone fall far behind.
+    if (_levelUpGear)
+        AutoGearBot(bot, _levelUpGearQuality, 0, false);
 
     SF_LOG_DEBUG("modules", "[mod-playerbots] Level-up upkeep for '%s' (level %u %s, spec %s%s, %u talent(s)).",
         bot->GetName().c_str(), level, SafeClassName(bot->getClass()), SpecName(specId),
