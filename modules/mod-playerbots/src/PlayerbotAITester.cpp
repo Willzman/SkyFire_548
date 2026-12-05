@@ -595,8 +595,19 @@ uint32 PlayerbotAI::MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId, bool n
         if (!quest)
             continue;
         Candidate c{ questId, 2, _bot->GetQuestLevel(quest) };
+        // Talk, deliver and use-an-item quests have no objective spawn: where they
+        // are played is where they are handed in. Counted as 'another map', they
+        // were dropped as soon as taken (Depunu dropped 37 quests in an hour).
         BotSpawn spawn;
-        if (!FindObjectiveSpawn(quest, spawn) || spawn.mapId != _bot->GetMapId())
+        bool found = FindObjectiveSpawn(quest, spawn);
+        if (!found)
+        {
+            uint32 enderEntry = 0;
+            bool enderIsObject = false;
+            bool anyRelation = false;
+            found = FindQuestGiverSpawn(quest, true, enderEntry, enderIsObject, spawn, anyRelation);
+        }
+        if (!found || spawn.mapId != _bot->GetMapId())
             c.rank = 0;
         else if (_bot->GetExactDist2d(spawn.x, spawn.y) > QUEST_ROOM_FAR)
             c.rank = 1;
@@ -614,11 +625,12 @@ uint32 PlayerbotAI::MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId, bool n
     {
         if (freeSlots >= wantFree)
             break;
-        // Routine upkeep keeps the quests of the zone the bot is in: dropping them
-        // for room the bot then fills again would cost it a quest every pass.
-        if (c.rank == 2 && !nearToo)
+        // Routine upkeep drops only quests played on another map. Dropping far
+        // quests of this map too, the bot took a new quest, dropped the farthest,
+        // took another (Rukud: 29 drops in 9 minutes in the Jade Forest).
+        if (c.rank >= 1 && !nearToo)
             break;
-        AbandonQuest(c.questId);
+        AbandonQuest(c.questId, true);
         ++freeSlots;
         ++dropped;
     }
@@ -628,7 +640,7 @@ uint32 PlayerbotAI::MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId, bool n
     return dropped;
 }
 
-void PlayerbotAI::AbandonQuest(uint32 questId)
+void PlayerbotAI::AbandonQuest(uint32 questId, bool forRoom)
 {
     if (!_bot)
         return;
@@ -645,7 +657,10 @@ void PlayerbotAI::AbandonQuest(uint32 questId)
         _bot->SetQuestSlot(slot, 0);
     }
 
-    MarkQuestAbandoned(questId, false);
+    if (forRoom)
+        _abandonedQuests[questId] = std::max<uint32>(1u, getMSTime());
+    else
+        MarkQuestAbandoned(questId, false);
     _questWatch.erase(questId);
 }
 
@@ -1264,6 +1279,10 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
         if (WorldSession* session = _bot->GetSession())
             session->FinalizeBotTeleport();
 
+    // Where it was going: a bot can die on the way, in a pack far above its level
+    // between it and the objective (Depunu, Lingering Doubts in the Jade Forest).
+    TravelDest const lastTravel = _travel;
+
     _bot->ResurrectPlayer(0.5f, false);
     _bot->SpawnCorpseBones();
     ClearTravelDestination();
@@ -1305,9 +1324,13 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
                     uint32 const questId = _bot->GetQuestSlotQuestId(slot);
                     Quest const* quest = questId ? sObjectMgr->GetQuestTemplate(questId) : nullptr;
                     BotSpawn spawn;
-                    if (quest && _bot->GetQuestStatus(questId) == QUEST_STATUS_INCOMPLETE
-                        && FindObjectiveSpawn(quest, spawn) && spawn.mapId == _bot->GetMapId()
-                        && _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= SOLO_DEATH_QUEST_RANGE)
+                    if (!quest || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE
+                        || !FindObjectiveSpawn(quest, spawn) || spawn.mapId != _bot->GetMapId())
+                        continue;
+                    bool const nearDeath = _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= SOLO_DEATH_QUEST_RANGE;
+                    bool const nearGoal = lastTravel.mapId == spawn.mapId
+                        && std::hypot(lastTravel.x - spawn.x, lastTravel.y - spawn.y) <= SOLO_DEATH_QUEST_RANGE;
+                    if (nearDeath || nearGoal)
                         drop.push_back(questId);
                 }
                 for (uint32 questId : drop)

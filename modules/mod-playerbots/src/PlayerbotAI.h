@@ -628,7 +628,9 @@ private:
     // away and teleporting is allowed. False when the bot cannot get there.
     bool TravelToSpawn(BotSpawn const& spawn);
     bool TravelToQuestEnder();
-    void AbandonQuest(uint32 questId);
+    // forRoom: dropped only to free a slot; taken again after the usual wait, and
+    // never counts toward giving the quest up for good.
+    void AbandonQuest(uint32 questId, bool forRoom = false);
 
     // --- Battlegrounds and arenas (PlayerbotAIBattleground.cpp) ---
     // Nearest enemy player the bot can see and attack, within range.
