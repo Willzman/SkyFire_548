@@ -494,7 +494,17 @@ private:
     uint32 _noLosMs = 0;
     // Counts time next to target without line of sight; true once it is given up on.
     bool NoteTargetLineOfSight(Unit* target);
+    // Out of combat, walking to a target that gets no closer: pass it over.
+    uint64 _approachGuid = 0;
+    float _approachBest = 0.0f;
+    uint32 _approachMs = 0;
+    bool NoteTargetProgress(Unit* target);
+    // Stop attacking a target and skip it for BOT_UNREACHABLE_MS.
+    void PassOverTarget(Unit* target);
     uint8 _travelFailCount = 0;
+    // Closest the bot has been to the travel destination, and time since it got closer.
+    float _travelBest = 0.0f;
+    uint32 _travelNoProgressMs = 0;
     // Spots the travel action found no path to: not set as a destination again
     // until `until` (getMSTime()), or a bot walks at a ledge every few seconds
     // (Murawoka, Sunspire: 228 failures in 13 minutes).
