@@ -113,11 +113,13 @@ namespace
 
     // A solo bot fights nothing more than this many levels above its own.
     constexpr uint8 BOT_SOLO_MAX_LEVEL_ABOVE = 2;
-    // A solo bot passes over a mob with this many other hostile mobs this close to it.
     // Leftover quest items are deleted only with fewer free bag slots than this.
     constexpr uint32 BOT_DISCARD_FREE_SLOTS = 4;
+    // A solo bot passes over a mob with this many other hostile mobs this close to it.
     constexpr float BOT_PACK_RADIUS = 10.0f;
     constexpr uint32 BOT_PACK_SIZE = 2;
+    // Mobs this far from a target are looked at for the pack check (their aggro range).
+    constexpr float BOT_PACK_SCAN_RADIUS = 30.0f;
     // Grind targets tried per search before giving up for this tick.
     constexpr uint32 BOT_GRIND_TRIES = 4;
     // Quest kill candidates whose surroundings are checked for a pack, nearest first.
@@ -130,17 +132,23 @@ namespace
         return creature && creature->hasLootRecipient() && !creature->isTappedBy(bot);
     }
 
-    // Hostile, living creatures near a grind target that would join the fight.
+    // Hostile, living creatures near a grind target that would join the fight: those that
+    // come to its aid (BOT_PACK_RADIUS) and those whose own aggro range reaches the spot
+    // where the bot fights it. Counting only the first, camps passed as lone mobs and
+    // turned into fights with 4-7 attackers (Vilebranch, Burning Blade).
     class BotPackMemberCheck
     {
     public:
         BotPackMemberCheck(Player* bot, Unit* target) : _bot(bot), _target(target) { }
         bool operator()(Creature* c) const
         {
-            return c != _target && c->IsAlive() && !c->IsInCombat() && c->GetCreatureType() != CREATURE_TYPE_CRITTER
-                && _target->IsWithinDistInMap(c, BOT_PACK_RADIUS)
-                && _bot->GetReactionTo(c) <= REP_HOSTILE && _bot->isHonorOrXPTarget(c)
-                && c->isTargetableForAttack();
+            if (c == _target || !c->IsAlive() || c->IsInCombat() || c->GetCreatureType() == CREATURE_TYPE_CRITTER
+                || _bot->GetReactionTo(c) > REP_HOSTILE || !_bot->isHonorOrXPTarget(c) || !c->isTargetableForAttack())
+                return false;
+            if (_target->IsWithinDistInMap(c, BOT_PACK_RADIUS))
+                return true;
+            return c->HasReactState(REACT_AGGRESSIVE) && _target->IsWithinDistInMap(c, c->GetAttackDistance(_bot))
+                && c->IsWithinLOSInMap(_target);
         }
     private:
         Player* _bot;
@@ -2867,13 +2875,31 @@ Unit* PlayerbotAI::SelectTarget()
         }
     }
 
+    // Fight back. A mob passed over earlier (unreachable, no progress) that now stands
+    // in reach and hits the bot is fought too: ignoring it, Sosij bled for 90 s to a
+    // Hecklefang Scavenger and pulled its next mob with the hyena still on it.
+    Unit* passedOver = nullptr;
     for (Unit* attacker : _bot->getAttackers())
-        if (attacker && attacker->IsAlive() && _bot->IsValidAttackTarget(attacker) && !IsUnreachableTarget(attacker))
+    {
+        if (!attacker || !attacker->IsAlive() || !_bot->IsValidAttackTarget(attacker))
+            continue;
+        if (!IsUnreachableTarget(attacker))
         {
             _holdAssist = false; // got aggro — fight back
             _targets.SetCurrentTarget(attacker);
             return attacker;
         }
+        if (!passedOver && (_bot->IsWithinMeleeRange(attacker)
+            || (_bot->GetDistance(attacker) <= BOT_CAST_DIST && _bot->IsWithinLOSInMap(attacker))))
+            passedOver = attacker;
+    }
+    if (passedOver)
+    {
+        _unreachableTargets.erase(passedOver->GetGUID());
+        _holdAssist = false;
+        _targets.SetCurrentTarget(passedOver);
+        return passedOver;
+    }
 
     // @tank attack: non-tanks hold until a mob is actually swinging on the party.
     if (_holdAssist)
@@ -2971,7 +2997,7 @@ Unit* PlayerbotAI::SelectGrindTarget()
         std::list<Creature*> pack;
         BotPackMemberCheck packCheck(_bot, target);
         Skyfire::CreatureListSearcher<BotPackMemberCheck> packSearcher(target, pack, packCheck);
-        target->VisitNearbyObject(BOT_PACK_RADIUS, packSearcher);
+        target->VisitNearbyObject(BOT_PACK_SCAN_RADIUS, packSearcher);
         if (pack.size() < BOT_PACK_SIZE)
             return target;
         skip.insert(target->GetGUID());
@@ -3203,7 +3229,7 @@ Unit* PlayerbotAI::SelectQuestObjectiveTarget()
         std::list<Creature*> pack;
         BotPackMemberCheck packCheck(_bot, unit);
         Skyfire::CreatureListSearcher<BotPackMemberCheck> packSearcher(unit, pack, packCheck);
-        unit->VisitNearbyObject(BOT_PACK_RADIUS, packSearcher);
+        unit->VisitNearbyObject(BOT_PACK_SCAN_RADIUS, packSearcher);
         if (pack.size() < BOT_PACK_SIZE)
             return unit;
         if (!fallback && fullHealth && pack.size() <= BOT_PACK_SIZE)
