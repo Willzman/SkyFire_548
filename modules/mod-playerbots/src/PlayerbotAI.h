@@ -660,6 +660,8 @@ private:
         BotCreditKind kind = BotCreditKind::GossipHello;
         uint32 param1 = 0;
         uint32 param2 = 0;
+        // A quest item whose spell wants the creature within this range (0: the usual cast range).
+        float range = 0.0f;
     };
     struct QuestInteractTries
     {
