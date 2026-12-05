@@ -743,8 +743,9 @@ private:
     // than where it lies.
     bool PickSafeRevivePoint(float& x, float& y, float& z) const;
     // Drops incomplete quests, the least useful first (another map, far away,
-    // lowest level), until the log has this many free slots. Returns the number dropped.
-    uint32 MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId = 0);
+    // lowest level), until the log has this many free slots; quests near the bot
+    // only with nearToo. Returns the number dropped.
+    uint32 MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId = 0, bool nearToo = false);
     void NoteTravelProgress(uint32 elapsed);
 
     uint32 _testerTimer = 0;

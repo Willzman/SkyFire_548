@@ -567,7 +567,7 @@ bool PlayerbotAI::PickSafeRevivePoint(float& outX, float& outY, float& outZ) con
     return found;
 }
 
-uint32 PlayerbotAI::MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId)
+uint32 PlayerbotAI::MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId, bool nearToo)
 {
     if (!_bot)
         return 0;
@@ -613,6 +613,10 @@ uint32 PlayerbotAI::MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId)
     for (Candidate const& c : candidates)
     {
         if (freeSlots >= wantFree)
+            break;
+        // Routine upkeep keeps the quests of the zone the bot is in: dropping them
+        // for room the bot then fills again would cost it a quest every pass.
+        if (c.rank == 2 && !nearToo)
             break;
         AbandonQuest(c.questId);
         ++freeSlots;
@@ -1517,7 +1521,7 @@ bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prep
         return fail("the bot is on another timed quest");
     // A random bot's log is cleared for a test: a full log stopped tests of The Mission.
     if (_bot->FindQuestSlot(questId) >= MAX_QUEST_LOG_SIZE && !_bot->SatisfyQuestLog(false) && random)
-        MakeQuestLogRoom(1, questId);
+        MakeQuestLogRoom(1, questId, true);
     if (_bot->FindQuestSlot(questId) >= MAX_QUEST_LOG_SIZE && !_bot->SatisfyQuestLog(false))
         return fail("the quest log is full");
 
