@@ -1970,8 +1970,9 @@ void PlayerbotAI::AvoidRepeatKiller()
         note << " with " << dropped << " quest(s) that need it";
     if (skipped)
         note << "; " << skipped << " quest(s) not taken from NPCs there";
-    sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
-        _bot->GetPositionZ(), note.str());
+    // Filed under the killer: a finding by position shares its row with the graveyard
+    // note written a moment later at the same spot, which replaced this one.
+    sBotFindings->Record(BotFindingType::Stuck, _fightEnemyEntry, _bot->getLevel(), _bot, note.str());
 }
 
 void PlayerbotAI::CheckMovedByCommand()
