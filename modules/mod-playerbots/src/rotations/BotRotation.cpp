@@ -214,7 +214,6 @@ namespace
             case 69179:  // Arcane Torrent (rage)
             case 80483:  // Arcane Torrent (focus)
             case 129597: // Arcane Torrent (chi)
-            case 69041:  // Rocket Barrage
             case 20549:  // War Stomp
             case 59752:  // Every Man for Himself
             case 7744:   // Will of the Forsaken
@@ -1012,7 +1011,7 @@ bool TryInterrupt(Player* bot, Unit* target)
     return CastSpell(bot, target, interruptId);
 }
 
-bool TryRacial(Player* bot, Unit* /*targetOrSelf*/)
+bool TryRacial(Player* bot, Unit* targetOrSelf)
 {
     if (!bot || bot->HasUnitState(UNIT_STATE_CASTING))
         return false;
@@ -1061,8 +1060,19 @@ bool TryRacial(Player* bot, Unit* /*targetOrSelf*/)
         129597, // Arcane Torrent (chi)
     };
     for (uint32 id : offensive)
+    {
+        // Rocket Barrage is a ranged attack on the enemy; cast on the goblin
+        // itself it failed with BAD_TARGETS every time.
+        if (id == 69041)
+        {
+            if (targetOrSelf && targetOrSelf != bot && bot->IsWithinDistInMap(targetOrSelf, 30.0f)
+                && CanTryCast(bot, id) && CastSpell(bot, targetOrSelf, id))
+                return true;
+            continue;
+        }
         if (trySelf(id))
             return true;
+    }
 
     if (CountNearbyEnemies(bot, 8.0f) >= 2 && trySelf(20549)) // War Stomp
         return true;

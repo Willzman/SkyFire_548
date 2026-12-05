@@ -211,7 +211,7 @@ uint32 SelectEnhancement(Context const& ctx)
         return LAVA_LASH;
     if ((HasAuraUp(bot, UNLEASH_FLAME) || !flameShockUp) && CanTryCast(bot, FLAME_SHOCK))
         return FLAME_SHOCK;
-    if (CanTryCast(bot, UNLEASH_ELEMENTS))
+    if (HasMainhandWeaponImbue(bot) && CanTryCast(bot, UNLEASH_ELEMENTS))
         return UNLEASH_ELEMENTS;
     if (CanTryCast(bot, EARTH_SHOCK))
         return EARTH_SHOCK;

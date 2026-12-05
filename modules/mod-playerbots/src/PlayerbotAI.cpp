@@ -2030,8 +2030,10 @@ void PlayerbotAI::UpdateAI(uint32 diff)
         }
     }
 
-    // Keep raid/self buffs topped up out of combat when not mid-cast.
-    if (!_bot->IsInCombat() && _bot->getAttackers().empty()
+    // Keep raid/self buffs topped up out of combat when not mid-cast. Not on a
+    // flight path: nothing can be cast there, and a priest tried Inner Fire and
+    // Fortitude every tick of the flight (468 failed casts each in minutes).
+    if (!_bot->IsInCombat() && _bot->getAttackers().empty() && !_bot->IsInFlight()
         && !IsBusyCasting(_bot)
         && BotRotation::TryMaintainBuffs(_bot))
     {
