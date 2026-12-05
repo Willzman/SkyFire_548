@@ -177,6 +177,9 @@ void PlayerbotMgr::LoadConfig()
     _altMaintenanceSpells = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Spells", true);
     _altMaintenanceTalents = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Talents", true);
     _levelUpMaintenance = sConfigMgr->GetBoolDefault("Playerbots.LevelUp.Maintenance", true);
+    _levelUpGear = sConfigMgr->GetBoolDefault("Playerbots.LevelUp.Gear", true);
+    _levelUpGearQuality = std::max(int(ITEM_QUALITY_NORMAL), std::min(int(ITEM_QUALITY_EPIC),
+        sConfigMgr->GetIntDefault("Playerbots.LevelUp.GearQuality", ITEM_QUALITY_UNCOMMON)));
     _altMaintenanceGlyphs = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Glyphs", true);
     _altMaintenanceMounts = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Mounts", true);
     _altMaintenancePet = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Pet", true);
@@ -3037,14 +3040,30 @@ namespace
                 continue;
             }
 
-            if (worn && !StoreWornItem(bot, slot))
-                return wornEntry;
+            // Takes the worn piece off into the bags. Bags full: a random bot sells it where
+            // it stands (it would never wear it again); a player's alt keeps it and skips
+            // the upgrade.
+            auto clearSlot = [bot](uint8 wornSlot)
+            {
+                Item* piece = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, wornSlot);
+                if (!piece || StoreWornItem(bot, wornSlot))
+                    return true;
+                if (!sPlayerbotMgr->IsRandomBot(bot->GetGUID())
+                    || bot->CanUnequipItem(uint16(INVENTORY_SLOT_BAG_0) << 8 | wornSlot, false) != EQUIP_ERR_OK)
+                    return false;
+                bot->ModifyMoney(int64(piece->GetTemplate()->SellPrice) * piece->GetCount());
+                bot->DestroyItem(INVENTORY_SLOT_BAG_0, wornSlot, true);
+                return true;
+            };
 
-            // A two-hander needs the off hand free; keep that piece too.
+            // A two-hander needs the off hand free; keep that piece too. Cleared first, so
+            // a failure leaves the bot's weapons as they were.
             ItemTemplate const* proto = sObjectMgr->GetItemTemplate(best);
             if (proto && proto->InventoryType == INVTYPE_2HWEAPON && !bot->CanTitanGrip()
-                && bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND))
-                StoreWornItem(bot, EQUIPMENT_SLOT_OFFHAND);
+                && !clearSlot(EQUIPMENT_SLOT_OFFHAND))
+                return wornEntry;
+            if (!clearSlot(slot))
+                return wornEntry;
 
             uint16 dest = 0;
             if (bot->CanEquipNewItem(slot, dest, best, false) != EQUIP_ERR_OK
@@ -3284,7 +3303,11 @@ namespace
             std::string const slot = std::string(" AND ") + slotClause;
             std::string const plateOrPrimary =
                 "class=4 AND subclass=" + std::to_string(uint32(primaryArmor)) + slot;
-            if (equipOne(plateOrPrimary, 0, equipSlot))
+            // An upgrade roll returns the worn piece when no plate beats it; below Plate
+            // Specialization (50) mail may still beat it (level-28 paladins kept ilvl 1
+            // starter plate and level-10 mail: there are no green plate pieces that low).
+            bool const tryMailToo = g_gearRoll.incremental && fallbackArmor && bot->getLevel() < 50;
+            if (equipOne(plateOrPrimary, 0, equipSlot) && !tryMailToo)
                 return;
 
             std::string const mail =
@@ -3887,6 +3910,11 @@ bool PlayerbotMgr::MaintainOnLevelUp(Player* bot)
     LearnRidingAndMounts(bot);
     FillHunterPetSlots(bot);
     bot->SendTalentsInfoData();
+
+    // Gear of about its level where it beats what the bot wears (AzerothCore's
+    // AutoUpgradeEquip): quest rewards and loot alone fall far behind.
+    if (_levelUpGear && !IsTestBot(bot->GetGUID()))
+        AutoGearBot(bot, _levelUpGearQuality, 0, false);
 
     SF_LOG_DEBUG("modules", "[mod-playerbots] Level-up upkeep for '%s' (level %u %s, spec %s%s, %u talent(s)).",
         bot->GetName().c_str(), level, SafeClassName(bot->getClass()), SpecName(specId),

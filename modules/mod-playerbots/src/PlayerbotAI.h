@@ -207,6 +207,7 @@ public:
 
     // Equips bag items that beat the worn ones (the Need rule); names of what was equipped.
     uint32 EquipBagUpgrades(std::vector<std::string>* equipped = nullptr);
+    uint32 DiscardDeadQuestItems();
     // A new item reached the bags (loot, roll won, quest reward): check for upgrades soon.
     void QueueEquipUpgrades() { _equipUpgradesPending = true; }
 
@@ -515,6 +516,12 @@ private:
     float _approachBest = 0.0f;
     uint32 _approachMs = 0;
     bool NoteTargetProgress(Unit* target);
+    // In combat with nothing it can reach or hit (a mob deep under water, an
+    // untargetable trigger): after a while the fight is dropped and reported.
+    uint32 _stalemateMs = 0;
+    uint32 _stalemateHealth = 0;
+    float _stalemateBest = 0.0f;
+    bool NoteCombatStalemate();
     // Stop attacking a target and skip it for BOT_UNREACHABLE_MS.
     void PassOverTarget(Unit* target);
     uint8 _travelFailCount = 0;

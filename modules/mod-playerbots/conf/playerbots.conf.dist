@@ -449,12 +449,36 @@ Playerbots.Maintenance.EnchantBudgetShare = 1.0
 #                     fill each newly opened talent row, glyphs, class and trainer
 #                     spells, armor proficiency, riding and mounts, hunter pets.
 #                     Runs on every level-up and once at login, out of combat.
-#                     Gear, enchants, gems, bags and repairs are left to play.
+#                     Enchants, gems, bags and repairs are left to play; gear see
+#                     Playerbots.LevelUp.Gear.
 #                     Alt bots (real players' characters) are never touched.
 #        Default:     1 - (Enabled)
 #                     0 - (Disabled)
 
 Playerbots.LevelUp.Maintenance = 1
+
+#
+#    Playerbots.LevelUp.Gear
+#        Description: With Playerbots.LevelUp.Maintenance, a random bot (not a test
+#                     bot) also gets gear of about its level at each level-up (and
+#                     at login), in the slots where it beats what the bot wears, as
+#                     AzerothCore's Playerbots.AutoUpgradeEquip. Quest rewards and
+#                     loot alone left level-30 bots in item level 10-19 gear, losing
+#                     to single mobs of their level. Replaced pieces go to the bags,
+#                     or are sold on the spot when the bags are full.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Playerbots.LevelUp.Gear = 1
+
+#
+#    Playerbots.LevelUp.GearQuality
+#        Description: Highest quality Playerbots.LevelUp.Gear hands out (1=normal,
+#                     2=uncommon, 3=rare, 4=epic); the lowest is
+#                     Playerbots.Gear.MinQuality.
+#        Default:     2 - (uncommon, what a questing player wears)
+
+Playerbots.LevelUp.GearQuality = 2
 
 #
 #    Playerbots.Loot.NeedUpgradePercent

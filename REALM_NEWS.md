@@ -6,6 +6,11 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-05
+
+- The hidden "Invisible Man" creatures in Krasarang Wilds no longer pull you into a fight you can't leave.
+- Questing bots keep their gear up to their level and pick the quest reward that suits them, so they no longer die to ordinary mobs of their own level.
+
 ## 2026-12-04
 
 - The Mission (Alliance, level 85) completes when you talk to Sky Admiral Rogers on the Skyfire, before he sends you to the Jade Forest.
