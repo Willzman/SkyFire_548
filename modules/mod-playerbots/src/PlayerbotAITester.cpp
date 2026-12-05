@@ -625,9 +625,10 @@ uint32 PlayerbotAI::MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId, bool n
     {
         if (freeSlots >= wantFree)
             break;
-        // Routine upkeep keeps the quests of the zone the bot is in: dropping them
-        // for room the bot then fills again would cost it a quest every pass.
-        if (c.rank == 2 && !nearToo)
+        // Routine upkeep drops only quests played on another map. Dropping far
+        // quests of this map too, the bot took a new quest, dropped the farthest,
+        // took another (Rukud: 29 drops in 9 minutes in the Jade Forest).
+        if (c.rank >= 1 && !nearToo)
             break;
         AbandonQuest(c.questId, true);
         ++freeSlots;
