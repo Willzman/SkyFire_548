@@ -196,6 +196,7 @@ void PlayerbotMgr::LoadConfig()
 
     // Optional numeric thresholds (strategies themselves are runtime co/nc only).
     _restHealthPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.HealthPct", 65.0f));
+    _soloRestHealthPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.SoloHealthPct", 80.0f));
     _restManaPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.ManaPct", 50.0f));
     _almostFullHealthPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.AlmostFullHealth", 85.0f));
     _mediumManaPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.MediumMana", 40.0f));
@@ -254,6 +255,7 @@ void PlayerbotMgr::LoadConfig()
         std::swap(_gearMinQuality, _gearMaxQuality);
     if (_restHealthPct < 1.0f) _restHealthPct = 1.0f;
     if (_restHealthPct > 100.0f) _restHealthPct = 100.0f;
+    _soloRestHealthPct = std::min(100.0f, std::max(_restHealthPct, _soloRestHealthPct));
     if (_restManaPct < 1.0f) _restManaPct = 1.0f;
     if (_restManaPct > 100.0f) _restManaPct = 100.0f;
     if (_almostFullHealthPct < 1.0f) _almostFullHealthPct = 1.0f;

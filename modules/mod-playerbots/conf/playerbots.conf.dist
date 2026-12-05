@@ -513,6 +513,16 @@ Playerbots.Rest.HealthPct = 65
 Playerbots.Rest.ManaPct = 50
 
 #
+#    Playerbots.Rest.SoloHealthPct
+#        Description: A bot with no group rests below this health instead of
+#                     Rest.HealthPct (never lower than it). Solo bots died about
+#                     40 times an hour across 10 bots with 65: a fight started
+#                     at 66% ended near 40%, with nothing left for the next pull.
+#        Default:     80
+
+Playerbots.Rest.SoloHealthPct = 80
+
+#
 #    Playerbots.Rest.AlmostFullHealth
 #    Playerbots.Rest.MediumMana
 #        Description: Between pulls (nc +food), the party holds follow/engage until

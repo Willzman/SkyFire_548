@@ -1777,6 +1777,44 @@ bool TryPartySupport(Player* bot)
             return true;
     }
 
+    // --- 2b) Solo self-heals ---
+    // Damage and tank specs on their own had nothing between their cooldowns and
+    // death, and at levels 10-30 they have no cooldowns yet: paladins, rogues and
+    // monks were most of the solo deaths. Healer specs heal themselves in their rotation.
+    if (!bot->GetGroup() && selfHp < 45.0f)
+    {
+        uint32 const heals[CLASS_DRUID + 1][3] =
+        {
+            { 0, 0, 0 },
+            { 0, 0, 0 },                    // warrior: Victory Rush is in its rotation
+            { 633, 85673, 19750 },          // paladin: Lay on Hands (<20%), Word of Glory, Flash of Light
+            { 0, 0, 0 },                    // hunter
+            { 73651, 0, 0 },                // rogue: Recuperate
+            { 17, 2061, 0 },                // priest: Power Word: Shield, Flash Heal
+            { 0, 0, 0 },                    // death knight: Death Strike is in its rotation
+            { 8004, 0, 0 },                 // shaman: Healing Surge
+            { 0, 0, 0 },                    // mage
+            { 0, 0, 0 },                    // warlock: Drain Life is in its rotation
+            { 115072, 0, 0 },               // monk: Expel Harm
+            { 774, 5185, 0 },               // druid: Rejuvenation, Healing Touch (not in a form)
+        };
+        uint8 const cls = bot->getClass();
+        if (cls <= CLASS_DRUID)
+            for (uint32 spellId : heals[cls])
+            {
+                if (!spellId || !bot->HasSpell(spellId))
+                    continue;
+                if (spellId == 633 && (selfHp >= 20.0f || bot->HasAura(25771)))   // Forbearance
+                    continue;
+                if (spellId == 17 && bot->HasAura(6788))                          // Weakened Soul
+                    continue;
+                if ((spellId == 73651 || spellId == 774) && bot->HasAura(spellId))
+                    continue;
+                if (CastHealSpell(bot, bot, spellId))
+                    return true;
+            }
+    }
+
     // --- 3) Party cleanse ---
     uint32 cleanseId = 0;
     switch (bot->getClass())
