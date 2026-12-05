@@ -460,12 +460,12 @@ Playerbots.LevelUp.Maintenance = 1
 #
 #    Playerbots.LevelUp.Gear
 #        Description: With Playerbots.LevelUp.Maintenance, a random bot (not a test
-#                     bot) also gets
-#                     gear of about its level at each level-up (and at login), in
-#                     the slots where it beats what the bot wears, as AzerothCore's
-#                     Playerbots.AutoUpgradeEquip. Quest rewards and loot alone left
-#                     level-30 bots in item level 10-19 gear, losing to single mobs
-#                     of their level. Replaced pieces go to the bags.
+#                     bot) also gets gear of about its level at each level-up (and
+#                     at login), in the slots where it beats what the bot wears, as
+#                     AzerothCore's Playerbots.AutoUpgradeEquip. Quest rewards and
+#                     loot alone left level-30 bots in item level 10-19 gear, losing
+#                     to single mobs of their level. Replaced pieces go to the bags,
+#                     or are sold on the spot when the bags are full.
 #        Default:     1 - (Enabled)
 #                     0 - (Disabled)
 

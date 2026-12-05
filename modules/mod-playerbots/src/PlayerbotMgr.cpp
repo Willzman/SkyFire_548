@@ -3040,14 +3040,30 @@ namespace
                 continue;
             }
 
-            if (worn && !StoreWornItem(bot, slot))
-                return wornEntry;
+            // Takes the worn piece off into the bags. Bags full: a random bot sells it where
+            // it stands (it would never wear it again); a player's alt keeps it and skips
+            // the upgrade.
+            auto clearSlot = [bot](uint8 wornSlot)
+            {
+                Item* piece = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, wornSlot);
+                if (!piece || StoreWornItem(bot, wornSlot))
+                    return true;
+                if (!sPlayerbotMgr->IsRandomBot(bot->GetGUID())
+                    || bot->CanUnequipItem(uint16(INVENTORY_SLOT_BAG_0) << 8 | wornSlot, false) != EQUIP_ERR_OK)
+                    return false;
+                bot->ModifyMoney(int64(piece->GetTemplate()->SellPrice) * piece->GetCount());
+                bot->DestroyItem(INVENTORY_SLOT_BAG_0, wornSlot, true);
+                return true;
+            };
 
-            // A two-hander needs the off hand free; keep that piece too.
+            // A two-hander needs the off hand free; keep that piece too. Cleared first, so
+            // a failure leaves the bot's weapons as they were.
             ItemTemplate const* proto = sObjectMgr->GetItemTemplate(best);
             if (proto && proto->InventoryType == INVTYPE_2HWEAPON && !bot->CanTitanGrip()
-                && bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND))
-                StoreWornItem(bot, EQUIPMENT_SLOT_OFFHAND);
+                && !clearSlot(EQUIPMENT_SLOT_OFFHAND))
+                return wornEntry;
+            if (!clearSlot(slot))
+                return wornEntry;
 
             uint16 dest = 0;
             if (bot->CanEquipNewItem(slot, dest, best, false) != EQUIP_ERR_OK
