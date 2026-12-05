@@ -64,8 +64,9 @@ public:
     // sameMapOnly = false a spawn on another map is returned when the entry
     // does not exist on mapId at all. False when there is no such spawn.
     // With a viewer, spawns IsSpawnUsable() rejects for it are passed over.
+    // Off mapId, a spawn on preferMapId wins, then one in the open world.
     bool FindNearest(uint32 entry, bool gameobject, uint32 mapId, float x, float y, float z,
-        bool sameMapOnly, BotSpawn& out, Player const* viewer = nullptr) const;
+        bool sameMapOnly, BotSpawn& out, Player const* viewer = nullptr, uint32 preferMapId = UINT32_MAX) const;
 
     // False for a spawn that is not in the world now (its game event is not
     // running, or it is removed while one runs) or that stands in a phase the
