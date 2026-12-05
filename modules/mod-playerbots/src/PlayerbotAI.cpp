@@ -293,6 +293,8 @@ namespace
     constexpr uint32 BOT_SPELL_BACKOFF_MS = 3000;
     constexpr float BOT_LOOT_LEADER_RADIUS = 40.0f;
     constexpr float BOT_REPAIR_SEEK_DIST = 20.0f;
+    // Worn gear sends a bot this far (same map) to a repairer.
+    constexpr float BOT_REPAIR_HUB_MAX_DIST = 2000.0f;
     constexpr float BOT_VENDOR_SEEK_DIST = 20.0f;
     constexpr float BOT_QUEST_SEEK_DIST = 20.0f;
     // A bot with room in its log looks this far for a quest giver it can take a
@@ -6291,7 +6293,7 @@ void PlayerbotAI::ExpireEmptyVendorHubs()
     }
 }
 
-bool PlayerbotAI::TravelToVendorHub(bool preferRepair)
+bool PlayerbotAI::TravelToVendorHub(bool preferRepair, float maxDistOverride)
 {
     if (!_bot || HasTravelDestination())
         return false;
@@ -6300,7 +6302,7 @@ bool PlayerbotAI::TravelToVendorHub(bool preferRepair)
     if (!hub)
         return false;
 
-    float const maxDist = sPlayerbotMgr->GetVendorHubMaxDistance();
+    float const maxDist = maxDistOverride > 0.0f ? maxDistOverride : sPlayerbotMgr->GetVendorHubMaxDistance();
     float const dx = hub->x - _bot->GetPositionX();
     float const dy = hub->y - _bot->GetPositionY();
     float const dz = hub->z - _bot->GetPositionZ();
@@ -7484,6 +7486,22 @@ bool PlayerbotAI::HandleAutoQuesting()
             return true;
         }
         if (TravelToVendorHub(false))
+            return true;
+    }
+
+    // Worn gear → a repairer before questing, as a player goes back to town. Only
+    // a repairer within 20 yd was ever used, so questing bots wore their gear to 0:
+    // Keluri (level 15 rogue) had every item broken, her daggers no longer counted
+    // as weapons (Sinister Strike and Mutilate failed with EQUIPPED_ITEM_CLASS) and
+    // she died to single mobs of her level from full health.
+    if (NeedsRepair())
+    {
+        if (FindNearbyRepairer())
+        {
+            HandleVendor();
+            return true;
+        }
+        if (TravelToVendorHub(true, std::max(sPlayerbotMgr->GetVendorHubMaxDistance(), BOT_REPAIR_HUB_MAX_DIST)))
             return true;
     }
 

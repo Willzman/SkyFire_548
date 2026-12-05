@@ -280,7 +280,8 @@ private:
     bool SelectGossipOption(Creature* npc, uint32 gossipListId);
     // The reward choice to take, as its item id (what RewardQuest expects), 0 when none.
     uint32 BestRewardItem(Quest const* quest) const;
-    bool TravelToVendorHub(bool preferRepair);
+    // maxDist 0: Playerbots.Vendor.HubMaxDistance.
+    bool TravelToVendorHub(bool preferRepair, float maxDist = 0.0f);
     void ExpireEmptyVendorHubs();
     bool TravelToQuestObjective();
     bool TravelToNearbyQuestgiver();
