@@ -185,6 +185,12 @@ public:
     // riding/mounts and hunter pets, then repairs. Keeps spec and gear.
     // Alt bots skip the parts their Playerbots.AltMaintenance.* key disables.
     void MaintainBot(Player* bot);
+    // What a player does on reaching a new level, for random bots only
+    // (Playerbots.LevelUp.Maintenance): the spec at 10, talents, glyphs, class
+    // and trainer spells, armor proficiency, riding and mounts, hunter pets.
+    // Gear, enchants, gems, bags and repairs are left to play. Returns true
+    // when it ran.
+    bool MaintainOnLevelUp(Player* bot);
     // Not a random-pool bot and not on a bot (AccountPrefix) account: a real
     // player's character. Nothing changes an alt (init, gear, spec, teleport)
     // unless the player orders it.
@@ -356,6 +362,7 @@ private:
     bool _maintenanceCommand = true;
     bool _altMaintenanceSpells = true;
     bool _altMaintenanceTalents = true;
+    bool _levelUpMaintenance = true;
     bool _altMaintenanceGlyphs = true;
     bool _altMaintenanceMounts = true;
     bool _altMaintenancePet = true;

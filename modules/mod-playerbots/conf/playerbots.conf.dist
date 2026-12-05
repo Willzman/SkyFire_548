@@ -443,6 +443,20 @@ Playerbots.Maintenance.StatRankStep = 0.05
 Playerbots.Maintenance.EnchantBudgetShare = 1.0
 
 #
+#    Playerbots.LevelUp.Maintenance
+#        Description: What a player does on reaching a new level, for random bots:
+#                     take the class's damage spec at 10 (when the bot has none),
+#                     fill each newly opened talent row, glyphs, class and trainer
+#                     spells, armor proficiency, riding and mounts, hunter pets.
+#                     Runs on every level-up and once at login, out of combat.
+#                     Gear, enchants, gems, bags and repairs are left to play.
+#                     Alt bots (real players' characters) are never touched.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Playerbots.LevelUp.Maintenance = 1
+
+#
 #    Playerbots.Loot.NeedUpgradePercent
 #        Description: Group loot rolls: a bot rolls Need only on weapons and armor it can
 #                     use, of its class's own armor type (cloth/leather/mail/plate, mail

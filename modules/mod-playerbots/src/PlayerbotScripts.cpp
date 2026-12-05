@@ -81,6 +81,14 @@ public:
             ai->NoteCreatureKill(killed);
     }
 
+    void OnLevelChanged(Player* player, uint8 /*oldLevel*/) override
+    {
+        if (!sPlayerbotMgr->IsEnabled() || !player)
+            return;
+        if (PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(player))
+            ai->NoteLevelChanged();
+    }
+
     // Whisper directed at a bot or self-bot (including whispering yourself).
     void OnChat(Player* player, ChatMsg /*type*/, Language /*lang*/, std::string& msg, Player* receiver) override
     {

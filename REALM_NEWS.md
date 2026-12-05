@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-04
+
+- Bots now pick their specialization at level 10 and their talents, glyphs and riding as they level, as a player would, so levelling bots hit much harder and die less.
+
 ## 2026-12-03
 
 - Low-level bots that ran out of quests go back home, and a bot that gave up on a quest tries it again later, so new bots no longer stand around their starting area for hours.

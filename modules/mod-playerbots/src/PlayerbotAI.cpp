@@ -1824,6 +1824,14 @@ void PlayerbotAI::UpdateAI(uint32 diff)
             _gearSetPvp = wantPvp;
         }
 
+        // Spec, talents, glyphs and spells for the new level, as a player sets them on levelling.
+        if (_levelUpPending && !IsBusyCasting(_bot))
+        {
+            _levelUpPending = false;
+            if (sPlayerbotMgr->MaintainOnLevelUp(_bot))
+                _equipUpgradesPending = true;
+        }
+
         // Equip bag upgrades (AzerothCore's AutoEquipUpgradeLoot), once the PvE set is on.
         if (_gearSetPvp == 0 && sPlayerbotMgr->ShouldAutoEquip(_bot))
         {
