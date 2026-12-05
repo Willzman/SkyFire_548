@@ -49,6 +49,9 @@ namespace
     // How close the bot walks before it casts a spell or uses an item on a quest creature.
     float const QUEST_CAST_RANGE = 15.0f;
     uint32 const QUEST_CAST_RETRY_MS = 3 * IN_MILLISECONDS;
+    // A creature the cast would not start on (it already has the spell's effect: a
+    // Revantusk Hexxer still "Recently Enraged" from the drums) is skipped this long.
+    uint32 const QUEST_CAST_REFUSED_MS = MINUTE * IN_MILLISECONDS;
     // A quest giver object this close is walked to (the NPC search uses about as much).
     float const QUEST_GIVER_OBJECT_RANGE = 30.0f;
     uint32 const QUEST_GIVER_OBJECT_SEARCH_MS = 2 * IN_MILLISECONDS;
@@ -473,7 +476,7 @@ bool PlayerbotAI::HandleQuestObjects()
         {
             state.tries = QUEST_OBJECT_GIVEN_UP;
             sBotFindings->Record(BotFindingType::QuestInteractNoCredit, bestTarget.questId, bestTarget.entry, _bot,
-                bestTarget.gameobject ? "used the object" : "talked to the NPC");
+                bestTarget.gameobject ? "used the object" : cast ? "cast the spell or used the item on the NPC" : "talked to the NPC");
             return false;
         }
     }
@@ -494,6 +497,19 @@ bool PlayerbotAI::HandleQuestObjects()
     _questObjectRetry[best->GetGUID()] = now + (cast ? QUEST_CAST_RETRY_MS : QUEST_OBJECT_RETRY_MS);
     if (!done)
         return false;
+
+    // A cast-time spell that did not start was refused (the spell's conditions turn the
+    // creature down for now): not a try. Else the bot used up its tries on the nearest
+    // creature and gave up after 2 of 6 drum hits, with fresh ones all around.
+    if (cast)
+    {
+        SpellInfo const* spell = sSpellMgr->GetSpellInfo(bestTarget.param1);
+        if (spell && spell->CalcCastTime(_bot->getLevel()) && !_bot->GetCurrentSpell(CURRENT_GENERIC_SPELL))
+        {
+            _questObjectRetry[best->GetGUID()] = now + QUEST_CAST_REFUSED_MS;
+            return true;
+        }
+    }
 
     ++state.tries;
     state.signature = signature;
