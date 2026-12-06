@@ -402,6 +402,8 @@ private:
     // Dungeon + tank: maintain cast range. Solo/open-world: stand ground above 30% HP.
     bool WantsRangedKiting() const;
     bool TryAvoidAoe();
+    // Steps out of a frontal cone a hostile is casting. True when it moved.
+    bool TryDodgeCone();
     bool TryAutoMarkRti();
     // Healer/ranged: stand at cast range from focus — never master formation in combat.
     void HoldRangedCombatPosition(Unit* focus, float maxRange);
