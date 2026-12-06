@@ -2762,6 +2762,48 @@ namespace
             tryLearn(fallback, fallbackCount);
     }
 
+    // Two gathering professions for a bot that has none (Herbalism, Mining, Skinning; the pair
+    // follows the character), with the skill a player gathering while levelling would have:
+    // 5 a level to 60, 10 a level after (600 at 90). Raised again at each level-up.
+    void LearnGatheringProfessions(Player* bot)
+    {
+        if (!bot || bot->getLevel() < 5 || sPlayerbotMgr->IsAltBot(bot))
+            return;
+        struct Prof { uint32 skill; uint32 ranks[8]; };
+        static Prof const profs[3] =
+        {
+            { SKILL_HERBALISM, { 2366, 2368, 3570, 11993, 28695, 50300, 74519, 110413 } },
+            { SKILL_MINING,    { 2575, 2576, 3564, 10248, 29354, 50310, 74517, 102161 } },
+            { SKILL_SKINNING,  { 8613, 8617, 8618, 10768, 32678, 50305, 74522, 102216 } },
+        };
+        bool known[3];
+        bool any = false;
+        for (uint8 i = 0; i < 3; ++i)
+        {
+            known[i] = bot->HasSkill(profs[i].skill);
+            any = any || known[i];
+        }
+        if (!any)
+        {
+            static uint8 const pairs[3][2] = { { 0, 1 }, { 1, 2 }, { 0, 2 } };
+            uint8 const pick = uint8(GUID_LOPART(bot->GetGUID()) % 3);
+            known[pairs[pick][0]] = known[pairs[pick][1]] = true;
+        }
+        uint32 const level = bot->getLevel();
+        uint32 const target = std::min<uint32>(600, level <= 60 ? level * 5 : 300 + (level - 60) * 10);
+        for (uint8 i = 0; i < 3; ++i)
+        {
+            if (!known[i])
+                continue;
+            uint32 const value = std::max<uint32>(bot->GetSkillValue(profs[i].skill), target);
+            uint8 const rank = uint8(std::min<uint32>(8, std::max<uint32>(1, (value + 74) / 75)));
+            for (uint8 r = 0; r < rank; ++r)
+                if (!bot->HasSpell(profs[i].ranks[r]))
+                    bot->learnSpell(profs[i].ranks[r], false);
+            bot->SetSkill(uint16(profs[i].skill), rank, uint16(value), uint16(rank * 75));
+        }
+    }
+
     // Riding skills + one random mount per unlocked tier (level-gated).
     // Tiers: normal ground (20), swift ground (40), normal flying (60), epic flying (70).
     void LearnRidingAndMounts(Player* bot)
@@ -3677,6 +3719,7 @@ void PlayerbotMgr::InitializeBot(Player* bot, int roleOverride, uint32 specOverr
     LearnClassTrainerSpells(bot);
     LearnLevelClassSpells(bot, specId);
     LearnRidingAndMounts(bot);
+    LearnGatheringProfessions(bot);
 
     // Gear the bot for the (possibly newly assigned) role/spec at its level.
     int const qualityCap = maxItemQuality < 0
@@ -3904,6 +3947,7 @@ bool PlayerbotMgr::MaintainOnLevelUp(Player* bot)
     LearnClassTrainerSpells(bot);
     LearnLevelClassSpells(bot, specId);
     LearnRidingAndMounts(bot);
+    LearnGatheringProfessions(bot);
     FillHunterPetSlots(bot);
     bot->SendTalentsInfoData();
 

@@ -272,6 +272,10 @@ private:
     bool HandleResurrect();
     bool HandleRest();
     bool HandleLoot();
+    // Herb and ore nodes, skinning (PlayerbotAIGather.cpp).
+    bool HandleGathering();
+    bool FindGatherTarget();
+    void DropGatherTarget(bool skip);
     void HandleFollow();
     void HandleWander();
     void HandleStay();
@@ -464,6 +468,10 @@ private:
     std::unordered_map<uint32, std::pair<uint64, uint32>> _lastSpellCast;
     // Corpses skipped after a full-bag loot attempt (still open once for rolls).
     std::unordered_set<uint64> _lootBagFullSkip;
+    uint64 _gatherGuid = 0;
+    uint32 _gatherScanAt = 0;
+    uint32 _gatherStartedAt = 0;
+    std::unordered_set<uint64> _gatherSkip;
     // Corpses we already opened so group rolls could start.
     std::unordered_set<uint64> _lootRollOpened;
 
