@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- About 1,600 creatures that only meleed now use their abilities in combat (spells, charges, breaths, shouts), all over the old world, Outland, Northrend and Pandaria.
 - Bots in MoP dungeons and raids now kill the dangerous adds first, stop hitting shielded bosses and step out of frontal cone attacks.
 - Bots in Warsong Gulch, Twin Peaks, Arathi Basin and the Battle for Gilneas now play the objective: they take and return flags and assault and guard bases.
 - Bots now accept guild invitations, and random bots form and join guilds of their own.
