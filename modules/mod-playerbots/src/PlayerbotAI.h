@@ -732,6 +732,9 @@ private:
     // A destination up or down a lift or a tower the paths do not climb: reached as
     // the lift would take the bot (a short teleport). False when it is not one.
     bool TryTravelByLift();
+    // A closed door a player could open is in the way: walk to it and open it.
+    bool TryOpenDoor(uint64 doorGuid);
+    std::unordered_map<uint64, uint8> _doorOpenTries;
     // AC NewRpgBaseAction::OrganizeQuestLog: with fewer than 2 free slots, drop the
     // quests that are no longer worth taking (grey by now, or never doable alone).
     void OrganizeQuestLog();
