@@ -99,7 +99,7 @@ namespace
         NodeCheck(Player* bot, float range) : _bot(bot), _range(range) { }
         bool operator()(GameObject* go) const
         {
-            return go->IsInWorld() && go->getLootState() == GO_READY && go->isSpawned()
+            return go->IsInWorld() && go->getLootState() == LootState::GO_READY && go->isSpawned()
                 && _bot->IsWithinDistInMap(go, _range) && NodeSkill(_bot, go) != 0;
         }
         Player* _bot;
@@ -244,7 +244,7 @@ bool PlayerbotAI::HandleGathering()
     }
 
     uint32 const skill = node ? NodeSkill(_bot, node) : corpse ? CorpseSkill(_bot, corpse) : 0;
-    if (!target || !skill || (node && node->getLootState() != GO_READY))
+    if (!target || !skill || (node && node->getLootState() != LootState::GO_READY))
     {
         DropGatherTarget(false);
         return false;
