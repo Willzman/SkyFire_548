@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-05
 
+- Lion's Landing and Domination Point in Krasarang Wilds are manned: guards, vendors (Proveditor Grantley and Daggin Windbeard among them), Lady Jaina Proudmoore, the attackers on both beaches and the lumber, soil and iron the daily quests ask for.
 - The quest givers of many level-90 patch 5.1-5.4 quests are now in the world: Hilda Hornswaggle and Admiral Taylor in Krasarang Wilds, the scouts and champions of Lion's Landing and Domination Point, Wrathion's Isle of Thunder quests, the Flame Guardians of Honor the Flame and the Brawler's Guild card trader in the Deeprun Tram, among others.
 - About 25 quests that had no quest giver can now be picked up (most of them level-90 campaign quests), about 300 quests now wait for the quest that leads to them instead of showing up early, and the first class quests show level 3 as they should.
 - The hidden "Invisible Man" creatures in Krasarang Wilds no longer pull you into a fight you can't leave.
