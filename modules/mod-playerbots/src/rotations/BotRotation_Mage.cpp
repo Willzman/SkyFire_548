@@ -112,8 +112,22 @@ namespace
     uint32 SelectMageUtility(Context const& ctx)
     {
         Player* bot = ctx.bot;
+        enum : uint32
+        {
+            ICE_BARRIER       = 11426,  // talent: absorb shield, 25 s cooldown
+            RUNE_OF_POWER     = 116011, // talent, replaces Evocation: stand in it for +15% damage, mana regen
+            RUNE_OF_POWER_BUFF = 116014,
+        };
+        if (!HasAuraUp(bot, ICE_BARRIER) && CanTryCast(bot, ICE_BARRIER))
+            return ICE_BARRIER;
         if (WantsCooldowns(ctx) && CanTryCast(bot, MIRROR_IMAGE))
             return MIRROR_IMAGE;
+        if (bot->HasSpell(RUNE_OF_POWER))
+        {
+            if (!HasAuraUp(bot, RUNE_OF_POWER_BUFF) && bot->IsStopped() && CanTryCast(bot, RUNE_OF_POWER))
+                return RUNE_OF_POWER;
+            return 0;
+        }
         if (ManaPct(bot) < 15.0f && bot->IsStopped() && CanTryCast(bot, EVOCATION))
             return EVOCATION;
         return 0;

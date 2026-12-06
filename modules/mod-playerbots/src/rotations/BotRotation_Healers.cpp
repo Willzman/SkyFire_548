@@ -187,12 +187,19 @@ uint32 SelectHolyPriest(HealContext const& ctx)
         DIVINE_HYMN         = 64843,
         HOLY_WORD_SERENITY  = 88684,
         BINDING_HEAL        = 32546,
+        CHAKRA_SERENITY     = 81208,
+        CHAKRA_SANCTUARY    = 81206,
+        CHAKRA_CHASTISE     = 81209,
     };
 
     if (!HasAuraUp(bot, INNER_FIRE) && CanTryCast(bot, INNER_FIRE))
         return INNER_FIRE;
     if (!HasAuraUp(bot, POWER_WORD_FORT) && CanTryCast(bot, POWER_WORD_FORT))
         return POWER_WORD_FORT;
+    // A Holy priest heals in a Chakra; Serenity also turns Holy Word: Chastise into Serenity.
+    if (!HasAuraUp(bot, CHAKRA_SERENITY) && !HasAuraUp(bot, CHAKRA_SANCTUARY) && !HasAuraUp(bot, CHAKRA_CHASTISE)
+        && CanTryCast(bot, CHAKRA_SERENITY))
+        return CHAKRA_SERENITY;
 
     if (critical && CanTryCast(bot, GUARDIAN_SPIRIT))
         return GUARDIAN_SPIRIT;
@@ -251,6 +258,8 @@ uint32 SelectRestorationShaman(HealContext const& ctx)
         HEALING_STREAM_TOTEM    = 5394,
         HEALING_RAIN            = 73920,
         ASCENDANCE              = 114049,
+        ANCESTRAL_SWIFTNESS     = 16188,
+        ANCESTRAL_GUIDANCE      = 108281,
     };
 
     auto hasAliveTotem = [](Player* sham) -> bool
@@ -272,6 +281,9 @@ uint32 SelectRestorationShaman(HealContext const& ctx)
     if (!HasAuraUp(bot, WATER_SHIELD) && !urgent && CanTryCast(bot, WATER_SHIELD))
         return WATER_SHIELD;
 
+    // Ancestral Swiftness (talent, off the GCD): the next heal is instant.
+    if (urgent && CanTryCast(bot, ANCESTRAL_SWIFTNESS))
+        return ANCESTRAL_SWIFTNESS;
     // Real triage heals before totems / long CDs — HST every GCD starved the line.
     if (urgent && AllowExpensiveHeal(ctx) && CanTryCast(bot, HEALING_SURGE))
         return HEALING_SURGE;
@@ -293,6 +305,9 @@ uint32 SelectRestorationShaman(HealContext const& ctx)
 
     if (ctx.injuredAllies >= 3)
     {
+        // Ancestral Guidance (talent): 10 s of healing copied from the shaman's heals.
+        if (CanTryCast(bot, ANCESTRAL_GUIDANCE))
+            return ANCESTRAL_GUIDANCE;
         if (CanTryCast(bot, HEALING_RAIN))
             return HEALING_RAIN;
         if (CanTryCast(bot, CHAIN_HEAL))
@@ -336,11 +351,13 @@ uint32 SelectRestorationDruid(HealContext const& ctx)
         SWIFTMEND           = 18562,
         NATURES_SWIFTNESS   = 132158,
         TREE_OF_LIFE        = 33891,
+        CENARION_WARD       = 102351,
     };
 
     if (!HasAuraUp(bot, MARK_OF_THE_WILD) && CanTryCast(bot, MARK_OF_THE_WILD))
         return MARK_OF_THE_WILD;
-    if (NeedsMaintenance(ctx) && ReadyToShapeshift(bot, TREE_OF_LIFE))
+    // Incarnation: Tree of Life is a 3 min cooldown: keep it for a group that is hurting.
+    if (ctx.injuredAllies >= 3 && ReadyToShapeshift(bot, TREE_OF_LIFE))
         return TREE_OF_LIFE;
 
     if (NeedsMaintenance(ctx)
@@ -349,6 +366,9 @@ uint32 SelectRestorationDruid(HealContext const& ctx)
         return LIFEBLOOM;
     if (NeedsMaintenance(ctx) && !HasAuraUp(ally, REJUVENATION) && CanTryCast(bot, REJUVENATION))
         return REJUVENATION;
+    // Cenarion Ward (talent): heals the ally over time once they are hit.
+    if (NeedsMaintenance(ctx) && !HasAuraUp(ally, CENARION_WARD) && CanTryCast(bot, CENARION_WARD))
+        return CENARION_WARD;
 
     if (NeedsMaintenance(ctx)
         && (HasAuraUp(ally, REJUVENATION) || HasAuraUp(ally, REGROWTH))

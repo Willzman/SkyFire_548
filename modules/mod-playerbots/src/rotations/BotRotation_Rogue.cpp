@@ -30,6 +30,7 @@ namespace
         CRIMSON_TEMPEST     = 121411,
         FAN_OF_KNIVES       = 51723,
         SHADOW_BLADES       = 121471,
+        MARKED_FOR_DEATH    = 137619,
 
         // Assassination
         MUTILATE            = 1329,
@@ -133,6 +134,10 @@ uint32 SelectAssassination(Context const& ctx)
             return SHADOW_BLADES;
     }
 
+    // Marked for Death (talent): five combo points at once, every minute.
+    if (cp <= 1 && CanTryCast(bot, MARKED_FOR_DEATH))
+        return MARKED_FOR_DEATH;
+
     if (ctx.enemies >= 3)
         if (uint32 const aoe = SelectRogueAoe(ctx, ENVENOM))
             return aoe;
@@ -190,6 +195,10 @@ uint32 SelectCombat(Context const& ctx)
         if (energy < 50 && !HasAuraUp(bot, ADRENALINE_RUSH) && CanTryCast(bot, KILLING_SPREE))
             return KILLING_SPREE;
     }
+
+    // Marked for Death (talent): five combo points at once, every minute.
+    if (cp <= 1 && CanTryCast(bot, MARKED_FOR_DEATH))
+        return MARKED_FOR_DEATH;
 
     if (cp >= 1 && MyAuraRemains(bot, bot, SLICE_AND_DICE) < 2.0f && CanTryCast(bot, SLICE_AND_DICE))
         return SLICE_AND_DICE;

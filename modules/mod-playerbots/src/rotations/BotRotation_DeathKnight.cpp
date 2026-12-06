@@ -238,6 +238,9 @@ uint32 SelectFrostDK(Context const& ctx)
     {
         if (uint32 const spread = SelectDiseaseSpread(bot, target))
             return spread;
+        // Remorseless Winter (talent): slows, then stuns everything within 8 yd.
+        if (CountEnemiesNear(bot, bot, 8.0f) >= 3 && CanTryCast(bot, 108200))
+            return 108200;
         if (CanTryCast(bot, DEATH_AND_DECAY))
             return DEATH_AND_DECAY;
         if (CanTryCast(bot, HOWLING_BLAST))
@@ -347,6 +350,9 @@ uint32 SelectBlood(Context const& ctx)
         if (diseases && CanTryCast(bot, BLOOD_BOIL))
             return BLOOD_BOIL;
     }
+    // Gorefiend's Grasp (talent): pull the stragglers within 20 yd into Death and Decay.
+    if (CountEnemiesNear(bot, bot, 20.0f) >= CountEnemiesNear(bot, bot, 8.0f) + 2 && CanTryCast(bot, 108199))
+        return 108199;
 
     if (CanTryCast(bot, HEART_STRIKE))
         return HEART_STRIKE;
