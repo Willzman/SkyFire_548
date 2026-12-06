@@ -16,6 +16,7 @@
 #include "BotFindings.h"
 #include "BotSpawnIndex.h"
 #include "engine/BotMovement.h"
+#include "ConditionMgr.h"
 #include "Creature.h"
 #include "CreatureAI.h"
 #include "Bag.h"
@@ -48,6 +49,9 @@ namespace
     // How close the bot walks before it casts a spell or uses an item on a quest creature.
     float const QUEST_CAST_RANGE = 15.0f;
     uint32 const QUEST_CAST_RETRY_MS = 3 * IN_MILLISECONDS;
+    // A creature the cast would not start on (it already has the spell's effect: a
+    // Revantusk Hexxer still "Recently Enraged" from the drums) is skipped this long.
+    uint32 const QUEST_CAST_REFUSED_MS = MINUTE * IN_MILLISECONDS;
     // A quest giver object this close is walked to (the NPC search uses about as much).
     float const QUEST_GIVER_OBJECT_RANGE = 30.0f;
     uint32 const QUEST_GIVER_OBJECT_SEARCH_MS = 2 * IN_MILLISECONDS;
@@ -74,6 +78,49 @@ namespace
     uint16 ObjectiveNeed(QuestObjective const* objective)
     {
         return uint16(objective->Amount > 0 ? objective->Amount : 1);
+    }
+
+    // Creatures a quest item's spell is used on or next to, from the spell's conditions:
+    // CONDITION_OBJECT_ENTRY on a creature (on it, range 0) and CONDITION_NEAR_CREATURE
+    // (within its range), on the spell (source 17) or an effect's targets (source 13).
+    // A spell that also wants the target hurt (CONDITION_HP_PCT) is left out: the bot
+    // would cast it on a healthy mob for nothing.
+    void QuestItemSpellTargets(uint32 spellId, std::vector<std::pair<uint32, float>>& out)
+    {
+        size_t const first = out.size();
+        bool needsHurt = false;
+        auto consider = [&](Condition const* cond)
+        {
+            if (!cond || cond->NegativeCondition)
+                return;
+            switch (cond->ConditionType)
+            {
+                case CONDITION_OBJECT_ENTRY:
+                    if (cond->ConditionValue1 == uint32(TypeID::TYPEID_UNIT) && cond->ConditionValue2)
+                        out.emplace_back(cond->ConditionValue2, 0.0f);
+                    break;
+                case CONDITION_NEAR_CREATURE:
+                    if (cond->ConditionValue1)
+                        out.emplace_back(cond->ConditionValue1, float(cond->ConditionValue2));
+                    break;
+                case CONDITION_HP_PCT:
+                    needsHurt = true;
+                    break;
+                default:
+                    break;
+            }
+        };
+
+        ConditionList const conditions = sConditionMgr->GetConditionsForNotGroupedEntry(CONDITION_SOURCE_TYPE_SPELL, spellId);
+        for (Condition const* cond : conditions)
+            consider(cond);
+        if (SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId))
+            for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+                if (info->Effects[i].ImplicitTargetConditions)
+                    for (Condition const* cond : *info->Effects[i].ImplicitTargetConditions)
+                        consider(cond);
+        if (needsHurt)
+            out.resize(first);
     }
 }
 
@@ -152,6 +199,41 @@ void PlayerbotAI::CollectQuestInteractTargets(std::vector<QuestInteractTarget>& 
                     break;
                 default:
                     break;
+            }
+        }
+
+        // Items the quest gives or needs, used on or next to the creature their spell's
+        // conditions name (Revantusk War Drums on a Hexxer, Runes of Return on a miner). Most quests
+        // with a credit creature that is never spawned get the credit this way; about 400
+        // of them name their target in conditions. No progress after a few uses and the
+        // entry is given up on, as for any other interact target.
+        uint32 const items[] = { quest->GetSrcItemId(), quest->RequiredSourceItemId[0], quest->RequiredSourceItemId[1],
+            quest->RequiredSourceItemId[2], quest->RequiredSourceItemId[3] };
+        for (uint32 itemId : items)
+        {
+            ItemTemplate const* proto = itemId ? sObjectMgr->GetItemTemplate(itemId) : nullptr;
+            if (!proto || !_bot->HasItemCount(itemId, 1))
+                continue;
+            for (uint8 i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
+            {
+                int32 const spellId = proto->Spells[i].SpellId;
+                if (spellId <= 0 || proto->Spells[i].SpellTrigger != ITEM_SPELLTRIGGER_ON_USE)
+                    continue;
+                std::vector<std::pair<uint32, float>> targets;
+                QuestItemSpellTargets(uint32(spellId), targets);
+                for (auto const& [entry, range] : targets)
+                {
+                    if (!sBotSpawnIndex->HasSpawn(entry, false))
+                        continue;
+                    QuestInteractTarget target;
+                    target.questId = questId;
+                    target.entry = entry;
+                    target.scripted = true;
+                    target.kind = BotCreditKind::SpellHit;
+                    target.param1 = uint32(spellId);
+                    target.range = range;
+                    out.push_back(target);
+                }
             }
         }
     }
@@ -349,7 +431,10 @@ bool PlayerbotAI::HandleQuestObjects()
     bool const cast = bestTarget.scripted && bestTarget.kind == BotCreditKind::SpellHit;
     if (!cast)
         _practiceGuid = 0;
-    if (!_bot->IsWithinDistInMap(best, cast ? QUEST_CAST_RANGE : INTERACTION_DISTANCE)
+    // An item whose spell wants a creature close by is used within that distance.
+    float const castRange = bestTarget.range > 0.0f ? std::min(QUEST_CAST_RANGE, std::max(1.0f, bestTarget.range - 2.0f))
+        : QUEST_CAST_RANGE;
+    if (!_bot->IsWithinDistInMap(best, cast ? castRange : INTERACTION_DISTANCE)
         || (cast && !_bot->IsWithinLOSInMap(best)))
     {
         // Behind a door, up a ledge: stop trying for a while instead of standing there.
@@ -391,7 +476,7 @@ bool PlayerbotAI::HandleQuestObjects()
         {
             state.tries = QUEST_OBJECT_GIVEN_UP;
             sBotFindings->Record(BotFindingType::QuestInteractNoCredit, bestTarget.questId, bestTarget.entry, _bot,
-                bestTarget.gameobject ? "used the object" : "talked to the NPC");
+                bestTarget.gameobject ? "used the object" : cast ? "cast the spell or used the item on the NPC" : "talked to the NPC");
             return false;
         }
     }
@@ -401,7 +486,10 @@ bool PlayerbotAI::HandleQuestObjects()
     _questApproachGuid = 0;
     TryDismount();
     BotMovement::StopAndIdle(_bot);
-    _bot->SetFacingToObject(best);
+    // Orientation only: SetFacingToObject launches a spline that marks the bot as moving,
+    // and every item with a cast time then failed with SPELL_FAILED_MOVING (Jolupaf's
+    // Revantusk War Drums, Stomp To My Beat: four uses, no credit, given up).
+    _bot->SetInFront(best);
 
     bool const done = bestTarget.gameobject ? UseQuestObject(best->ToGameObject())
         : bestTarget.scripted ? UseCreditSource(best->ToCreature(), bestTarget, state.tries)
@@ -409,6 +497,19 @@ bool PlayerbotAI::HandleQuestObjects()
     _questObjectRetry[best->GetGUID()] = now + (cast ? QUEST_CAST_RETRY_MS : QUEST_OBJECT_RETRY_MS);
     if (!done)
         return false;
+
+    // A cast-time spell that did not start was refused (the spell's conditions turn the
+    // creature down for now): not a try. Else the bot used up its tries on the nearest
+    // creature and gave up after 2 of 6 drum hits, with fresh ones all around.
+    if (cast)
+    {
+        SpellInfo const* spell = sSpellMgr->GetSpellInfo(bestTarget.param1);
+        if (spell && spell->CalcCastTime(_bot->getLevel()) && !_bot->GetCurrentSpell(CURRENT_GENERIC_SPELL))
+        {
+            _questObjectRetry[best->GetGUID()] = now + QUEST_CAST_REFUSED_MS;
+            return true;
+        }
+    }
 
     ++state.tries;
     state.signature = signature;

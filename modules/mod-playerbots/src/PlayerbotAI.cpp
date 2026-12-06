@@ -9,6 +9,7 @@
 #include "BotFindings.h"
 #include "BotGearSets.h"
 #include "BotPreferredMounts.h"
+#include "BotSpawnIndex.h"
 #include "BotTeleportMaps.h"
 #include "BotVendorHubs.h"
 #include "engine/BotAiEngine.h"
@@ -101,6 +102,11 @@ namespace
     constexpr float BOT_NO_LOS_NEAR = 8.0f;
     constexpr uint32 BOT_NO_LOS_GIVE_UP_MS = 10 * IN_MILLISECONDS;
     constexpr uint32 BOT_UNREACHABLE_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // A creature that kills the bot twice within the window is left alone for
+    // BOT_KILLER_AVOID_MS, with the quests that need it ("Good-Boy" Bruce killed
+    // Murawoka 19 times in 5 hours off Booty Bay).
+    constexpr uint32 BOT_KILLER_WINDOW_MS = HOUR * IN_MILLISECONDS;
+    constexpr uint32 BOT_KILLER_AVOID_MS = HOUR * IN_MILLISECONDS;
     // Progress watchdogs (AC NewRpgBaseAction::MoveFarTo): a bot that has not got
     // this much closer to what it is walking to in this long gives up on it.
     constexpr float BOT_PROGRESS_STEP = 5.0f;
@@ -1770,21 +1776,27 @@ void PlayerbotAI::TrackFight()
         _fightStartHealthPct = uint8(std::min(100.0f, _bot->GetHealthPct()));
         _fightMaxAttackers = 0;
         _fightEnemyEntry = 0;
+        _fightEnemyGuid = 0;
         _fightEnemyLevel = 0;
     }
 
+    // Totems are not counted and never named: an Earthgrab Totem (same level as its
+    // witch doctor) was filed as the killer of the Skullsplitter camp deaths.
     Unit::AttackerSet const& attackers = _bot->getAttackers();
-    _fightMaxAttackers = std::max<uint8>(_fightMaxAttackers, uint8(std::min<size_t>(attackers.size(), 255)));
+    size_t const fighters = std::count_if(attackers.begin(), attackers.end(),
+        [](Unit const* attacker) { return attacker && !attacker->IsTotem(); });
+    _fightMaxAttackers = std::max<uint8>(_fightMaxAttackers, uint8(std::min<size_t>(fighters, 255)));
 
     // The strongest creature on the bot is the one the finding is filed under
     for (Unit* attacker : attackers)
     {
         Creature const* creature = attacker ? attacker->ToCreature() : nullptr;
-        if (!creature || creature->IsPet() || creature->GetCharmerOrOwnerPlayerOrPlayerItself())
+        if (!creature || creature->IsPet() || creature->IsTotem() || creature->GetCharmerOrOwnerPlayerOrPlayerItself())
             continue;
         if (creature->getLevel() >= _fightEnemyLevel)
         {
             _fightEnemyEntry = creature->GetEntry();
+            _fightEnemyGuid = creature->GetGUID();
             _fightEnemyLevel = creature->getLevel();
         }
     }
@@ -1808,7 +1820,77 @@ void PlayerbotAI::RecordSoloDeath()
     snprintf(note, sizeof(note), "class %u, item level %u; fight began at %u%% health, up to %u attacker(s), the strongest level %u",
         uint32(_bot->getClass()), WornItemLevelAverage(_bot), uint32(_fightStartHealthPct),
         uint32(_fightMaxAttackers), uint32(_fightEnemyLevel));
+    AvoidRepeatKiller();
     sBotFindings->Record(BotFindingType::SoloDeath, _fightEnemyEntry, _bot->getLevel(), _bot, note);
+}
+
+// The same creature killed the bot again: the target pickers pass it over for a while
+// (it is still fought when it attacks), and the quests that need it are put aside, else
+// objective travel brings the bot straight back to it.
+void PlayerbotAI::AvoidRepeatKiller()
+{
+    if (!_fightEnemyGuid || IsQuestTesting())
+        return;
+    uint32 const now = getMSTime();
+    for (auto it = _killers.begin(); it != _killers.end();)
+    {
+        if (getMSTimeDiff(it->second.first, now) > BOT_KILLER_WINDOW_MS)
+            it = _killers.erase(it);
+        else
+            ++it;
+    }
+    auto& deaths = _killers.emplace(_fightEnemyGuid, std::make_pair(now, uint8(0))).first->second;
+    if (++deaths.second < 2)
+        return;
+    _killers.erase(_fightEnemyGuid);
+    for (auto it = _avoidedKillers.begin(); it != _avoidedKillers.end();)
+    {
+        if (int32(it->second - now) <= 0)
+            it = _avoidedKillers.erase(it);
+        else
+            ++it;
+    }
+    _avoidedKillers[_fightEnemyGuid] = now + BOT_KILLER_AVOID_MS;
+
+    uint32 dropped = 0;
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        Quest const* quest = questId ? sObjectMgr->GetQuestTemplate(questId) : nullptr;
+        if (!quest || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+            continue;
+        bool needsKiller = false;
+        for (QuestObjective const* objective : quest->m_questObjectives)
+        {
+            if (!objective)
+                continue;
+            if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
+            {
+                std::vector<uint32> const& sources = sBotSpawnIndex->GetKillCreditSources(objective->ObjectId);
+                needsKiller = uint32(objective->ObjectId) == _fightEnemyEntry
+                    || std::find(sources.begin(), sources.end(), _fightEnemyEntry) != sources.end();
+            }
+            else if (objective->Type == QUEST_OBJECTIVE_TYPE_ITEM)
+            {
+                std::vector<uint32> const& droppers = sBotSpawnIndex->GetItemDroppers(objective->ObjectId);
+                needsKiller = std::find(droppers.begin(), droppers.end(), _fightEnemyEntry) != droppers.end();
+            }
+            if (needsKiller)
+                break;
+        }
+        if (needsKiller)
+        {
+            MarkQuestAbandoned(questId, false);
+            ++dropped;
+        }
+    }
+
+    std::ostringstream note;
+    note << "killed by " << _fightEnemyEntry << " twice within an hour; leaving it alone for an hour";
+    if (dropped)
+        note << " with " << dropped << " quest(s) that need it";
+    sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
+        _bot->GetPositionZ(), note.str());
 }
 
 void PlayerbotAI::CheckMovedByCommand()
@@ -3010,7 +3092,10 @@ bool PlayerbotAI::IsUnreachableTarget(Unit const* target) const
     if (!target)
         return false;
     auto const it = _unreachableTargets.find(target->GetGUID());
-    return it != _unreachableTargets.end() && int32(it->second - getMSTime()) > 0;
+    if (it != _unreachableTargets.end() && int32(it->second - getMSTime()) > 0)
+        return true;
+    auto const killer = _avoidedKillers.find(target->GetGUID());
+    return killer != _avoidedKillers.end() && int32(killer->second - getMSTime()) > 0;
 }
 
 bool PlayerbotAI::NoteTargetLineOfSight(Unit* target)

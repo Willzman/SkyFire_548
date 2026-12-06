@@ -476,7 +476,16 @@ private:
     uint8 _fightStartHealthPct = 0;
     uint8 _fightMaxAttackers = 0;
     uint32 _fightEnemyEntry = 0;
+    uint64 _fightEnemyGuid = 0;
     uint8 _fightEnemyLevel = 0;
+    // Creatures that killed the bot: GUID -> (getMSTime() of the first death, deaths).
+    // A second death to the same one within BOT_KILLER_WINDOW_MS makes the bot leave
+    // it alone for a while (AvoidRepeatKiller).
+    std::unordered_map<uint64, std::pair<uint32, uint8>> _killers;
+    // Repeat killers: GUID -> getMSTime() until which no target picker takes them
+    // (IsUnreachableTarget). Still fought when they attack.
+    std::unordered_map<uint64, uint32> _avoidedKillers;
+    void AvoidRepeatKiller();
     void TrackFight();
     void RecordSoloDeath();
     time_t _lastCombatFlee = 0;
@@ -660,6 +669,8 @@ private:
         BotCreditKind kind = BotCreditKind::GossipHello;
         uint32 param1 = 0;
         uint32 param2 = 0;
+        // A quest item whose spell wants the creature within this range (0: the usual cast range).
+        float range = 0.0f;
     };
     struct QuestInteractTries
     {
