@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- 79 more creatures, such as coyotes, moonstalkers and Murkgill murlocs, now use their abilities in combat.
 - Bots in Eye of the Storm now jump down from their start platform instead of standing there all match.
 - Some quest items and spells now only hit the creature they are meant for (Westfall, Silverpine, Northshire, Deadmines and more), and several breadcrumb quests in the Plaguelands, Westfall and Silverpine are only offered at the right point of their chain.
 - Quest areas on the map now disappear as soon as you finish that objective, instead of staying until you turn the quest in.
