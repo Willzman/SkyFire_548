@@ -542,3 +542,13 @@ std::string BotBattlegrounds::Force(uint32 bgTypeId, uint32 level, uint32 minute
     forcedDemand.emplace_back(demand, until);
     return "";
 }
+
+bool BotBattlegrounds::IsForcedBattleground(Battleground const* bg)
+{
+    if (!bg || bg->isArena())
+        return false;
+    Demand demand;
+    demand.queue = BattlegroundMgr::BGQueueTypeId(bg->GetTypeID(), 0);
+    demand.bracket = bg->GetBracketId();
+    return IsForced(demand);
+}

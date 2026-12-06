@@ -19,6 +19,8 @@
 
 #include <string>
 
+class Battleground;
+
 namespace BotBattlegrounds
 {
     void Update(uint32 diff);
@@ -26,6 +28,9 @@ namespace BotBattlegrounds
     // of a battleground for `minutes`, as if a real player were queued. Returns an
     // error, or an empty string.
     std::string Force(uint32 bgTypeId, uint32 level, uint32 minutes);
+    // A battleground the GM test command is filling: its bots stay awake with no
+    // real player there.
+    bool IsForcedBattleground(Battleground const* bg);
 }
 
 #endif // _SF_BOT_BATTLEGROUNDS_H
