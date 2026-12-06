@@ -5,6 +5,7 @@
 
 #include "PlayerbotMgr.h"
 #include "BotBattlegrounds.h"
+#include "BotGuilds.h"
 #include "BotFindings.h"
 #include "BotSpawnIndex.h"
 #include "BotTestMgr.h"
@@ -135,6 +136,7 @@ void PlayerbotMgr::LoadConfig()
     _joinLfgMaxBots = uint32(sConfigMgr->GetIntDefault("Playerbots.RandomBotJoinLfg.MaxBots", 10));
     _joinLfgLevelRange = uint32(sConfigMgr->GetIntDefault("Playerbots.RandomBotJoinLfg.LevelRange", 5));
     _joinBg = sConfigMgr->GetBoolDefault("Playerbots.RandomBotJoinBG", false);
+    BotGuilds::LoadConfig();
     _joinBgMaxPerTeam = uint32(std::max(1, sConfigMgr->GetIntDefault("Playerbots.RandomBotJoinBG.MaxPerTeam", 15)));
     _joinArena = sConfigMgr->GetBoolDefault("Playerbots.RandomBotJoinArena", false);
     if (_joinLfgMaxBots > 40)
@@ -372,6 +374,8 @@ void PlayerbotMgr::Update(uint32 diff)
 
     // Battleground and arena invitations, and the fill next to a queued real player.
     BotBattlegrounds::Update(diff);
+    // Guild invitations, and random bots joining or founding bot guilds.
+    BotGuilds::Update(diff);
 
     // Runs after map updates, so the flags apply on the next tick. Also runs
     // when the random pool is off — manually added bots need the same gate.
