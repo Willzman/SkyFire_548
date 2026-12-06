@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- Bots now collect gold and items mailed to them when they pass a mailbox.
 - Bots now pick herbs, mine ore and skin what they kill, with two gathering professions that keep up with their level.
 - Party bots take the same flight as you when you fly from a flight master, instead of popping up next to you mid-air.
 - Damage and tank bots finally use their defensive cooldowns and heal themselves when alone; hunters Misdirect and rogues Tricks onto the tank, shamans Purge and mages Spellsteal enemy buffs, warlocks Soulstone the healer, and warriors Rallying Cry when someone is about to die.
