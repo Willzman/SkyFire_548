@@ -854,12 +854,12 @@ std::string PlayerbotAI::DescribeState() const
 
     char buf[600];
     snprintf(buf, sizeof(buf),
-        "%s lvl %u: tick %u, last step '%s'; %s%s%s%s; at %.1f %.1f %.1f map %u zone %u; motion %u; "
+        "%s lvl %u: tick %u, last step '%s'; %s%s%s%s%s; at %.1f %.1f %.1f map %u zone %u; motion %u; "
         "travel %s (to %.1f %.1f %.1f, %.0f yd, fails %u); quests %u (%u complete), abandoned %u; "
         "flags quests %d grind %d stay %d resting %d follow %d placed %u; group %d; hp %u/%u; still %u s",
         _bot->GetName().c_str(), uint32(_bot->getLevel()), _ticks, _lastStep.c_str(),
         _bot->IsAlive() ? "alive" : "dead", _bot->IsInCombat() ? ", in combat" : "",
-        _bot->IsSitState() ? ", sitting" : "", BotMovement::IsCasting(_bot) ? ", casting" : "",
+        _bot->IsSitState() ? ", sitting" : "", BotMovement::IsCasting(_bot) ? ", casting" : "", _bot->HasAuraType(SPELL_AURA_MOD_STEALTH) ? ", stealthed" : "",
         _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ(), _bot->GetMapId(), _bot->GetZoneId(),
         uint32(_bot->GetMotionMaster()->GetCurrentMovementGeneratorType()),
         _travel.active ? "on" : "off", _travel.x, _travel.y, _travel.z,
