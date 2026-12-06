@@ -46,35 +46,35 @@ namespace
         { SPEC_MONK_MISTWEAVER,    { 19818, 20185, 19771, 19995, 20173, 19819 } }, // Tiger's Lust, Chi Wave, Ascension, Leg Sweep, Diffuse Magic, RJW
 
         // Hunter
-        { SPEC_HUNTER_BEAST_MASTERY,{ 19364, 19347, 19356, 19353, 19360, 19357 } }, // Pathing, Binding Shot, Iron Hawk, Dire Beast, Murder of Crows, Glaive Toss
-        { SPEC_HUNTER_MARKSMANSHIP,{ 19364, 19347, 19356, 19353, 19360, 19349 } }, // Pathing, Binding Shot, Iron Hawk, Dire Beast, MoC, Barrage
-        { SPEC_HUNTER_SURVIVAL,    { 19364, 19347, 19356, 19353, 19360, 19358 } }, // Pathing, Binding Shot, Iron Hawk, Dire Beast, MoC, Powershot
+        { SPEC_HUNTER_BEAST_MASTERY,{ 19364, 19347, 19356, 19353, 19360, 19357 } }, // Crouching Tiger, Binding Shot, Iron Hawk, Dire Beast, Murder of Crows, Glaive Toss
+        { SPEC_HUNTER_MARKSMANSHIP,{ 19364, 19347, 19356, 19353, 19360, 19349 } }, // Crouching Tiger, Binding Shot, Iron Hawk, Dire Beast, MoC, Barrage
+        { SPEC_HUNTER_SURVIVAL,    { 19364, 19347, 19356, 19353, 19360, 19358 } }, // Crouching Tiger, Binding Shot, Iron Hawk, Dire Beast, MoC, Powershot
 
         // Warlock
         { SPEC_WARLOCK_AFFLICTION, { 19280, 19285, 19288, 19291, 19295, 19298 } }, // Soul Leech, Mortal Coil, Sacrificial Pact, Burning Rush, GoSac, Mannoroth's Fury
-        { SPEC_WARLOCK_DEMONOLOGY, { 19280, 19285, 19288, 19291, 19295, 19298 } },
+        { SPEC_WARLOCK_DEMONOLOGY, { 19280, 19285, 19288, 19291, 19294, 19298 } }, // Soul Leech, Mortal Coil, Sac Pact, Burning Rush, Grimoire of Service (keeps the Felguard), Mannoroth
         { SPEC_WARLOCK_DESTRUCTION,{ 19280, 19286, 19288, 19291, 19295, 19298 } }, // Soul Leech, Shadowfury, Sac Pact, Burning Rush, GoSac, Mannoroth
 
         // Shaman
         { SPEC_SHAMAN_ELEMENTAL,   { 19264, 19259, 19275, 19271, 19269, 19267 } }, // Astral Shift, Frozen Power, Call of Elements, EM, Ancestral Guidance, Elemental Blast
-        { SPEC_SHAMAN_ENHANCEMENT, { 19264, 19259, 19275, 19273, 19270, 19266 } }, // Astral Shift, Frozen Power, Call of Elements, Echo, Unleashed Fury, Primal Elementalist
+        { SPEC_SHAMAN_ENHANCEMENT, { 19264, 19259, 19275, 19273, 19270, 19266 } }, // Astral Shift, Frozen Power, Call of Elements, Echo, Conductivity, Primal Elementalist
         { SPEC_SHAMAN_RESTORATION, { 19264, 19260, 19275, 19272, 19269, 19267 } }, // Astral Shift, Earthgrab, Call of Elements, Ancestral Swiftness, AG, Elemental Blast
 
         // Druid
-        { SPEC_DRUID_BALANCE,      { 18570, 19283, 18576, 18579, 18582, 18584 } }, // Wild Charge, Renewal, Mass Entanglement, Incarnation, Ursol's Vortex, HotW
+        { SPEC_DRUID_BALANCE,      { 18570, 19283, 18576, 18579, 18582, 18584 } }, // Displacer Beast, Renewal, Mass Entanglement, Incarnation, Ursol's Vortex, HotW
         { SPEC_DRUID_FERAL,        { 18569, 19283, 18576, 18579, 18583, 18584 } }, // Feline Swiftness, Renewal, Mass Entangle, Incarnation, Mighty Bash, HotW
-        { SPEC_DRUID_GUARDIAN,     { 18570, 19283, 18576, 18579, 18581, 18584 } }, // Wild Charge, Renewal, Mass Entangle, Incarnation, Disorienting Roar, HotW
-        { SPEC_DRUID_RESTORATION,  { 18570, 18574, 18576, 18579, 18582, 18584 } }, // Wild Charge, Cenarion Ward, Mass Entangle, Incarnation, Ursol, HotW
+        { SPEC_DRUID_GUARDIAN,     { 18570, 19283, 18576, 18579, 18581, 18584 } }, // Displacer Beast, Renewal, Mass Entangle, Incarnation, Disorienting Roar, HotW
+        { SPEC_DRUID_RESTORATION,  { 18570, 18574, 18576, 18579, 18582, 18584 } }, // Displacer Beast, Cenarion Ward, Mass Entangle, Incarnation, Ursol, HotW
 
         // Warrior
-        { SPEC_WARRIOR_ARMS,       { 15774, 15757, 15769, 15759, 15766, 19138 } }, // Double Time, Second Wind, Piercing Howl, Bladestorm, Safeguard, Avatar
-        { SPEC_WARRIOR_FURY,       { 15774, 15757, 15769, 16037, 15766, 19139 } }, // Double Time, Second Wind, Piercing Howl, Dragon Roar, Safeguard, Bloodbath
-        { SPEC_WARRIOR_PROTECTION, { 15774, 16036, 15768, 15760, 19676, 19138 } }, // Double Time, Enraged Regen, Staggering Shout, Shockwave, Vigilance, Avatar
+        { SPEC_WARRIOR_ARMS,       { 15774, 15757, 15769, 15759, 15766, 19138 } }, // Warbringer, Second Wind, Piercing Howl, Bladestorm, Safeguard, Avatar
+        { SPEC_WARRIOR_FURY,       { 15774, 15757, 15769, 16037, 15766, 19139 } }, // Warbringer, Second Wind, Piercing Howl, Dragon Roar, Safeguard, Bloodbath
+        { SPEC_WARRIOR_PROTECTION, { 15774, 16036, 15768, 15760, 19676, 19138 } }, // Warbringer, Enraged Regen, Staggering Shout, Shockwave, Vigilance, Avatar
 
         // Rogue
-        { SPEC_ROGUE_ASSASSINATION,{ 19235, 19238, 19239, 19243, 19247, 19249 } }, // Shadow Focus, Combat Readiness, Cheat Death, Shadowstep, Nerve Strike, MfD
+        { SPEC_ROGUE_ASSASSINATION,{ 19235, 19238, 19239, 19243, 19247, 19249 } }, // Shadow Focus, Combat Readiness, Cheat Death, Shadowstep, Dirty Tricks, MfD
         { SPEC_ROGUE_COMBAT,       { 19235, 19238, 19239, 19243, 19247, 19249 } },
-        { SPEC_ROGUE_SUBTLETY,     { 19234, 19238, 19239, 19243, 19247, 19250 } }, // Subterfuge, Combat Readiness, Cheat Death, Shadowstep, Nerve Strike, Anticipation
+        { SPEC_ROGUE_SUBTLETY,     { 19234, 19238, 19239, 19243, 19247, 19250 } }, // Subterfuge, Combat Readiness, Cheat Death, Shadowstep, Dirty Tricks, Anticipation
 
         // Mage
         { SPEC_MAGE_ARCANE,        { 16013, 16025, 16019, 16029, 19299, 16032 } }, // Ice Floes, Ice Barrier, Ring of Frost, Cold Snap, Nether Tempest, Rune of Power

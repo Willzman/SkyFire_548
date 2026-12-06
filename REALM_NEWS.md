@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-05
 
+- Demonology warlock bots keep their Felguard and call in a second one for big fights.
 - About 1,700 quests now follow the order and level of the original game: follow-up quests only show up once you have done the quest before them, about 110 quests that nobody offered have a quest giver again, and a few dozen quests ask for the right level.
 - Lion's Landing and Domination Point in Krasarang Wilds are manned: guards, vendors (Proveditor Grantley and Daggin Windbeard among them), Lady Jaina Proudmoore, the attackers on both beaches and the lumber, soil and iron the daily quests ask for.
 - The quest givers of many level-90 patch 5.1-5.4 quests are now in the world: Hilda Hornswaggle and Admiral Taylor in Krasarang Wilds, the scouts and champions of Lion's Landing and Domination Point, Wrathion's Isle of Thunder quests, the Flame Guardians of Honor the Flame and the Brawler's Guild card trader in the Deeprun Tram, among others.
