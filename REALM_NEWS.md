@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-06
+
+- Bots fill in their class kit: shamans cast Bloodlust/Heroism on bosses and drop Healing Tide and Mana Tide, druids and death knights battle-rez fallen tanks and healers, monks place their statues, warlocks hand out Healthstones, mages use Mana Gems and Deep Freeze, hunters Feign Death off aggro, and Restoration shamans and non-Restoration druids finally dispel.
+
 ## 2026-12-05
 
 - Bots use more of their class: druids pop Berserk and Incarnation, Holy priests heal in Chakra: Serenity, Demonology warlocks keep attacking in Metamorphosis, and every class uses the talents it picked (Ice Barrier, Rune of Power, Marked for Death, Renewal, Leg Sweep, Vigilance and more).
