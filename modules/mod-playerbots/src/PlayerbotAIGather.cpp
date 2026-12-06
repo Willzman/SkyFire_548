@@ -12,6 +12,7 @@
 */
 
 #include "PlayerbotAI.h"
+#include "engine/BotMovement.h"
 #include "CellImpl.h"
 #include "Creature.h"
 #include "DBCStores.h"
@@ -273,9 +274,12 @@ bool PlayerbotAI::HandleGathering()
     if (_bot->IsMounted())
         _bot->Dismount();
     _bot->RemoveAurasByType(SPELL_AURA_MOUNTED);
-    if (!_bot->IsStopped())
-        _bot->StopMoving();
-    _bot->SetFacingToObject(target);
+    // Spell::prepare refuses cast-time spells while the moving flags are set, and
+    // StopMoving alone leaves them on a bot: clear them as the other casts do.
+    BotMovement::StopAndIdle(_bot);
+    // Orientation only: SetFacingToObject launches a turn spline that marks the bot as
+    // moving, and the cast then fails with SPELL_FAILED_MOVING (as in the quest code).
+    _bot->SetInFront(target);
 
     SpellCastTargets targets;
     if (node)
