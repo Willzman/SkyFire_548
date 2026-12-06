@@ -176,6 +176,9 @@ public:
     // teleport: after gear (and relevel), place the bot via TeleportForLevel.
     // teleportFromCommand: true for `.playerbots init … tele` (levels 1–5 go
     // homebind); false for AutoCreate.TeleportOnInit (levels 1–5 stay put).
+    // A spec named like one of another class (Holy, Frost) means that class's spec of the
+    // same name; 0 when the class has none.
+    static uint32 SpecForClass(uint32 specId, uint8 cls);
     void InitializeBot(Player* bot, int roleOverride = -1, uint32 specOverride = 0,
         int maxItemQuality = -1, bool relevel = false, bool teleport = false,
         bool teleportFromCommand = false);

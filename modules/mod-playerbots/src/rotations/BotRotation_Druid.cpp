@@ -24,6 +24,7 @@ namespace
         MAUL            = 6807,
         BERSERK_BEAR    = 50334,
         ENRAGE_BEAR     = 5229,
+        INCARNATION_URSOC = 102558,
     };
 
     enum FeralSpells : uint32
@@ -93,6 +94,8 @@ uint32 SelectGuardian(Context const& ctx)
         return ENRAGE_BEAR;
     if (WantsCooldowns(ctx) && CanTryCast(bot, BERSERK_BEAR))
         return BERSERK_BEAR;
+    if (WantsCooldowns(ctx) && !HasAuraUp(bot, BERSERK_BEAR) && CanTryCast(bot, INCARNATION_URSOC))
+        return INCARNATION_URSOC;
 
     if (CanTryCast(bot, MANGLE_BEAR))
         return MANGLE_BEAR;

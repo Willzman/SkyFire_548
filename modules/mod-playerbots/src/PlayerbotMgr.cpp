@@ -3634,11 +3634,7 @@ void PlayerbotMgr::InitializeBot(Player* bot, int roleOverride, uint32 specOverr
     {
         if (specOverride)
         {
-            if (ChrSpecializationEntry const* entry = sChrSpecializationStore.LookupEntry(specOverride))
-            {
-                if (entry->classId == bot->getClass())
-                    specId = specOverride;
-            }
+            specId = SpecForClass(specOverride, bot->getClass());
             if (!specId)
             {
                 // Unknown or wrong-class spec id; keep existing state.
@@ -3922,6 +3918,29 @@ bool PlayerbotMgr::MaintainOnLevelUp(Player* bot)
     return true;
 }
 
+uint32 PlayerbotMgr::SpecForClass(uint32 specId, uint8 cls)
+{
+    ChrSpecializationEntry const* entry = sChrSpecializationStore.LookupEntry(specId);
+    if (!entry)
+        return 0;
+    if (entry->classId == cls)
+        return specId;
+    static uint32 const sameName[][2] =
+    {
+        { SPEC_PRIEST_HOLY, SPEC_PALADIN_HOLY },
+        { SPEC_MAGE_FROST, SPEC_DEATH_KNIGHT_FROST },
+        { SPEC_DRUID_RESTORATION, SPEC_SHAMAN_RESTORATION },
+        { SPEC_WARRIOR_PROTECTION, SPEC_PALADIN_PROTECTION },
+    };
+    for (auto const& pair : sameName)
+        for (uint8 i = 0; i < 2; ++i)
+            if (pair[i] == specId)
+                if (ChrSpecializationEntry const* other = sChrSpecializationStore.LookupEntry(pair[1 - i]))
+                    if (other->classId == cls)
+                        return pair[1 - i];
+    return 0;
+}
+
 uint32 PlayerbotMgr::EnqueueInitializeAllBots(int roleOverride, uint32 specOverride,
     int maxItemQuality, bool relevel, bool teleport, uint64 notifyPlayerGuid)
 {
@@ -3932,12 +3951,8 @@ uint32 PlayerbotMgr::EnqueueInitializeAllBots(int roleOverride, uint32 specOverr
         Player* bot = session ? session->GetPlayer() : nullptr;
         if (!bot || !bot->IsInWorld())
             continue;
-        if (specOverride)
-        {
-            ChrSpecializationEntry const* entry = sChrSpecializationStore.LookupEntry(specOverride);
-            if (!entry || entry->classId != bot->getClass())
-                continue;
-        }
+        if (specOverride && !SpecForClass(specOverride, bot->getClass()))
+            continue;
         // Queued from `.playerbots init` — tele token is an explicit command.
         UpsertInitQueueJob(bot->GetGUID(), roleOverride, specOverride, maxItemQuality,
             relevel, teleport, teleport);

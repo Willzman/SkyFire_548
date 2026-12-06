@@ -96,6 +96,10 @@ uint32 SelectBrewmaster(Context const& ctx)
     if (chi + 2 <= maxChi && CanTryCast(bot, KEG_SMASH))
         return KEG_SMASH;
 
+    // Leg Sweep (talent): stun a pack in melee range for 5 s.
+    if (CountEnemiesNear(bot, bot, 5.0f) >= 3 && CanTryCast(bot, 119381))
+        return 119381;
+
     if (ctx.enemies >= 3)
     {
         if (shuffle > 6.0f && target && HasAuraUp(target, DIZZYING_HAZE_DEBUFF)
@@ -179,6 +183,10 @@ uint32 SelectWindwalker(Context const& ctx)
     // Death Note: Touch of Death is usable on this target.
     if (HasAuraUp(bot, DEATH_NOTE) && chi >= 3 && CanTryCast(bot, TOUCH_OF_DEATH))
         return TOUCH_OF_DEATH;
+
+    // Leg Sweep (talent): stun a pack in melee range for 5 s.
+    if (CountEnemiesNear(bot, bot, 5.0f) >= 3 && CanTryCast(bot, 119381))
+        return 119381;
 
     if (ctx.enemies >= 3)
     {

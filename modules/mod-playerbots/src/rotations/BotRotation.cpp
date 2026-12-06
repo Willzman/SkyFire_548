@@ -228,6 +228,24 @@ namespace
             case 116680: // Thunder Focus Tea
             case 132158: // Nature's Swiftness (druid)
             case 52127:  // Water Shield
+            // Talents the loadouts pick (BotTalents.cpp) and their spec forms.
+            case 102558: // Incarnation: Son of Ursoc
+            case 81208:  // Chakra: Serenity
+            case 108238: // Renewal
+            case 11958:  // Cold Snap
+            case 11426:  // Ice Barrier
+            case 116011: // Rune of Power (placed under the caster)
+            case 19236:  // Desperate Prayer
+            case 108920: // Void Tendrils
+            case 74001:  // Combat Readiness
+            case 108416: // Sacrificial Pact
+            case 122783: // Diffuse Magic
+            case 119381: // Leg Sweep
+            case 48743:  // Death Pact
+            case 108200: // Remorseless Winter
+            case 108199: // Gorefiend's Grasp (pulls enemies to the caster)
+            case 108281: // Ancestral Guidance
+            case 16188:  // Ancestral Swiftness
                 return true;
             default:
                 return false;
@@ -265,6 +283,20 @@ namespace
             case 62078:  // Swipe (Cat)
             case 779:    // Swipe (Bear)
                 return 106785;
+            // Spells the client swaps in for a learned one. The bot casts the swapped-in
+            // spell directly, so it is "known" when the spell it replaces is.
+            case 50334:  // Berserk (Bear)
+            case 106951: // Berserk (Cat)
+                return 106952; // Berserk (spec spell)
+            case 102543: // Incarnation: King of the Jungle
+            case 102558: // Incarnation: Son of Ursoc
+            case 102560: // Incarnation: Chosen of Elune
+            case 33891:  // Incarnation: Tree of Life
+                return 106731; // Incarnation (talent)
+            case 88684:  // Holy Word: Serenity (needs Chakra: Serenity)
+                return 88625;  // Holy Word: Chastise
+            case 103964: // Touch of Chaos (needs Metamorphosis)
+                return 686;    // Shadow Bolt
             default:
                 return spellId;
         }
@@ -1730,6 +1762,32 @@ bool TryPartySupport(Player* bot)
         }
     }
 
+    // --- 1b) Vigilance (warrior talent): take 30% of a hurt party member's damage ---
+    if (bot->getClass() == CLASS_WARRIOR && CanTryCast(bot, 114030))
+    {
+        if (Group* group = bot->GetGroup())
+        {
+            Player* vigTarget = nullptr;
+            float vigPct = 50.0f;
+            for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
+            {
+                Player* member = itr->GetSource();
+                if (!member || member == bot || !member->IsInWorld() || !member->IsAlive() || isTankSpec(member))
+                    continue;
+                if (!bot->IsWithinDistInMap(member, 40.0f, false) || !member->IsInCombat())
+                    continue;
+                float const pct = UnitHealthPct(member);
+                if (pct < vigPct)
+                {
+                    vigTarget = member;
+                    vigPct = pct;
+                }
+            }
+            if (vigTarget && CastHealSpell(bot, vigTarget, 114030))
+                return true;
+        }
+    }
+
     // --- 2) Self-defensives ---
     float const selfHp = UnitHealthPct(bot);
     if (selfHp < 40.0f)
@@ -1750,9 +1808,13 @@ bool TryPartySupport(Player* bot)
                 if (CanTryCast(bot, 48792)) defensiveId = 48792;     // Icebound Fortitude
                 else if (CanTryCast(bot, 48707)) defensiveId = 48707; // Anti-Magic Shell
                 else if (CanTryCast(bot, 55233)) defensiveId = 55233; // Vampiric Blood
+                // Death Pact (talent) eats the ghoul for 50% health.
+                else if (selfHp < 30.0f && bot->GetPet() && bot->GetPet()->IsAlive() && CanTryCast(bot, 48743))
+                    defensiveId = 48743;
                 break;
             case CLASS_DRUID:
-                if (CanTryCast(bot, 61336)) defensiveId = 61336;     // Survival Instincts
+                if (CanTryCast(bot, 108238)) defensiveId = 108238;   // Renewal (talent): 30% heal, any form
+                else if (CanTryCast(bot, 61336)) defensiveId = 61336; // Survival Instincts
                 else if (CanTryCast(bot, 22812)) defensiveId = 22812; // Barkskin
                 break;
             case CLASS_HUNTER:
@@ -1760,17 +1822,24 @@ bool TryPartySupport(Player* bot)
                 break;
             case CLASS_MAGE:
                 if (CanTryCast(bot, 45438)) defensiveId = 45438;     // Ice Block
+                // Cold Snap (talent): 30% heal, and resets Ice Block for the next time.
+                else if (CanTryCast(bot, 11958)) defensiveId = 11958;
                 break;
             case CLASS_PRIEST:
-                if (CanTryCast(bot, 47585)) defensiveId = 47585;     // Dispersion
+                if (CanTryCast(bot, 19236)) defensiveId = 19236;     // Desperate Prayer (talent): 30% heal
+                else if (CanTryCast(bot, 47585)) defensiveId = 47585; // Dispersion
                 else if (CanTryCast(bot, 586)) defensiveId = 586;    // Fade
                 break;
             case CLASS_ROGUE:
                 if (CanTryCast(bot, 31224)) defensiveId = 31224;     // Cloak of Shadows
                 else if (CanTryCast(bot, 5277)) defensiveId = 5277;  // Evasion
+                else if (CanTryCast(bot, 74001)) defensiveId = 74001; // Combat Readiness (talent)
                 break;
             case CLASS_WARLOCK:
                 if (CanTryCast(bot, 104773)) defensiveId = 104773;   // Unending Resolve
+                // Sacrificial Pact (talent): the demon's health becomes a shield.
+                else if (bot->GetPet() && bot->GetPet()->IsAlive() && CanTryCast(bot, 108416))
+                    defensiveId = 108416;
                 break;
             case CLASS_SHAMAN:
                 if (CanTryCast(bot, 108271)) defensiveId = 108271;   // Astral Shift
@@ -1778,6 +1847,7 @@ bool TryPartySupport(Player* bot)
             case CLASS_MONK:
                 if (CanTryCast(bot, 115203)) defensiveId = 115203;   // Fortifying Brew
                 else if (CanTryCast(bot, 122278)) defensiveId = 122278; // Dampen Harm
+                else if (CanTryCast(bot, 122783)) defensiveId = 122783; // Diffuse Magic (talent)
                 break;
             default:
                 break;
@@ -1785,7 +1855,18 @@ bool TryPartySupport(Player* bot)
 
         if (defensiveId && CastSpell(bot, bot, defensiveId))
             return true;
+
+        // Mortal Coil (warlock talent) heals 15% and sends the attacker running.
+        if (bot->getClass() == CLASS_WARLOCK && CanTryCast(bot, 6789))
+            if (Unit* victim = bot->GetVictim())
+                if (victim->IsAlive() && bot->IsValidAttackTarget(victim) && CastSpell(bot, victim, 6789))
+                    return true;
     }
+
+    // Void Tendrils (priest talent): root what is beating on the priest.
+    if (bot->getClass() == CLASS_PRIEST && selfHp < 70.0f && CountEnemiesNear(bot, bot, 8.0f) >= 1
+        && !bot->getAttackers().empty() && CanTryCast(bot, 108920) && CastSpell(bot, bot, 108920))
+        return true;
 
     // --- 2b) Solo self-heals ---
     // Damage and tank specs on their own had nothing between their cooldowns and
