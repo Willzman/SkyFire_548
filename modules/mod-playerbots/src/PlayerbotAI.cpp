@@ -23,6 +23,7 @@
 #include "Creature.h"
 #include "DBCStores.h"
 #include "DynamicObject.h"
+#include "BotEncounters.h"
 #include "GameObject.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -3047,6 +3048,14 @@ Unit* PlayerbotAI::SelectTarget()
         return forced;
     }
 
+    // MoP dungeon and raid fights: the adds to kill first, and never a target in a bubble.
+    if (Unit* encounter = BotEncounters::PickTarget(_bot, GetCombatRole() == CombatRole::Tank,
+        GetCombatRole() == CombatRole::Healer && !IsMeleeHealerDps()))
+    {
+        _targets.SetCurrentTarget(encounter);
+        return encounter;
+    }
+
     // Tanks in tank-mode own peel / pack selection.
     if (GetCombatRole() == CombatRole::Tank && _tankMode)
         if (Unit* tankTarget = _targets.GetTankTarget(this))
@@ -5270,10 +5279,109 @@ bool PlayerbotAI::HandlePullSequence()
     return false;
 }
 
+namespace
+{
+    // Length of the damaging frontal cone a hostile is casting or channelling, or 0.
+    float HostileConeRadius(Unit* caster)
+    {
+        for (CurrentSpellTypes type : { CURRENT_GENERIC_SPELL, CURRENT_CHANNELED_SPELL })
+        {
+            Spell* spell = caster->GetCurrentSpell(type);
+            if (!spell)
+                continue;
+            SpellInfo const* info = spell->GetSpellInfo();
+            if (!info || info->IsPositive())
+                continue;
+            float radius = 0.0f;
+            for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+            {
+                SpellEffectInfo const& effect = info->Effects[i];
+                if (!effect.IsEffect())
+                    continue;
+                if (effect.TargetA.GetSelectionCategory() != TARGET_SELECT_CATEGORY_CONE
+                    && effect.TargetB.GetSelectionCategory() != TARGET_SELECT_CATEGORY_CONE)
+                    continue;
+                if (effect.TargetA.GetCheckType() == TARGET_CHECK_ALLY || effect.TargetB.GetCheckType() == TARGET_CHECK_ALLY)
+                    continue;
+                radius = std::max(radius, effect.CalcRadius(caster));
+            }
+            // A channelled cone hits through a periodic trigger: take the triggered spell's cone too.
+            if (radius <= 0.0f && type == CURRENT_CHANNELED_SPELL)
+                for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+                    if (info->Effects[i].ApplyAuraName == SPELL_AURA_PERIODIC_TRIGGER_SPELL)
+                        if (SpellInfo const* trig = sSpellMgr->GetSpellInfo(info->Effects[i].TriggerSpell))
+                            for (uint8 j = 0; j < MAX_SPELL_EFFECTS; ++j)
+                                if (trig->Effects[j].TargetA.GetSelectionCategory() == TARGET_SELECT_CATEGORY_CONE
+                                    && trig->Effects[j].TargetA.GetCheckType() != TARGET_CHECK_ALLY)
+                                    radius = std::max(radius, trig->Effects[j].CalcRadius(caster));
+            if (radius > 0.0f)
+                return radius;
+        }
+        return 0.0f;
+    }
+}
+
+// A frontal cone being cast or channelled (breaths, Fists of Fury, Ground Pound): everyone but the one it is
+// aimed at steps around the caster to the nearer side, out of the 90 degree cone the core hits.
+bool PlayerbotAI::TryDodgeCone()
+{
+    std::list<Unit*> units;
+    Skyfire::AnyUnfriendlyUnitInObjectRangeCheck check(_bot, _bot, 40.0f);
+    Skyfire::UnitListSearcher<Skyfire::AnyUnfriendlyUnitInObjectRangeCheck> searcher(_bot, units, check);
+    _bot->VisitNearbyObject(40.0f, searcher);
+
+    for (Unit* caster : units)
+    {
+        if (!caster->IsAlive() || caster->GetTypeId() == TypeID::TYPEID_PLAYER || caster->GetVictim() == _bot)
+            continue;
+        if (std::fabs(_bot->GetPositionZ() - caster->GetPositionZ()) > 8.0f)
+            continue;
+        float const radius = HostileConeRadius(caster);
+        float const dist = _bot->GetExactDist2d(caster);
+        if (radius <= 0.0f || dist > radius + caster->GetCombatReach() + 1.0f)
+            continue;
+        if (!caster->HasInArc(float(M_PI) / 2.0f + 0.4f, _bot))
+            continue;
+
+        // Already on the way out.
+        if (_bot->movespline && !_bot->movespline->Finalized() && _lastAvoidMs
+            && getMSTimeDiff(_lastAvoidMs, getMSTime()) < 1500)
+            return true;
+
+        float const facing = caster->GetOrientation();
+        float rel = Position::NormalizeOrientation(caster->GetAngle(_bot) - facing);
+        float const side = rel <= float(M_PI) ? 1.0f : -1.0f;
+        float const range = std::max(dist, caster->GetCombatReach() + 2.0f);
+        for (float out : { float(M_PI) / 4.0f + 0.6f, float(M_PI) / 2.0f + 0.4f })
+            for (float sign : { side, -side })
+            {
+                float const a = facing + sign * out;
+                float x = caster->GetPositionX() + range * std::cos(a);
+                float y = caster->GetPositionY() + range * std::sin(a);
+                float z = caster->GetPositionZ();
+                _bot->UpdateAllowedPositionZ(x, y, z);
+                if (!std::isfinite(z) || std::fabs(z - _bot->GetPositionZ()) > 6.0f)
+                    continue;
+                PathGenerator path(_bot);
+                if (!path.CalculatePath(x, y, z) || (path.GetPathType() & (PATHFIND_NOPATH | PATHFIND_INCOMPLETE)))
+                    continue;
+                BotMovement::MovePoint(_bot, x, y, z);
+                _lastAvoidMs = getMSTime();
+                _chaseGuid = 0;
+                return true;
+            }
+        return false;
+    }
+    return false;
+}
+
 bool PlayerbotAI::TryAvoidAoe()
 {
     if (!_bot || !BotMayMove() || _stay || !_avoidAoe)
         return false;
+
+    if (TryDodgeCone())
+        return true;
 
     // Ignore room-wide effects. Same cap the upstream avoid action uses.
     float constexpr kMaxRadius = 15.0f;
@@ -5395,6 +5503,7 @@ bool PlayerbotAI::TryAvoidAoe()
         // Unselectable creature pulsing school damage (fissures, void zones). Moving ones are sweeps, handled below.
         if (obj->GetTypeId() != TypeID::TYPEID_UNIT)
             continue;
+
 
         Unit* unit = obj->ToUnit();
         if (!unit || !unit->IsAlive() || unit->GetTypeId() == TypeID::TYPEID_PLAYER || unit->isMoving())
