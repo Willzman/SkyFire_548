@@ -215,9 +215,10 @@ namespace
     }
 
     // A random bot with nothing better to do.
-    bool IsFreeBot(uint64 guid, Player*& bot)
+    // Test bots only fill a battleground the GM test command asked for.
+    bool IsFreeBot(uint64 guid, Player*& bot, bool allowTestBots = false)
     {
-        if (!sPlayerbotMgr->IsRandomBot(guid) || sPlayerbotMgr->IsTestBot(guid))
+        if (!sPlayerbotMgr->IsRandomBot(guid) || (sPlayerbotMgr->IsTestBot(guid) && !allowTestBots))
             return false;
         PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(guid);
         bot = ai ? ai->GetBot() : nullptr;
@@ -271,6 +272,7 @@ namespace
             return;
 
         uint32 const perTeam = std::min(bgTemplate->GetMaxPlayersPerTeam(), sPlayerbotMgr->GetJoinBgMaxPerTeam());
+        bool const forced = IsForced(demand);
 
         // Bots already queued here or fighting in a battleground count toward the side.
         uint32 alliance = 0;
@@ -294,7 +296,7 @@ namespace
                 break;
 
             Player* bot = nullptr;
-            if (!IsFreeBot(guid, bot))
+            if (!IsFreeBot(guid, bot, forced))
                 continue;
             uint32& side = bot->GetTeam() == ALLIANCE ? alliance : horde;
             if (side >= perTeam)
