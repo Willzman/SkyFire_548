@@ -1,4 +1,4 @@
--- Portals of the Legion (5581 Alliance, 14374 Horde), Desolace: the Hand of Iruxos (spell 18762)
+-- Portals of the Legion (5581 Horde, 14374 Alliance), Desolace: the Hand of Iruxos (spell 18762)
 -- needs spell focus 1471 ("Demon Portal") within reach, and nothing in the world had one.
 -- Spawn the [DND] Spell Focus (186624) at each of the 10 Demon Portals, with a 6 yd reach
 -- (data1 is the diameter) so a player clicking the portal is inside it.

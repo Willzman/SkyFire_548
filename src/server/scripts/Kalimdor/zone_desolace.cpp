@@ -109,7 +109,7 @@ enum DemonPortal
     NPC_DEMON_GUARDIAN          = 11937,
 
     QUEST_PORTAL_OF_THE_LEGION  = 5581,
-    QUEST_PORTAL_OF_THE_LEGION_H = 14374,
+    QUEST_PORTAL_OF_THE_LEGION_A = 14374, // Alliance; 5581 is the Horde one
 };
 
 class go_demon_portal : public GameObjectScript
@@ -120,7 +120,7 @@ class go_demon_portal : public GameObjectScript
         bool OnGossipHello(Player* player, GameObject* go)
         {
             if ((player->GetQuestStatus(QUEST_PORTAL_OF_THE_LEGION) == QUEST_STATUS_INCOMPLETE
-                || player->GetQuestStatus(QUEST_PORTAL_OF_THE_LEGION_H) == QUEST_STATUS_INCOMPLETE)
+                || player->GetQuestStatus(QUEST_PORTAL_OF_THE_LEGION_A) == QUEST_STATUS_INCOMPLETE)
                 && !go->FindNearestCreature(NPC_DEMON_GUARDIAN, 5.0f, true))
             {
                 // Out of the portal, just in front of the player: at the portal's own spot the
