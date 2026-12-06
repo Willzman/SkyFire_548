@@ -568,6 +568,8 @@ private:
     uint32 _stalemateMs = 0;
     uint32 _stalemateHealth = 0;
     float _stalemateBest = 0.0f;
+    uint64 _stalemateFoeHealth = 0;
+    bool _stalemateContact = false;
     bool NoteCombatStalemate();
     // Stop attacking a target and skip it for BOT_UNREACHABLE_MS.
     void PassOverTarget(Unit* target);
@@ -745,6 +747,8 @@ private:
         std::set<uint64> usedFocus; // spell focus objects (Swoop Nests) already used
     };
     QuestPlacementState _placement;
+    bool InSpellArea(SpellInfo const* spell, float x, float y, float z) const;
+    bool FindSpellAreaSpot(SpellInfo const* spell, float cx, float cy, float range, float& outX, float& outY, float& outZ) const;
     // Quest givers that are objects (wanted posters, the Horde Communication Panel):
     // hand in and take quests there, as HandleQuestNpcs does with NPCs.
     bool HandleQuestGameObjects();

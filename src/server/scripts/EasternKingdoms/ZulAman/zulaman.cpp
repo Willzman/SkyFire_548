@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -215,6 +215,208 @@ class npc_zulaman_forest_frog : public CreatureScript
         }
 };
 
+// 52924 - Vol'jin at the entrance (ported from TrinityCore cata_classic, npc_voljin_zulaman, GPL v2).
+// The Strange Gong spawns unselectable; Vol'jin's gossip walks him to it, he starts banging it
+// and it becomes usable. A player striking it then opens the Massive Gate (go_strange_gong).
+enum VoljinZulAman
+{
+    SAY_VOLJIN_INTRO_1          = 0, // Follow me, $c...
+    SAY_VOLJIN_INTRO_2          = 1, // Da ritual to open da gates...
+    SAY_VOLJIN_INTRO_3          = 2, // Hear me, Zandalari schemers...
+    SAY_VOLJIN_INTRO_4          = 3, // Da Amani know we're here...
+    SAY_VOLJIN_INTRO_FAIL       = 4, // Perhaps we're not ready yet...
+
+    SPELL_BANGING_THE_GONG      = 45225,
+    ITEM_VOLJIN_GONG_MALLET     = 5301,
+    GOSSIP_MENU_VOLJIN_INTRO    = 12797,
+
+    EVENT_VOLJIN_MOVE_1         = 1,
+    EVENT_VOLJIN_MOVE_2         = 2,
+    EVENT_VOLJIN_RITUAL_SAY     = 3,
+    EVENT_VOLJIN_BANG_GONG      = 4,
+    EVENT_VOLJIN_GIVE_UP        = 5,
+    EVENT_VOLJIN_GATE_1         = 6,
+    EVENT_VOLJIN_GATE_2         = 7,
+    EVENT_VOLJIN_GATE_3         = 8,
+    EVENT_VOLJIN_GATE_4         = 9,
+
+    POINT_VOLJIN_INTRO          = 1,
+    POINT_VOLJIN_GONG           = 2,
+    POINT_VOLJIN_GATE_1         = 3,
+    POINT_VOLJIN_GATE_2         = 4,
+};
+
+static Position const VoljinIntroPath[4] =
+{
+    { 117.7349f, 1662.77f, 42.02156f, 0.0f },
+    { 132.14f,   1645.143f, 42.02158f, 0.0f },
+    { 121.8901f, 1639.118f, 42.23253f, 0.0f },
+    { 122.618f,  1639.546f, 42.11659f, 0.0f },
+};
+
+class npc_voljin_zulaman : public CreatureScript
+{
+    public:
+        npc_voljin_zulaman() : CreatureScript("npc_voljin_zulaman") { }
+
+        struct npc_voljin_zulamanAI : public ScriptedAI
+        {
+            npc_voljin_zulamanAI(Creature* creature) : ScriptedAI(creature)
+            {
+                _instance = creature->GetInstanceScript();
+                _atEntrance = creature->GetPositionY() > VOLJIN_ENTRANCE_MIN_Y;
+                _started = false;
+            }
+
+            void Reset() override
+            {
+                if (!_atEntrance || _started)
+                    return;
+
+                _events.Reset();
+                if (GateOpen())
+                    me->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+                else
+                    me->SetFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+            }
+
+            void sGossipSelect(Player* player, uint32 sender, uint32 action) override
+            {
+                if (!_atEntrance || _started || GateOpen() || sender != GOSSIP_MENU_VOLJIN_INTRO || action != 0)
+                    return;
+
+                player->CLOSE_GOSSIP_MENU();
+                _started = true;
+                _events.Reset();
+                me->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+                me->SetWalk(true);
+                Talk(SAY_VOLJIN_INTRO_1, player);
+                _events.ScheduleEvent(EVENT_VOLJIN_MOVE_1, 1 * IN_MILLISECONDS);
+            }
+
+            void DoAction(int32 action) override
+            {
+                if (action != ACTION_MAIN_GATE_OPENED || !_atEntrance)
+                    return;
+
+                _events.Reset();
+                _started = true;
+                me->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+                _events.ScheduleEvent(EVENT_VOLJIN_GATE_1, 500);
+            }
+
+            void MovementInform(uint32 type, uint32 pointId) override
+            {
+                if (type != POINT_MOTION_TYPE)
+                    return;
+
+                switch (pointId)
+                {
+                    case POINT_VOLJIN_GONG:
+                        if (GameObject* gong = me->FindNearestGameObject(GO_STRANGE_GONG, 40.0f))
+                            me->SetFacingToObject(gong);
+                        break;
+                    case POINT_VOLJIN_GATE_1:
+                        me->SetFacingTo(4.747295f);
+                        me->GetMotionMaster()->MovePoint(POINT_VOLJIN_GATE_2, VoljinIntroPath[3]);
+                        Talk(SAY_VOLJIN_INTRO_3);
+                        _events.ScheduleEvent(EVENT_VOLJIN_GATE_4, 6 * IN_MILLISECONDS);
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            void UpdateAI(uint32 diff) override
+            {
+                _events.Update(diff);
+
+                while (uint32 eventId = _events.ExecuteEvent())
+                {
+                    switch (eventId)
+                    {
+                        case EVENT_VOLJIN_MOVE_1:
+                            me->GetMotionMaster()->MovePoint(POINT_VOLJIN_INTRO, VoljinIntroPath[0]);
+                            _events.ScheduleEvent(EVENT_VOLJIN_MOVE_2, 1 * IN_MILLISECONDS);
+                            break;
+                        case EVENT_VOLJIN_MOVE_2:
+                            me->GetMotionMaster()->MovePoint(POINT_VOLJIN_GONG, VoljinIntroPath[1]);
+                            _events.ScheduleEvent(EVENT_VOLJIN_RITUAL_SAY, 4 * IN_MILLISECONDS);
+                            break;
+                        case EVENT_VOLJIN_RITUAL_SAY:
+                            Talk(SAY_VOLJIN_INTRO_2);
+                            _events.ScheduleEvent(EVENT_VOLJIN_BANG_GONG, 3 * IN_MILLISECONDS);
+                            break;
+                        case EVENT_VOLJIN_BANG_GONG:
+                            me->SetUInt32Value(UNIT_FIELD_VIRTUAL_ITEM_ID + 0, ITEM_VOLJIN_GONG_MALLET);
+                            DoCast(me, SPELL_BANGING_THE_GONG);
+                            SetGongSelectable(true);
+                            // nobody strikes it: he gives up and can be asked again
+                            _events.ScheduleEvent(EVENT_VOLJIN_GIVE_UP, 3 * MINUTE * IN_MILLISECONDS);
+                            break;
+                        case EVENT_VOLJIN_GIVE_UP:
+                            if (GateOpen())
+                                break;
+                            StopBanging();
+                            SetGongSelectable(false);
+                            Talk(SAY_VOLJIN_INTRO_FAIL);
+                            _started = false;
+                            me->GetMotionMaster()->MoveTargetedHome();
+                            me->SetFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+                            break;
+                        case EVENT_VOLJIN_GATE_1:
+                            StopBanging();
+                            _events.ScheduleEvent(EVENT_VOLJIN_GATE_2, 500);
+                            break;
+                        case EVENT_VOLJIN_GATE_2:
+                            me->SetWalk(true);
+                            me->GetMotionMaster()->MovePoint(POINT_VOLJIN_GATE_1, VoljinIntroPath[2]);
+                            break;
+                        case EVENT_VOLJIN_GATE_4:
+                            Talk(SAY_VOLJIN_INTRO_4);
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+
+        private:
+            bool GateOpen() const
+            {
+                return _instance && _instance->GetData(DATA_MAIN_GATE) == 1;
+            }
+
+            void StopBanging()
+            {
+                me->RemoveAurasDueToSpell(SPELL_BANGING_THE_GONG);
+                me->InterruptNonMeleeSpells(false);
+                me->SetUInt32Value(UNIT_FIELD_VIRTUAL_ITEM_ID + 0, 0);
+            }
+
+            void SetGongSelectable(bool selectable)
+            {
+                if (GameObject* gong = me->FindNearestGameObject(GO_STRANGE_GONG, 60.0f))
+                {
+                    if (selectable)
+                        gong->RemoveFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
+                    else
+                        gong->SetFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
+                }
+            }
+
+            InstanceScript* _instance;
+            EventMap _events;
+            bool _atEntrance;
+            bool _started;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const override
+        {
+            return GetInstanceAI<npc_voljin_zulamanAI>(creature);
+        }
+};
+
 class go_strange_gong : public GameObjectScript
 {
     public:
@@ -338,6 +540,7 @@ void AddSC_zulaman()
 {
     new npc_zulaman_forest_frog();
     new go_strange_gong();
+    new npc_voljin_zulaman();
     new npc_amanishi_tempest();
     new creature_script<npc_amani_lynx>("npc_amani_lynx");
     //new npc_amanishi_lookout();

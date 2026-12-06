@@ -56,6 +56,8 @@ namespace
     float const QUEST_PLACE_SPACING = 12.0f;
     uint32 const QUEST_PLACE_INTERVAL_MS = 4 * IN_MILLISECONDS;
     uint8 const QUEST_PLACE_MAX_USES = 6;
+    float const QUEST_PLACE_AREA_MARGIN = 30.0f; // past the POI, for spells tied to an area
+    float const QUEST_PLACE_AREA_STEP = 3.0f;
     // A spell that summons something (a Swoop Egg that a Defiant Swoop comes for after
     // waves of attackers): stay by it this long, fighting what comes, before using the
     // item again.
@@ -479,9 +481,33 @@ bool PlayerbotAI::HandleQuestItemPlacement()
         if (_placement.lastUseMs && getMSTimeDiff(_placement.lastUseMs, now) < QUEST_PLACE_INTERVAL_MS)
             return true; // the cast, and a scripted credit, take a moment
 
+        // A spell that works only in some areas (Uther's Blessing: inside Uther's Tomb) is used
+        // in one; the quest POI is often beside it. Also a fresh spot for each use there.
+        if (spell && spell->AreaGroupId > 0)
+        {
+            bool const reused = _placement.uses && std::hypot(_bot->GetPositionX() - _placement.lastX,
+                _bot->GetPositionY() - _placement.lastY) < QUEST_PLACE_SPACING;
+            if (reused || !InSpellArea(spell, _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ()))
+            {
+                float x = 0.0f, y = 0.0f, z = 0.0f;
+                if (!FindSpellAreaSpot(spell, cx, cy, radius + QUEST_PLACE_AREA_MARGIN, x, y, z))
+                {
+                    std::ostringstream note;
+                    note << "item " << item->GetEntry() << " (spell " << spellId << ") works only in area group "
+                         << spell->AreaGroupId << "; no " << (reused ? "unused " : "") << "spot in it within "
+                         << uint32(radius + QUEST_PLACE_AREA_MARGIN) << " yd of the quest area";
+                    sBotFindings->Record(BotFindingType::QuestInteractNoCredit, questId, item->GetEntry(), _bot, note.str());
+                    MarkQuestAbandoned(questId, false);
+                    _placement = QuestPlacementState();
+                    continue;
+                }
+                MoveToPosition(x, y, z);
+                return true;
+            }
+        }
         // A fresh spot for each use: many of these spells refuse a place already used
         // (no Swoop Egg within 10 yd).
-        if (_placement.uses && std::hypot(_bot->GetPositionX() - _placement.lastX,
+        else if (_placement.uses && std::hypot(_bot->GetPositionX() - _placement.lastX,
                 _bot->GetPositionY() - _placement.lastY) < QUEST_PLACE_SPACING)
         {
             float const angle = frand(0.0f, 2.0f * float(M_PI));
@@ -501,6 +527,45 @@ bool PlayerbotAI::HandleQuestItemPlacement()
         return true;
     }
     return false;
+}
+
+bool PlayerbotAI::InSpellArea(SpellInfo const* spell, float x, float y, float z) const
+{
+    uint32 zoneId = 0, areaId = 0;
+    _bot->GetMap()->GetZoneAndAreaId(zoneId, areaId, x, y, z, &_bot->GetTerrainSwaps());
+    return spell->CheckLocation(_bot->GetMapId(), zoneId, areaId, _bot) == SpellCastResult::SPELL_CAST_OK;
+}
+
+bool PlayerbotAI::FindSpellAreaSpot(SpellInfo const* spell, float cx, float cy, float range,
+    float& outX, float& outY, float& outZ) const
+{
+    // A grid over the area; the reachable spot in the spell's areas nearest the bot, away
+    // from the last use.
+    float best = 0.0f;
+    bool found = false;
+    for (float dx = -range; dx <= range; dx += QUEST_PLACE_AREA_STEP)
+        for (float dy = -range; dy <= range; dy += QUEST_PLACE_AREA_STEP)
+        {
+            float const x = cx + dx;
+            float const y = cy + dy;
+            if (std::hypot(dx, dy) > range)
+                continue;
+            if (_placement.uses && std::hypot(x - _placement.lastX, y - _placement.lastY) < QUEST_PLACE_SPACING)
+                continue;
+            float const z = _bot->GetMap()->GetHeight(_bot->GetPhaseMask(), x, y, _bot->GetPositionZ() + 10.0f, true,
+                50.0f, &_bot->GetTerrainSwaps());
+            if (z <= INVALID_HEIGHT || !InSpellArea(spell, x, y, z))
+                continue;
+            float const dist = std::hypot(x - _bot->GetPositionX(), y - _bot->GetPositionY());
+            if (found && dist >= best)
+                continue;
+            found = true;
+            best = dist;
+            outX = x;
+            outY = y;
+            outZ = z;
+        }
+    return found;
 }
 
 void PlayerbotAI::NoteQuestItemPlaced(SpellInfo const* spell, uint32 now)
