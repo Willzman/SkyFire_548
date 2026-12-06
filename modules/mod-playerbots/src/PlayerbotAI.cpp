@@ -2767,6 +2767,31 @@ bool PlayerbotAI::HandleCombat()
         HunterDebugLog(buf);
     }
 
+    // Close by with no line of sight (the target in a tent, a doorway or against a rock):
+    // no spell lands, but weapon swings need none. Step into melee range and swing, rather
+    // than hovering at 5 yd with every cast failing until the target is given up on.
+    if (!hasLos && dist <= BOT_NO_LOS_NEAR && !PlayerKeepsMove())
+    {
+        if (!_bot->IsWithinMeleeRange(target))
+        {
+            if (BotMayMove() && !casting && (_chaseGuid != target->GetGUID()
+                || _bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != CHASE_MOTION_TYPE))
+                if (BotMovement::MoveChase(_bot, target, 0.0f))
+                    _chaseGuid = target->GetGUID();
+            return true;
+        }
+        if (!casting)
+        {
+            if (!_bot->IsStopped())
+                BotMovement::StopAndIdle(_bot);
+            if (!_bot->HasInArc(static_cast<float>(M_PI), target))
+                BotMovement::FaceUnit(_bot, target);
+        }
+        _bot->Attack(target, true);
+        _chaseGuid = target->GetGUID();
+        return true;
+    }
+
     // Ensure we are not in a melee-attack state (chase _reachTarget can force it).
     if (_bot->HasUnitState(UNIT_STATE_MELEE_ATTACKING))
     {
@@ -3182,7 +3207,11 @@ bool PlayerbotAI::IsUnreachableTarget(Unit const* target) const
 
 bool PlayerbotAI::NoteTargetLineOfSight(Unit* target)
 {
-    if (!target || _clientControlled || _bot->GetDistance(target) > BOT_NO_LOS_NEAR || _bot->IsWithinLOSInMap(target, VMAP::ModelIgnoreFlags::M2))
+    // In melee range the bot can always hit it: weapon swings need range and facing,
+    // not line of sight (Player::Update). Mobs standing in a tent or against a rock
+    // fail the check from 0.5 yd (Keluri gave up on a Boulderfist Lord 61 times).
+    if (!target || _clientControlled || _bot->GetDistance(target) > BOT_NO_LOS_NEAR
+        || _bot->IsWithinMeleeRange(target) || _bot->IsWithinLOSInMap(target, VMAP::ModelIgnoreFlags::M2))
     {
         _noLosGuid = 0;
         _noLosMs = 0;
@@ -3197,8 +3226,8 @@ bool PlayerbotAI::NoteTargetLineOfSight(Unit* target)
     if (_noLosMs < BOT_NO_LOS_GIVE_UP_MS)
         return false;
 
-    // Spells and melee strikes all fail here (SPELL_FAILED_LINE_OF_SIGHT), so
-    // the bot would stand next to it for good. A spawn a player cannot hit
+    // Spells all fail here (SPELL_FAILED_LINE_OF_SIGHT) and the bot could not get into
+    // melee range, so it would stand next to it for good. A spawn a player cannot hit
     // either is worth a finding.
     char note[200];
     snprintf(note, sizeof(note), "no line of sight to %s (entry %u) from %.1f yd: nothing can hit it; passed over for 10 minutes",
