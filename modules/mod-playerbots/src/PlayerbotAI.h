@@ -488,6 +488,21 @@ private:
     // Quests whose NPCs or objectives are next to a creature far above the bot that killed
     // it: questId -> getMSTime() until which IsQuestAbandoned holds them.
     std::unordered_map<uint32, uint32> _dangerQuests;
+    // Places where the bot died three times in a row: the quests aimed there are held
+    // until it is two levels higher or two hours have passed (IsQuestAbandoned).
+    struct BotDangerZone
+    {
+        uint32 mapId = 0;
+        float x = 0.0f;
+        float y = 0.0f;
+        uint32 untilMs = 0;
+        uint8 untilLevel = 0;
+    };
+    std::vector<BotDangerZone> _dangerZones;
+    // questId -> (objective in a danger zone, getMSTime() of the check)
+    mutable std::unordered_map<uint32, std::pair<bool, uint32>> _dangerZoneQuests;
+    void AddDangerZone(uint32 mapId, float x, float y);
+    bool IsQuestInDangerZone(uint32 questId) const;
     // Killed by such a creature: revive at the graveyard, not at the corpse beside it.
     bool _reviveAtGraveyard = false;
     void AvoidRepeatKiller();

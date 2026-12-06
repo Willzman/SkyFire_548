@@ -66,6 +66,13 @@ namespace
     float const SOLO_GRAVEYARD_MAX_DIST = 1500.0f;
     // Quests with an objective this close to where the bot died three times are dropped.
     float const SOLO_DEATH_QUEST_RANGE = 200.0f;
+    // Three deaths in a row mark a danger zone of SOLO_DEATH_QUEST_RANGE: its quests wait
+    // until the bot is this many levels higher, or this long. Dropping them for 30 minutes
+    // was not enough: Keluri took the Jintha'Alor chain back and died three times in a row
+    // there 107 times in six hours.
+    uint8 const SOLO_DANGER_ZONE_LEVELS = 2;
+    uint32 const SOLO_DANGER_ZONE_MS = 2 * HOUR * IN_MILLISECONDS;
+    uint32 const SOLO_DANGER_ZONE_CHECK_MS = 30 * IN_MILLISECONDS;
     // A creature that gives scripted credit is travelled to only this close by:
     // credit entries are shared, and the same script sits on creatures zones away.
     float const SCRIPT_SOURCE_TRAVEL_DIST = 800.0f;
@@ -415,10 +422,52 @@ Item* PlayerbotAI::FindItemCastingSpell(uint32 spellId) const
     return nullptr;
 }
 
+void PlayerbotAI::AddDangerZone(uint32 mapId, float x, float y)
+{
+    uint32 const now = getMSTime();
+    _dangerZones.erase(std::remove_if(_dangerZones.begin(), _dangerZones.end(), [&](BotDangerZone const& zone)
+        { return int32(zone.untilMs - now) <= 0 || _bot->getLevel() >= zone.untilLevel; }), _dangerZones.end());
+    BotDangerZone zone;
+    zone.mapId = mapId;
+    zone.x = x;
+    zone.y = y;
+    zone.untilMs = now + SOLO_DANGER_ZONE_MS;
+    zone.untilLevel = uint8(std::min<uint32>(_bot->getLevel() + SOLO_DANGER_ZONE_LEVELS, 255));
+    _dangerZones.push_back(zone);
+    _dangerZoneQuests.clear();
+}
+
+// A quest in the log whose next objective lies in a danger zone that still holds.
+bool PlayerbotAI::IsQuestInDangerZone(uint32 questId) const
+{
+    if (_dangerZones.empty())
+        return false;
+    uint32 const now = getMSTime();
+    auto const cached = _dangerZoneQuests.find(questId);
+    if (cached != _dangerZoneQuests.end() && getMSTimeDiff(cached->second.second, now) < SOLO_DANGER_ZONE_CHECK_MS)
+        return cached->second.first;
+
+    bool inZone = false;
+    Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+    BotSpawn spawn;
+    if (quest && FindObjectiveSpawn(quest, spawn))
+        for (BotDangerZone const& zone : _dangerZones)
+            if (int32(zone.untilMs - now) > 0 && _bot->getLevel() < zone.untilLevel && spawn.mapId == zone.mapId
+                && std::hypot(spawn.x - zone.x, spawn.y - zone.y) <= SOLO_DEATH_QUEST_RANGE)
+            {
+                inZone = true;
+                break;
+            }
+    _dangerZoneQuests[questId] = std::make_pair(inZone, now);
+    return inZone;
+}
+
 bool PlayerbotAI::IsQuestAbandoned(uint32 questId) const
 {
     auto const danger = _dangerQuests.find(questId);
     if (danger != _dangerQuests.end() && int32(danger->second - getMSTime()) > 0)
+        return true;
+    if (!IsQuestTesting() && IsQuestInDangerZone(questId))
         return true;
     auto const it = _abandonedQuests.find(questId);
     if (it == _abandonedQuests.end())
@@ -1326,6 +1375,10 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
         {
             // Three deaths at one place: the quests worked on here are beyond the bot. Without
             // dropping them it is back within minutes (objective travel) and dies again.
+            AddDangerZone(_bot->GetMapId(), _bot->GetPositionX(), _bot->GetPositionY());
+            if (lastTravel.mapId == _bot->GetMapId() && std::hypot(lastTravel.x - _bot->GetPositionX(),
+                    lastTravel.y - _bot->GetPositionY()) > SOLO_DEATH_QUEST_RANGE)
+                AddDangerZone(lastTravel.mapId, lastTravel.x, lastTravel.y);
             if (sPlayerbotMgr->ShouldAbandonStalledQuests())
             {
                 std::vector<uint32> drop;
