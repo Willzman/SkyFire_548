@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- Bots in Warsong Gulch, Twin Peaks, Arathi Basin and the Battle for Gilneas now play the objective: they take and return flags and assault and guard bases.
 - Bots now accept guild invitations, and random bots form and join guilds of their own.
 - Bots now collect gold and items mailed to them when they pass a mailbox.
 - Bots now pick herbs, mine ore and skin what they kill, with two gathering professions that keep up with their level.

@@ -555,6 +555,8 @@ void PlayerbotMgr::UpdateBotActivity()
             {
                 if (BotGroupedWithRealPlayer(bot))
                     next = WorldSession::BotActivity::Full;
+                else if (bot->InBattleground() && BotBattlegrounds::IsForcedBattleground(bot->GetBattleground()))
+                    next = WorldSession::BotActivity::Full;
                 else if (IsTesterActiveBot(bot->GetGUID()))
                     next = WorldSession::BotActivity::Full;
                 else
