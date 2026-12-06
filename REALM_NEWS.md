@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- Zul'Farrak's rares Sandarr Dunereaver, Zerillis and Dustwraith can turn up again.
 - Gilneas' later battles, the burning of Bael'dun Keep in the Southern Barrens and Ebon Hold have the attackers, survivors and fires that were missing from their quest stages.
 - World events are fuller: Zalazane's Fall, the Call to Arms battleground weekends, the AQ War Effort, the Fishing Extravaganza and others bring the NPCs and decorations that were missing.
 - Many more ore veins, herbs and fishing schools across the old world, Outland and Northrend, and classic rares like Rippa, Leprithus and Gish the Unmoving are back.
