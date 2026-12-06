@@ -46,6 +46,9 @@ uint32 SelectAffliction(Context const& ctx)
 
     if (WantsCooldowns(ctx))
     {
+        // Infernal shares the Doomguard cooldown and stuns and burns a pack.
+        if (ctx.enemies >= 3 && CanTryCast(bot, 1122))
+            return 1122;
         if (CanTryCast(bot, SUMMON_DOOMGUARD))
             return SUMMON_DOOMGUARD;
         if (CanTryCast(bot, DARK_SOUL_MISERY))

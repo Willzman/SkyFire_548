@@ -85,6 +85,10 @@ namespace BotRotation
     bool WantsCooldowns(Context const& ctx);
     // Our ground effect (Rain of Fire, Blizzard...) is still on the floor.
     bool HasGroundEffect(Player* bot, uint32 spellId);
+    // A dungeon or world boss.
+    bool IsBossTarget(Unit* target);
+    // A creature of this entry that the bot summoned (statues, banners) within range.
+    bool HasMyCreatureNear(Player* bot, uint32 entry, float range);
     // Nearest valid hostile other than `exclude` (for Havoc / multi-DoT).
     Unit* FindSecondaryEnemy(Player* bot, Unit* exclude, float range);
     // MoP often applies a different aura ID than the cast spell (e.g. Corruption

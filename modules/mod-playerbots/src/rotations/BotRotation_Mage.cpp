@@ -57,6 +57,7 @@ namespace
         BLIZZARD            = 10,
         FIRE_BLAST          = 2136,
         FROST_NOVA          = 122,
+        DEEP_FREEZE         = 44572,
     };
 
     // Best mage armor the bot actually knows. Frost Armor is 54, so a level 46
@@ -250,6 +251,9 @@ uint32 SelectFrostMage(Context const& ctx)
 
     // Spend Fingers of Frost before another Frostbolt. Brain Freeze (level 77)
     // is what makes Frostfire Bolt free; until then it is not the filler.
+    // Fingers of Frost counts as frozen, so it opens Deep Freeze.
+    if (fingers >= 1 && CanTryCast(bot, DEEP_FREEZE))
+        return DEEP_FREEZE;
     if (fingers >= 1 && CanTryCast(bot, ICE_LANCE))
         return ICE_LANCE;
     if (brainFreeze && CanTryCast(bot, FROSTFIRE_BOLT))

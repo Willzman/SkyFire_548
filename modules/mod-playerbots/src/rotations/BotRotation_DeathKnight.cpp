@@ -157,6 +157,8 @@ uint32 SelectUnholy(Context const& ctx)
 
     if (diseases && WantsCooldowns(ctx))
     {
+        if (IsBossTarget(target) && CanTryCast(bot, 42650)) // Army of the Dead (10 min)
+            return 42650;
         if (CanTryCast(bot, UNHOLY_FRENZY))
             return UNHOLY_FRENZY;
         if (CanTryCast(bot, SUMMON_GARGOYLE))
@@ -219,6 +221,8 @@ uint32 SelectFrostDK(Context const& ctx)
 
     if (CanTryCast(bot, PILLAR_OF_FROST))
         return PILLAR_OF_FROST;
+    if (WantsCooldowns(ctx) && IsBossTarget(target) && CanTryCast(bot, 42650)) // Army of the Dead
+        return 42650;
     if (WantsCooldowns(ctx) && !bot->GetPet() && CanTryCast(bot, RAISE_DEAD))
         return RAISE_DEAD;
 

@@ -246,6 +246,18 @@ namespace
             case 108199: // Gorefiend's Grasp (pulls enemies to the caster)
             case 108281: // Ancestral Guidance
             case 16188:  // Ancestral Swiftness
+            case 51730:  // Earthliving Weapon
+            case 108280: // Healing Tide Totem
+            case 16190:  // Mana Tide Totem
+            case 51490:  // Thunderstorm
+            case 2825:   // Bloodlust
+            case 32182:  // Heroism
+            case 740:    // Tranquility
+            case 106922: // Might of Ursoc
+            case 6201:   // Create Healthstone
+            case 759:    // Conjure Mana Gem
+            case 5384:   // Feign Death
+            case 42650:  // Army of the Dead
                 return true;
             default:
                 return false;
@@ -395,6 +407,24 @@ bool WantsCooldowns(Context const& ctx)
 bool HasGroundEffect(Player* bot, uint32 spellId)
 {
     return bot && bot->GetDynObject(spellId) != nullptr;
+}
+
+bool IsBossTarget(Unit* target)
+{
+    Creature const* creature = target ? target->ToCreature() : nullptr;
+    return creature && (creature->isWorldBoss() || creature->IsDungeonBoss());
+}
+
+bool HasMyCreatureNear(Player* bot, uint32 entry, float range)
+{
+    if (!bot)
+        return false;
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, entry, range);
+    for (Creature* creature : found)
+        if (creature->IsAlive() && creature->GetOwnerGUID() == bot->GetGUID())
+            return true;
+    return false;
 }
 
 Unit* FindSecondaryEnemy(Player* bot, Unit* exclude, float range)
@@ -1016,7 +1046,12 @@ bool CastHealSpell(Player* bot, Player* ally, uint32 spellId)
         }
     }
 
-    bot->CastSpell(castTarget, spellId, false);
+    // Ground-targeted heals (Healing Rain, statues) go down where the ally stands.
+    if (castTarget != bot && (info->GetExplicitTargetMask() & TARGET_FLAG_DEST_LOCATION))
+        bot->CastSpell(castTarget->GetPositionX(), castTarget->GetPositionY(), castTarget->GetPositionZ(),
+            spellId, false);
+    else
+        bot->CastSpell(castTarget, spellId, false);
     bool const hadSpellCd = false; // CanTryCast already required !HasSpellCooldown
     bool const hadGcd = false;
     return CastStarted(bot, info, spellId, hadSpellCd, hadGcd);
@@ -1234,6 +1269,30 @@ bool TryTrinkets(Player* bot)
 
 namespace
 {
+    // Use a bag item's on-use spell on the bot (Healthstone, Mana Gem).
+    bool TryUseBagItem(Player* bot, uint32 itemEntry)
+    {
+        Item* item = bot->GetItemByEntry(itemEntry);
+        if (!item || bot->CanUseItem(item) != InventoryResult::EQUIP_ERR_OK)
+            return false;
+        ItemTemplate const* proto = item->GetTemplate();
+        if (!proto)
+            return false;
+        for (uint8 i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
+        {
+            _Spell const& data = proto->Spells[i];
+            if (data.SpellTrigger != ITEM_SPELLTRIGGER_ON_USE || !data.SpellId)
+                continue;
+            if (bot->HasSpellCooldown(data.SpellId) || bot->GetSpellCooldownDelay(data.SpellId) > 0)
+                return false;
+            SpellCastTargets targets;
+            targets.SetUnitTarget(bot);
+            bot->CastItemUseSpell(item, targets, 0, 0);
+            return bot->HasSpellCooldown(data.SpellId) || bot->GetSpellCooldownDelay(data.SpellId) > 0;
+        }
+        return false;
+    }
+
     bool HasAnyAura(Unit* unit, std::initializer_list<uint32> ids)
     {
         if (!unit)
@@ -1622,6 +1681,9 @@ bool TryMaintainBuffs(Player* bot)
         case CLASS_MAGE:
             if (TryRaidBuff(bot, kSpellPower, 1459))
                 return true;
+            // Mana Gem (3 charges), used in combat by TryPartySupport.
+            if (!bot->IsInCombat() && !bot->HasItemCount(36799) && TryCastBuff(bot, 759))
+                return true;
             break;
         case CLASS_HUNTER:
             if (TryHunterPet(bot))
@@ -1633,6 +1695,8 @@ bool TryMaintainBuffs(Player* bot)
             if (TryRaidBuff(bot, kSpellPower, 109773))
                 return true;
             if (TryWarlockPet(bot))
+                return true;
+            if (!bot->IsInCombat() && !bot->HasItemCount(5512) && TryCastBuff(bot, 6201))
                 return true;
             break;
         case CLASS_DRUID:
@@ -1788,6 +1852,107 @@ bool TryPartySupport(Player* bot)
         }
     }
 
+    auto isHealerSpec = [](Player* p) -> bool
+    {
+        switch (p->GetTalentSpecialization(p->GetActiveSpec()))
+        {
+            case SPEC_PALADIN_HOLY: case SPEC_PRIEST_DISCIPLINE: case SPEC_PRIEST_HOLY:
+            case SPEC_SHAMAN_RESTORATION: case SPEC_DRUID_RESTORATION: case SPEC_MONK_MISTWEAVER:
+                return true;
+            default:
+                return false;
+        }
+    };
+
+    Group* const party = bot->GetGroup();
+
+    // --- 1c) Battle resurrection: Rebirth / Raise Ally, tank first, then healer ---
+    if (party && bot->IsInCombat())
+    {
+        uint32 const brez = bot->getClass() == CLASS_DRUID ? 20484
+            : bot->getClass() == CLASS_DEATH_KNIGHT ? 61999 : 0;
+        if (brez && CanTryCast(bot, brez))
+        {
+            Player* rezTarget = nullptr;
+            int rezRank = -1;
+            for (GroupReference* itr = party->GetFirstMember(); itr; itr = itr->next())
+            {
+                Player* member = itr->GetSource();
+                if (!member || member == bot || !member->IsInWorld() || member->IsAlive()
+                    || member->IsRessurectRequested() || member->getDeathState() != DeathState::CORPSE)
+                    continue;
+                if (member->GetMap() != bot->GetMap() || !bot->IsWithinDistInMap(member, 40.0f)
+                    || !bot->IsWithinLOSInMap(member))
+                    continue;
+                int const rank = isTankSpec(member) ? 2 : isHealerSpec(member) ? 1 : 0;
+                if (rank > rezRank)
+                {
+                    rezTarget = member;
+                    rezRank = rank;
+                }
+            }
+            if (rezTarget && CastHealSpell(bot, rezTarget, brez))
+                return true;
+        }
+    }
+
+    // --- 1d) Ironbark (Restoration): 20% less damage on a tank under 50% ---
+    if (party && bot->getClass() == CLASS_DRUID && bot->IsInCombat() && CanTryCast(bot, 102342))
+    {
+        for (GroupReference* itr = party->GetFirstMember(); itr; itr = itr->next())
+        {
+            Player* member = itr->GetSource();
+            if (!member || !member->IsInWorld() || !member->IsAlive() || !isTankSpec(member))
+                continue;
+            if (!bot->IsWithinDistInMap(member, 40.0f) || UnitHealthPct(member) >= 50.0f)
+                continue;
+            if (CastHealSpell(bot, member, 102342))
+                return true;
+        }
+    }
+
+    // --- 1e) Mana: Innervate (druids on mana), Mana Gem (mages) ---
+    if (bot->IsInCombat() && bot->getPowerType() == POWER_MANA && bot->GetMaxPower(POWER_MANA))
+    {
+        float const manaPct = 100.0f * float(bot->GetPower(POWER_MANA)) / float(bot->GetMaxPower(POWER_MANA));
+        if (bot->getClass() == CLASS_DRUID && manaPct < 50.0f && CanTryCast(bot, 29166)
+            && CastHealSpell(bot, bot, 29166))
+            return true;
+        if (bot->getClass() == CLASS_MAGE && manaPct < 80.0f && TryUseBagItem(bot, 36799))
+            return true;
+    }
+
+    // --- 1f) Bloodlust / Heroism when the group engages a boss ---
+    // Sated, Exhaustion, Temporal Displacement and Insanity all block a second haste burst.
+    if (party && bot->getClass() == CLASS_SHAMAN && bot->IsInCombat()
+        && !HasAnyAura(bot, { 57724, 57723, 80354, 95809 }))
+    {
+        uint32 const lust = bot->HasSpell(2825) ? 2825 : 32182;
+        bool boss = IsBossTarget(bot->GetVictim());
+        for (GroupReference* itr = party->GetFirstMember(); itr && !boss; itr = itr->next())
+            if (Player* member = itr->GetSource())
+                if (member->IsInWorld() && member->IsAlive() && member->GetMap() == bot->GetMap()
+                    && bot->IsWithinDistInMap(member, 40.0f))
+                    boss = IsBossTarget(member->GetVictim());
+        if (boss && CanTryCast(bot, lust) && CastSpell(bot, bot, lust))
+            return true;
+    }
+
+    // --- 1g) Feign Death: a grouped hunter that pulled aggro drops it back on the tank ---
+    if (party && bot->getClass() == CLASS_HUNTER && bot->IsInCombat() && CanTryCast(bot, 5384))
+    {
+        bool hasTank = false;
+        for (GroupReference* itr = party->GetFirstMember(); itr && !hasTank; itr = itr->next())
+            if (Player* member = itr->GetSource())
+                hasTank = member != bot && member->IsAlive() && isTankSpec(member);
+        bool tanking = false;
+        for (Unit* attacker : bot->getAttackers())
+            if (attacker && attacker->GetTypeId() == TypeID::TYPEID_UNIT && attacker->GetVictim() == bot)
+                tanking = true;
+        if (hasTank && tanking && CastSpell(bot, bot, 5384))
+            return true;
+    }
+
     // --- 2) Self-defensives ---
     float const selfHp = UnitHealthPct(bot);
     if (selfHp < 40.0f)
@@ -1816,6 +1981,7 @@ bool TryPartySupport(Player* bot)
                 if (CanTryCast(bot, 108238)) defensiveId = 108238;   // Renewal (talent): 30% heal, any form
                 else if (CanTryCast(bot, 61336)) defensiveId = 61336; // Survival Instincts
                 else if (CanTryCast(bot, 22812)) defensiveId = 22812; // Barkskin
+                else if (CanTryCast(bot, 106922)) defensiveId = 106922; // Might of Ursoc: bear form, +30% health
                 break;
             case CLASS_HUNTER:
                 if (CanTryCast(bot, 19263)) defensiveId = 19263;     // Deterrence
@@ -1854,6 +2020,8 @@ bool TryPartySupport(Player* bot)
         }
 
         if (defensiveId && CastSpell(bot, bot, defensiveId))
+            return true;
+        if (TryUseBagItem(bot, 5512)) // Healthstone
             return true;
 
         // Mortal Coil (warlock talent) heals 15% and sends the attacker running.
@@ -1912,9 +2080,11 @@ bool TryPartySupport(Player* bot)
     {
         case CLASS_PALADIN: cleanseId = 4987; break;   // Cleanse
         case CLASS_PRIEST:  cleanseId = 527; break;    // Purify
-        case CLASS_SHAMAN:  cleanseId = 51886; break;  // Cleanse Spirit
+        // Restoration's Purify Spirit replaces Cleanse Spirit (SpecializationSpells), and only
+        // Restoration druids have Nature's Cure; the other druids have Remove Corruption.
+        case CLASS_SHAMAN:  cleanseId = bot->HasSpell(77130) ? 77130 : 51886; break; // Purify / Cleanse Spirit
         case CLASS_MAGE:    cleanseId = 475; break;    // Remove Curse
-        case CLASS_DRUID:   cleanseId = 88423; break;  // Nature's Cure
+        case CLASS_DRUID:   cleanseId = bot->HasSpell(88423) ? 88423 : 2782; break;   // Nature's Cure / Remove Corruption
         case CLASS_MONK:    cleanseId = 115450; break; // Detox
         default: break;
     }
