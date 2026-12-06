@@ -110,7 +110,7 @@ normal init — they only apply when creating characters, or when you pass
 | `<charname>` | Initialize that active bot (or self-bot). |
 | `all` | Queue every active socket bot for background init (`Init.PerTick` each world tick). |
 | `… tank` / `healer` / `dps` | Switch to that role’s **default** spec, then gear. |
-| `… <spec>` | Switch to an explicit specialization (needed for hybrid DPS). |
+| `… <spec>` | Switch to an explicit specialization (needed for hybrid DPS). Names two classes share pick the bot's own: `holy` is Holy for a priest or a paladin, `frost` Frost for a mage or a death knight. |
 | `… rare` / `epic` / … | Cap gear quality (default **epic**). Also: `blue`, `purple`, `quality=rare`. |
 | `… relevel` | Roll a new level in conf `MinLevel`–`MaxLevel`, then init for that level. |
 | `… tele` / `teleport` | After gear (and after `relevel` if used), teleport to a safe open-world anchor for the bot’s **final** level and faction. Levels **1–5** go to homebind / race spawn instead. |

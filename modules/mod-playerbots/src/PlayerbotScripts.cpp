@@ -605,11 +605,7 @@ public:
             return true;
         }
         else if (token == "holy")
-        {
-            // Ambiguous (pala/priest); use healer role so SpecIdForRole is class-aware.
-            roleOut = 1;
-            return true;
-        }
+            specOut = SPEC_PRIEST_HOLY; // Holy paladin for a paladin (PlayerbotMgr::SpecForClass)
         else if (token == "shadow")
             specOut = SPEC_PRIEST_SHADOW;
         else if (token == "discipline" || token == "disc")
@@ -660,8 +656,7 @@ public:
 
     static bool SpecMatchesClass(uint32 specId, uint8 cls)
     {
-        ChrSpecializationEntry const* entry = sChrSpecializationStore.LookupEntry(specId);
-        return entry && entry->classId == cls;
+        return PlayerbotMgr::SpecForClass(specId, cls) != 0;
     }
 
     // Parses a gear quality token for .playerbots init (caps ItemQuality).
