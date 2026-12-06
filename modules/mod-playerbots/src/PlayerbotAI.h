@@ -698,6 +698,7 @@ private:
     // Carrying a flag: take it home. True when it used this tick.
     bool HandleBgFlagCarrier(Battleground* bg, uint32 elapsed);
     bool BgMoveTo(float x, float y, float z, uint32 elapsed);
+    bool TryLeaveEyePlatform(Battleground* bg);
     bool BgUseObject(GameObject* go, uint32 elapsed);
 
     // --- Objectives that are not kills (PlayerbotAIQuestObjects.cpp) ---
