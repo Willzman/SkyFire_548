@@ -7944,6 +7944,8 @@ bool PlayerbotAI::HandleAutoQuesting()
     {
         if (HandleQuestObjects())
             return true;
+        if (HandleQuestItemPlacement())
+            return true;
         if (TravelToQuestEnder())
             return true;
         if (TravelToQuestObjective())

@@ -49,6 +49,12 @@ namespace
     // How close the bot walks before it casts a spell or uses an item on a quest creature.
     float const QUEST_CAST_RANGE = 15.0f;
     uint32 const QUEST_CAST_RETRY_MS = 3 * IN_MILLISECONDS;
+    // Quest items used in the quest area (HandleQuestItemPlacement).
+    float const QUEST_PLACE_MIN_RADIUS = 15.0f;
+    float const QUEST_PLACE_MAX_RADIUS = 60.0f;
+    float const QUEST_PLACE_SPACING = 12.0f;
+    uint32 const QUEST_PLACE_INTERVAL_MS = 4 * IN_MILLISECONDS;
+    uint8 const QUEST_PLACE_MAX_USES = 6;
     // A creature the cast would not start on (it already has the spell's effect: a
     // Revantusk Hexxer still "Recently Enraged" from the drums) is skipped this long.
     uint32 const QUEST_CAST_REFUSED_MS = MINUTE * IN_MILLISECONDS;
@@ -237,6 +243,164 @@ void PlayerbotAI::CollectQuestInteractTargets(std::vector<QuestInteractTarget>& 
             }
         }
     }
+}
+
+// A quest item used anywhere in the quest's area, with no creature to aim at: Swoop Eggs
+// left in the nests (Early Adoption), a totem or a trap set down. The spell needs no unit
+// target and its conditions name none; the credit creature is never spawned (a script
+// summons it, or credits the bot when the item is used). Walk to the objective's map area
+// (quest POI), use the item at a few spots, and give up when nothing moves.
+bool PlayerbotAI::HandleQuestItemPlacement()
+{
+    if (!_bot || _bot->IsInCombat() || IsBusyCasting(_bot) || _pendingTeleport.active)
+        return false;
+    uint32 const now = getMSTime();
+
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId || (_test.questId && questId != _test.questId) || IsQuestAbandoned(questId))
+            continue;
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        if (!quest || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+            continue;
+
+        // An open kill objective with nothing in the world that gives its credit.
+        QuestObjective const* open = nullptr;
+        for (QuestObjective const* objective : quest->m_questObjectives)
+        {
+            if (!objective || objective->Type != QUEST_OBJECTIVE_TYPE_NPC
+                || _bot->GetQuestSlotCounter(slot, objective->Index) >= ObjectiveNeed(objective))
+                continue;
+            uint32 const entry = uint32(objective->ObjectId);
+            if (sBotSpawnIndex->HasSpawn(entry, false) || !sBotSpawnIndex->GetKillCreditSources(entry).empty()
+                || !sBotSpawnIndex->GetScriptCreditSources(entry).empty())
+                continue;
+            open = objective;
+            break;
+        }
+        if (!open)
+            continue;
+
+        // The item, with an on-use spell that needs no unit target.
+        Item* item = nullptr;
+        uint32 spellId = 0;
+        uint32 const items[] = { quest->GetSrcItemId(), quest->RequiredSourceItemId[0], quest->RequiredSourceItemId[1],
+            quest->RequiredSourceItemId[2], quest->RequiredSourceItemId[3] };
+        for (uint32 itemId : items)
+        {
+            ItemTemplate const* proto = itemId ? sObjectMgr->GetItemTemplate(itemId) : nullptr;
+            if (!proto || !_bot->HasItemCount(itemId, 1))
+                continue;
+            for (uint8 i = 0; i < MAX_ITEM_PROTO_SPELLS && !spellId; ++i)
+            {
+                int32 const id = proto->Spells[i].SpellId;
+                SpellInfo const* info = id > 0 && proto->Spells[i].SpellTrigger == ITEM_SPELLTRIGGER_ON_USE
+                    ? sSpellMgr->GetSpellInfo(uint32(id)) : nullptr;
+                if (!info || info->NeedsExplicitUnitTarget())
+                    continue;
+                std::vector<std::pair<uint32, float>> targets;
+                QuestItemSpellTargets(uint32(id), targets);
+                if (!targets.empty())
+                    continue; // aimed at a creature: CollectQuestInteractTargets
+                spellId = uint32(id);
+            }
+            if (spellId)
+            {
+                item = FindItemCastingSpell(spellId);
+                break;
+            }
+        }
+        if (!item)
+            continue;
+
+        // The objective's area on the quest map, from its POI.
+        QuestPOIVector const* pois = sObjectMgr->GetQuestPOIVector(questId);
+        QuestPOI const* area = nullptr;
+        if (pois)
+            for (QuestPOI const& poi : *pois)
+                if (poi.MapId == _bot->GetMapId() && !poi.points.empty() && poi.ObjectiveIndex >= 0
+                    && (!area || poi.ObjectiveIndex == int32(open->Index)))
+                    area = &poi;
+        if (!area)
+            continue;
+        float cx = 0.0f, cy = 0.0f;
+        for (QuestPOIPoint const& point : area->points)
+        {
+            cx += float(point.x);
+            cy += float(point.y);
+        }
+        cx /= float(area->points.size());
+        cy /= float(area->points.size());
+        float radius = 0.0f;
+        for (QuestPOIPoint const& point : area->points)
+            radius = std::max(radius, std::hypot(float(point.x) - cx, float(point.y) - cy));
+        radius = std::min(std::max(radius, QUEST_PLACE_MIN_RADIUS), QUEST_PLACE_MAX_RADIUS);
+
+        if (_placement.questId != questId)
+        {
+            _placement = QuestPlacementState();
+            _placement.questId = questId;
+        }
+        uint32 const signature = QuestProgressSignature(quest);
+        if (_placement.uses && signature != _placement.signature)
+            _placement.uses = 0; // credit came: keep going
+        _placement.signature = signature;
+        if (_placement.uses >= QUEST_PLACE_MAX_USES)
+        {
+            std::ostringstream note;
+            note << "used item " << item->GetEntry() << " (spell " << spellId << ") " << uint32(_placement.uses)
+                 << " times in the quest area without credit";
+            sBotFindings->Record(BotFindingType::QuestInteractNoCredit, questId, item->GetEntry(), _bot, note.str());
+            MarkQuestAbandoned(questId, false);
+            _placement = QuestPlacementState();
+            continue;
+        }
+
+        // Get there first.
+        float const fromCenter = std::hypot(_bot->GetPositionX() - cx, _bot->GetPositionY() - cy);
+        if (fromCenter > radius)
+        {
+            // The POI has no height; far away the ground is not loaded yet, and the bot's own
+            // height is a start the path search corrects.
+            float cz = _bot->GetMap()->GetHeight(_bot->GetPhaseMask(), cx, cy, MAX_HEIGHT, true, MAX_FALL_DISTANCE,
+                &_bot->GetTerrainSwaps());
+            if (cz <= INVALID_HEIGHT)
+                cz = _bot->GetPositionZ();
+            if (!SetTravelDestination(_bot->GetMapId(), cx, cy, cz))
+                continue;
+            return true;
+        }
+        if (_bot->GetMotionMaster()->GetCurrentMovementGeneratorType() == POINT_MOTION_TYPE)
+            return true; // walking to the next spot
+        if (_placement.lastUseMs && getMSTimeDiff(_placement.lastUseMs, now) < QUEST_PLACE_INTERVAL_MS)
+            return true; // the cast, and a scripted credit, take a moment
+
+        // A fresh spot for each use: many of these spells refuse a place already used
+        // (no Swoop Egg within 10 yd).
+        if (_placement.uses && std::hypot(_bot->GetPositionX() - _placement.lastX,
+                _bot->GetPositionY() - _placement.lastY) < QUEST_PLACE_SPACING)
+        {
+            float const angle = frand(0.0f, 2.0f * float(M_PI));
+            float const dist = frand(QUEST_PLACE_SPACING, std::max(QUEST_PLACE_SPACING + 1.0f, radius * 0.8f));
+            float x = cx + dist * std::cos(angle);
+            float y = cy + dist * std::sin(angle);
+            float z = _bot->GetPositionZ();
+            _bot->UpdateAllowedPositionZ(x, y, z);
+            MoveToPosition(x, y, z);
+            return true;
+        }
+
+        TryDismount();
+        BotMovement::StopAndIdle(_bot);
+        _bot->CastSpell(_bot, spellId, false, item);
+        _placement.lastX = _bot->GetPositionX();
+        _placement.lastY = _bot->GetPositionY();
+        _placement.lastUseMs = now;
+        ++_placement.uses;
+        return true;
+    }
+    return false;
 }
 
 bool PlayerbotAI::UseQuestObject(GameObject* object)

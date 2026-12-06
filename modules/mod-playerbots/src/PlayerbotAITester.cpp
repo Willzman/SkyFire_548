@@ -1881,6 +1881,8 @@ bool PlayerbotAI::UpdateQuestTest(uint32 elapsed)
         // Objects to use and NPCs to talk to that are in reach.
         if (HandleQuestObjects())
             return true;
+        if (HandleQuestItemPlacement())
+            return true;
 
         // The combat engine pulls objective mobs within its hunt radius; from
         // farther away the test brings the bot to the nearest spawn.
