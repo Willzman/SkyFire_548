@@ -195,6 +195,10 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
         _bgCastGuid = 0;
     }
 
+    // Eye of the Storm: off the start platform first (it has no path down).
+    if (TryLeaveEyePlatform(bg))
+        return true;
+
     // A flag carrier runs for home even when hit.
     if (!bg->isArena() && HandleBgFlagCarrier(bg, elapsed))
         return true;
@@ -216,6 +220,45 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
     _pvpAdvanceMs = 0;
 
     BotMovement::MoveTo(_bot, enemy->GetPositionX(), enemy->GetPositionY(), enemy->GetPositionZ());
+    return true;
+}
+
+// Eye of the Storm's start platforms are navmesh islands: each is a small polygon
+// group with no link to the field, ending in a low edge 10-12 yd above it, where
+// players jump down. A bot on a platform walks to that edge and jumps to the field.
+// Edge and landing points from LoA-Pandaria-Playerbots (BGTactics::eyJumpDown, #834),
+// measured on the 5.4.8 navmesh of map 566.
+bool PlayerbotAI::TryLeaveEyePlatform(Battleground* bg)
+{
+    uint32 const mapId = bg->GetMapId();
+    if (mapId != MAP_EYE_OF_STORM && mapId != MAP_EYE_OF_STORM_RATED)
+        return false;
+
+    bool const horde = BgTeamOf(_bot) == TEAM_HORDE;
+    // Platform bounding box (+1 yd); bots on it stand at z >= 1230.8 (A) / 1231.1 (H).
+    float const minX = horde ? 1768.0f : 2489.5f, maxX = horde ? 1841.5f : 2564.0f;
+    float const minY = horde ? 1508.0f : 1565.0f, maxY = horde ? 1570.5f : 1628.5f;
+    float const minZ = horde ? 1230.0f : 1229.0f;
+    float const bx = _bot->GetPositionX(), by = _bot->GetPositionY(), bz = _bot->GetPositionZ();
+    if (bz < minZ || bz > 1265.0f || bx < minX || bx > maxX || by < minY || by > maxY)
+        return false;
+
+    MovementGeneratorType const moveType = _bot->GetMotionMaster()->GetCurrentMovementGeneratorType();
+    if (moveType == EFFECT_MOTION_TYPE)
+        return true; // in the air
+
+    float const edgeX = horde ? 1839.2f : 2492.3f, edgeY = horde ? 1538.5f : 1597.5f, edgeZ = horde ? 1232.1f : 1232.4f;
+    float const landX = horde ? 1845.5f : 2484.0f, landY = horde ? 1533.5f : 1593.0f, landZ = horde ? 1223.0f : 1220.1f;
+    if (_bot->GetExactDist2d(edgeX, edgeY) < 4.0f)
+    {
+        TryDismount();
+        BotMovement::StopAndIdle(_bot);
+        float const speed = _bot->GetSpeed(MOVE_RUN);
+        _bot->GetMotionMaster()->MoveJump(landX, landY, landZ, speed, speed);
+        return true;
+    }
+    if (moveType != POINT_MOTION_TYPE)
+        BotMovement::MoveTo(_bot, edgeX, edgeY, edgeZ);
     return true;
 }
 
