@@ -42,6 +42,7 @@ namespace
         DOOM             = 603,
         MOLTEN_CORE      = 122355,
         DARK_SOUL_KNOWLEDGE = 113861,
+        GRIMOIRE_FELGUARD   = 111898, // Grimoire of Service; the core grants it to Demonology only
     };
 
     float ManaPct(Player* bot)
@@ -128,6 +129,9 @@ uint32 SelectDemonology(Context const& ctx)
 
     if (uint32 const cd = SelectWarlockCooldowns(ctx, DARK_SOUL_KNOWLEDGE))
         return cd;
+    // A second Felguard for 25 s, every 2 min: used with the other cooldowns.
+    if (WantsCooldowns(ctx) && CanTryCast(bot, GRIMOIRE_FELGUARD))
+        return GRIMOIRE_FELGUARD;
 
     if (meta)
     {
