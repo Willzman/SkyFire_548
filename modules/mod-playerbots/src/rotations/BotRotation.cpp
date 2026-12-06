@@ -1912,7 +1912,7 @@ bool TryPartySupport(Player* bot)
     }
 
     // --- 1e) Mana: Innervate (druids on mana), Mana Gem (mages) ---
-    if (bot->IsInCombat() && bot->GetPowerType() == POWER_MANA && bot->GetMaxPower(POWER_MANA))
+    if (bot->IsInCombat() && bot->getPowerType() == POWER_MANA && bot->GetMaxPower(POWER_MANA))
     {
         float const manaPct = 100.0f * float(bot->GetPower(POWER_MANA)) / float(bot->GetMaxPower(POWER_MANA));
         if (bot->getClass() == CLASS_DRUID && manaPct < 50.0f && CanTryCast(bot, 29166)
