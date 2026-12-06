@@ -59,7 +59,7 @@ namespace
     uint8 const QUEST_PLACE_MAX_USES = 6;
     float const QUEST_PLACE_AREA_MARGIN = 30.0f; // past the POI, for spells tied to an area
     float const QUEST_PLACE_AREA_STEP = 3.0f;
-    float const QUEST_PLACE_KEY_REACH = 3.0f; // from an object the item unlocks
+    float const QUEST_PLACE_KEY_REACH = 5.0f; // from an object the item unlocks
     // A spell that summons something (a Swoop Egg that a Defiant Swoop comes for after
     // waves of attackers): stay by it this long, fighting what comes, before using the
     // item again.

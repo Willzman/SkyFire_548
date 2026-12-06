@@ -123,10 +123,10 @@ class go_demon_portal : public GameObjectScript
                 || player->GetQuestStatus(QUEST_PORTAL_OF_THE_LEGION_A) == QUEST_STATUS_INCOMPLETE)
                 && !go->FindNearestCreature(NPC_DEMON_GUARDIAN, 5.0f, true))
             {
-                // Out of the portal, just in front of the player: at the portal's own spot the
+                // Beside the player, on the side away from the portal: at the portal's own spot the
                 // guardian stood inside its model, where nothing could see it to hit it.
                 float x, y;
-                player->GetNearPoint2D(x, y, 1.5f, player->GetAngle(go));
+                player->GetNearPoint2D(x, y, 2.0f, player->GetAngle(go) + float(M_PI));
                 float z = player->GetPositionZ();
                 player->UpdateAllowedPositionZ(x, y, z);
                 if (Creature* guardian = player->SummonCreature(NPC_DEMON_GUARDIAN, x, y, z, player->GetAngle(x, y) + float(M_PI), TempSummonType::TEMPSUMMON_DEAD_DESPAWN, 0))
