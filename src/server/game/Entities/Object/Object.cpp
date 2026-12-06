@@ -3533,31 +3533,68 @@ void WorldObject::RebuildWorldMapAreaSwaps()
 bool WorldObject::UpdateAreaPhase(bool update)
 {
     bool updateNeeded = false;
-    PhaseInfo const& phases = sObjectMgr->GetAreaPhases();
-    for (PhaseInfo::const_iterator itr = phases.begin(); itr != phases.end(); ++itr)
+
+    // The object's area and its parents (zone last), as in LoA's UpdateAreaAndZonePhase: a phase_area row
+    // keyed on a zone applies in all of its sub-areas.
+    std::vector<uint32> chain;
+    for (uint32 a = GetAreaId(); a && chain.size() < 8; )
     {
-        uint32 areaId = itr->first;
-        for (PhaseInfoStruct const& phase : itr->second)
-        {
-            if (areaId == GetAreaId())
-            {
-                if (sConditionMgr->IsObjectMeetToConditions(this, phase.Conditions))
-                {
-                    // add new phase if condition passed, true if it wasnt added before
-                    bool up = SetPhased(phase.id, false, true);
-                    if (!updateNeeded && up)
-                        updateNeeded = true;
-                }
-                else
-                {
-                    // condition failed, remove phase, true if there was something removed
-                    bool up = SetPhased(phase.id, false, false);
-                    if (!updateNeeded && up)
-                        updateNeeded = true;
-                }
-            }
-        }
+        chain.push_back(a);
+        AreaTableEntry const* entry = sAreaTableStore.LookupEntry(a);
+        a = entry ? entry->m_ParentAreaID : 0;
     }
+
+    // The phase_area phases this object should have here: the zone's first, then the area's, so a sub-area
+    // row whose conditions fail takes away a phase its zone gives.
+    std::set<uint32> granted;
+    std::set<uint32> listedHere;  // every phase the rows of this area and its zone name, met or not
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it)
+        if (std::vector<PhaseInfoStruct> const* phases = sObjectMgr->GetPhasesForArea(*it))
+            for (PhaseInfoStruct const& phase : *phases)
+            {
+                listedHere.insert(phase.id);
+                if (sConditionMgr->IsObjectMeetToConditions(this, phase.Conditions))
+                    granted.insert(phase.id);
+                else
+                    granted.erase(phase.id);
+            }
+
+    // Phases from auras stay whatever the areas say (they are re-applied below).
+    if (Unit* unit = ToUnit())
+    {
+        for (AuraEffect const* eff : unit->GetAuraEffectsByType(SPELL_AURA_PHASE))
+            granted.insert(uint32(eff->GetMiscValueB()));
+        for (AuraEffect const* eff : unit->GetAuraEffectsByType(SPELL_AURA_PHASE_GROUP))
+            for (uint32 phase : GetPhasesForGroup(uint32(eff->GetMiscValueB())))
+                granted.insert(phase);
+    }
+
+    // Apply the difference. A phase this function gave before and no area gives now is removed, also when the
+    // object left that area (such phases used to stay until the next login). Phases set by scripts or GM
+    // commands are left alone. Only real changes count as an update, so a phase given by both the old and
+    // the new area does not flap.
+    for (uint32 id : granted)
+        if (!HasPhaseList(id))
+        {
+            _phases.insert(id);
+            updateNeeded = true;
+        }
+    for (uint32 id : _areaGrantedPhases)
+        if (!granted.count(id) && HasPhaseList(id))
+        {
+            _phases.erase(id);
+            updateNeeded = true;
+        }
+    // As before: a phase this area (or its zone) lists whose conditions fail is removed, whoever set it.
+    for (uint32 id : listedHere)
+        if (!granted.count(id) && HasPhaseList(id))
+        {
+            _phases.erase(id);
+            updateNeeded = true;
+        }
+    _areaGrantedPhases = std::move(granted);
+    if (updateNeeded)
+        RebuildTerrainSwaps();
 
     // do not remove a phase if it would be removed by an area but we have the same phase from an aura
     if (Unit* unit = ToUnit())
