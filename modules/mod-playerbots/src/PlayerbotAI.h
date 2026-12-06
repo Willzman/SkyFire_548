@@ -274,6 +274,9 @@ private:
     bool HandleLoot();
     // Herb and ore nodes, skinning (PlayerbotAIGather.cpp).
     bool HandleGathering();
+    // Mailbox: money and attachments (PlayerbotAIMail.cpp).
+    bool HandleMail();
+    bool HasMailWork();
     bool FindGatherTarget();
     void DropGatherTarget(bool skip);
     void HandleFollow();
@@ -472,6 +475,9 @@ private:
     uint32 _gatherScanAt = 0;
     uint32 _gatherStartedAt = 0;
     std::unordered_set<uint64> _gatherSkip;
+    uint64 _mailboxGuid = 0;
+    uint32 _mailNextAt = 0;
+    uint32 _mailStartedAt = 0;
     // Corpses we already opened so group rolls could start.
     std::unordered_set<uint64> _lootRollOpened;
 

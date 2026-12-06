@@ -750,7 +750,7 @@ bool PlayerbotAI::RunHeal()
 }
 void PlayerbotAI::RunFollow() { HandleFollow(); }
 void PlayerbotAI::RunStay() { HandleStay(); }
-bool PlayerbotAI::RunLoot() { return HandleLoot() || HandleGathering(); }
+bool PlayerbotAI::RunLoot() { return HandleLoot() || HandleGathering() || HandleMail(); }
 void PlayerbotAI::RunWander() { HandleWander(); }
 void PlayerbotAI::RunVendor() { HandleVendor(); }
 
@@ -2355,7 +2355,7 @@ void PlayerbotAI::UpdateAI(uint32 diff)
         HandleFollow();
     else
     {
-        if (HandleLoot() || HandleGathering())
+        if (HandleLoot() || HandleGathering() || HandleMail())
             return;
         HandleWander();
         HandleVendor();
@@ -5972,10 +5972,11 @@ bool PlayerbotAI::HasNearbyLootPublic() const
         return false;
     if (_bot->IsInCombat() || GroupInCombat())
         return false;
-    if (_lootGuid || _gatherGuid)
+    if (_lootGuid || _gatherGuid || _mailboxGuid)
         return true;
     return const_cast<PlayerbotAI*>(this)->FindNearbyLoot() != nullptr
-        || const_cast<PlayerbotAI*>(this)->FindGatherTarget();
+        || const_cast<PlayerbotAI*>(this)->FindGatherTarget()
+        || const_cast<PlayerbotAI*>(this)->HasMailWork();
 }
 
 namespace
