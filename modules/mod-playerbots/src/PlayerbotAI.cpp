@@ -4000,6 +4000,18 @@ void PlayerbotAI::DoRotation(Unit* target)
         uint32 const focus = _bot->GetPower(POWER_FOCUS);
         HunterDebugLog(std::string("TICK decide ") + BuildHunterStateSnapshot(target));
 
+        // Something hitting the hunter in melee: Explosive Trap at its feet (as LoA's
+        // "enemy within melee" trigger). The trap is laid where the hunter stands.
+        if (BotRotation::CanTryCast(_bot, 13813))
+            for (Unit* attacker : _bot->getAttackers())
+                if (attacker && attacker->IsAlive() && attacker->GetVictim() == _bot
+                    && attacker->IsWithinMeleeRange(_bot))
+                {
+                    _bot->CastSpell(_bot, 13813, false);
+                    HunterDebugLog("Explosive Trap (enemy in melee)");
+                    return;
+                }
+
         if (uint32 const specShot = BotRotation::SelectNextSpell(_bot, target))
         {
             bool const cast = BotRotation::IsSelfCastSpell(specShot)
