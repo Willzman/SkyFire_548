@@ -788,6 +788,9 @@ private:
     void CheckQuestAreaTriggers();
     bool IsInsideAreaTrigger(AreaTriggerEntry const* trigger) const;
     bool PlanFlight(uint32 mapId, float x, float y, float z);
+    // The party leader took off from a flight master near the bot: take the same flight.
+    void JoinLeaderFlight(Player* leader);
+    uint32 _leaderFlightJoinAt = 0;
     // True while the plan holds the bot (in flight, at the flight master).
     bool UpdateFlightPlan();
     // In a vehicle (PlayerbotAIVehicle.cpp): drive it and use its spells on the
