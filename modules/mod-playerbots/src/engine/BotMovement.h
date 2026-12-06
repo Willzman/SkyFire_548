@@ -77,12 +77,13 @@ namespace BotMovement
         MoveFail why = MoveFail::None;
         uint32 pathType = 0;
         float destZ = 0.0f;   // destination height after UpdateAllowedPositionZ
+        uint64 doorGuid = 0;  // MoveFail::ClosedDoor: the door in the way
     };
 
     bool MoveTo(Player* bot, float x, float y, float z, MoveResult* result = nullptr);
 
     // Doors are not part of the navmesh, so paths run straight through closed ones.
-    bool PathCrossesClosedDoor(Player* bot, float x, float y, float z);
+    bool PathCrossesClosedDoor(Player* bot, float x, float y, float z, uint64* doorGuid = nullptr);
 
     // Radius of the school damage a unit pulses through a periodic trigger aura, 0 if none.
     float PulsedDamageRadius(Unit* unit, uint32* spellId = nullptr);

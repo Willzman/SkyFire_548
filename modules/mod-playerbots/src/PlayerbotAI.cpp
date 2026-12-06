@@ -102,6 +102,8 @@ namespace
     constexpr float BOT_NO_LOS_NEAR = 8.0f;
     constexpr uint32 BOT_NO_LOS_GIVE_UP_MS = 10 * IN_MILLISECONDS;
     constexpr uint32 BOT_UNREACHABLE_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // Close enough to a door to open it (doors are big: their position is the middle).
+    constexpr float BOT_DOOR_USE_DIST = 8.0f;
     // A creature that kills the bot twice within the window is left alone for
     // BOT_KILLER_AVOID_MS, with the quests that need it ("Good-Boy" Bruce killed
     // Murawoka 19 times in 5 hours off Booty Bay).
@@ -1018,6 +1020,8 @@ bool PlayerbotAI::RunTravel()
     // Down from a mesa there is often no path at all (only the lift).
     if (moved.why == BotMovement::MoveFail::NoPath && TryTravelByLift())
         return true;
+    if (moved.why == BotMovement::MoveFail::ClosedDoor && TryOpenDoor(moved.doorGuid))
+        return true;
 
     if (++_travelFailCount >= 5)
     {
@@ -1038,7 +1042,9 @@ bool PlayerbotAI::RunTravel()
             why, moved.pathType, _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ(),
             _travel.x, _travel.y, _travel.z, moved.destZ, _bot->GetExactDist(_travel.x, _travel.y, _travel.z));
         sBotFindings->RecordAt(BotFindingType::PathFailed, _bot, _travel.x, _travel.y, _travel.z, note);
-        if (moved.why == BotMovement::MoveFail::NoPath || moved.why == BotMovement::MoveFail::BadCoords)
+        // Behind a door it cannot open, too: Sosij retried one 86 times.
+        if (moved.why == BotMovement::MoveFail::NoPath || moved.why == BotMovement::MoveFail::BadCoords
+            || moved.why == BotMovement::MoveFail::ClosedDoor)
             _failedTravel.push_back({ _travel.mapId, _travel.x, _travel.y, getMSTime() + BOT_FAILED_TRAVEL_MS });
         // No path to a vendor hub: pass it over like an empty one, or the vendor
         // action sends the bot back at once (Gilneas: 100 failures in 10 minutes).
@@ -1051,6 +1057,31 @@ bool PlayerbotAI::RunTravel()
         ClearTravelDestination();
     }
     return true;
+}
+
+bool PlayerbotAI::TryOpenDoor(uint64 doorGuid)
+{
+    GameObject* door = doorGuid ? _bot->GetMap()->GetGameObject(doorGuid) : nullptr;
+    if (!door || door->GetGoType() != GAMEOBJECT_TYPE_DOOR || door->GetGoState() != GOState::GO_STATE_READY)
+        return false;
+    // Only what a player could open by hand: no key or lock, not script- or event-held.
+    if (door->GetGOInfo()->door.lockId
+        || door->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_IN_USE | GO_FLAG_LOCKED | GO_FLAG_INTERACT_COND | GO_FLAG_NOT_SELECTABLE))
+        return false;
+    if (_doorOpenTries.size() > 50)
+        _doorOpenTries.clear();
+    uint8& tries = _doorOpenTries[doorGuid];
+    if (tries >= 3)
+        return false; // opened and still in the way, or it closes again at once
+
+    if (_bot->IsWithinDistInMap(door, BOT_DOOR_USE_DIST))
+    {
+        ++tries;
+        BotMovement::StopAndIdle(_bot);
+        door->Use(_bot);
+        return true;
+    }
+    return BotMovement::MoveTo(_bot, door->GetPositionX(), door->GetPositionY(), door->GetPositionZ());
 }
 
 bool PlayerbotAI::IsFailedTravelSpot(uint32 mapId, float x, float y)
