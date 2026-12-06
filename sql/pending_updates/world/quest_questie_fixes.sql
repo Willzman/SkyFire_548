@@ -385,6 +385,7 @@ INSERT INTO `creature_questender` (`id`,`quest`) VALUES (14829,33354);
 
 -- Quest giver flag for the NPCs above
 UPDATE `creature_template` SET `npcflag`=`npcflag`|2 WHERE `entry` IN (5116,5204,19218,19710,34990,42114,42115,62767,65541,67436,67439,67444,67528,67555,67557,67628,67630,67631,67976,68166,68182,68464,69026,71336,71483);
+UPDATE `creature_template` h JOIN `creature_template` n ON h.`entry` IN (n.`difficulty_entry_1`,n.`difficulty_entry_2`,n.`difficulty_entry_3`) SET h.`npcflag`=h.`npcflag`|2 WHERE n.`entry` IN (5116,5204,19218,19710,34990,42114,42115,62767,65541,67436,67439,67444,67528,67555,67557,67628,67630,67631,67976,68166,68182,68464,69026,71336,71483); -- their heroic/raid copies
 
 -- Prerequisites
 UPDATE `quest_template` SET `PrevQuestId`=1432 WHERE `Id`=1434 AND `PrevQuestId`=0; -- Befouled by Satyr needs 1432 Alliance Relations
