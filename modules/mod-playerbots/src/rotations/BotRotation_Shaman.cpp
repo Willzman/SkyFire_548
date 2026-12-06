@@ -33,6 +33,7 @@ namespace
         ASCENDANCE_ENH       = 114051,
         ELEMENTAL_MASTERY    = 16166,
         ELEMENTAL_BLAST      = 117014,
+        THUNDERSTORM         = 51490,
 
         // Elemental
         LAVA_BURST           = 51505,
@@ -102,6 +103,14 @@ uint32 SelectElemental(Context const& ctx)
 
     if (!HasAuraUp(bot, LIGHTNING_SHIELD) && CanTryCast(bot, LIGHTNING_SHIELD))
         return LIGHTNING_SHIELD;
+    // Flametongue is the Elemental imbue (+spell damage).
+    if (!HasMainhandWeaponImbue(bot) && CanTryCast(bot, FLAMETONGUE_WEAPON))
+        return FLAMETONGUE_WEAPON;
+    // Thunderstorm restores 15% mana; it knocks enemies back, so only with nothing in reach.
+    if (bot->GetMaxPower(POWER_MANA)
+        && bot->GetPower(POWER_MANA) * 100 < bot->GetMaxPower(POWER_MANA) * 70
+        && CountEnemiesNear(bot, bot, 12.0f) == 0 && CanTryCast(bot, THUNDERSTORM))
+        return THUNDERSTORM;
 
     float const flameShock = MyAuraRemains(bot, target, FLAME_SHOCK);
     bool const ascended = HasAuraUp(bot, ASCENDANCE_ELE);

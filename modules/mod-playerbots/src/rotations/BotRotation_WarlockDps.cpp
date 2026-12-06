@@ -55,6 +55,9 @@ namespace
     {
         if (!WantsCooldowns(ctx))
             return 0;
+        // Infernal shares the Doomguard cooldown and stuns and burns a pack.
+        if (ctx.enemies >= 3 && CanTryCast(ctx.bot, 1122))
+            return 1122;
         if (CanTryCast(ctx.bot, SUMMON_DOOMGUARD))
             return SUMMON_DOOMGUARD;
         if (CanTryCast(ctx.bot, darkSoul))

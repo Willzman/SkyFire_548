@@ -71,6 +71,9 @@ uint32 SelectBrewmaster(Context const& ctx)
 
     if (!HasAuraUp(bot, STANCE_STURDY_OX) && CanTryCast(bot, STANCE_STURDY_OX))
         return STANCE_STURDY_OX;
+    // Black Ox Statue (61146): Sanctuary of the Ox shields the group.
+    if (bot->IsInCombat() && !HasMyCreatureNear(bot, 61146, 40.0f) && CanTryCast(bot, 115315))
+        return 115315;
 
     // Fortifying Brew also raises the staggered share, so use it before the shared panic threshold.
     if (hpPct < 55.0f && CanTryCast(bot, FORTIFYING_BREW))
