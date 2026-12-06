@@ -76,6 +76,7 @@ class instance_zulaman : public InstanceMapScript
                 HexLordGateGUID = 0;
                 MainGateGUID = 0;
                 StrangeGongGUID = 0;
+                VoljinGUID = 0;
 
                 QuestTimer = 0;
                 QuestMinute = 21;
@@ -104,6 +105,10 @@ class instance_zulaman : public InstanceMapScript
             {
                 switch (creature->GetEntry())
                 {
+                    case NPC_VOLJIN:
+                        if (creature->GetPositionY() > VOLJIN_ENTRANCE_MIN_Y)
+                            VoljinGUID = creature->GetGUID();
+                        break;
                     case NPC_AMANISHI_TEMPEST:
                         AmanishiTempestGUID = creature->GetGUID();
                         break;
@@ -255,6 +260,9 @@ class instance_zulaman : public InstanceMapScript
                             if (GameObject* go = instance->GetGameObject(StrangeGongGUID))
                                 go->SetFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_INTERACT_COND);
                             SaveToDB();
+                            if (Creature* voljin = instance->GetCreature(VoljinGUID))
+                                if (voljin->IsAIEnabled)
+                                    voljin->AI()->DoAction(ACTION_MAIN_GATE_OPENED);
                         }
                         break;
                     case DATA_VENDOR_1:
@@ -380,6 +388,7 @@ class instance_zulaman : public InstanceMapScript
             uint64 HexLordGateGUID;
             uint64 MainGateGUID;
             uint64 StrangeGongGUID;
+            uint64 VoljinGUID;
             uint64 AmanishiTempestGUID;
             uint64 uiKashaBagGUID;
 
