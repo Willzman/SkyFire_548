@@ -124,6 +124,8 @@ namespace
     // gets no closer for this long is dropped (a mob deep under water, an
     // untargetable trigger that started a fight it never ends).
     constexpr uint32 BOT_STALEMATE_GIVE_UP_MS = 45 * IN_MILLISECONDS;
+    // In reach of an attacker, but no attacker has lost health for this long.
+    constexpr uint32 BOT_CONTACT_STALEMATE_GIVE_UP_MS = 60 * IN_MILLISECONDS;
 
     // A solo bot fights nothing more than this many levels above its own.
     constexpr uint8 BOT_SOLO_MAX_LEVEL_ABOVE = 2;
@@ -3356,38 +3358,58 @@ bool PlayerbotAI::NoteCombatStalemate()
         return false;
     }
 
-    // An attacker the bot can hit from where it stands makes it a real fight.
+    // An attacker the bot can hit from where it stands makes it a real fight,
+    // as long as the attackers lose health. Two bots stood in contact for 8+
+    // minutes with no damage either way (Fujum beside Lord Azrethoc, Kobo among
+    // Theramore Sentries, both with no line of sight at 0-1 yd: #472).
     float nearest = std::numeric_limits<float>::max();
+    bool contact = false;
+    uint64 foeHealth = 0;
     for (Unit* attacker : attackers)
     {
         if (!attacker || !_bot->IsValidAttackTarget(attacker) || IsUnreachableTarget(attacker))
             continue;
+        foeHealth += attacker->GetHealth();
         float const dist = _bot->GetDistance(attacker);
         if (_bot->IsWithinMeleeRange(attacker) || (dist <= BOT_CAST_DIST && _bot->IsWithinLOSInMap(attacker)))
-        {
-            _stalemateMs = 0;
-            return false;
-        }
+            contact = true;
         nearest = std::min(nearest, dist);
     }
 
-    // So does losing health, or getting closer to a mob.
     uint32 const health = _bot->GetHealth();
-    if (!_stalemateMs || health < _stalemateHealth || nearest < _stalemateBest - BOT_PROGRESS_STEP)
+    uint32 limit = BOT_STALEMATE_GIVE_UP_MS;
+    if (contact)
+    {
+        // Progress in contact: some attacker lost health (or died) since the last tick.
+        bool const progress = foeHealth < _stalemateFoeHealth;
+        if (!_stalemateContact || !_stalemateMs || progress)
+        {
+            _stalemateMs = BOT_AI_UPDATE_INTERVAL;
+            _stalemateContact = true;
+            _stalemateFoeHealth = foeHealth;
+            return false;
+        }
+        _stalemateFoeHealth = foeHealth;
+        limit = BOT_CONTACT_STALEMATE_GIVE_UP_MS;
+    }
+    // Out of reach: losing health, or getting closer to a mob, is progress.
+    else if (_stalemateContact || !_stalemateMs || health < _stalemateHealth || nearest < _stalemateBest - BOT_PROGRESS_STEP)
     {
         _stalemateMs = BOT_AI_UPDATE_INTERVAL;
+        _stalemateContact = false;
         _stalemateHealth = health;
         _stalemateBest = nearest;
         return false;
     }
     _stalemateHealth = health;
-    if ((_stalemateMs += BOT_AI_UPDATE_INTERVAL) < BOT_STALEMATE_GIVE_UP_MS)
+    if ((_stalemateMs += BOT_AI_UPDATE_INTERVAL) < limit)
         return false;
 
     Unit* first = *attackers.begin();
     char note[220];
-    snprintf(note, sizeof(note), "in combat for %u s with nothing it could reach or hit (%u attacker(s), e.g. %s (entry %u) %.0f yd away%s); fight dropped",
-        BOT_STALEMATE_GIVE_UP_MS / IN_MILLISECONDS, uint32(attackers.size()), first->GetName().c_str(),
+    snprintf(note, sizeof(note), "in combat for %u s %s (%u attacker(s), e.g. %s (entry %u) %.0f yd away%s); fight dropped",
+        limit / IN_MILLISECONDS, contact ? "in reach but no attacker lost health" : "with nothing it could reach or hit",
+        uint32(attackers.size()), first->GetName().c_str(),
         first->ToCreature() ? first->ToCreature()->GetEntry() : 0u, _bot->GetDistance(first),
         _bot->IsValidAttackTarget(first) ? "" : ", not attackable");
     sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
@@ -3402,6 +3424,7 @@ bool PlayerbotAI::NoteCombatStalemate()
     _bot->getHostileRefManager().deleteReferences();
     _bot->CombatStopWithPets(true);
     _stalemateMs = 0;
+    _stalemateContact = false;
     return true;
 }
 
