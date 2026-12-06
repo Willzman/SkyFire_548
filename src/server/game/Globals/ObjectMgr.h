@@ -586,10 +586,11 @@ struct QuestPOI
     uint32 FloorId;
     uint32 Unk3;
     uint32 Unk4;
+    uint32 QuestObjectiveId;                            // quest_objective.id the area belongs to; the client hides the area once it is done
     std::vector<QuestPOIPoint> points;
 
-    QuestPOI() : Id(0), ObjectiveIndex(0), MapId(0), AreaId(0), FloorId(0), Unk3(0), Unk4(0) { }
-    QuestPOI(uint32 id, int32 objIndex, uint32 mapId, uint32 areaId, uint32 floorId, uint32 unk3, uint32 unk4) : Id(id), ObjectiveIndex(objIndex), MapId(mapId), AreaId(areaId), FloorId(floorId), Unk3(unk3), Unk4(unk4) { }
+    QuestPOI() : Id(0), ObjectiveIndex(0), MapId(0), AreaId(0), FloorId(0), Unk3(0), Unk4(0), QuestObjectiveId(0) { }
+    QuestPOI(uint32 id, int32 objIndex, uint32 mapId, uint32 areaId, uint32 floorId, uint32 unk3, uint32 unk4, uint32 questObjectiveId) : Id(id), ObjectiveIndex(objIndex), MapId(mapId), AreaId(areaId), FloorId(floorId), Unk3(unk3), Unk4(unk4), QuestObjectiveId(questObjectiveId) { }
 };
 
 typedef std::vector<QuestPOI> QuestPOIVector;
