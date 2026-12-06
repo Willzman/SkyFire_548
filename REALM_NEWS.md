@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- About 1,200 more creatures across the old world (gulls, vultures, scavengers, raiders and more) now walk their proper patrol routes instead of standing still or milling about.
 - Around 100 kinds of friendly NPCs that showed as level 1 now have their proper level.
 - Many creatures that were friendly level-1 dummies (like the pumpkins you summon for "I Ain't Sayin' You a Gourd-Digger..." and the Stonard and Marshtide fighters in Swamp of Sorrows) are now proper hostile mobs of the right level.
 - Rogue bots now sneak up in Stealth and open with Ambush, Cheap Shot or Garrote; cat druid bots prowl in and open with Ravage or Pounce.
