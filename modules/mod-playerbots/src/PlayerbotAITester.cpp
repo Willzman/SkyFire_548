@@ -417,6 +417,9 @@ Item* PlayerbotAI::FindItemCastingSpell(uint32 spellId) const
 
 bool PlayerbotAI::IsQuestAbandoned(uint32 questId) const
 {
+    auto const danger = _dangerQuests.find(questId);
+    if (danger != _dangerQuests.end() && int32(danger->second - getMSTime()) > 0)
+        return true;
     auto const it = _abandonedQuests.find(questId);
     if (it == _abandonedQuests.end())
         return false;
@@ -1267,6 +1270,13 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
         _deathStreak = 0;
     _lastDeathMs = now;
     ++_deathStreak;
+    // Killed by a creature far above the bot (AvoidRepeatKiller): the corpse lies within its
+    // aggro range, and a revive there ends in the same fight at half health.
+    if (_reviveAtGraveyard)
+    {
+        _reviveAtGraveyard = false;
+        _deathStreak = std::max<uint8>(_deathStreak, 2);
+    }
 
     // Revive a little way off, as a player picks where to stand up: at the corpse
     // the mobs that killed it attack again at once, with the bot on half health

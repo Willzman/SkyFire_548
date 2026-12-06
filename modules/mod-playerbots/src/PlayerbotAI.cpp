@@ -107,6 +107,11 @@ namespace
     // Murawoka 19 times in 5 hours off Booty Bay).
     constexpr uint32 BOT_KILLER_WINDOW_MS = HOUR * IN_MILLISECONDS;
     constexpr uint32 BOT_KILLER_AVOID_MS = HOUR * IN_MILLISECONDS;
+    // A killer this many levels above the bot is avoided after one death, with the quests
+    // whose NPCs or objectives are within its aggro range (plus the margin), for a while.
+    constexpr uint8 BOT_KILLER_FAR_ABOVE = 10;
+    constexpr float BOT_KILLER_AREA_MARGIN = 10.0f;
+    constexpr uint32 BOT_DANGER_QUEST_MS = 2 * HOUR * IN_MILLISECONDS;
     // Progress watchdogs (AC NewRpgBaseAction::MoveFarTo): a bot that has not got
     // this much closer to what it is walking to in this long gives up on it.
     constexpr float BOT_PROGRESS_STEP = 5.0f;
@@ -1839,8 +1844,14 @@ void PlayerbotAI::AvoidRepeatKiller()
         else
             ++it;
     }
+    // A creature far above the bot attacked it on the way past and will again: the
+    // level-60 Explorers' League quest givers of the Cape of Stranglethorn, hostile to
+    // the Horde (Wowhead MoP Classic agrees), aggro a level-32 bot from 45 yd, and
+    // Murawoka died 17 times walking to the Reliquary NPC next to Airwyn Bantamflax.
+    // One death is enough, and what lies within its aggro range is put aside too.
+    bool const farAbove = _fightEnemyLevel >= _bot->getLevel() + BOT_KILLER_FAR_ABOVE;
     auto& deaths = _killers.emplace(_fightEnemyGuid, std::make_pair(now, uint8(0))).first->second;
-    if (++deaths.second < 2)
+    if (++deaths.second < 2 && !farAbove)
         return;
     _killers.erase(_fightEnemyGuid);
     for (auto it = _avoidedKillers.begin(); it != _avoidedKillers.end();)
@@ -1852,16 +1863,64 @@ void PlayerbotAI::AvoidRepeatKiller()
     }
     _avoidedKillers[_fightEnemyGuid] = now + BOT_KILLER_AVOID_MS;
 
+    for (auto it = _dangerQuests.begin(); it != _dangerQuests.end();)
+    {
+        if (int32(it->second - now) <= 0)
+            it = _dangerQuests.erase(it);
+        else
+            ++it;
+    }
+
+    // The quest NPCs within the killer's aggro range, and how far that reaches.
+    std::unordered_set<uint32> areaEntries;
+    Creature* const killer = farAbove ? ObjectAccessor::GetCreature(*_bot, _fightEnemyGuid) : nullptr;
+    float areaRadius = 0.0f;
+    if (killer)
+    {
+        _reviveAtGraveyard = true;
+        areaRadius = killer->GetAttackDistance(_bot) + BOT_KILLER_AREA_MARGIN;
+        std::list<Unit*> nearby;
+        Skyfire::AnyUnitInObjectRangeCheck check(killer, areaRadius);
+        Skyfire::UnitListSearcher<Skyfire::AnyUnitInObjectRangeCheck> searcher(killer, nearby, check);
+        killer->VisitNearbyObject(areaRadius, searcher);
+        for (Unit* unit : nearby)
+            if (unit != killer && unit->GetTypeId() == TypeID::TYPEID_UNIT
+                && unit->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER))
+                areaEntries.insert(unit->GetEntry());
+    }
+    auto endsInArea = [&](uint32 questId) -> bool
+    {
+        for (uint32 entry : areaEntries)
+        {
+            QuestRelationBounds const ends = sObjectMgr->GetCreatureQuestInvolvedRelationBounds(entry);
+            for (auto itr = ends.first; itr != ends.second; ++itr)
+                if (itr->second == questId)
+                    return true;
+        }
+        return false;
+    };
+
     uint32 dropped = 0;
     for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
     {
         uint32 const questId = _bot->GetQuestSlotQuestId(slot);
         Quest const* quest = questId ? sObjectMgr->GetQuestTemplate(questId) : nullptr;
-        if (!quest || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+        if (!quest)
             continue;
-        bool needsKiller = false;
+        QuestStatus const status = _bot->GetQuestStatus(questId);
+        if (status != QUEST_STATUS_INCOMPLETE && status != QUEST_STATUS_COMPLETE)
+            continue;
+        bool needsKiller = killer && endsInArea(questId);
+        if (!needsKiller && killer && status == QUEST_STATUS_INCOMPLETE)
+        {
+            BotSpawn spawn;
+            needsKiller = FindObjectiveSpawn(quest, spawn) && spawn.mapId == killer->GetMapId()
+                && killer->GetExactDist(spawn.x, spawn.y, spawn.z) <= areaRadius;
+        }
         for (QuestObjective const* objective : quest->m_questObjectives)
         {
+            if (needsKiller || status != QUEST_STATUS_INCOMPLETE)
+                break;
             if (!objective)
                 continue;
             if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
@@ -1875,22 +1934,45 @@ void PlayerbotAI::AvoidRepeatKiller()
                 std::vector<uint32> const& droppers = sBotSpawnIndex->GetItemDroppers(objective->ObjectId);
                 needsKiller = std::find(droppers.begin(), droppers.end(), _fightEnemyEntry) != droppers.end();
             }
-            if (needsKiller)
-                break;
         }
-        if (needsKiller)
-        {
+        if (!needsKiller)
+            continue;
+        if (killer)
+            _dangerQuests[questId] = now + BOT_DANGER_QUEST_MS;
+        else
             MarkQuestAbandoned(questId, false);
-            ++dropped;
+        ++dropped;
+    }
+
+    // Quests not taken yet from the givers in the area: the bot would walk back for them.
+    uint32 skipped = 0;
+    for (uint32 entry : areaEntries)
+    {
+        QuestRelationBounds const starts = sObjectMgr->GetCreatureQuestRelationBounds(entry);
+        for (auto itr = starts.first; itr != starts.second; ++itr)
+        {
+            if (_bot->GetQuestStatus(itr->second) != QUEST_STATUS_NONE)
+                continue;
+            if (!_dangerQuests.count(itr->second))
+                ++skipped;
+            _dangerQuests[itr->second] = now + BOT_DANGER_QUEST_MS;
         }
     }
 
     std::ostringstream note;
-    note << "killed by " << _fightEnemyEntry << " twice within an hour; leaving it alone for an hour";
+    if (farAbove)
+        note << "killed by " << _fightEnemyEntry << " (level " << uint32(_fightEnemyLevel) << ", "
+             << uint32(_fightEnemyLevel - _bot->getLevel()) << " above the bot); leaving it and "
+             << uint32(areaRadius) << " yd around it alone";
+    else
+        note << "killed by " << _fightEnemyEntry << " twice within an hour; leaving it alone for an hour";
     if (dropped)
         note << " with " << dropped << " quest(s) that need it";
-    sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
-        _bot->GetPositionZ(), note.str());
+    if (skipped)
+        note << "; " << skipped << " quest(s) not taken from NPCs there";
+    // Filed under the killer: a finding by position shares its row with the graveyard
+    // note written a moment later at the same spot, which replaced this one.
+    sBotFindings->Record(BotFindingType::Stuck, _fightEnemyEntry, _bot->getLevel(), _bot, note.str());
 }
 
 void PlayerbotAI::CheckMovedByCommand()

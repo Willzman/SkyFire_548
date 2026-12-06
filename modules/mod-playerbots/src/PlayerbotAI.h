@@ -485,6 +485,11 @@ private:
     // Repeat killers: GUID -> getMSTime() until which no target picker takes them
     // (IsUnreachableTarget). Still fought when they attack.
     std::unordered_map<uint64, uint32> _avoidedKillers;
+    // Quests whose NPCs or objectives are next to a creature far above the bot that killed
+    // it: questId -> getMSTime() until which IsQuestAbandoned holds them.
+    std::unordered_map<uint32, uint32> _dangerQuests;
+    // Killed by such a creature: revive at the graveyard, not at the corpse beside it.
+    bool _reviveAtGraveyard = false;
     void AvoidRepeatKiller();
     void TrackFight();
     void RecordSoloDeath();
