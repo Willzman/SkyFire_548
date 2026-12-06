@@ -207,6 +207,7 @@ public:
 
     // Equips bag items that beat the worn ones (the Need rule); names of what was equipped.
     uint32 EquipBagUpgrades(std::vector<std::string>* equipped = nullptr);
+    uint32 DiscardDeadQuestItems();
     // A new item reached the bags (loot, roll won, quest reward): check for upgrades soon.
     void QueueEquipUpgrades() { _equipUpgradesPending = true; }
 

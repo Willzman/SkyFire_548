@@ -391,6 +391,8 @@ private:
     bool _altMaintenanceSpells = true;
     bool _altMaintenanceTalents = true;
     bool _levelUpMaintenance = true;
+    bool _levelUpGear = true;
+    int _levelUpGearQuality = 2; // ITEM_QUALITY_UNCOMMON
     bool _altMaintenanceGlyphs = true;
     bool _altMaintenanceMounts = true;
     bool _altMaintenancePet = true;
