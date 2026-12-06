@@ -258,6 +258,11 @@ namespace
             case 759:    // Conjure Mana Gem
             case 5384:   // Feign Death
             case 42650:  // Army of the Dead
+            case 97462:  // Rallying Cry
+            case 118038: // Die by the Sword
+            case 30823:  // Shamanistic Rage
+            case 1966:   // Feint
+            case 64901:  // Hymn of Hope
                 return true;
             default:
                 return false;
@@ -1068,6 +1073,9 @@ bool TryInterrupt(Player* bot, Unit* target)
     // Hunter fallback to Silencing Shot when Counter Shot is unknown.
     if (bot->getClass() == CLASS_HUNTER && !SpellReady(bot, interruptId))
         interruptId = 34490;
+    // Death Knight: Strangulate (silence) while Mind Freeze is on cooldown.
+    if (bot->getClass() == CLASS_DEATH_KNIGHT && !SpellReady(bot, interruptId))
+        interruptId = 47476;
     // Warlock Optical Blast fallback.
     if (bot->getClass() == CLASS_WARLOCK && !SpellReady(bot, interruptId))
         interruptId = 119911;
@@ -1291,6 +1299,18 @@ namespace
             return bot->HasSpellCooldown(data.SpellId) || bot->GetSpellCooldownDelay(data.SpellId) > 0;
         }
         return false;
+    }
+
+    bool IsHealerSpecPlayer(Player* p)
+    {
+        switch (p->GetTalentSpecialization(p->GetActiveSpec()))
+        {
+            case SPEC_PALADIN_HOLY: case SPEC_PRIEST_DISCIPLINE: case SPEC_PRIEST_HOLY:
+            case SPEC_SHAMAN_RESTORATION: case SPEC_DRUID_RESTORATION: case SPEC_MONK_MISTWEAVER:
+                return true;
+            default:
+                return false;
+        }
     }
 
     bool HasAnyAura(Unit* unit, std::initializer_list<uint32> ids)
@@ -1698,6 +1718,15 @@ bool TryMaintainBuffs(Player* bot)
                 return true;
             if (!bot->IsInCombat() && !bot->HasItemCount(5512) && TryCastBuff(bot, 6201))
                 return true;
+            // Soulstone (10 min) on the group's healer, out of combat.
+            if (!bot->IsInCombat() && CanTryCast(bot, 20707))
+                if (Group* group = bot->GetGroup())
+                    for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
+                        if (Player* member = itr->GetSource())
+                            if (member->IsInWorld() && member->IsAlive() && IsHealerSpecPlayer(member)
+                                && !member->HasAura(20707) && bot->IsWithinDistInMap(member, 40.0f)
+                                && CastHealSpell(bot, member, 20707))
+                                return true;
             break;
         case CLASS_DRUID:
             if (TryRaidBuff(bot, kStats, 1126))
@@ -1920,6 +1949,17 @@ bool TryPartySupport(Player* bot)
             return true;
         if (bot->getClass() == CLASS_MAGE && manaPct < 80.0f && TryUseBagItem(bot, 36799))
             return true;
+        // Hymn of Hope (8 s channel): only while nobody in the group is below half health.
+        if (bot->getClass() == CLASS_PRIEST && manaPct < 30.0f && bot->IsStopped() && CanTryCast(bot, 64901))
+        {
+            bool safe = true;
+            if (party)
+                for (GroupReference* itr = party->GetFirstMember(); itr && safe; itr = itr->next())
+                    if (Player* member = itr->GetSource())
+                        safe = !member->IsAlive() || !bot->IsWithinDistInMap(member, 40.0f) || UnitHealthPct(member) >= 50.0f;
+            if (safe && CastSpell(bot, bot, 64901))
+                return true;
+        }
     }
 
     // --- 1f) Bloodlust / Heroism when the group engages a boss ---
@@ -1953,6 +1993,38 @@ bool TryPartySupport(Player* bot)
             return true;
     }
 
+    // --- 1h) Misdirection / Tricks of the Trade: send the threat to the tank ---
+    if (party && bot->IsInCombat()
+        && (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE))
+    {
+        uint32 const redirect = bot->getClass() == CLASS_HUNTER ? 34477 : 57934;
+        if (CanTryCast(bot, redirect))
+            for (GroupReference* itr = party->GetFirstMember(); itr; itr = itr->next())
+            {
+                Player* member = itr->GetSource();
+                if (!member || member == bot || !member->IsInWorld() || !member->IsAlive()
+                    || !member->IsInCombat() || !isTankSpec(member))
+                    continue;
+                if (member->GetMap() != bot->GetMap() || !bot->IsWithinDistInMap(member, 40.0f))
+                    continue;
+                if (CastHealSpell(bot, member, redirect))
+                    return true;
+                break;
+            }
+    }
+
+    // --- 1i) Rallying Cry: +20% health for the group when someone is about to die ---
+    if (party && bot->getClass() == CLASS_WARRIOR && bot->IsInCombat() && CanTryCast(bot, 97462))
+    {
+        bool dying = UnitHealthPct(bot) < 25.0f;
+        for (GroupReference* itr = party->GetFirstMember(); itr && !dying; itr = itr->next())
+            if (Player* member = itr->GetSource())
+                dying = member->IsInWorld() && member->IsAlive() && member->IsInCombat()
+                    && bot->IsWithinDistInMap(member, 30.0f) && UnitHealthPct(member) < 25.0f;
+        if (dying && CastSpell(bot, bot, 97462))
+            return true;
+    }
+
     // --- 2) Self-defensives ---
     float const selfHp = UnitHealthPct(bot);
     if (selfHp < 40.0f)
@@ -1967,6 +2039,7 @@ bool TryPartySupport(Player* bot)
             case CLASS_WARRIOR:
                 if (CanTryCast(bot, 871)) defensiveId = 871;         // Shield Wall
                 else if (CanTryCast(bot, 12975)) defensiveId = 12975; // Last Stand
+                else if (CanTryCast(bot, 118038)) defensiveId = 118038; // Die by the Sword (Arms, Fury)
                 else if (CanTryCast(bot, 55694)) defensiveId = 55694; // Enraged Regeneration
                 break;
             case CLASS_DEATH_KNIGHT:
@@ -2000,6 +2073,7 @@ bool TryPartySupport(Player* bot)
                 if (CanTryCast(bot, 31224)) defensiveId = 31224;     // Cloak of Shadows
                 else if (CanTryCast(bot, 5277)) defensiveId = 5277;  // Evasion
                 else if (CanTryCast(bot, 74001)) defensiveId = 74001; // Combat Readiness (talent)
+                else if (CanTryCast(bot, 1966)) defensiveId = 1966;   // Feint
                 break;
             case CLASS_WARLOCK:
                 if (CanTryCast(bot, 104773)) defensiveId = 104773;   // Unending Resolve
@@ -2009,6 +2083,7 @@ bool TryPartySupport(Player* bot)
                 break;
             case CLASS_SHAMAN:
                 if (CanTryCast(bot, 108271)) defensiveId = 108271;   // Astral Shift
+                else if (CanTryCast(bot, 30823)) defensiveId = 30823; // Shamanistic Rage (Elemental, Enhancement)
                 break;
             case CLASS_MONK:
                 if (CanTryCast(bot, 115203)) defensiveId = 115203;   // Fortifying Brew
@@ -2024,6 +2099,11 @@ bool TryPartySupport(Player* bot)
         if (TryUseBagItem(bot, 5512)) // Healthstone
             return true;
 
+        // Touch of Karma (Windwalker): the victim takes the damage the monk would.
+        if (bot->getClass() == CLASS_MONK && CanTryCast(bot, 124280))
+            if (Unit* victim = bot->GetVictim())
+                if (victim->IsAlive() && bot->IsValidAttackTarget(victim) && CastSpell(bot, victim, 124280))
+                    return true;
         // Mortal Coil (warlock talent) heals 15% and sends the attacker running.
         if (bot->getClass() == CLASS_WARLOCK && CanTryCast(bot, 6789))
             if (Unit* victim = bot->GetVictim())
@@ -2217,6 +2297,66 @@ bool TryCrowdControl(Player* bot, Unit* enemy)
     return false;
 }
 
+bool TryTargetUtilities(Player* bot, Unit* enemy)
+{
+    if (!bot || !enemy || !enemy->IsAlive() || bot->HasUnitState(UNIT_STATE_CASTING)
+        || !bot->IsValidAttackTarget(enemy))
+        return false;
+
+    // Offensive dispel: Purge, Dispel Magic, Spellsteal, Tranquilizing Shot (also enrages).
+    uint32 dispelId = 0;
+    switch (bot->getClass())
+    {
+        case CLASS_SHAMAN: dispelId = 370;   break;
+        case CLASS_PRIEST: dispelId = 528;   break;
+        case CLASS_MAGE:   dispelId = 30449; break;
+        case CLASS_HUNTER: dispelId = 19801; break;
+        default: break;
+    }
+    if (dispelId && CanTryCast(bot, dispelId))
+    {
+        SpellInfo const* dispelInfo = sSpellMgr->GetSpellInfo(dispelId);
+        uint32 const mask = dispelInfo ? dispelInfo->GetDispelMask() : 0;
+        bool found = false;
+        for (auto const& pair : enemy->GetAppliedAuras())
+        {
+            AuraApplication const* app = pair.second;
+            if (!app || !app->IsPositive())
+                continue;
+            Aura const* aura = app->GetBase();
+            SpellInfo const* auraInfo = aura ? aura->GetSpellInfo() : nullptr;
+            if (!auraInfo || !auraInfo->Dispel || auraInfo->IsPassive())
+                continue;
+            if (!(mask & SpellInfo::GetDispelMask(DispelType(auraInfo->Dispel))))
+                continue;
+            if (!dispelInfo->CanDispelAura(auraInfo))
+                continue;
+            found = true;
+            break;
+        }
+        if (found && CastSpell(bot, enemy, dispelId))
+            return true;
+    }
+
+    // The group debuffs only matter on something that lives long enough.
+    Creature const* creature = enemy->ToCreature();
+    bool const worthIt = enemy->GetTypeId() == TypeID::TYPEID_PLAYER
+        || (creature && (creature->isElite() || creature->isWorldBoss() || creature->IsDungeonBoss()));
+    if (!worthIt || UnitHealthPct(enemy) < 30.0f)
+        return false;
+
+    // Expose Armor: three stacks of Weakened Armor (113746), as Sunder Armor or Faerie Fire.
+    if (bot->getClass() == CLASS_ROGUE && AuraStacks(enemy, 113746) < 3 && CanTryCast(bot, 8647)
+        && CastSpell(bot, enemy, 8647))
+        return true;
+    // Curse of the Elements: +5% magic damage taken, unless an equal debuff is already up
+    // (Master Poisoner, Fire Breath, Lightning Breath).
+    if (bot->getClass() == CLASS_WARLOCK && !HasAnyAura(enemy, { 1490, 93068, 34889, 24844 })
+        && CanTryCast(bot, 1490) && CastSpell(bot, enemy, 1490))
+        return true;
+    return false;
+}
+
 bool TryCombatUtilities(Player* bot, Unit* enemy)
 {
     if (!bot)
@@ -2229,6 +2369,8 @@ bool TryCombatUtilities(Player* bot, Unit* enemy)
     if (enemy && TryCrowdControl(bot, enemy))
         return true;
     if (TryPartySupport(bot))
+        return true;
+    if (enemy && TryTargetUtilities(bot, enemy))
         return true;
     if (TryRacial(bot, enemy ? enemy : bot))
         return true;

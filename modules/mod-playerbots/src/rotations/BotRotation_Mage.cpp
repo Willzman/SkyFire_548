@@ -57,6 +57,7 @@ namespace
         BLIZZARD            = 10,
         FIRE_BLAST          = 2136,
         FROST_NOVA          = 122,
+        SCORCH              = 2948,
         DEEP_FREEZE         = 44572,
     };
 
@@ -215,6 +216,9 @@ uint32 SelectFire(Context const& ctx)
     if (ctx.enemies >= 3 && bot->GetDistance(target) <= 10.0f && CanTryCast(bot, DRAGONS_BREATH))
         return DRAGONS_BREATH;
 
+    // Scorch casts while moving.
+    if (!bot->IsStopped() && CanTryCast(bot, SCORCH))
+        return SCORCH;
     if (CanTryCast(bot, FIREBALL))
         return FIREBALL;
     // Fireball is level 12; Fire Blast and Frostfire Bolt cover 10-11.

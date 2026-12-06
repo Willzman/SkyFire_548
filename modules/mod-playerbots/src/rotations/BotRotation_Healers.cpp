@@ -369,6 +369,7 @@ uint32 SelectRestorationDruid(HealContext const& ctx)
         TREE_OF_LIFE        = 33891,
         CENARION_WARD       = 102351,
         TRANQUILITY         = 740,
+        NOURISH             = 50464,
     };
 
     if (!HasAuraUp(bot, MARK_OF_THE_WILD) && CanTryCast(bot, MARK_OF_THE_WILD))
@@ -408,6 +409,10 @@ uint32 SelectRestorationDruid(HealContext const& ctx)
     // Healing Touch is level 26.
     if (big && !bot->HasSpell(HEALING_TOUCH) && AllowExpensiveHeal(ctx) && CanTryCast(bot, REGROWTH))
         return REGROWTH;
+    // Nourish: the cheap filler, stronger on an ally with a HoT.
+    if (ctx.healTargetHealthPct < 85.0f && (HasAuraUp(ally, REJUVENATION) || HasAuraUp(ally, LIFEBLOOM))
+        && CanTryCast(bot, NOURISH))
+        return NOURISH;
     if (NeedsMaintenance(ctx) && !HasAuraUp(ally, REJUVENATION) && CanTryCast(bot, REJUVENATION))
         return REJUVENATION;
 
