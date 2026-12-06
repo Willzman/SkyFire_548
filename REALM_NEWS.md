@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- Kvaldir Raiders, Feralas Sentinels, Gordok ogres, Witch Doctor Zum'rah and two dozen other creatures that could not be targeted or hit can now be fought.
 - Dungeon chests and devices that could not be clicked now work: Vazruden's, the Karazhan chess, Neptulon's, Eregos' and the Tribunal chests, the Icecrown Citadel teleporters, Anhuur's beacons, the Halls of Origination transit device, Murozond's hourglass and the Zul'Aman hostage rewards.
 - Zul'Aman can be entered again: talk to Vol'jin at the entrance and strike the gong with him to open the gate.
 - Lesser Infernals in Desolace can be targeted again, and bots no longer stand stuck in a fight that goes nowhere.
