@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- Bots in Eye of the Storm now jump down from their start platform instead of standing there all match.
 - Some quest items and spells now only hit the creature they are meant for (Westfall, Silverpine, Northshire, Deadmines and more), and several breadcrumb quests in the Plaguelands, Westfall and Silverpine are only offered at the right point of their chain.
 - Quest areas on the map now disappear as soon as you finish that objective, instead of staying until you turn the quest in.
 - About 1,600 creatures that only meleed now use their abilities in combat (spells, charges, breaths, shouts), all over the old world, Outland, Northrend and Pandaria.
