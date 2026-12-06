@@ -13,6 +13,9 @@ merged: what players will notice, not how it was done.
 - Questing bots keep their gear up to their level and pick the quest reward that suits them, so they no longer die to ordinary mobs of their own level.
 - Questing bots use quest items on the right creature (drums, runes, flares and the like), and a bot that keeps dying to the same mob leaves it alone for a while instead of running back to it.
 - Horde bots killed by the level-60 Alliance explorers in Booty Bay and on the Cape of Stranglethorn stop going back to them and the quest givers beside them.
+- Bots keep fighting a mob standing right next to them even when a tent or rock blocks their view of it, instead of walking away from the fight.
+- A bot that dies three times in a row somewhere stops going back to that spot's quests until it has gained two levels.
+- Bots open doors players can open, and no longer get stuck trying to walk through ones they can't.
 
 ## 2026-12-04
 
