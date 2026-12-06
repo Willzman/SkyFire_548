@@ -456,10 +456,17 @@ bool PlayerbotAI::HandleQuestItemPlacement()
             Skyfire::GameObjectListSearcher<BotKeyLockCheck> searcher(_bot, objects, check);
             _bot->VisitNearbyGridObject(QUEST_PLACE_FOCUS_SEARCH, searcher);
             GameObject* lockObject = nullptr;
-            for (GameObject* go : objects)
-                if (!_placement.usedFocus.count(go->GetGUID())
-                    && (!lockObject || _bot->GetDistance(go) < _bot->GetDistance(lockObject)))
-                    lockObject = go;
+            for (uint8 pass = 0; pass < 2 && !lockObject; ++pass)
+            {
+                // Every one used: start over (each use brings a new guardian); the use
+                // limit without credit still ends it.
+                if (pass)
+                    _placement.usedFocus.clear();
+                for (GameObject* go : objects)
+                    if (!_placement.usedFocus.count(go->GetGUID())
+                        && (!lockObject || _bot->GetDistance(go) < _bot->GetDistance(lockObject)))
+                        lockObject = go;
+            }
             if (lockObject)
             {
                 if (!_bot->IsWithinDist(lockObject, QUEST_PLACE_KEY_REACH, false))
