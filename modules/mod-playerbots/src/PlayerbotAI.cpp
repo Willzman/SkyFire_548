@@ -3904,6 +3904,13 @@ void PlayerbotAI::DoRotation(Unit* target)
 
     if (BotRotation::TryInterrupt(_bot, target))
         return;
+    // Defensives, cleanses, battle rez, Bloodlust, threat redirects: the heal loop ran
+    // these for healers only, so damage and tank specs never used them.
+    if (BotRotation::TryPartySupport(_bot))
+        return;
+    // Offensive dispels and the debuffs a group wants on the target.
+    if (BotRotation::TryTargetUtilities(_bot, target))
+        return;
     // Raid buffs (MotW etc.) are one party-wide cast. Keep them up in combat so a
     // combat-rez'd ally gets the buff without waiting for the fight to end.
     if (BotRotation::TryMaintainBuffs(_bot))

@@ -58,6 +58,8 @@ namespace BotRotation
     // Kick -> cc -> party support (cleanse/defensive/HoP) -> racial -> on-use trinket.
     bool TryCombatUtilities(Player* bot, Unit* enemy);
     bool TryPartySupport(Player* bot);
+    // Offensive dispel, Expose Armor, Curse of the Elements on the enemy.
+    bool TryTargetUtilities(Player* bot, Unit* enemy);
     bool TryCrowdControl(Player* bot, Unit* enemy);
     bool TryInterrupt(Player* bot, Unit* target);
     bool TryRacial(Player* bot, Unit* targetOrSelf);

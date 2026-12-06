@@ -109,6 +109,9 @@ uint32 SelectDestruction(Context const& ctx)
     if (CanTryCast(bot, CONFLAGRATE))
         return CONFLAGRATE;
 
+    // Fel Flame is the instant to cast on the move.
+    if (!bot->IsStopped() && CanTryCast(bot, 77799))
+        return 77799;
     if (CanTryCast(bot, INCINERATE))
         return INCINERATE;
     if (CanTryCast(bot, SHADOW_BOLT))
@@ -165,6 +168,8 @@ uint32 SelectDemonology(Context const& ctx)
 
     if ((HasAuraUp(bot, MOLTEN_CORE) || ctx.targetHealthPct <= 25.0f) && CanTryCast(bot, SOUL_FIRE))
         return SOUL_FIRE;
+    if (!bot->IsStopped() && CanTryCast(bot, 77799)) // Fel Flame on the move
+        return 77799;
 
     if (CanTryCast(bot, SHADOW_BOLT))
         return SHADOW_BOLT;

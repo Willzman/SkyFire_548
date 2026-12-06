@@ -79,6 +79,9 @@ uint32 SelectAffliction(Context const& ctx)
     if (((shards >= 2 && MyAuraRemains(bot, target, HAUNT) < 3.0f) || shards >= 4) && CanTryCast(bot, HAUNT))
         return HAUNT;
 
+    // Fel Flame only on the move: as a filler it starved the DoTs.
+    if (!bot->IsStopped() && CanTryCast(bot, 77799))
+        return 77799;
     if (CanTryCast(bot, MALEFIC_GRASP))
         return MALEFIC_GRASP;
     if (CanTryCast(bot, DRAIN_LIFE))
