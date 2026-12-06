@@ -121,16 +121,27 @@ DELETE FROM `creature_equip_template` WHERE `entry`=70398 AND `id`=1;
 INSERT INTO `creature_equip_template` (`entry`,`id`,`itemEntry1`,`itemEntry2`,`itemEntry3`) VALUES (70398,1,1117,13605,0);
 DELETE FROM `creature_equip_template` WHERE `entry`=70551 AND `id`=1;
 INSERT INTO `creature_equip_template` (`entry`,`id`,`itemEntry1`,`itemEntry2`,`itemEntry3`) VALUES (70551,1,40464,0,34280);
+DELETE FROM `creature_model_info` WHERE `modelid`=46281;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (46281,0.306,1.5,0,0);
+DELETE FROM `creature_model_info` WHERE `modelid`=46572;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (46572,0,0,2,0);
+DELETE FROM `creature_model_info` WHERE `modelid`=46660;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (46660,0.236,1.5,0,0);
+DELETE FROM `creature_model_info` WHERE `modelid`=46795;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (46795,0,0,2,0);
+DELETE FROM `creature_model_info` WHERE `modelid`=46832;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (46832,0.208,1.5,0,0);
+DELETE FROM `creature_model_info` WHERE `modelid`=46833;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (46833,0.347,1.5,0,0);
+DELETE FROM `creature_model_info` WHERE `modelid`=47008;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (47008,0,0,2,0);
+DELETE FROM `creature_model_info` WHERE `modelid`=47144;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (47144,0,0,2,0);
+DELETE FROM `creature_model_info` WHERE `modelid`=48038;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (48038,0.347222,1.5,0,0);
+DELETE FROM `creature_model_info` WHERE `modelid`=48312;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (48312,0.347222,1.5,0,0);
+DELETE FROM `creature_model_info` WHERE `modelid`=48313;
 INSERT INTO `creature_model_info` (`modelid`,`bounding_radius`,`combat_reach`,`gender`,`modelid_other_gender`) VALUES (48313,0.347222,1.5,0,0);
 
 -- Spawns
