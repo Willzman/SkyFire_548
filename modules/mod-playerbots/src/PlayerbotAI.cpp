@@ -2780,6 +2780,8 @@ bool PlayerbotAI::HandleCombat()
                 DoTankExtras(target, /*closing=*/true);
             else if (_bot->getClass() == CLASS_WARRIOR)
                 TryWarriorGapClose(target);
+            else
+                TryMeleeGapClose(target);
         }
 
         return true;
@@ -4446,6 +4448,50 @@ bool PlayerbotAI::IsUrgentTankPeel(Unit* target) const
         return false;
     // Do not treat "on another tank" as urgent — hold the pack instead.
     return ScoreTankPeelMember(ally) > 0;
+}
+
+bool PlayerbotAI::TryMeleeGapClose(Unit* target)
+{
+    if (!_bot || !target || _bot->HasUnitState(UNIT_STATE_CASTING) || _bot->IsMounted())
+        return false;
+
+    float const dist = _bot->GetDistance(target);
+    auto trySpell = [&](uint32 id, float minDist, float maxDist, bool onTarget) -> bool
+    {
+        if (dist < minDist || dist > maxDist)
+            return false;
+        if (_bot->HasSpellCooldown(id) || !BotRotation::CanTryCast(_bot, id))
+            return false;
+        return BotRotation::CastSpell(_bot, onTarget ? target : _bot, id);
+    };
+
+    switch (_bot->getClass())
+    {
+        case CLASS_ROGUE:
+            // Shadowstep (talent) lands behind it: from Stealth that sets up Ambush.
+            if (trySpell(36554, 10.0f, 25.0f, true))
+                return true;
+            // Sprint only to catch something in a fight that is running off.
+            return _bot->IsInCombat() && trySpell(2983, 15.0f, 40.0f, false);
+        case CLASS_DRUID:
+            if (_bot->GetShapeshiftForm() != FORM_CAT)
+                return false;
+            // Wild Charge (talent 102401) in Cat Form is the leap behind the target, 49376.
+            if (trySpell(49376, 8.0f, 25.0f, true))
+                return true;
+            return _bot->IsInCombat() && trySpell(1850, 20.0f, 40.0f, false); // Dash
+        case CLASS_DEATH_KNIGHT:
+            // Solo only (a group's tank places the mobs): pull in a caster or a runner that is
+            // not coming to us anyway.
+            if (_bot->GetGroup() || BotRotation::IsBossTarget(target))
+                return false;
+            if (target->GetVictim() == _bot && !target->HasUnitState(UNIT_STATE_CASTING | UNIT_STATE_FLEEING)
+                && !target->IsStopped())
+                return false;
+            return trySpell(49576, 8.0f, 30.0f, true);
+        default:
+            return false;
+    }
 }
 
 bool PlayerbotAI::TryWarriorGapClose(Unit* target)

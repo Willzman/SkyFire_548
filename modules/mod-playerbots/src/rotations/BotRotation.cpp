@@ -310,6 +310,9 @@ namespace
             case 102560: // Incarnation: Chosen of Elune
             case 33891:  // Incarnation: Tree of Life
                 return 106731; // Incarnation (talent)
+            case 49376:  // Wild Charge (Cat Form)
+            case 16979:  // Wild Charge (Bear Form)
+                return 102401; // Wild Charge (talent)
             case 88684:  // Holy Word: Serenity (needs Chakra: Serenity)
                 return 88625;  // Holy Word: Chastise
             case 103964: // Touch of Chaos (needs Metamorphosis)
