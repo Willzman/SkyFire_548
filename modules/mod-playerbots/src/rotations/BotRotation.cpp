@@ -414,6 +414,12 @@ bool HasGroundEffect(Player* bot, uint32 spellId)
     return bot && bot->GetDynObject(spellId) != nullptr;
 }
 
+bool IsStunImmune(Unit* target)
+{
+    Creature const* creature = target ? target->ToCreature() : nullptr;
+    return creature && (creature->GetCreatureTemplate()->MechanicImmuneMask & (1 << (MECHANIC_STUN - 1)));
+}
+
 bool IsBossTarget(Unit* target)
 {
     Creature const* creature = target ? target->ToCreature() : nullptr;

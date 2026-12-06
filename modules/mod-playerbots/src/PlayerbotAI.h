@@ -379,6 +379,8 @@ private:
     float RestHealthThreshold() const;
     float ManaPct() const;
     bool UsesMana() const;
+    bool TryStealthApproach(Unit* target); // Stealth / Prowl before an opener; true while it holds the swing
+    static constexpr float STEALTH_APPROACH_RANGE = 30.0f;
     bool ShouldThrottleThreat(Unit* target) const;
     uint32 GetFillerSpell() const;
     uint32 GetTauntSpell() const;

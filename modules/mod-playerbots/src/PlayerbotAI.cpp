@@ -2726,6 +2726,10 @@ bool PlayerbotAI::HandleCombat()
 
     if (!ranged)
     {
+        // Closing on it out of combat: rogues Stealth and cat druids Prowl, so the
+        // rotation opens with Ambush / Cheap Shot / Ravage / Pounce.
+        bool const stealthed = TryStealthApproach(target);
+
         // Always open with chase when out of melee — taunt spam must not replace
         // closing the gap (casts stop movement; MoveChase is blocked while casting).
         if (!inMelee && BotMayMove())
@@ -2751,7 +2755,8 @@ bool PlayerbotAI::HandleCombat()
             _chaseGuid = target->GetGUID();
         }
 
-        _bot->Attack(target, true);
+        // A melee swing ends Stealth: hold it until the opener is cast.
+        _bot->Attack(target, !stealthed);
         DebugCombat("Melee auto-attack");
 
         if (inMelee)
@@ -3934,6 +3939,26 @@ void PlayerbotAI::DoRotation(Unit* target)
         return;
     }
 
+    // Stealthed before the fight: the opener first; support casts and buffs would end Stealth.
+    if (_bot->HasAuraType(SPELL_AURA_MOD_STEALTH) && !_bot->IsInCombat())
+    {
+        if (uint32 const opener = BotRotation::SelectNextSpell(_bot, target))
+        {
+            if (BotRotation::CastSpell(_bot, target, opener))
+            {
+                NoteSpellResult(opener, true);
+                return;
+            }
+            NoteSpellResult(opener, false);
+            BackOffSpell(opener);
+            return;
+        }
+        // No opener it can use (none learned, or energy is not the problem): just fight.
+        if (_bot->GetPower(POWER_ENERGY) >= 60)
+            _bot->RemoveAurasByType(SPELL_AURA_MOD_STEALTH);
+        return;
+    }
+
     if (BotRotation::TryInterrupt(_bot, target))
         return;
     // Defensives, cleanses, battle rez, Bloodlust, threat redirects: the heal loop ran
@@ -4048,6 +4073,30 @@ void PlayerbotAI::DoRotation(Unit* target)
     uint32 const filler = GetFillerSpell();
     if (filler && filler != selected && BotRotation::CastSpell(_bot, target, filler))
         return;
+}
+
+bool PlayerbotAI::TryStealthApproach(Unit* target)
+{
+    if (!target)
+        return false;
+    if (!_bot->HasAuraType(SPELL_AURA_MOD_STEALTH))
+    {
+        if (_bot->IsInCombat() || GroupInCombat() || GetCombatRole() == CombatRole::Tank || IsBusyCasting(_bot)
+            || _bot->GetDistance(target) > STEALTH_APPROACH_RANGE)
+            return false;
+        uint32 spellId = 0;
+        if (_bot->getClass() == CLASS_ROGUE)
+            spellId = 1784;   // Stealth
+        else if (_bot->getClass() == CLASS_DRUID && _bot->GetShapeshiftForm() == FORM_CAT)
+            spellId = 5215;   // Prowl
+        if (!spellId || !BotRotation::CanTryCast(_bot, spellId))
+            return false;
+        _bot->CastSpell(_bot, spellId, false);
+        if (!_bot->HasAuraType(SPELL_AURA_MOD_STEALTH))
+            return false;
+    }
+    // Once the fight is on (it saw us, or the opener landed) the swing goes on as usual.
+    return !_bot->IsInCombat();
 }
 
 bool PlayerbotAI::ShouldThrottleThreat(Unit* target) const
