@@ -147,6 +147,31 @@ Playerbots.RandomBotJoinBG = 0
 Playerbots.RandomBotJoinBG.MaxPerTeam = 15
 
 #
+#    Playerbots.RandomBotGuilds.Count
+#        Description: Guilds random bots form per faction. A random bot without a
+#                     guild joins one of its faction's bot guilds with room, or
+#                     founds a new one while there are fewer than this. Bots also
+#                     accept a guild invitation from a player whatever this is.
+#        Default:     3
+#                     0 - (Bots form no guilds)
+
+Playerbots.RandomBotGuilds.Count = 3
+
+#
+#    Playerbots.RandomBotGuilds.Size
+#        Description: Members a bot guild takes before bots look for another.
+#        Default:     25
+
+Playerbots.RandomBotGuilds.Size = 25
+
+#
+#    Playerbots.RandomBotGuilds.MinLevel
+#        Description: Level a random bot needs to join or found a guild.
+#        Default:     10
+
+Playerbots.RandomBotGuilds.MinLevel = 10
+
+#
 #    Playerbots.RandomBotJoinArena
 #        Description: When a real player's group queues for an arena, random bots
 #                     of the same bracket form one team of that size and queue
