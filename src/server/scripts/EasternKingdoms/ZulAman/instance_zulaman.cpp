@@ -183,6 +183,9 @@ class instance_zulaman : public InstanceMapScript
                     case GO_DAAKARA_EXIT:
                         AddDoor(go, true);
                         break;
+                    case GO_BAKKALZU_SATCHEL:
+                        _hostages[0].lootGUID = go->GetGUID();
+                        break;
                     case GO_HAZLEK_TRUNK:
                         _hostages[1].lootGUID = go->GetGUID();
                         break;
@@ -220,7 +223,7 @@ class instance_zulaman : public InstanceMapScript
                             {
                                 _hostages[id].state = 1;
                                 if (_hostages[id].lootGUID)
-                                    DoRespawnGameObject(_hostages[id].lootGUID, DAY);
+                                    ReleaseHostageLoot(_hostages[id].lootGUID);
                             }
 
                             uint8 _bosses = GetBossesDone();
@@ -234,7 +237,7 @@ class instance_zulaman : public InstanceMapScript
                                 {
                                     DoCastSpellOnPlayers(SPELL_ZULAMAN_ACHIEVEMENT);
                                     if (uiKashaBagGUID)
-                                        DoRespawnGameObject(uiKashaBagGUID, DAY);
+                                        ReleaseHostageLoot(uiKashaBagGUID);
                                     QuestMinute = 0;
                                     DoUpdateWorldState(3104, 0);
                                 }
@@ -399,6 +402,15 @@ class instance_zulaman : public InstanceMapScript
             uint16 QuestMinute;
 
             uint32 archaeologyQuestAura;
+
+            // The hostages' rewards stand next to them from the start but are not selectable
+            // (template flags 16) until the hostage is saved.
+            void ReleaseHostageLoot(uint64 guid)
+            {
+                if (GameObject* go = instance->GetGameObject(guid))
+                    go->RemoveFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
+                DoRespawnGameObject(guid, DAY);
+            }
 
             uint8 GetBossesDone()
             {
