@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- Many more ore veins, herbs and fishing schools across the old world, Outland and Northrend, and classic rares like Rippa, Leprithus and Gish the Unmoving are back.
 - About 5,400 more creatures and 8,400 objects across the old world, Outland, Northrend and Pandaria: wildlife, guards and troops (many on patrol), herbs, fishing schools and camp props that were missing.
 - About 120 more creatures now have their scripted behaviour: quest scenes, speech and fight abilities that were missing.
 - Several NPCs (Fiona's caravan, Augustus the Touched, Kingslayer Orkus, Khaelyn Steelwing and Georgia) now say and offer the right things for where you are in their quests and for your faction.
