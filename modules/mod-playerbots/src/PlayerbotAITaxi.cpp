@@ -27,6 +27,7 @@
 #include "Timer.h"
 
 #include <deque>
+#include <sstream>
 #include <map>
 
 namespace
@@ -160,6 +161,52 @@ void PlayerbotAI::DiscoverNearbyFlightMaster()
     if (node && _bot->m_taxi.SetTaximaskNode(node))
         SF_LOG_DEBUG("modules", "[mod-playerbots] %s learned flight point %u at %s.",
             _bot->GetName().c_str(), node, master->GetName().c_str());
+}
+
+void PlayerbotAI::JoinLeaderFlight(Player* leader)
+{
+    if (!leader || !_bot || _bot->IsInFlight() || _bot->IsInCombat() || _bot->GetTransport()
+        || leader->GetMap() != _bot->GetMap())
+        return;
+    // One try every few seconds while the leader is in the air.
+    uint32 const now = getMSTime();
+    if (_leaderFlightJoinAt && getMSTimeDiff(_leaderFlightJoinAt, now) < BOT_TAXI_DISCOVER_INTERVAL)
+        return;
+    _leaderFlightJoinAt = now;
+
+    // Only while the leader is still near the flight master the bot stands by.
+    if (!_bot->IsWithinDistInMap(leader, 80.0f))
+        return;
+    Creature* master = NearestFlightMaster(_bot, BOT_TAXI_MASTER_SEARCH);
+    if (!master)
+        return;
+
+    // The leader's whole route, current leg first ("source next ... last").
+    std::vector<uint32> nodes;
+    std::istringstream route(leader->m_taxi.SaveTaxiDestinationsToString());
+    for (uint32 node; route >> node; )
+        nodes.push_back(node);
+    if (nodes.size() < 2)
+        return;
+    // The bot starts from this flight master's node, which may be the leader's source.
+    uint32 const here = sObjectMgr->GetNearestTaxiNode(master->GetPositionX(), master->GetPositionY(),
+        master->GetPositionZ(), master->GetMapId(), _bot->GetTeam());
+    if (!here || here == nodes.back())
+        return;
+    nodes.front() = here;
+    // A route the leader knows is one the bot rides along on.
+    for (uint32 node : nodes)
+        _bot->m_taxi.SetTaximaskNode(node);
+
+    _taxiPlan.active = false;
+    ClearTravelDestination();
+    if (_bot->IsMounted())
+        _bot->Dismount();
+    _bot->RemoveAurasByType(SPELL_AURA_MOUNTED);
+    // Pay like a player; a bot short of gold still comes along.
+    if (_bot->ActivateTaxiPathTo(nodes, master) || _bot->ActivateTaxiPathTo(nodes, master, 0, true))
+        SF_LOG_DEBUG("modules", "[mod-playerbots] %s followed %s onto a flight (node %u to %u).",
+            _bot->GetName().c_str(), leader->GetName().c_str(), nodes.front(), nodes.back());
 }
 
 bool PlayerbotAI::PlanFlight(uint32 mapId, float x, float y, float z)

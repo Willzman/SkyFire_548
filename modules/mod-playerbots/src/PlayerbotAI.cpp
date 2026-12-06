@@ -6358,6 +6358,15 @@ void PlayerbotAI::HandleFollow()
         return;
     }
 
+    // The leader is on a flight: take the same one from here, or wait for the landing
+    // (a teleport now would drop the bot at a point in the air).
+    if (leader->IsInFlight())
+    {
+        if (!_bot->IsInFlight())
+            JoinLeaderFlight(leader);
+        return;
+    }
+
     // Warp to the leader when we can't reasonably run there (different map or
     // very far). Following resumes automatically once we arrive on the map.
     if (leader->GetMap() != _bot->GetMap() || _bot->GetDistance(leader) > BOT_TELEPORT_DIST)
