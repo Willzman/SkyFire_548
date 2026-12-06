@@ -37,6 +37,7 @@ class Object;
 class Player;
 class Unit;
 class Creature;
+class Battleground;
 class GameObject;
 class BotAiEngine;
 class SpellInfo;
@@ -690,6 +691,12 @@ private:
     bool HandleBattleground(uint32 elapsed);
     // Dead in a battleground: release, then get up at the graveyard. False outside one.
     bool HandleBattlegroundDeath(uint32 diff);
+    // The map's objective (flags, banners, towers). True when it used this tick.
+    bool HandleBgObjective(Battleground* bg, uint32 elapsed);
+    // Carrying a flag: take it home. True when it used this tick.
+    bool HandleBgFlagCarrier(Battleground* bg, uint32 elapsed);
+    bool BgMoveTo(float x, float y, float z, uint32 elapsed);
+    bool BgUseObject(GameObject* go, uint32 elapsed);
 
     // --- Objectives that are not kills (PlayerbotAIQuestObjects.cpp) ---
     struct QuestInteractTarget
@@ -883,6 +890,8 @@ private:
     std::unordered_map<uint32, uint8> _boardTrips;
     bool _pvpReleased = false;
     uint32 _pvpAdvanceMs = 0;
+    // Battleground object the bot is casting Opening on.
+    uint64 _bgCastGuid = 0;
 };
 
 #endif // _SF_PLAYERBOT_AI_H
