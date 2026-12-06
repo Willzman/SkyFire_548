@@ -52,6 +52,18 @@ namespace
         }
     };
 
+    // Queues filled by the GM test command, with the time (getMSTime) they end.
+    std::vector<std::pair<Demand, uint32>> forcedDemand;
+
+    bool IsForced(Demand const& demand)
+    {
+        uint32 const now = getMSTime();
+        for (auto const& entry : forcedDemand)
+            if (!(entry.first < demand) && !(demand < entry.first) && int32(entry.second - now) > 0)
+                return true;
+        return false;
+    }
+
     bool IsRealPlayer(Player const* player)
     {
         return player && player->IsInWorld() && player->GetSession() && !player->GetSession()->IsBot();
@@ -421,7 +433,11 @@ namespace
             // Out when the match is over, and out of a battleground the last real
             // player has left: bots alone there would sit frozen until it timed out.
             bool const over = bg->GetStatus() == STATUS_WAIT_LEAVE;
-            bool const deserted = !bg->isArena() && bg->GetElapsedTime() > EMPTY_BG_GRACE_MS && !HasRealPlayer(bg);
+            Demand mine;
+            mine.queue = BattlegroundMgr::BGQueueTypeId(bg->GetTypeID(), 0);
+            mine.bracket = bg->GetBracketId();
+            bool const deserted = !bg->isArena() && bg->GetElapsedTime() > EMPTY_BG_GRACE_MS && !HasRealPlayer(bg)
+                && !IsForced(mine);
             if ((over || deserted) && bot->GetMap()->IsBattlegroundOrArena()
                 && !bot->IsBeingTeleported())
             {
@@ -479,6 +495,11 @@ void BotBattlegrounds::Update(uint32 diff)
     CollectDemand(battlegrounds, arenas);
     if (!sPlayerbotMgr->IsJoinBgEnabled())
         battlegrounds.clear();
+    uint32 const now = getMSTime();
+    forcedDemand.erase(std::remove_if(forcedDemand.begin(), forcedDemand.end(),
+        [now](std::pair<Demand, uint32> const& entry) { return int32(entry.second - now) <= 0; }), forcedDemand.end());
+    for (auto const& entry : forcedDemand)
+        battlegrounds.insert(entry.first);
 
     for (uint64 guid : guids)
     {
@@ -496,4 +517,26 @@ void BotBattlegrounds::Update(uint32 diff)
         for (Demand const& demand : arenas)
             FillArena(demand, guids);
     DisbandIdleArenaTeams(arenas);
+}
+
+std::string BotBattlegrounds::Force(uint32 bgTypeId, uint32 level, uint32 minutes)
+{
+    Battleground* bgTemplate = sBattlegroundMgr->GetBattlegroundTemplate(BattlegroundTypeId(bgTypeId));
+    if (!bgTemplate || bgTemplate->isArena())
+        return "no such battleground";
+    PvPDifficultyEntry const* entry = GetBattlegroundBracketByLevel(bgTemplate->GetMapId(), level);
+    if (!entry)
+        return "no bracket for that level";
+    Demand demand;
+    demand.queue = BattlegroundMgr::BGQueueTypeId(BattlegroundTypeId(bgTypeId), 0);
+    demand.bracket = entry->GetBracketId();
+    uint32 const until = getMSTime() + std::max<uint32>(minutes, 1) * MINUTE * IN_MILLISECONDS;
+    for (auto& forced : forcedDemand)
+        if (!(forced.first < demand) && !(demand < forced.first))
+        {
+            forced.second = until;
+            return "";
+        }
+    forcedDemand.emplace_back(demand, until);
+    return "";
 }

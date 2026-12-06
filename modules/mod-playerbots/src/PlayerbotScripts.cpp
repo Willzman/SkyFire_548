@@ -6,6 +6,7 @@
 */
 
 #include "PlayerbotMgr.h"
+#include "BotBattlegrounds.h"
 #include "BotFindings.h"
 #include "BotPreferredMounts.h"
 #include "BotSpawnIndex.h"
@@ -280,6 +281,7 @@ public:
             { "findings", rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotFindingsCommand, "", },
             { "test",   rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotTestCommand,   "", },
             { "testbot", rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotTestbotCommand, "", },
+            { "bg",     rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotBgCommand,     "", },
         };
 
         static std::vector<ChatCommand> commandTable =
@@ -930,6 +932,36 @@ public:
     }
 
     // .playerbots findings [type] [page] | types | go <id> | clear <id|all>
+    // .playerbots bg <battleground type id> <level> [minutes]: random bots of that
+    // level's bracket fill both sides of the battleground for a while (default 30
+    // minutes), as if a real player were queued. Type ids: 2 Warsong Gulch, 3 Arathi
+    // Basin, 7 Eye of the Storm, 108 Twin Peaks, 120 Battle for Gilneas.
+    static bool HandlePlayerbotBgCommand(ChatHandler* handler, char const* args)
+    {
+        std::istringstream in(args ? args : "");
+        uint32 type = 0;
+        uint32 level = 0;
+        uint32 minutes = 30;
+        in >> type >> level;
+        if (!(in >> minutes))
+            minutes = 30;
+        if (!type || !level)
+        {
+            handler->SendSysMessage("Usage: .playerbots bg <battleground type id> <level> [minutes]");
+            handler->SetSentErrorMessage(true);
+            return false;
+        }
+        std::string const error = BotBattlegrounds::Force(type, level, minutes);
+        if (!error.empty())
+        {
+            handler->PSendSysMessage("Battleground %u: %s.", type, error.c_str());
+            handler->SetSentErrorMessage(true);
+            return false;
+        }
+        handler->PSendSysMessage("Random bots of level %u's bracket fill battleground %u for %u minute(s).", level, type, minutes);
+        return true;
+    }
+
     static bool HandlePlayerbotFindingsCommand(ChatHandler* handler, char const* args)
     {
         std::istringstream in(args ? args : "");
