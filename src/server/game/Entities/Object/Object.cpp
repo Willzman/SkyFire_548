@@ -3540,7 +3540,7 @@ bool WorldObject::UpdateAreaPhase(bool update)
     for (uint32 a = GetAreaId(); a && chain.size() < 8; )
     {
         chain.push_back(a);
-        AreaTableEntry const* entry = sAreaTableStore.LookupEntry(a);
+        AreaTableEntry const* entry = GetAreaEntryByAreaID(a);
         a = entry ? entry->m_ParentAreaID : 0;
     }
 
