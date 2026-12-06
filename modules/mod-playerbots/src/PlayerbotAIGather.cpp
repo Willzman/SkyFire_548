@@ -178,7 +178,9 @@ bool PlayerbotAI::FindGatherTarget()
     if (!best)
         return false;
     _gatherGuid = best->GetGUID();
-    _gatherStartedAt = now;
+    // The give-up clock starts when HandleGathering first works on the target: the
+    // loot step can come round long after the trigger spotted it.
+    _gatherStartedAt = 0;
     return true;
 }
 
@@ -209,6 +211,8 @@ bool PlayerbotAI::HandleGathering()
     if (_bot->IsNonMeleeSpellCasted(false))
         return true;
 
+    if (!_gatherStartedAt)
+        _gatherStartedAt = getMSTime() | 1;
     if (getMSTimeDiff(_gatherStartedAt, getMSTime()) > BOT_GATHER_GIVE_UP_MS)
     {
         DropGatherTarget(true);
@@ -244,7 +248,8 @@ bool PlayerbotAI::HandleGathering()
     }
 
     uint32 const skill = node ? NodeSkill(_bot, node) : corpse ? CorpseSkill(_bot, corpse) : 0;
-    if (!target || !skill || (node && node->getLootState() != LootState::GO_READY))
+    if (!target || !skill || (node && node->getLootState() != LootState::GO_READY)
+        || !_bot->IsWithinDistInMap(target, BOT_GATHER_SEEK * 2.0f))
     {
         DropGatherTarget(false);
         return false;
