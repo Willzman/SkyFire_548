@@ -252,7 +252,7 @@ void PlayerbotAI::CollectQuestInteractTargets(std::vector<QuestInteractTarget>& 
 // (quest POI), use the item at a few spots, and give up when nothing moves.
 bool PlayerbotAI::HandleQuestItemPlacement()
 {
-    if (!_bot || _bot->IsInCombat() || IsBusyCasting(_bot) || _pendingTeleport.active)
+    if (!_bot || _bot->IsInCombat() || BotMovement::IsCasting(_bot) || _pendingTeleport.active)
         return false;
     uint32 const now = getMSTime();
 
