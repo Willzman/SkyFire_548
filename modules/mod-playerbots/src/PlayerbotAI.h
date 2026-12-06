@@ -568,6 +568,8 @@ private:
     uint32 _stalemateMs = 0;
     uint32 _stalemateHealth = 0;
     float _stalemateBest = 0.0f;
+    uint64 _stalemateFoeHealth = 0;
+    bool _stalemateContact = false;
     bool NoteCombatStalemate();
     // Stop attacking a target and skip it for BOT_UNREACHABLE_MS.
     void PassOverTarget(Unit* target);
