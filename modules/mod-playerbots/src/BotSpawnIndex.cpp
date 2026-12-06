@@ -310,6 +310,23 @@ void BotSpawnIndex::Load()
     LoadScriptCreditSources();
     LoadQuestAreaTriggers();
     LoadQuestSpellClickers();
+
+    // Objects that summon a creature when used: their spell's summon effects.
+    _creatureSummoners.clear();
+    for (auto const& [goEntry, info] : *sObjectMgr->GetGameObjectTemplates())
+    {
+        uint32 spellId = 0;
+        if (info.type == GAMEOBJECT_TYPE_SPELLCASTER)
+            spellId = info.spellcaster.spellId;
+        else if (info.type == GAMEOBJECT_TYPE_GOOBER)
+            spellId = info.goober.spellId;
+        SpellInfo const* spell = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (!spell || !HasSpawn(goEntry, true))
+            continue;
+        for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+            if (spell->Effects[i].Effect == SPELL_EFFECT_SUMMON && spell->Effects[i].MiscValue > 0)
+                _creatureSummoners[uint32(spell->Effects[i].MiscValue)].push_back(goEntry);
+    }
     _loaded = true;
 
     SF_LOG_INFO("modules",
@@ -442,4 +459,9 @@ std::vector<BotCreditSource> const& BotSpawnIndex::GetScriptCreditSources(uint32
 std::vector<uint32> const& BotSpawnIndex::GetItemContainers(uint32 itemId) const
 {
     return Lookup(_itemContainers, itemId);
+}
+
+std::vector<uint32> const& BotSpawnIndex::GetCreatureSummoners(uint32 creatureEntry) const
+{
+    return Lookup(_creatureSummoners, creatureEntry);
 }
