@@ -826,7 +826,9 @@ bool PlayerbotAI::HandleQuestObjects()
         if (target.gameobject)
         {
             GameObject* go = _bot->FindNearestGameObject(target.entry, QUEST_OBJECT_RANGE);
-            if (go && go->isSpawned() && go->getLootState() == LootState::GO_READY && go->ActivateToQuest(_bot))
+            // A spellcaster has no quest of its own to activate for (Bad Corn summons the quest's mob).
+            if (go && go->isSpawned() && go->getLootState() == LootState::GO_READY
+                && (go->ActivateToQuest(_bot) || go->GetGoType() == GAMEOBJECT_TYPE_SPELLCASTER))
                 object = go;
         }
         else

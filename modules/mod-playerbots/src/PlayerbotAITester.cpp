@@ -885,6 +885,10 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
         if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
             for (uint32 source : sBotSpawnIndex->GetKillCreditSources(objective->ObjectId))
                 entries.push_back(std::make_pair(source, false));
+        // Never spawned, summoned by using an object (Bad Corn): go to the objects.
+        if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC && !sBotSpawnIndex->HasSpawn(uint32(objective->ObjectId), false))
+            for (uint32 summoner : sBotSpawnIndex->GetCreatureSummoners(uint32(objective->ObjectId)))
+                entries.push_back(std::make_pair(summoner, true));
         if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
             for (BotCreditSource const& source : sBotSpawnIndex->GetScriptCreditSources(objective->ObjectId))
                 // The objective's own creature (one whose gossip casts the credit, as
