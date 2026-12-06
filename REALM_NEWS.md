@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-05
 
+- Bots use more of their class: druids pop Berserk and Incarnation, Holy priests heal in Chakra: Serenity, Demonology warlocks keep attacking in Metamorphosis, and every class uses the talents it picked (Ice Barrier, Rune of Power, Marked for Death, Renewal, Leg Sweep, Vigilance and more).
 - Demonology warlock bots keep their Felguard and call in a second one for big fights.
 - About 1,700 quests now follow the order and level of the original game: follow-up quests only show up once you have done the quest before them, about 110 quests that nobody offered have a quest giver again, and a few dozen quests ask for the right level.
 - Lion's Landing and Domination Point in Krasarang Wilds are manned: guards, vendors (Proveditor Grantley and Daggin Windbeard among them), Lady Jaina Proudmoore, the attackers on both beaches and the lumber, soil and iron the daily quests ask for.
