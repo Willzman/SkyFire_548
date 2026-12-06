@@ -16,6 +16,7 @@ merged: what players will notice, not how it was done.
 - Bots keep fighting a mob standing right next to them even when a tent or rock blocks their view of it, instead of walking away from the fight.
 - A bot that dies three times in a row somewhere stops going back to that spot's quests until it has gained two levels.
 - Bots open doors players can open, and no longer get stuck trying to walk through ones they can't.
+- Bots finish quests where an item is used somewhere in the quest area and what it brings is guarded, such as the Swoop Eggs of Early Adoption in Mulgore.
 
 ## 2026-12-04
 

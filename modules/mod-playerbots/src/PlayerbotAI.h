@@ -27,6 +27,7 @@
 #include "BotSpawnIndex.h"
 #include "Define.h"
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -705,6 +706,21 @@ private:
     void CollectQuestInteractTargets(std::vector<QuestInteractTarget>& out) const;
     // Walks to the nearest of them and uses it. True when it used this tick.
     bool HandleQuestObjects();
+    // Quest items used anywhere in the quest's area (no creature to aim them at).
+    bool HandleQuestItemPlacement();
+    void NoteQuestItemPlaced(SpellInfo const* spell, uint32 now);
+    struct QuestPlacementState
+    {
+        uint32 questId = 0;
+        uint32 signature = 0;
+        uint8 uses = 0;
+        float lastX = 0.0f;
+        float lastY = 0.0f;
+        uint32 lastUseMs = 0;
+        uint32 summonEntry = 0; // what the spell summons (a Swoop Egg), 0 if nothing
+        std::set<uint64> usedFocus; // spell focus objects (Swoop Nests) already used
+    };
+    QuestPlacementState _placement;
     // Quest givers that are objects (wanted posters, the Horde Communication Panel):
     // hand in and take quests there, as HandleQuestNpcs does with NPCs.
     bool HandleQuestGameObjects();
