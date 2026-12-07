@@ -99,6 +99,7 @@ enum GameObjectsIds
     GO_DAAKARA_EXIT         = 186859,
     
     GO_HAZLEK_CAGE          = 187377,
+    GO_BAKKALZU_SATCHEL     = 187021,
     GO_HAZLEK_TRUNK         = 186648,
 
     GO_NORKANI_CAGE         = 187379,
