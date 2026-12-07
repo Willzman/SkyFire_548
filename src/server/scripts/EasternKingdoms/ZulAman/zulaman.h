@@ -79,6 +79,8 @@ enum CreaturesIds
     NPC_KALDRICK            = 52918, // Amani Charm Box
     NPC_MICAH               = 52910, // Amani Charm Box
 
+    NPC_VOLJIN              = 52924, // the one at the entrance opens the gate with the players
+
     NPC_AMANISHI_TEMPEST    = 24549,
     NPC_AMANISHI_WARRIOR    = 24225,
     NPC_AMANI_EAGLE         = 24159,
@@ -106,6 +108,13 @@ enum GameObjectsIds
     GO_KASHA_BAG            = 186672,
     GO_KASHA_VASE           = 186671,
 };
+
+enum ZulAmanActions
+{
+    ACTION_MAIN_GATE_OPENED = 1, // instance -> Vol'jin at the entrance
+};
+
+#define VOLJIN_ENTRANCE_MIN_Y 1500.0f // Vol'jin north of this stands at the entrance, not by Daakara
 
 enum SharedSpells
 {
