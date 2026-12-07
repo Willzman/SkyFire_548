@@ -294,10 +294,11 @@ void AddSC_gilneas();
 void AddSC_gilneas_extra();
 void AddSC_hinterlands();
 void AddSC_isle_of_queldanas();
-void AddSC_redridge_mountains();
 void AddSC_silverpine_forest();
 void AddSC_stranglethorn_vale();
 void AddSC_undercity();
+void AddSC_redridge_camp_everstill();
+void AddSC_redridge_mountains();
 void AddSC_westfall();
 void AddSC_eastern_kingdoms_ported();
 void AddSC_boss_grilek();                   //Zul'Gurub (Cataclysm, map 859)
@@ -1303,10 +1304,11 @@ void AddEasternKingdomsScripts()
     AddSC_gilneas_extra();
     AddSC_hinterlands();
     AddSC_isle_of_queldanas();
-    AddSC_redridge_mountains();
     AddSC_silverpine_forest();
     AddSC_stranglethorn_vale();
     AddSC_elwynn_forest();
+    AddSC_redridge_camp_everstill();
+    AddSC_redridge_mountains();
     AddSC_westfall();
     AddSC_eastern_kingdoms_ported();
     AddSC_boss_grilek();                   //Zul'Gurub (Cataclysm, map 859)

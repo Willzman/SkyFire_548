@@ -10,6 +10,7 @@
 #include "Chat.h"
 #include "Common.h"
 #include "Creature.h"
+#include "CreatureAI.h"
 #include "DynamicTree.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -2028,6 +2029,12 @@ void WorldObject::GetRandomPoint(const Position& srcPos, float distance, Positio
     pos.Relocate(x, y, z, GetOrientation());
 }
 
+float WorldObject::GetMapHeight(float x, float y, float z, bool vmap, float maxSearchDist) const
+{
+    // The map answers from the terrain swaps this object sees (Map::GetTerrainMapId).
+    return GetMap()->GetHeight(GetPhaseMask(), x, y, z, vmap, maxSearchDist, &GetTerrainSwaps());
+}
+
 void WorldObject::UpdateGroundPositionZ(float x, float y, float& z) const
 {
     float new_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
@@ -2178,6 +2185,12 @@ bool WorldObject::CanSeeOrDetect(WorldObject const* obj, bool ignoreStealth, boo
 
     if (obj->IsNeverVisible() || CanNeverSee(obj))
         return false;
+
+    if (!m_serverSideVisibilityDetect.GetValue(SERVERSIDE_VISIBILITY_GM))
+        if (Player const* player = ToPlayer())
+            if (Creature const* creature = obj->ToCreature())
+                if (creature->IsAIEnabled && !creature->AI()->CanBeSeenBy(player))
+                    return false;
 
     if (obj->IsAlwaysVisibleFor(this) || CanAlwaysSee(obj))
         return true;

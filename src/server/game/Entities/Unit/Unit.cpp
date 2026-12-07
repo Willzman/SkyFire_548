@@ -4149,7 +4149,12 @@ bool Unit::_IsValidAttackTarget(Unit const* target, SpellInfo const* bySpell, Wo
 
     // can't attack own vehicle or passenger
     if (m_vehicle)
-        if (IsOnVehicle(target) || m_vehicle->GetBase()->IsOnVehicle(target))
+        // Wyrmhunter Hooks put the player in an attack-capable passenger seat on
+        // a hostile Pyrewing. The quest requires fighting that same dragon.
+        if ((IsOnVehicle(target) || m_vehicle->GetBase()->IsOnVehicle(target)) &&
+            !(GetTypeId() == TypeID::TYPEID_PLAYER && target == m_vehicle->GetBase() &&
+                target->GetEntry() == 46141 && target->HasAura(88914, GetGUID()) &&
+                ToPlayer()->GetQuestStatus(28173) == QUEST_STATUS_INCOMPLETE))
             return false;
 
     // can't attack invisible (ignore stealth for aoe spells) also if the area being looked at is from a spell use the dynamic object created instead of the casting unit.
@@ -4260,7 +4265,7 @@ bool Unit::IsValidAssistTarget(Unit const* target) const
 }
 
 // function based on function Unit::CanAssist from 13850 client
-bool Unit::_IsValidAssistTarget(Unit const* target, SpellInfo const* bySpell) const
+bool Unit::_IsValidAssistTarget(Unit const* target, SpellInfo const* bySpell, bool checkVisibility) const
 {
     ASSERT(target);
 
@@ -4279,7 +4284,7 @@ bool Unit::_IsValidAssistTarget(Unit const* target, SpellInfo const* bySpell) co
             return false;
 
     // can't assist invisible
-    if ((!bySpell || !(bySpell->AttributesEx6 & SPELL_ATTR6_CAN_TARGET_INVISIBLE)) && !CanSeeOrDetect(target, bySpell && bySpell->IsAffectingArea()))
+    if (checkVisibility && (!bySpell || !(bySpell->AttributesEx6 & SPELL_ATTR6_CAN_TARGET_INVISIBLE)) && !CanSeeOrDetect(target, bySpell && bySpell->IsAffectingArea()))
         return false;
 
     // can't assist dead

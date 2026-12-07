@@ -505,6 +505,7 @@ public:
     static void DeleteRespawnTimesInDB(uint16 mapId, uint32 instanceId);
 
     void SendInitTransports(Player* player);
+    void UpdateTransportVisibility(Player* player);
     void SendRemoveTransports(Player* player);
     void PreserveTransportVisibility(std::set<uint64>& guids) const;
 

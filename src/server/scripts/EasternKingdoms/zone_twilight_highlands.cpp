@@ -135,51 +135,6 @@ enum CrucibleYells
     TALK_TWILIGHT_TERROR_SKY,
 };
 
-class dunwald_victim_credit_store
-{
-public:
-    uint64 player_guid;
-    int32 repeat_timer;
-};
-
-struct npc_dunwald_victim : public ScriptedAI
-{
-    npc_dunwald_victim(Creature* creature) : ScriptedAI(creature) { }
-
-    bool OnGossipHello(Player* player) OVERRIDE
-    {
-        if (player->GetQuestStatus(27642) != QUEST_STATUS_INCOMPLETE && !plrs_credited.empty() && std::find_if(plrs_credited.begin(), plrs_credited.end(), std::bind(std::equal_to<uint64>(), std::bind(&dunwald_victim_credit_store::player_guid, std::placeholders::_1), player->GetGUID())) != plrs_credited.end())
-            return false;
-
-        dunwald_victim_credit_store temp_player;
-        temp_player.player_guid = player->GetGUID();
-        temp_player.repeat_timer = 60000;
-        plrs_credited.push_back(temp_player);
-
-        player->KilledMonsterCredit(46609);
-        return true;
-    }
-
-    void UpdateAI(uint32 diff) OVERRIDE
-    {
-        if (plrs_credited.empty())
-            return;
-
-        // Update timer for each player
-        for (auto&& itr : plrs_credited)
-            itr.repeat_timer -= diff;
-
-        // Erase if timer expired
-        plrs_credited.remove_if([](dunwald_victim_credit_store const &i) { return i.repeat_timer <= 0; });
-    }
-
-    uint64 player_guid;
-    int32 repeat_timer;
-
-    private:
-        std::list<dunwald_victim_credit_store> plrs_credited;
-};
-
 // Mullan Gryphon 46969
 class npc_quest_mullan_gryphon : public CreatureScript
 {
@@ -1373,7 +1328,6 @@ class gob_thundermar_ale_keg : public GameObjectScript
  
 void AddSC_twilight_highlands()
 {
-    new creature_script<npc_dunwald_victim>("npc_dunwald_victim");
     new npc_quest_mullan_gryphon();
     new npc_gurgthock_twilands();
 

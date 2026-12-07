@@ -141,7 +141,7 @@ char const SpellMiscfmt[] = "dxxiiiiiiiiiixxxxiiifiiiii";
 char const SpellRangefmt[] = "nffffixx";
 char const SpellScalingEntryfmt[] = "diiiifiii";
 char const SpellShapeshiftEntryfmt[] = "dixixx";
-char const SpellTargetRestrictionsEntryfmt[] = "diixxixii";
+char const SpellTargetRestrictionsEntryfmt[] = "diiffixii";
 char const SpellTotemsEntryfmt[] = "diiii";
 
 //
