@@ -379,6 +379,8 @@ private:
     float RestHealthThreshold() const;
     float ManaPct() const;
     bool UsesMana() const;
+    bool TryStealthApproach(Unit* target); // Stealth / Prowl before an opener; true while it holds the swing
+    static constexpr float STEALTH_APPROACH_RANGE = 30.0f;
     bool ShouldThrottleThreat(Unit* target) const;
     uint32 GetFillerSpell() const;
     uint32 GetTauntSpell() const;
@@ -387,6 +389,7 @@ private:
     float GetPullOpenerRange(Unit* target) const;
     // Warrior: Charge (or Leap) first; Heroic Throw only when Charge cannot fire.
     // Returns true if a gap-closer was cast this tick (do not cast Throw afterward).
+    bool TryMeleeGapClose(Unit* target); // Shadowstep / Sprint, cat Wild Charge / Dash, solo Death Grip
     bool TryWarriorGapClose(Unit* target);
     // Off-GCD taunt when focus is on someone else. Safe to call after Charge.
     bool TryTankTaunt(Unit* target);

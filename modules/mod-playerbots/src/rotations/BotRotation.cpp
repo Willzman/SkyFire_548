@@ -310,6 +310,9 @@ namespace
             case 102560: // Incarnation: Chosen of Elune
             case 33891:  // Incarnation: Tree of Life
                 return 106731; // Incarnation (talent)
+            case 49376:  // Wild Charge (Cat Form)
+            case 16979:  // Wild Charge (Bear Form)
+                return 102401; // Wild Charge (talent)
             case 88684:  // Holy Word: Serenity (needs Chakra: Serenity)
                 return 88625;  // Holy Word: Chastise
             case 103964: // Touch of Chaos (needs Metamorphosis)
@@ -412,6 +415,12 @@ bool WantsCooldowns(Context const& ctx)
 bool HasGroundEffect(Player* bot, uint32 spellId)
 {
     return bot && bot->GetDynObject(spellId) != nullptr;
+}
+
+bool IsStunImmune(Unit* target)
+{
+    Creature const* creature = target ? target->ToCreature() : nullptr;
+    return creature && (creature->GetCreatureTemplate()->MechanicImmuneMask & (1 << (MECHANIC_STUN - 1)));
 }
 
 bool IsBossTarget(Unit* target)

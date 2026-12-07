@@ -88,6 +88,7 @@ namespace BotRotation
     // Our ground effect (Rain of Fire, Blizzard...) is still on the floor.
     bool HasGroundEffect(Player* bot, uint32 spellId);
     // A dungeon or world boss.
+    bool IsStunImmune(Unit* target); // creature template immune to stuns
     bool IsBossTarget(Unit* target);
     // A creature of this entry that the bot summoned (statues, banners) within range.
     bool HasMyCreatureNear(Player* bot, uint32 entry, float range);
