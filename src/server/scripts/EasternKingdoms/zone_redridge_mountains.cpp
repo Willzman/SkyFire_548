@@ -717,6 +717,8 @@ private:
     uint32 _searchTimer;
 };
 
+} // namespace
+
 void AddSC_redridge_mountains()
 {
     new player_redridge_bravo_company();
