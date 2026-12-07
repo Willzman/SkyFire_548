@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- The Double Hozen Dare (Jade Forest) can be finished: the Scared Pandaren Cubs in the trees can be talked down again.
 - Portals of the Legion in Desolace works again: the Hand of Iruxos opens the Demon Portals and the guardians that come out can be fought, for Horde and Alliance.
 - Bots now finish Uther's Blessing and other quests whose item only works in one spot (they walk into Uther's Tomb first).
 - Kvaldir Raiders, Feralas Sentinels, Gordok ogres, Witch Doctor Zum'rah and two dozen other creatures that could not be targeted or hit can now be fought.
