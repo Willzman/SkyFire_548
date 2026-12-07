@@ -8316,9 +8316,10 @@ uint32 Player::_GetCurrencyWeekCap(const CurrencyTypesEntry* currency) const
         }
         case CURRENCY_TYPE_JUSTICE_POINTS:
         {
+            // Currency.MaxJusticePoints is in displayed points; storage counts hundredths.
             uint32 justicecap = sWorld->getIntConfig(WorldIntConfigs::CONFIG_CURRENCY_MAX_JUSTICE_POINTS);
             if (justicecap > 0)
-                cap = justicecap;
+                cap = justicecap * ((currency->Flags & CURRENCY_FLAG_HIGH_PRECISION) ? CURRENCY_PRECISION : 1);
             return cap;
         }
     }
@@ -8367,9 +8368,10 @@ uint32 Player::GetCurrencyTotalCap(CurrencyTypesEntry const* currency) const
         }
         case CURRENCY_TYPE_JUSTICE_POINTS:
         {
+            // Currency.MaxJusticePoints is in displayed points; storage counts hundredths.
             uint32 justicecap = sWorld->getIntConfig(WorldIntConfigs::CONFIG_CURRENCY_MAX_JUSTICE_POINTS);
             if (justicecap > 0)
-                cap = justicecap;
+                cap = justicecap * ((currency->Flags & CURRENCY_FLAG_HIGH_PRECISION) ? CURRENCY_PRECISION : 1);
             break;
         }
     }
@@ -21863,6 +21865,23 @@ void Player::StoreLootItem(uint8 lootSlot, Loot* loot, uint64 lootGuid)
     QuestItem* qitem = NULL;
     QuestItem* ffaitem = NULL;
     QuestItem* conditem = NULL;
+
+    if (LootCurrency* currency = loot->CurrencyInSlot(lootSlot, this))
+    {
+        CurrencyTypesEntry const* currencyEntry = sCurrencyTypesStore.LookupEntry(currency->id);
+        if (!currencyEntry)
+        {
+            currency->lootedBy.insert(GetGUIDLow());
+            return;
+        }
+
+        uint32 precision = (currencyEntry->Flags & CURRENCY_FLAG_HIGH_PRECISION) ? CURRENCY_PRECISION : 1;
+        ModifyCurrency(currency->id, int32(currency->count * precision));
+
+        currency->lootedBy.insert(GetGUIDLow());
+        SendNotifyLootItemRemoved(lootSlot, loot->GetNotifyGUID(lootGuid, this));
+        return;
+    }
 
     LootItem* item = loot->LootItemInSlot(lootSlot, this, &qitem, &ffaitem, &conditem);
 
