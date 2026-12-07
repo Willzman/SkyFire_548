@@ -19,6 +19,7 @@
 #include "ConditionMgr.h"
 #include "Creature.h"
 #include "CreatureAI.h"
+#include "DBCStores.h"
 #include "Bag.h"
 #include "CellImpl.h"
 #include "GameObject.h"
@@ -58,6 +59,7 @@ namespace
     uint8 const QUEST_PLACE_MAX_USES = 6;
     float const QUEST_PLACE_AREA_MARGIN = 30.0f; // past the POI, for spells tied to an area
     float const QUEST_PLACE_AREA_STEP = 3.0f;
+    float const QUEST_PLACE_KEY_REACH = 5.0f; // from an object the item unlocks
     // A spell that summons something (a Swoop Egg that a Defiant Swoop comes for after
     // waves of attackers): stay by it this long, fighting what comes, before using the
     // item again.
@@ -281,6 +283,32 @@ namespace
         uint32 _focusId;
         float _range;
     };
+
+    // Spawned objects within range whose lock opens with one item (Demon Portals and the
+    // Hand of Iruxos).
+    class BotKeyLockCheck
+    {
+    public:
+        BotKeyLockCheck(WorldObject const* source, uint32 itemId, float range)
+            : _source(source), _itemId(itemId), _range(range) { }
+        bool operator()(GameObject* go) const
+        {
+            GameObjectTemplate const* info = go->GetGOInfo();
+            if (!info || !go->isSpawned() || !_source->IsWithinDist(go, _range, false))
+                return false;
+            LockEntry const* lock = sLockStore.LookupEntry(info->GetLockId());
+            if (!lock)
+                return false;
+            for (uint8 i = 0; i < MAX_LOCK_CASE; ++i)
+                if (lock->Type[i] == LOCK_KEY_ITEM && lock->Index[i] == _itemId)
+                    return true;
+            return false;
+        }
+    private:
+        WorldObject const* _source;
+        uint32 _itemId;
+        float _range;
+    };
 }
 
 bool PlayerbotAI::HandleQuestItemPlacement()
@@ -417,9 +445,49 @@ bool PlayerbotAI::HandleQuestItemPlacement()
             continue;
         }
 
+        SpellInfo const* spell = sSpellMgr->GetSpellInfo(spellId);
+
+        // A key: a spell aimed at an object is cast on one the item unlocks (the Hand of
+        // Iruxos on a Demon Portal, whose guardian then comes out), a different one each time.
+        if (spell && (spell->GetExplicitTargetMask() & TARGET_FLAG_GAMEOBJECT))
+        {
+            std::list<GameObject*> objects;
+            BotKeyLockCheck check(_bot, item->GetEntry(), QUEST_PLACE_FOCUS_SEARCH);
+            Skyfire::GameObjectListSearcher<BotKeyLockCheck> searcher(_bot, objects, check);
+            _bot->VisitNearbyGridObject(QUEST_PLACE_FOCUS_SEARCH, searcher);
+            GameObject* lockObject = nullptr;
+            for (uint8 pass = 0; pass < 2 && !lockObject; ++pass)
+            {
+                // Every one used: start over (each use brings a new guardian); the use
+                // limit without credit still ends it.
+                if (pass)
+                    _placement.usedFocus.clear();
+                for (GameObject* go : objects)
+                    if (!_placement.usedFocus.count(go->GetGUID())
+                        && (!lockObject || _bot->GetDistance(go) < _bot->GetDistance(lockObject)))
+                        lockObject = go;
+            }
+            if (lockObject)
+            {
+                if (!_bot->IsWithinDist(lockObject, QUEST_PLACE_KEY_REACH, false))
+                {
+                    if (_bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != POINT_MOTION_TYPE)
+                        MoveToPosition(lockObject->GetPositionX(), lockObject->GetPositionY(), lockObject->GetPositionZ());
+                    return true;
+                }
+                if (_placement.lastUseMs && getMSTimeDiff(_placement.lastUseMs, now) < QUEST_PLACE_INTERVAL_MS)
+                    return true;
+                TryDismount();
+                BotMovement::StopAndIdle(_bot);
+                _bot->CastSpell(lockObject, spellId, false, item);
+                _placement.usedFocus.insert(lockObject->GetGUID());
+                NoteQuestItemPlaced(spell, now);
+                return true;
+            }
+        }
+
         // A spell that needs a spell focus is used beside one (within half its radius, as
         // Spell::CheckCast counts it), a different one each time.
-        SpellInfo const* spell = sSpellMgr->GetSpellInfo(spellId);
         if (spell && spell->RequiresSpellFocus)
         {
             std::list<GameObject*> objects;
