@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -1605,7 +1605,7 @@ class spell_nazgrim_heroic_shockwave : public SpellScript
     }
 };
 
-// TARGET_UNK_130 working wrong
+// TARGET_UNIT_RECT_CASTER working wrong
 class AftershockPredicate 
 {
     public:
@@ -1648,8 +1648,8 @@ class spell_nazgrim_aftershock : public SpellScript
 
     void Register() override
     {
-        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_nazgrim_aftershock::SelectTargets, EFFECT_0, TARGET_UNK_130);
-        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_nazgrim_aftershock::SelectTargets, EFFECT_1, TARGET_UNK_130);
+        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_nazgrim_aftershock::SelectTargets, EFFECT_0, TARGET_UNIT_RECT_CASTER);
+        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_nazgrim_aftershock::SelectTargets, EFFECT_1, TARGET_UNIT_RECT_CASTER);
     }
 };
 

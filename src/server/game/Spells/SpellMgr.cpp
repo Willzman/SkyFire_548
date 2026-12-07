@@ -4188,7 +4188,7 @@ void SpellMgr::LoadSpellInfoCorrections()
             case 136147: // Fist Smash
                 spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
                 break;
-            case 133798: // life Drain [TARGET_UNK_130]
+            case 133798: // life Drain [TARGET_UNIT_RECT_CASTER]
                 spellInfo->AttributesCu |= SPELL_ATTR0_CU_NEGATIVE;
                 spellInfo->Effects[EFFECT_0].TargetA = TARGET_DEST_UNK_110;
                 spellInfo->Effects[EFFECT_1].TargetA = TARGET_DEST_UNK_110;
