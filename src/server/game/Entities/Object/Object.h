@@ -875,6 +875,7 @@ private:
     uint32 m_InstanceId;                                // in map copy with instance id
     uint32 m_phaseMask;                                 // in area phase state
     std::set<uint32> _phases;
+    std::set<uint32> _areaGrantedPhases; // phases UpdateAreaPhase gave from phase_area (or auras), to take back when no area gives them
     std::set<uint32> _terrainSwaps;
     std::set<uint32> _worldMapSwaps;
 
