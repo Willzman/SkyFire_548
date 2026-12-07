@@ -3341,7 +3341,7 @@ class spell_soo_aim_resonance : public SpellScript
     void Register() override
     {
         OnEffectHitTarget += SpellEffectFn(spell_soo_aim_resonance::HandleEffectHit, EFFECT_1, SPELL_EFFECT_SCHOOL_DAMAGE);
-        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_soo_aim_resonance::CheckTargets, EFFECT_1, TARGET_UNK_130);
+        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_soo_aim_resonance::CheckTargets, EFFECT_1, TARGET_UNIT_RECT_CASTER);
     }
 };
 

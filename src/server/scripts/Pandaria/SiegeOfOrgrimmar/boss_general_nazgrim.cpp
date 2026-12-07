@@ -1605,7 +1605,7 @@ class spell_nazgrim_heroic_shockwave : public SpellScript
     }
 };
 
-// TARGET_UNK_130 working wrong
+// TARGET_UNIT_RECT_CASTER working wrong
 class AftershockPredicate 
 {
     public:
@@ -1648,8 +1648,8 @@ class spell_nazgrim_aftershock : public SpellScript
 
     void Register() override
     {
-        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_nazgrim_aftershock::SelectTargets, EFFECT_0, TARGET_UNK_130);
-        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_nazgrim_aftershock::SelectTargets, EFFECT_1, TARGET_UNK_130);
+        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_nazgrim_aftershock::SelectTargets, EFFECT_0, TARGET_UNIT_RECT_CASTER);
+        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_nazgrim_aftershock::SelectTargets, EFFECT_1, TARGET_UNIT_RECT_CASTER);
     }
 };
 

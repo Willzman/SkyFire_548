@@ -745,6 +745,7 @@ Player::Player(WorldSession* session) : Unit(true), m_sceneMgr(this)
         m_powerFraction[i] = 0;
 
     isDebugAreaTriggers = false;
+    m_questDebugEnabled = false;
 
     m_WeeklyQuestChanged = false;
 
@@ -8500,6 +8501,7 @@ void Player::UpdateArea(uint32 newArea)
 
     UpdateAreaDependentAuras(newArea);
     UpdateAreaPhase();
+    GetMap()->UpdateTransportVisibility(this);
 
     // previously this was in UpdateZone (but after UpdateArea) so nothing will break
     pvpInfo.IsInNoPvPArea = false;
@@ -8622,6 +8624,7 @@ void Player::UpdateZone(uint32 newZone, uint32 newArea)
 
     UpdateZoneDependentAuras(newZone);
     UpdateAreaPhase();
+    GetMap()->UpdateTransportVisibility(this);
 }
 
 //If players are too far away from the duel flag... they lose the duel
@@ -22349,6 +22352,14 @@ bool Player::IsPetNeedBeTemporaryUnsummoned() const
     return Skyfire::PetTransport::ShouldTemporarilyUnsummonMountedPet(bg && !bg->isArena(), hasFlyingMountSpeedAura); /*+in flight*/
 }
 
+bool Player::IsQuestDebugEnabled() const
+{
+    // Recheck authority when displaying/debugging, including after RBAC changes.
+    return m_questDebugEnabled && GetSession()
+        && GetSession()->GetSecurity() >= AccountTypes::SEC_ADMINISTRATOR
+        && GetSession()->HasPermission(rbac::RBAC_PERM_COMMAND_DEBUG_QUEST);
+}
+
 bool Player::CanSeeSpellClickOn(Creature const* c) const
 {
     if (!c->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_SPELLCLICK))
@@ -25343,6 +25354,8 @@ void Player::UpdatePhasing()
     RebuildTerrainSwaps(); // to set default map swaps
 
     GetSession()->SendSetPhaseShift(GetPhases(), GetTerrainSwaps(), GetWorldMapSwaps());
+
+    GetMap()->UpdateTransportVisibility(this);
 
     if (phaseChanged)
         UpdateObjectVisibility();

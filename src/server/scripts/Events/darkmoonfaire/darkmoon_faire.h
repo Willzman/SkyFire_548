@@ -49,6 +49,36 @@ namespace DarkmoonFaire
     uint16 const GameEventId = 75;
     uint32 const IslandMapId = 974;
 
+    // Absolute hour windows keep separately loaded stage actors in step.
+    struct ConcertWindow
+    {
+        uint64 Hour;
+        uint32 Offset;
+
+        explicit ConcertWindow(uint64 now) : Hour(now / 3600000), Offset(now % 3600000) { }
+
+        bool Crosses(uint32 cue, uint64 now) const
+        {
+            uint64 hour = now / 3600000;
+            uint32 offset = now % 3600000;
+            return hour == Hour ? Offset < cue && cue <= offset
+                : hour > Hour && cue <= offset;
+        }
+    };
+
+    inline uint32 GetConcertRevealTime(uint32 entry)
+    {
+        switch (entry)
+        {
+            case 23619: return 27990;
+            case 23623: return 23990;
+            case 23624: case 23626: return 12990;
+            case 23625: return 9900;
+            default: return 0;
+        }
+    }
+
+
     struct EventReturnPosition
     {
         uint32 MapId;
@@ -57,6 +87,33 @@ namespace DarkmoonFaire
         float Z;
         float Orientation;
     };
+
+    inline uint32 GetMysticMageFare(uint32 level)
+    {
+        if (level <= 10) return 25;
+        if (level <= 40) return 100;
+        if (level <= 55) return 500;
+        if (level <= 70) return 2000;
+        if (level <= 85) return 3000;
+        return 5000;
+    }
+
+    inline uint32 GetMysticMageMenu(uint32 entry)
+    {
+        return entry == 54334 ? 12992 : (entry == 55382 ? 13124 : 0);
+    }
+
+    inline bool CanUseMysticMage(bool eventActive, uint32 entry, bool horde, bool alive)
+    {
+        return eventActive && alive && entry == (horde ? 55382u : 54334u);
+    }
+
+    inline EventReturnPosition const& GetMysticMageDestination(bool horde)
+    {
+        static EventReturnPosition const allianceDestination = { 0, -9517.5f, 82.3f, 59.51f, 2.92168f };
+        static EventReturnPosition const hordeDestination = { 1, -1444.41f, 215.34f, -7.75f, 3.76380f };
+        return horde ? hordeDestination : allianceDestination;
+    }
 
     inline char const* GetMissingGameTokenText()
     {

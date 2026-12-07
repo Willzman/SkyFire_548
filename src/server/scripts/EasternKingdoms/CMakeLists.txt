@@ -228,6 +228,27 @@ set(scripts_STAT_SRCS
   EasternKingdoms/TheStockade/boss_randolph_moloch.cpp
   EasternKingdoms/TheStockade/instance_the_stockade.cpp
   
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_assault.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_bait.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_citadel.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_crucible.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_dailies.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_dragons.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_dunwald.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_elementium.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_grim_batol.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_gullet.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_highbank.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_horde_highbank.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_intro.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_isorath.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_kirthaven.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_krazzworks.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_obsidian.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_skullcrusher.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_traitors_bait.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_vision.cpp
+
   EasternKingdoms/zone_arathi_highlands.cpp
   EasternKingdoms/zone_blasted_lands.cpp
   EasternKingdoms/zone_burning_steppes.cpp
@@ -239,10 +260,11 @@ set(scripts_STAT_SRCS
   EasternKingdoms/zone_ghostlands.cpp
   EasternKingdoms/zone_hinterlands.cpp
   EasternKingdoms/zone_isle_of_queldanas.cpp
-  EasternKingdoms/zone_redridge_mountains.cpp
   EasternKingdoms/zone_silverpine_forest.cpp
   EasternKingdoms/zone_stranglethorn_vale.cpp
   EasternKingdoms/zone_undercity.cpp
+  EasternKingdoms/zone_redridge_camp_everstill.cpp
+  EasternKingdoms/zone_redridge_mountains.cpp
   EasternKingdoms/zone_westfall.cpp
   EasternKingdoms/zone_eastern_kingdoms_ported.cpp
   EasternKingdoms/ZulGurub/boss_grilek.cpp
