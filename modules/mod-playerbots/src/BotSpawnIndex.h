@@ -86,6 +86,10 @@ public:
     // Chest gameobject entries whose own loot table holds the quest objective item.
     std::vector<uint32> const& GetItemContainers(uint32 itemId) const;
 
+    // Spawned gameobjects whose spell summons the creature (Bad Corn and its Corn Stalker):
+    // spellcasters (type 22) and goobers with a spell.
+    std::vector<uint32> const& GetCreatureSummoners(uint32 creatureEntry) const;
+
     // Creature entries that credit a kill objective through creature_template
     // KillCredit (the objective entry itself is not included).
     std::vector<uint32> const& GetKillCreditSources(uint32 objectiveEntry) const;
@@ -127,6 +131,7 @@ private:
     EntryMap _gameobjectStarters;
     EntryMap _itemDroppers;
     EntryMap _itemContainers;
+    EntryMap _creatureSummoners;
     EntryMap _questAreaTriggers;
     EntryMap _questSpellClickers;
     EntryMap _killCreditSources;

@@ -205,6 +205,17 @@ void PlayerbotAI::CollectQuestInteractTargets(std::vector<QuestInteractTarget>& 
                         target.param2 = source.param2;
                         out.push_back(target);
                     }
+                    // Never spawned, summoned by using an object (Bad Corn brings a Corn Stalker):
+                    // use the object, then the kill is the usual fight.
+                    if (!sBotSpawnIndex->HasSpawn(uint32(objective->ObjectId), false))
+                        for (uint32 summoner : sBotSpawnIndex->GetCreatureSummoners(uint32(objective->ObjectId)))
+                        {
+                            QuestInteractTarget use;
+                            use.questId = questId;
+                            use.entry = summoner;
+                            use.gameobject = true;
+                            out.push_back(use);
+                        }
                     break;
                 case QUEST_OBJECTIVE_TYPE_ITEM:
                     if (_bot->GetItemCount(objective->ObjectId, true) >= ObjectiveNeed(objective))
@@ -815,7 +826,9 @@ bool PlayerbotAI::HandleQuestObjects()
         if (target.gameobject)
         {
             GameObject* go = _bot->FindNearestGameObject(target.entry, QUEST_OBJECT_RANGE);
-            if (go && go->isSpawned() && go->getLootState() == LootState::GO_READY && go->ActivateToQuest(_bot))
+            // A spellcaster has no quest of its own to activate for (Bad Corn summons the quest's mob).
+            if (go && go->isSpawned() && go->getLootState() == LootState::GO_READY
+                && (go->ActivateToQuest(_bot) || go->GetGoType() == GAMEOBJECT_TYPE_SPELLCASTER))
                 object = go;
         }
         else
