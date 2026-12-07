@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-07
+
+- Justice Points can be saved up to 4,000 again (the cap was 40). Rares and bosses that drop currency like Timeless Coins show it in the loot window. Many more Pandaria and Eastern Kingdoms NPCs have their gossip and greetings. Normal Outland and Northrend dungeon mobs have the right level, the Drak'Tharon Guardians and Shadow Labyrinth skeletons can be targeted, and Stratholme has one Hearthsinger Forresten.
+
 ## 2026-12-06
 
 - From upstream SkyFire: the Twilight Highlands quest chains (Highbank, Krazzworks, Dunwald, Kirthaven, the Dragonmaw fleet and more), Westfall's later story (Lou's Parting Thoughts, Secrets of the Tower, A Vision of the Past, Rise of the Brotherhood), Redridge's Bravo Company, Foreman Oslow and Camp Everstill quests, the full heroic Deadmines, Darkmoon Faire concerts, and Elwynn / Northshire fixes.
