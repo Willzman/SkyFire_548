@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- Andorhal, Silverpine's Forsaken Front and Ambermill, Tyr's Hand, Southshore, Quel'Danil and the Ruins of Gilneas now change as you quest: camps, battles and story characters appear and move on as the story goes, instead of every stage showing at once.
 - About 1,200 more creatures across the old world (gulls, vultures, scavengers, raiders and more) now walk their proper patrol routes instead of standing still or milling about.
 - Around 100 kinds of friendly NPCs that showed as level 1 now have their proper level.
 - Many creatures that were friendly level-1 dummies (like the pumpkins you summon for "I Ain't Sayin' You a Gourd-Digger..." and the Stonard and Marshtide fighters in Swamp of Sorrows) are now proper hostile mobs of the right level.
