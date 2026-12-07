@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- Several 5.4 scenarios and the Brawler's Guild arenas have creatures that were missing.
 - Zul'Farrak's rares Sandarr Dunereaver, Zerillis and Dustwraith can turn up again.
 - Gilneas' later battles, the burning of Bael'dun Keep in the Southern Barrens and Ebon Hold have the attackers, survivors and fires that were missing from their quest stages.
 - World events are fuller: Zalazane's Fall, the Call to Arms battleground weekends, the AQ War Effort, the Fishing Extravaganza and others bring the NPCs and decorations that were missing.
