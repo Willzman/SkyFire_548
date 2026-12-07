@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- From upstream SkyFire: the Twilight Highlands quest chains (Highbank, Krazzworks, Dunwald, Kirthaven, the Dragonmaw fleet and more), Westfall's later story (Lou's Parting Thoughts, Secrets of the Tower, A Vision of the Past, Rise of the Brotherhood), Redridge's Bravo Company, Foreman Oslow and Camp Everstill quests, the full heroic Deadmines, Darkmoon Faire concerts, and Elwynn / Northshire fixes.
 - Kezan, the Lost Isles, Pandaria's Krasarang bases and parts of Northrend now change as you quest: scenes, camps and NPCs appear and move on with your progress, as they should.
 - Several 5.4 scenarios and the Brawler's Guild arenas have creatures that were missing.
 - Zul'Farrak's rares Sandarr Dunereaver, Zerillis and Dustwraith can turn up again.
