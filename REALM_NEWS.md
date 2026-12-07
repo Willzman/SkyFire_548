@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-06
 
+- Kezan, the Lost Isles, Pandaria's Krasarang bases and parts of Northrend now change as you quest: scenes, camps and NPCs appear and move on with your progress, as they should.
 - Several 5.4 scenarios and the Brawler's Guild arenas have creatures that were missing.
 - Zul'Farrak's rares Sandarr Dunereaver, Zerillis and Dustwraith can turn up again.
 - Gilneas' later battles, the burning of Bael'dun Keep in the Southern Barrens and Ebon Hold have the attackers, survivors and fires that were missing from their quest stages.
