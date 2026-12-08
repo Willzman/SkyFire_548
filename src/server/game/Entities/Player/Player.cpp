@@ -12355,6 +12355,13 @@ void Player::PrepareGossipMenu(WorldObject* source, uint32 menuId /*= 0*/, bool 
                     if (getClass() != CLASS_HUNTER)
                         canTalk = false;
                     break;
+                case GOSSIP_OPTION_BATTLE_PET_HEAL:
+                    // Stable masters only (menu 9821 is shared with other NPCs), for players who have learned
+                    // Battle Pet Training.
+                    if (!creature->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_STABLEMASTER)
+                        || !HasSpell(SPELL_BATTLE_PET_TRAINING_PASSIVE) || !GetBattlePetMgr())
+                        canTalk = false;
+                    break;
                 case GOSSIP_OPTION_QUESTGIVER:
                     canTalk = false;
                     break;
@@ -12550,6 +12557,12 @@ void Player::OnGossipSelect(WorldObject* source, uint32 gossipListId, uint32 men
             break;
         case GOSSIP_OPTION_STABLEPET:
             GetSession()->SendStablePet(guid);
+            break;
+        case GOSSIP_OPTION_BATTLE_PET_HEAL:
+            // "I'd like to heal and revive my battle pets." Heal Battle Pets (125801) is cast by the player on
+            // itself: it heals every battle pet to full and gives the "On The Mend" quest credits.
+            PlayerTalkClass->SendCloseGossip();
+            CastSpell(this, SPELL_HEAL_BATTLE_PETS_STABLE_MASTER, true);
             break;
         case GOSSIP_OPTION_TRAINER:
             GetSession()->SendTrainerList(guid, menuItemData->TrainerSkill);
