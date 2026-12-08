@@ -275,3 +275,33 @@ Wowhead (MoP Classic and retail) lists no starter or ender for any of the 14 que
     Item 94862 is not in our data.
 - **Still open (1):** 32369 Secrets of the Past (Landfall, Horde on Wowhead). No starter anywhere; the only comment
   says it was not offered at Revered.
+
+## Step 9: the bot tester's data leads (2026-12-08)
+
+The tester rerun after PR #518 (`skyfire_port_plan/tools/questgap/step5_rerun_pickready.csv`) reported 11 quests whose
+givers are hostile to every bot and 40 whose objective target has no spawn. Checked against our DB, LoA, LoA-playerbots,
+pandaria, TrinityCore 4.4.2 and 12.1.0, Questie and the 5.4.8 spell data:
+- **Fixed, hostile givers** (`sql/pending_updates/world/quest_gap_step9_hostile_givers.sql`): Lor'themar Theron 68370 and
+  68084 (faction 1602; 32376, 32378, 32379, 32384, 32330), the Whispering Pandaren Spirit 68464 (35; 32440) and Card
+  Trader Leila 70752 (84; the Alliance Brawler's Guild card quests 32836-32859). Every 5.4.8 source had faction 14.
+- **Fixed, duplicate spawn:** step 5 spawned the Whispering Pandaren Spirit (guid 9698305) where guid 8228117 already
+  stood. The step 5 file no longer adds it, and the step 9 file deletes it.
+- **Fixed in a separate core PR, "On The Mend" (6):** 31549, 31568, 31574, 31577, 31580, 31586. Their credit comes
+  from Heal Battle Pets (125801), which stable masters cast from "I'd like to heal and revive my battle pets." That
+  option was missing (branch `port/battle-pet-heal-stable-master`).
+- **By design (6):** Beastmaster's Quarry 32181-32186. The "giver" is the hostile beast the hunter defeats.
+- **Need a player (12):** the pet battle quests Learning the Ropes, Got One! and Level Up!. The core already gives
+  their credit (`BattlePetMgr.cpp`); bots don't pet battle.
+- **Script work (22):** the credit comes from a spell, an escort or an event, and no source spawns the target.
+  - Golden Lotus: 30192, 30238, 30283, 30288, 30289, 30305, 30313, 30341, 30639. The item spells 124528, 124907 and
+    123193 are dummy effects that need spell scripts.
+  - Krasarang / Lion's Landing: 32133.
+  - Dominance Offensive, Echo Isles: 32320, 32372.
+  - Darnassus and the Dalaran purge (map 1106): 32327, 32416, 32418, 32420, 32421. Questie has map points for
+    Brasael, Aelon and the dragonhawks, but the Dalaran map has no bounds in WorldMapArea, and the dragonhawk item
+    spell 135388 is a dummy.
+  - Darkspear Rebellion: 32808, 32813, 32814, 32871.
+  - Cloak of Virtue: 32861.
+- **Giver phased (1):** 32810. Zen'tabra 71320 stands in the Darkspear Rebellion phase.
+
+Coverage is unchanged (every one of these quests already had a starter and an ender).
