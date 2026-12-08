@@ -113,7 +113,6 @@ quest_id,title,level,zone_name,role,giver_type,giver_id,giver_name,source,source
 1558,The Stonewrought Dam,-1,Special,end,creature,14305,Human Orphan,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5,,no spawn in world_dev
 1687,Spooky Lighthouse,-1,Special,end,creature,14305,Human Orphan,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5,,no spawn in world_dev
 24718,The Mighty U'cha,53,Un'Goro Crater,start,creature,100063,,Questie (MoP),,giver not in world_dev creature_template
-30200,In Ashen Webs,90,Vale of Eternal Blossoms,start,creature,58503,Anji Autumnlight,Questie (MoP),,no spawn in world_dev
 30204,That's Not a Rock!,90,Vale of Eternal Blossoms,end,creature,58504,Kun Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 34, 38.2",no spawn in world_dev
 30204,That's Not a Rock!,90,Vale of Eternal Blossoms,start,creature,58504,Kun Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 34, 38.2",no spawn in world_dev
 30205,Runelocked,90,Vale of Eternal Blossoms,end,creature,63266,Sinan the Dreamer,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 33.6, 40.6",no spawn in world_dev
@@ -147,7 +146,6 @@ quest_id,title,level,zone_name,role,giver_type,giver_id,giver_name,source,source
 30300,The Key to Success,90,Vale of Eternal Blossoms,start,creature,59334,Sun Tenderheart,Questie (MoP),,no spawn in world_dev
 30301,Offering a Warm Welcome,90,Vale of Eternal Blossoms,end,creature,59332,Leven Dawnblade,Questie (MoP),,no spawn in world_dev
 30301,Offering a Warm Welcome,90,Vale of Eternal Blossoms,start,creature,59332,Leven Dawnblade,Questie (MoP),,no spawn in world_dev
-30302,The Imperion Threat,90,Vale of Eternal Blossoms,start,creature,59332,Leven Dawnblade,Questie (MoP),,no spawn in world_dev
 30304,Hard as a Rock,90,Vale of Eternal Blossoms,end,creature,58504,Kun Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 34, 38.2",no spawn in world_dev
 30304,Hard as a Rock,90,Vale of Eternal Blossoms,start,creature,58504,Kun Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 34, 38.2",no spawn in world_dev
 30305,He Knows What He's Doing,90,Vale of Eternal Blossoms,end,creature,59333,Rook Stonetoe,Questie (MoP),,no spawn in world_dev
@@ -177,7 +175,6 @@ quest_id,title,level,zone_name,role,giver_type,giver_id,giver_name,source,source
 30643,The Mogu's Message,90,Vale of Eternal Blossoms,end,creature,59905,Zhi the Harmonious,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
 30649,The Shrine of Two Moons,87,Vale of Eternal Blossoms,start,creature,58468,Sun Tenderheart,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
 31131,Whitepetal Lake,90,Vale of Eternal Blossoms,start,creature,58408,Leven Dawnblade,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
-31136,Behind Our Lines,90,Vale of Eternal Blossoms,start,creature,58470,He Softfoot,Questie (MoP),"zone 5841 Kun-Lai Summit at 55.2, 92",no spawn in world_dev
 31240,Guo-Lai Infestation,90,Vale of Eternal Blossoms,end,creature,58503,Anji Autumnlight,Questie (MoP),,no spawn in world_dev
 31240,Guo-Lai Infestation,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
 31242,Mistfall Village,90,Vale of Eternal Blossoms,start,creature,58408,Leven Dawnblade,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev

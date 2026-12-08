@@ -65,3 +65,6 @@ quest_id,title,level,zone_name,why_removed
 31758,Laosy Scouting,90,Vale of Eternal Blossoms,start: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58471)
 31760,Striking First,90,Vale of Eternal Blossoms,start: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58465)
 31762,Crumbling Behemoth,90,Vale of Eternal Blossoms,start: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58465)
+30200,In Ashen Webs,90,Vale of Eternal Blossoms,"end: only ender is Anji Autumnlight 58465, a Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO)"
+30302,The Imperion Threat,90,Vale of Eternal Blossoms,"end: only ender is Leven Dawnblade 58408, a Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO)"
+31136,Behind Our Lines,90,Vale of Eternal Blossoms,"end: only ender is Leven Dawnblade 58408, a Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO)"
