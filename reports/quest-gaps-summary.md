@@ -10,8 +10,9 @@ Quests in `world_dev` with no starter, no ender or neither, filled from TrinityC
 | Skipped as unused (`quest-gaps-unused.csv`) | 5,659 |
 | Rows added | 196, for 187 quests |
 | Quests now with both a starter and an ender | 94 |
-| Quests still missing something (`quest-gaps-remaining.csv`) | 359 |
-| ... of which blocked on an unspawned or missing giver | 203 |
+| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 66 |
+| Quests still missing something (`quest-gaps-remaining.csv`) | 293 |
+| ... of which blocked on an unspawned or missing giver | 137 |
 | ... of which a source has a giver that was held back or rejected | 27 |
 | ... of which no source has anything | 129 |
 | Conflicts logged (`quest-gaps-conflicts.csv`) | 26 |
@@ -101,3 +102,15 @@ as of the first pass; these changes come on top.
   masters and the Hallow's End and Children's Week NPCs).
 - **Hallow's End 9025 / 9027:** still held. Their enders (Aristan Mottar, Evert Sorisam) have no spawn in any source, so an
   event starter would hand out quests no one could turn in.
+
+## Removed content is not missing (2026-12-08)
+
+Owner's rule: content removed from the game before 5.4.8 stays out and is not counted as missing. 66 quests moved from
+`quest-gaps-remaining.csv` / `quest-giver-unspawned.csv` to `quest-gaps-removed.csv`: a quest counts as removed when a role
+it lacks can only be filled by removed givers (so it can't be done in 5.4.8):
+- Golden Lotus, 27 quests: the Golden Pagoda posts of Leven Dawnblade, Anji Autumnlight, Sun Tenderheart and Kun Autumnlight
+  (58408, 58465, 58468, 58471), which QuestieDB empties as pre-Siege of Orgrimmar. The rest of the Golden Lotus givers are live
+  5.4.8 content.
+- Elemental Unrest (pre-Cataclysm event), 21; pre-3.3 Love is in the Air, 8 (Hallow's End 9025 / 9027 among them: their
+  enders are the old Love is in the Air NPCs); pre-3.0 Midsummer, 5; developer test NPCs, 5.
+Script: `skyfire_port_plan/tools/questgap/removed_quests.py`.
