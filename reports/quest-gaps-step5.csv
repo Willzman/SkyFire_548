@@ -1,0 +1,236 @@
+quest,title,result,category,detail
+9367,The Festival of Fire,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+9368,The Festival of Fire,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+9733,Warning the Cenarion Circle,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+11696,Ahune is Here!,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+13378,Chief Engineer Copperclaw,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+13627,Jack Me Some Lumber,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 45046)
+13681,A Chip Off the Ulduar Block,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 45281)
+13820,The Blastbolt Brothers,PASS,pass,
+14447,Takes One to Know One,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+14448,Takes One to Know One,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+24521,Report for Tryouts,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+25425,Warn King Wrynn,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+25631,Caught Off-Guard,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+25633,An Occupation of Time,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+25634,A Better Vantage,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+25961,Curious Distraction,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 55966)
+26412,The Mosh'Ogg Bounty,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+26565,A Furious Catch (REMOVED),FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+26756,Nessa Shadowsong,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+26757,The Bounty of Teldrassil,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 16262)
+27150,The Menders' Stead,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+27608,Four Heads are Better than None,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - collect item 61924 0/1
+27609,Four Heads are Better than None,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - collect item 61924 0/1
+27637,Just You and Mathias,FAIL,fixed in step 5,accept: cannot travel to 45669 'Cassius the White' on map 0
+27639,Just You and Garona,PASS,pass,
+27741,Show Me Your Papers,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 62315)
+27749,Arrest the Infiltrators,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 62326)
+27780,I Said the Words...,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 62412)
+28143,To the Withering,FAIL,tester: bot busy or could not get there,accept: cannot travel to 47580 'Lakota Windsong' on map 1
+29041,Welcome to Paradise,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29042,Kitchen Clean-Up,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29043,Lunch Break,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29044,No Child of Mine,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29045,Fit for a King,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29047,Chef's Challenge: Faewing,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29050,Out of Gas,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 68679)
+29055,Float My Boat,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29056,Fruit Round-Up,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29058,Roc Collection,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29060,At Your Service,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29062,Finding the Cultist,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29064,We Need a Boat,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29065,Out of This World,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29070,Twilight Plight,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29072,"Last Resort, Literally",FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29077,What Hath Dodd Wrought,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+29728,Explosive Evidence,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 73837)
+29809,Efficient Excavations,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 62768)
+30180,Labor for Labor,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+30191,Steer Clear of the Beer Here,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - collect item 85778 0/10
+30192,"My Town, It's on Fire",FAIL,script work,objectives: no progress in 300s on - kill 63787 'Brazier Fire' 0/30 (nothing for it is spawned); Brazier Fire 63787 is not spawned in any source: the fires come from a script
+30193,Meating Expectations,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - collect item 79244 0/10
+30195,Blooming Blossoms,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: the test ran out of time
+30196,Lushroom Rush,PASS,pass,
+30204,That's Not a Rock!,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - kill 58568 'Ashweb Hatchling' 7/50
+30205,Runelocked,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 85204 (no creature drops it and no chest holds it directly) 0/1
+30206,Runes in the Ruins,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - collect item 85278 0/12
+30225,The Ashweb Matriarch,FAIL,by design,"accept: 58503 'Anji Autumnlight' is not at its spawn point (dead, despawned, or in a phase the bot is not in); Anji Autumnlight stands in the Ruins of Guo-Lai phase (2294) until the Golden Lotus chain gets there"
+30226,Blood on the Rise,FAIL,by design,"accept: 58503 'Anji Autumnlight' is not at its spawn point (dead, despawned, or in a phase the bot is not in); as 30225"
+30227,"Wulon, the Granite Sentinel",FAIL,by design,"accept: 58503 'Anji Autumnlight' is not at its spawn point (dead, despawned, or in a phase the bot is not in); as 30225"
+30228,Troubling the Troublemakers,FAIL,by design,"accept: 58503 'Anji Autumnlight' is not at its spawn point (dead, despawned, or in a phase the bot is not in); as 30225"
+30231,Pomfruit Pickup,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 79250 (no creature drops it and no chest holds it directly) 0/12
+30232,Ruffling Some Feathers,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 84121 (no creature drops it and no chest holds it directly) 0/80
+30233,Cracklefang,PASS,pass,
+30234,Vicejaw,PASS,pass,
+30235,Quid Pro Quo,PASS,pass,
+30238,Return to Rest,FAIL,script work,objectives: no progress in 300s on - kill 58915 'Pandaren Gravestone Credit' 0/6 (nothing for it is spawned); Pandaren Gravestone Credit is a kill-credit marker given by a script
+30248,The Butcher,PASS,pass,
+30249,Under the Setting Sun,PASS,pass,
+30251,"Vyraxxis, the Krik'thik Swarm-Lord",FAIL,tester: bot busy or could not get there,accept: cannot travel to 58919 'Anji Autumnlight' on map 870
+30264,Enemy at the Gates,FAIL,tester: bot busy or could not get there,accept: cannot travel to 58919 'Anji Autumnlight' on map 870
+30265,Sparkle in the Eye,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59343 'Ren Firetongue' on map 870
+30283,A Smashing Impression,FAIL,tester: bot busy or could not get there,accept: cannot travel to 58469 'Ren Firetongue' on map 870
+30284,A Thousand Pointy Teeth,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59343 'Ren Firetongue' on map 870
+30285,Wu Kao Scouting Reports,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59337 'Sun Tenderheart' on map 870
+30286,Backed Into a Corner,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59337 'Sun Tenderheart' on map 870
+30287,Mogu Make Poor House Guests,FAIL,tester: bot busy or could not get there,accept: cannot travel to 58911 'Rook Stonetoe' on map 870
+30288,"My Town, It's On Fire Again",FAIL,tester: bot busy or could not get there,accept: cannot travel to 59336 'Mayor Shiyo' on map 870
+30289,Freeing Mind and Body,FAIL,tester: bot busy or could not get there,accept: cannot travel to 58911 'Rook Stonetoe' on map 870
+30290,Stonebound Killers,FAIL,tester: bot busy or could not get there,accept: cannot travel to 58911 'Rook Stonetoe' on map 870
+30291,Stunning Display,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59343 'Ren Firetongue' on map 870
+30297,Baolai the Immolator,FAIL,tester: bot busy or could not get there,accept: cannot travel to 58911 'Rook Stonetoe' on map 870
+30298,Painting the Ruins Red,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59332 'Leven Dawnblade' on map 870
+30299,No Stone Unturned,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59334 'Sun Tenderheart' on map 870
+30300,The Key to Success,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59334 'Sun Tenderheart' on map 870
+30301,Offering a Warm Welcome,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59332 'Leven Dawnblade' on map 870
+30304,Hard as a Rock,FAIL,tester: bot busy or could not get there,accept: cannot travel to 58504 'Kun Autumnlight' on map 870
+30305,He Knows What He's Doing,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59333 'Rook Stonetoe' on map 870
+30313,The Moving Mists,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59342 'He Softfoot' on map 870
+30314,The Displaced Paleblade,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59342 'He Softfoot' on map 870
+30338,A Weighty Task,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59343 'Ren Firetongue' on map 870
+30339,Getting your Hands Dirty,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: the test ran out of time
+30340,Stick in the Mud,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59341 'Merchant Tantan' on map 870
+30341,Under Watchful Eyes,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59342 'He Softfoot' on map 870
+30342,"Fiery Tongue, Fragile Feet",FAIL,tester: bot busy or could not get there,accept: cannot travel to 59343 'Ren Firetongue' on map 870
+30375,Sea Snakes,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+30385,Setting Sun Garrison,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59338 'Che Wildwalker' on map 870
+30444,No Reprieve,PASS,pass,
+30481,Carved in Stone,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59333 'Rook Stonetoe' on map 870
+30482,The Soul-Gatherer,FAIL,tester: bot busy or could not get there,accept: cannot travel to 58470 'He Softfoot' on map 870
+30631,The Shrine of Seven Stars,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+30639,The Secrets of Guo-Lai,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59340 'Leven Dawnblade' on map 870
+30640,Battle Spear of the Thunder King,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59905 'Zhi the Harmonious' on map 870
+30641,Battle Helm of the Thunder King,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59905 'Zhi the Harmonious' on map 870
+30642,Battle Axe of the Thunder King,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59905 'Zhi the Harmonious' on map 870
+30643,The Mogu's Message,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59340 'Leven Dawnblade' on map 870
+30649,The Shrine of Two Moons,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+30961,Savior of the Inkgill,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+31148,Novice Elreth,FAIL,tester: bot busy or could not get there,"accept: cannot travel to 63272 'Ting, Strong of Stomach' on map 0"
+31174,The Dread Vos,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+31240,Guo-Lai Infestation,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59343 'Ren Firetongue' on map 870
+31242,Mistfall Village,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+31243,Attack on Mistfall Village,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+31244,Guo-Lai Encampment,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59343 'Ren Firetongue' on map 870
+31245,Mistfall Village,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59343 'Ren Firetongue' on map 870
+31246,Attack on Mistfall Village,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59343 'Ren Firetongue' on map 870
+31247,Setting Sun Garrison,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59343 'Ren Firetongue' on map 870
+31249,Mistfall Village,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+31250,Setting Sun Garrison,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+31293,Mogu Make Poor House Guests,FAIL,tester: bot busy or could not get there,accept: cannot travel to 58911 'Rook Stonetoe' on map 870
+31294,The Ruins of Guo-Lai,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59338 'Che Wildwalker' on map 870
+31295,Mogu within the Ruins of Guo-Lai,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59338 'Che Wildwalker' on map 870
+31296,The Ruins of Guo-Lai,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59337 'Sun Tenderheart' on map 870
+31297,Setting Sun Garrison,FAIL,tester: bot busy or could not get there,accept: cannot travel to 59337 'Sun Tenderheart' on map 870
+31541,Set in Jade,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 87814 (no creature drops it and no chest holds it directly) 0/1
+31543,Portrait of a Lady,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 88806 (no creature drops it and no chest holds it directly) 0/1
+31544,A Tribute to the Dead,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 87831 (no creature drops it and no chest holds it directly) 0/1
+31548,Learning the Ropes,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63075 'Grady Bannson' on map 0
+31549,On The Mend,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63075 'Grady Bannson' on map 0
+31551,Got one!,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63075 'Grady Bannson' on map 0
+31556,Learning the Ropes,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63077 'Lehna' on map 530
+31568,On The Mend,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63077 'Lehna' on map 530
+31569,Got one!,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63077 'Lehna' on map 530
+31572,On The Mend,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63061 'Narzak' on map 1
+31573,Learning the Ropes,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63067 'Naleen' on map 1
+31574,On The Mend,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63067 'Naleen' on map 1
+31575,Got one!,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63067 'Naleen' on map 1
+31576,Learning the Ropes,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63073 'Ansel Fincap' on map 0
+31577,On The Mend,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63073 'Ansel Fincap' on map 0
+31578,Got one!,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63073 'Ansel Fincap' on map 0
+31580,On The Mend,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63080 'Jarson Everlong' on map 530
+31581,Got one!,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63080 'Jarson Everlong' on map 530
+31586,On The Mend,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63086 'Matty' on map 1
+31587,Got one!,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63086 'Matty' on map 1
+31679,Extending Our Coverage,FAIL,script work,accept: the quest did not enter the log; accepting it did not put it in the log: needs a look in game
+31824,Level Up!,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63080 'Jarson Everlong' on map 530
+31831,Level Up!,FAIL,tester: bot busy or could not get there,accept: cannot travel to 63067 'Naleen' on map 1
+31877,The Inkmasters of the Arboretum,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+31970,Grand Master Obalis,FAIL,tester: bot busy or could not get there,accept: cannot travel to 66824 'Obalis' on map 1
+31971,Grand Master Obalis,FAIL,tester: bot busy or could not get there,accept: cannot travel to 66824 'Obalis' on map 1
+31972,Brok,FAIL,tester: bot busy or could not get there,accept: cannot travel to 66819 'Brok' on map 1
+31975,The Returning Champion,FAIL,tester: bot busy or could not get there,accept: cannot travel to 66466 'Stone Cold Trixxy' on map 1
+31985,The Triumphant Return,FAIL,tester: bot busy or could not get there,accept: cannot travel to 66824 'Obalis' on map 1
+31986,The Triumphant Return,FAIL,tester: bot busy or could not get there,accept: cannot travel to 66824 'Obalis' on map 1
+32105,Pristine Monument Ledger,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 89209)
+32107,Flying Tiger Gourami,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+32130,"Good Luck, Have Fun",FAIL,tester: bot busy or could not get there,"accept: cannot travel to 67402 'Zazzix ""Toasty"" Sparkrocket' on map 870"
+32131,We Require More Minerals!,FAIL,tester: bot busy or could not get there,"accept: cannot travel to 67402 'Zazzix ""Toasty"" Sparkrocket' on map 870"
+32132,Worker Harassment,FAIL,tester: bot busy or could not get there,accept: cannot travel to 67628 'Shademaster Kiryn' on map 870
+32133,Sentry Wards,FAIL,tester: bot busy or could not get there,accept: cannot travel to 67628 'Shademaster Kiryn' on map 870
+32134,Hard Counter,FAIL,tester: bot busy or could not get there,"accept: cannot travel to 67402 'Zazzix ""Toasty"" Sparkrocket' on map 870"
+32135,Hero Killer,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: the bot died 3 times
+32142,We Will Rock You,PASS,pass,
+32144,Under Pressure,PASS,pass,
+32145,Don't Lose Your Head,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - kill 67435 'Or'Dac' 0/1
+32146,Hammer to Fall,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - kill 67399 'Heavy Mook' 0/5
+32148,Attack! Move!,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: the bot died 3 times
+32149,Resource Gathering,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - collect item 91907 0/12
+32150,Supply Block,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: the bot died 3 times
+32151,Tower Defense,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - collect item 93022 0/20
+32152,Siege Damage,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - collect item 92493 0/1
+32153,Hero Killer,PASS,pass,
+32154,Burn Out!,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - kill 68784 'Northeastern Fuel Tank' 0/1
+32156,It's Only Right,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 93009 (no creature drops it and no chest holds it directly) 0/7
+32157,The Only Good Goblin...,FAIL,tester: bot busy or could not get there,accept: could not reach 67386 'Sky Admiral Rogers'
+32158,Two Step Program,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: the bot died 3 times
+32181,Beastmaster's Quarry: The Crane,FAIL,by design,accept: starter 67503 'Ancient Bloodcrown Crane' has no spawn the bot can use; the caught beast is summoned by the Beastmaster's Hunt daily; it is not a spawn
+32182,Beastmaster's Quarry: The Tiger,FAIL,by design,accept: starter 67498 'Krasari Elder' has no spawn the bot can use; as 32181
+32183,Beastmaster's Quarry: The Crab,FAIL,by design,accept: starter 67508 'Colossal Viseclaw' has no spawn the bot can use; as 32181
+32184,Beastmaster's Quarry: The Crane,FAIL,by design,accept: starter 67503 'Ancient Bloodcrown Crane' has no spawn the bot can use; as 32181
+32185,Beastmaster's Quarry: The Tiger,FAIL,by design,accept: starter 67498 'Krasari Elder' has no spawn the bot can use; as 32181
+32186,Beastmaster's Quarry: The Crab,FAIL,by design,accept: starter 67508 'Colossal Viseclaw' has no spawn the bot can use; as 32181
+32292,Forge Ahead!,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: the bot died 3 times
+32314,Slaughter Selenora,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+32318,Regeneration Takes Time,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 92499 (no creature drops it and no chest holds it directly) 0/10
+32320,The Horde Is Family,FAIL,script work,objectives: no progress in 300s on - kill 68342 'Kor'kron Soulbreaker' 0/1 (nothing for it is spawned); Kor'kron Soulbreaker 68342 has no spawn in any source (scenario or summon)
+32327,The Darnassus Mission,FAIL,script work,objectives: no progress in 300s on - kill 68988 'Divine Bell Kill Credit' 0/1 (nothing for it is spawned); Divine Bell Kill Credit is a marker given by a script
+32328,Victorious Return,FAIL,by design,"accept: 68077 'Fanlyr Silverthorn' is not at its spawn point (dead, despawned, or in a phase the bot is not in); Fanlyr Silverthorn is a single spawn; the bot was Horde for an Alliance quest"
+32336,The Handle,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 92561 (no creature drops it and no chest holds it directly) 0/1
+32337,The Head,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 92560 (no creature drops it and no chest holds it directly) 0/1
+32338,The Harmonic Ointment,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 92562 (no creature drops it and no chest holds it directly) 0/1
+32352,A Gathering Storm,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - kill 68284 'Sha-Touched Grunt' 0/6
+32369,Secrets of the Past,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+32372,De-Subjugation,FAIL,script work,objectives: no progress in 300s on - kill 68041 'Kor'kron Overseer' 0/10 (nothing for it is spawned); Kor'kron Overseer 68041 has no spawn in any source
+32399,Breath of Darkest Shadow,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: no progress in 300s on - kill 68225 'Ishi' 0/1
+32413,A Return to Krasarang,FAIL,tester: bot busy or could not get there,accept: cannot travel to 68586 'Grand Magister Rommath' on map 1106
+32416,Jaina's Resolution,FAIL,script work,objectives: no progress in 300s on - kill 68677 'Lady Jaina Proudmoore' 0/1 (nothing for it is spawned); Lady Jaina Proudmoore 68677 has no spawn in any source (scenario)
+32417,Sewer Cleaning,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 68687 'Vereesa Windrunner' has no spawn the bot can use
+32418,Unfair Trade,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 68687 'Vereesa Windrunner' has no spawn the bot can use
+32419,Nowhere to Hide,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 68687 'Vereesa Windrunner' has no spawn the bot can use
+32420,Cashing Out,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 68687 'Vereesa Windrunner' has no spawn the bot can use
+32421,Nowhere to Run,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 68687 'Vereesa Windrunner' has no spawn the bot can use
+32423,What Had To Be Done,PASS,pass,
+32440,Whispering Pandaren Spirit,FAIL,fixed in step 5,accept: starter 68464 'Whispering Pandaren Spirit' has no spawn the bot can use
+32446,Dis-Assembly Required,SKIPPED,"tester: needs a player (item use, chain, class)",objectives: a bot cannot do this one - collect item 93179 (no creature drops it and no chest holds it directly) 0/6
+32451,Send A Message,FAIL,tester: bot busy or could not get there,accept: could not get to the spawn point of 68908 'Amber Kearnen'
+32452,And Then There Were Goblins,FAIL,tester: bot busy or could not get there,accept: cannot travel to 68908 'Amber Kearnen' on map 870
+32461,The Order of the Cloud Serpent,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+32516,The Bloodletter,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+32569,Trailing Light in the Dark,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest (it starts from item 92060)
+32584,Encroaching Force,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: the bot died 3 times
+32585,Encroaching Force,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: the bot died 3 times
+32587,Forge Ahead!,FAIL,"tester: bot could not finish (deaths, time, farming)",objectives: the bot died 3 times
+32630,Chief Engineer Jard's Journal,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+32722,Forge Ahead!,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+32724,Forge Ahead!,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+32808,A Little Field Work,FAIL,script work,"objectives: no progress in 300s on - kill 71026 '""A Little Field Work"" Kill Credit' 0/1 (nothing for it is spawned); kill-credit marker given by a script"
+32809,Gathering Intelligence,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 71027 'Amber Kearnen' has no spawn the bot can use
+32810,The Darkspear Rebellion,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 71027 'Amber Kearnen' has no spawn the bot can use
+32811,Battlefield: Barrens,FAIL,tester: bot busy or could not get there,accept: cannot travel to 70978 'Vol'jin' on map 1
+32812,The Darkspear Rebellion,FAIL,tester: bot busy or could not get there,accept: cannot travel to 61962 'Lorewalker Cho' on map 870
+32813,Battle of Sen'jin Village,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 71148 'Vol'jin' has no spawn the bot can use
+32814,Battle of Razor Hill,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 71148 'Vol'jin' has no spawn the bot can use
+32819,Battlefield: Barrens,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 71148 'Vol'jin' has no spawn the bot can use
+32859,Ty'thar,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 70752 'Card Trader Leila' has no spawn the bot can use
+32861,Cloak of Virtue,FAIL,tester: bot busy or could not get there,accept: cannot travel to 71424 'Wrathion' on map 870
+32862,Battlefield: Barrens,FAIL,tester: bot busy or could not get there,accept: cannot travel to 71333 'Ki'ta Arrowtusk' on map 1
+32867,Vol'jin of the Darkspear,FAIL,by design,"accept: 71333 'Ki'ta Arrowtusk' is not at its spawn point (dead, despawned, or in a phase the bot is not in); Ki'ta Arrowtusk stands in the Darkspear Rebellion phases (2291/2292)"
+32870,Preparing to Strike,PASS,pass,
+32871,Vol'jin of the Darkspear,FAIL,tester: bot busy or could not get there,accept: cannot travel to 71320 'Zen'tabra' on map 1
+32872,Battlefield: Barrens,FAIL,tester: bot busy or could not get there,accept: cannot travel to 71333 'Ki'ta Arrowtusk' on map 1
+32892,War is Coming,FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest
+32895,The Road to War,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 71336 'Gleep Chatterswitch' has no spawn the bot can use
+32896,The Road to War,FAIL,tester: no giver spawn this bot can use (other faction or phase),accept: starter 71483 'Abrogar Dusthoof' has no spawn the bot can use
+33139,"Secrets Lost, Forever?",FAIL,"not an NPC starter (item, spell, script or removed)",accept: no creature or object starts the quest

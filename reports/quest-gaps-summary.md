@@ -195,3 +195,40 @@ starters, 3.3.5 / 4.4.2 / 12.1.0), pandaria, LoA, the item tables (an item that 
 - **Still open (29):** 23 Mists quests with no data anywhere (Jewelcrafting "The Finer Things" 12, warlock 32311 /
   32313 / 32314, Forge Ahead! 32722 / 32724, 30961, 31289, 31877, 32369, 32630, 33139) and the 6 the owner chose to leave
   (Headless Horseman 4, 30765, 33087).
+
+## Step 5: can the quests be done? (2026-12-08, playerbots play-tester)
+
+Two passes with the fork's playerbots play-tester on the Development realm:
+- **The tester's own findings** (`characters_dev.playerbots_findings`) were rechecked against `world_dev`
+  (`skyfire_port_plan/tools/questgap/05_findings_recheck.sql`). Four quest enders existed but were spawned nowhere:
+  Krokk 33889 (13808), Stikwad 34512 (13879), Horzak Zignibble 35091 (14162) and John J. Keeshan 43184 (26567, 26607).
+  They are placed from pandaria / LoA (Keeshan is phased by aura in TrinityCore; here he stands plainly, as in pandaria
+  and LoA). Most objectives "with nothing spawned" are kill-credit markers or script summons (Discovered Pandaria,
+  Witness, Defend Amberstill Ranch, Darrowshire Spirit) and stay unspawned on purpose.
+- **A directed test of every gap quest** (268 solo quests touched by the `quest_gap_*` SQL, `.playerbots test quest`).
+  Each result is in `quest-gaps-step5.csv` with a category. Two more givers had no spawn at all: Cassius the White 45669
+  (27637, TrinityCore 12.1.0) and the Whispering Pandaren Spirit 68464 (32440, pandaria). Both are placed.
+
+All six are in `sql/pending_updates/world/quest_gap_step5_ender_spawns.sql`.
+
+| Result (235 quests with a result) | Quests |
+| --- | ---: |
+| Pass (accepted, done and turned in by a bot) | 14 |
+| Fixed in step 5 (giver had no spawn) | 2 (+4 enders from the findings) |
+| Not an NPC starter (an item, spell or script starts it, or removed) | 65 |
+| By design (phased giver, summoned beast) | 12 |
+| Script work (objective is a script credit or a creature no source spawns) | 8 |
+| Tester limits: bot busy, in combat or in flight, could not get there | 85 |
+| Tester limits: no giver spawn the bot can use (other faction or phase) | 13 |
+| Tester limits: needs a player (use an item, chain, class) | 12 |
+| Tester limits: bot could not finish (deaths, time-out, slow farming) | 24 |
+
+No data gap was found in the item objectives the bots timed out on: every item drops from a spawned creature or chest.
+Script work left for later: Brazier Fire 63787 (30192), Pandaren Gravestone Credit (30238), Kor'kron Soulbreaker
+(32320), Divine Bell Kill Credit (32327), Kor'kron Overseer (32372), Lady Jaina 68677 (32416), "A Little Field Work"
+credit (32808), and 31679, which the bot accepted but which did not enter the log. Tester improvements that would turn
+most "tester limits" into real results: pick a bot of the quest's side, wait for a bot to leave combat or flight
+instead of failing, and give the test more time for farming quests.
+
+The Whispering Pandaren Spirit has faction 14 (hostile) from an earlier LoA template sync; all sources agree, but its
+three sibling spirits are friendly here. Check in game that a player can take 32440 from it.
