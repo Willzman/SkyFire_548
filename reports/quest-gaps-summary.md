@@ -185,7 +185,7 @@ starters, 3.3.5 / 4.4.2 / 12.1.0), pandaria, LoA, the item tables (an item that 
     32107 / 31443); 26565 "A Furious Catch (REMOVED)"; 8979 / 9024 (Love is in the Air hunches between removed quests);
     32360 (5.1 placeholder "To Be Continued in Patch 5.2"); 11691 / 11696 (old Ahune flow, only TrinityCore 3.3.5 starts
     them).
-  - 24 **likely removed**: pre-Mists quests with no starter in any TrinityCore from 3.3.5 to 12.1.0, Questie, pandaria
+  - 22 **likely removed**: pre-Mists quests with no starter in any TrinityCore from 3.3.5 to 12.1.0, Questie, pandaria
     or LoA. Isle of Quel'Danas phase dailies (9), Argent Tournament building quests (2), old Midsummer (3), and
     single breadcrumbs. These are the least certain; any can come back if a source turns up.
 - **Not given by an NPC (24), in `quest-gaps-scripted.csv` and out of the count:** 12 reward or tracking quests the game
