@@ -1,0 +1,360 @@
+quest_id,title,level,zone_or_sort,zone_name,missing,status,details
+29541,Take Care of It,85,0,,both,start: no source; end: no source,
+30961,Savior of the Inkgill,0,0,,starter,start: no source,
+31274,Raid Finder (1st),90,0,,both,start: no source; end: no source,
+31275,Raid Finder (Nth),90,0,,both,start: no source; end: no source,
+31464,Opposing Faction Leader Defeated,0,0,,both,start: no source; end: no source,
+31987,Theramore,85,0,,both,start: no source; end: no source,
+31988,Daily Selected Scenario,90,0,,both,start: no source; end: no source,
+32097,Short-Supply Reward,90,0,,both,start: no source; end: no source,
+32897,Daily Selected Scenario,90,0,,both,start: no source; end: no source,
+33233,Short-Supply Reward,90,0,,both,start: no source; end: no source,
+13255,Proof of Demise: Herald Volazj,80,4494,Ahn'kahet: The Old Kingdom,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+13921,He Who Would Be Forgiven,23,331,Ashenvale,starter,start: blocked: giver unspawned or missing,giver 100055  (Questie (MoP)): giver not in world_dev creature_template
+13254,Proof of Demise: Anub'arak,80,4277,Azjol-Nerub,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+31548,Learning the Ropes,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63075 Grady Bannson (Questie (MoP)): no spawn in world_dev
+31549,On The Mend,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63075 Grady Bannson (Questie (MoP)): no spawn in world_dev
+31551,Got one!,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63075 Grady Bannson (Questie (MoP)): no spawn in world_dev
+31556,Learning the Ropes,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63077 Lehna (Questie (MoP)): no spawn in world_dev
+31568,On The Mend,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63077 Lehna (Questie (MoP)): no spawn in world_dev
+31569,Got one!,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63077 Lehna (Questie (MoP)): no spawn in world_dev
+31573,Learning the Ropes,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63067 Naleen (Questie (MoP)): no spawn in world_dev
+31574,On The Mend,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63067 Naleen (Questie (MoP)): no spawn in world_dev
+31575,Got one!,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63067 Naleen (Questie (MoP)): no spawn in world_dev
+31576,Learning the Ropes,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63073 Ansel Fincap (Questie (MoP)): no spawn in world_dev
+31577,On The Mend,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63073 Ansel Fincap (Questie (MoP)): no spawn in world_dev
+31578,Got one!,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63073 Ansel Fincap (Questie (MoP)): no spawn in world_dev
+31580,On The Mend,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63080 Jarson Everlong (Questie (MoP)): no spawn in world_dev
+31581,Got one!,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63080 Jarson Everlong (Questie (MoP)): no spawn in world_dev
+31824,Level Up!,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63080 Jarson Everlong (Questie (MoP)): no spawn in world_dev
+31831,Level Up!,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 63067 Naleen (Questie (MoP)): no spawn in world_dev
+31970,Grand Master Obalis,-1,-394,Battle Pets,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 66824 Obalis (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 66824 Obalis (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31971,Grand Master Obalis,-1,-394,Battle Pets,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 66824 Obalis (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 66824 Obalis (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31972,Brok,-1,-394,Battle Pets,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 66819 Brok (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 66819 Brok (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31973,Bordin Steadyfist,-1,-394,Battle Pets,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 66815 Bordin Steadyfist (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 66815 Bordin Steadyfist (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31974,Goz Banefury,-1,-394,Battle Pets,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 66822 Goz Banefury (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 66822 Goz Banefury (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31975,The Returning Champion,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 66466 Stone Cold Trixxy (Questie (MoP)): no spawn in world_dev
+31985,The Triumphant Return,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 66824 Obalis (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31986,The Triumphant Return,-1,-394,Battle Pets,starter,start: blocked: giver unspawned or missing,giver 66824 Obalis (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31694,Hisingen Blues,-1,4471,Bernau's Happy Fun Land,both,start: no source; end: blocked: giver unspawned or missing,giver 61665 Marcio's Test Gangster (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+11513,Intercepting the Mana Cells,70,3522,Blade's Edge Mountains,starter,start: no source,
+25228,Prophecies Of Doom,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39448 Blood Guard Torek (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25253,Prophecies Of Doom,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39508 Captain Anton (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25282,Signs Of The Times,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39508 Captain Anton (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25288,Infiltrating The Cult,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39827 Overseer Jintak (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25290,Infiltrating the Cult,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 40098 Overseer Sylandra (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25293,The Missing,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39448 Blood Guard Torek (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25343,The Master's Plan,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39827 Overseer Jintak (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25347,The Doomsday Plan,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39448 Blood Guard Torek (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25348,Thwarting Twilight's Hammer,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39448 Blood Guard Torek (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25351,Alert Our Leaders,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 4949 Thrall (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25380,Spreading The Word,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39827 Overseer Jintak (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25414,The Missing,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39508 Captain Anton (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25415,Spreading The Word,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 40098 Overseer Sylandra (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25416,The Master's Plan,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 40098 Overseer Sylandra (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25417,The Doomsday Plan,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39508 Captain Anton (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25418,Thwarting Twilight's Hammer,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39508 Captain Anton (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25425,Warn King Wrynn,-1,-23,Cataclysm,starter,start: no source,
+27741,Show Me Your Papers,-1,-23,Cataclysm,starter,start: no source,
+27749,Arrest the Infiltrators,-1,-23,Cataclysm,starter,start: no source,
+27767,Back Under Cover,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 40098 Overseer Sylandra (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+27780,I Said the Words...,-1,-23,Cataclysm,starter,start: no source,
+27799,I Said the Words...,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39448 Blood Guard Torek (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+27800,Back Under Cover,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39827 Overseer Jintak (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+27801,Show Me Your Papers,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39448 Blood Guard Torek (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+27802,Arrest the Infiltrators,-1,-23,Cataclysm,both,start: no source; end: blocked: giver unspawned or missing,giver 39448 Blood Guard Torek (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+10960,When I Grow Up...,-1,-378,Children's Week,starter,start: blocked: giver unspawned or missing,giver 22817 Blood Elf Orphan (Questie (MoP)): no spawn in world_dev
+33021,"Secrets Lost, Forever?",90,-304,Cooking,starter,start: blocked: giver unspawned or missing,giver 110020  (Questie (MoP)): giver not in world_dev creature_template
+33025,NC S2 Q2,90,-304,Cooking,both,start: no source; end: no source,
+33139,"Secrets Lost, Forever?",90,-304,Cooking,starter,start: no source,
+1133,Journey to Astranaar,20,148,Darkshore,starter,start: no source,
+26757,The Bounty of Teldrassil,10,148,Darkshore,starter,start: no source,
+26756,Nessa Shadowsong,10,1657,Darnassus,starter,start: no source,
+10999,"One Shot, One Kill",1,151,Designer Island,both,start: no source; end: blocked: giver unspawned or missing,giver 23003 Joe Rumsey (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2): no spawn in world_dev
+13996,Can You Get This Quest While I'm In Combat?,80,151,Designer Island,both,start: no source; end: blocked: giver unspawned or missing,giver 34434 ELM Daze Target (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+13997,If You're Reading This While I'm In Combat...,80,151,Designer Island,both,start: no source; end: blocked: giver unspawned or missing,giver 34434 ELM Daze Target (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+29531,Kill Stuff,85,151,Designer Island,both,start: no source; end: blocked: giver unspawned or missing,giver 54619 Quest Wizard (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+7507,Foror's Compendium,60,2557,Dire Maul,starter,start: no source,
+7508,The Forging of Quel'Serrar,60,2557,Dire Maul,starter,start: no source,
+12023,Sweeter Revenge,73,65,Dragonblight,both,start: no source; end: no source,
+13249,Proof of Demise: The Prophet Tharon'ja,80,4196,Drak'Tharon Keep,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+31174,The Dread Vos,90,6138,Dread Wastes,starter,start: no source,
+13692,The Sword and the Sea,80,-101,Fishing,starter,start: no source,
+26565,A Furious Catch (REMOVED),-1,-101,Fishing,starter,start: no source,
+32107,Flying Tiger Gourami,-1,-101,Fishing,starter,start: no source,
+13524,Escape from Silverbrook,74,394,Grizzly Hills,starter,start: no source,
+13250,Proof of Demise: Gal'darah,80,4416,Gundrak,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+11392,Call the Headless Horseman,80,-21,Hallow's End,starter,start: blocked: giver unspawned or missing,giver 186267 Pumpkin Shrine (Questie (MoP)): no spawn in world_dev
+11401,Call the Headless Horseman,-1,-21,Hallow's End,starter,start: blocked: giver unspawned or missing,giver 186267 Pumpkin Shrine (Questie (MoP)): no spawn in world_dev
+11404,Call the Headless Horseman,-1,-21,Hallow's End,starter,start: no source,
+11405,Call the Headless Horseman,-1,-21,Hallow's End,starter,start: blocked: giver unspawned or missing,giver 186267 Pumpkin Shrine (TrinityCore TDB 3.3.5): no spawn in world_dev
+13244,Timear Foresees Titanium Vanguards in your Future!,80,4272,Halls of Lightning,starter,start: held back or rejected,"held/rejected 31439 Archmage Timear (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+13253,Proof of Demise: Loken,80,4272,Halls of Lightning,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+13252,Proof of Demise: Sjonnir The Ironshaper,80,4264,Halls of Stone,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+13378,Chief Engineer Copperclaw,80,210,Icecrown,starter,start: no source,
+14447,Takes One to Know One,80,210,Icecrown,starter,start: no source,
+14448,Takes One to Know One,80,210,Icecrown,starter,start: no source,
+11496,The Sanctum Wards,70,4080,Isle of Quel'Danas,starter,start: no source,
+11524,Erratic Behavior,70,4080,Isle of Quel'Danas,starter,start: no source,
+11532,Distraction at the Dead Scar,70,4080,Isle of Quel'Danas,starter,start: no source,
+11535,Making Ready,70,4080,Isle of Quel'Danas,starter,start: no source,
+11539,Taking the Harbor,70,4080,Isle of Quel'Danas,starter,start: no source,
+11542,Intercept the Reinforcements,70,4080,Isle of Quel'Danas,starter,start: no source,
+11545,A Charitable Donation,70,4080,Isle of Quel'Danas,starter,start: no source,
+32205,Gather Scout Reports,90,6507,Isle of Thunder,both,start: no source; end: no source,
+32292,Forge Ahead!,90,6507,Isle of Thunder,ender,end: blocked: giver unspawned or missing,giver 70551 Scout Captain Elsia (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32492,Destroy Cauldrons,90,6507,Isle of Thunder,both,start: no source; end: no source,
+32516,The Bloodletter,90,6507,Isle of Thunder,starter,start: no source,
+32569,Trailing Light in the Dark,90,6507,Isle of Thunder,starter,start: no source,
+32570,Gather Scout Reports,90,6507,Isle of Thunder,both,start: no source; end: no source,
+32587,Forge Ahead!,90,6507,Isle of Thunder,ender,end: blocked: giver unspawned or missing,giver 70552 Scout Captain Daelin (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32722,Forge Ahead!,90,6507,Isle of Thunder,both,start: no source; end: blocked: giver unspawned or missing,giver 70551 Scout Captain Elsia (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32724,Forge Ahead!,90,6507,Isle of Thunder,both,start: no source; end: blocked: giver unspawned or missing,giver 70552 Scout Captain Daelin (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31545,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31557,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31558,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31559,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31560,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31561,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31562,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31563,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31564,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31565,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31566,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+31567,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
+25631,Caught Off-Guard,81,4815,Kelp'thar Forest,starter,start: no source,
+25632,Swift Approach,81,4815,Kelp'thar Forest,both,start: no source; end: blocked: giver unspawned or missing,giver 40917 Legionnaire Nazgrim (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+25633,An Occupation of Time,81,4815,Kelp'thar Forest,starter,start: no source,
+25634,A Better Vantage,81,4815,Kelp'thar Forest,starter,start: no source,
+24521,Report for Tryouts,3,4737,Kezan,starter,start: no source,
+30125,Profit Mastery,86,6134,Krasarang Wilds,both,start: no source; end: blocked: giver unspawned or missing,giver 58158 Daggle Bombstrider (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30126,Crane Mastery,86,6134,Krasarang Wilds,both,start: no source; end: blocked: giver unspawned or missing,giver 58158 Daggle Bombstrider (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30180,Labor for Labor,86,6134,Krasarang Wilds,starter,start: no source,
+30375,Sea Snakes,87,6134,Krasarang Wilds,both,start: no source; end: blocked: giver unspawned or missing,giver 58609 Anduin Wrynn (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30660,The Ordo Warbringer,87,5841,Kun-Lai Summit,starter,start: no source,
+30661,The Ordo Warbringer,87,5841,Kun-Lai Summit,starter,start: no source,
+30765,Regaining Honor,88,5841,Kun-Lai Summit,both,start: no source; end: blocked: giver unspawned or missing,giver 60515 Wu Kao Hsieh (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32142,We Will Rock You,90,-396,Landfall,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 67386 Sky Admiral Rogers (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template | giver 67386 Sky Admiral Rogers (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32146,Hammer to Fall,90,-396,Landfall,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 67386 Sky Admiral Rogers (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template | giver 67386 Sky Admiral Rogers (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32157,The Only Good Goblin...,90,-396,Landfall,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 67386 Sky Admiral Rogers (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template | giver 67386 Sky Admiral Rogers (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32181,Beastmaster's Quarry: The Crane,90,-396,Landfall,starter,start: blocked: giver unspawned or missing,giver 67503 Ancient Bloodcrown Crane (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32182,Beastmaster's Quarry: The Tiger,90,-396,Landfall,starter,start: blocked: giver unspawned or missing,giver 67498 Krasari Elder (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32183,Beastmaster's Quarry: The Crab,90,-396,Landfall,starter,start: blocked: giver unspawned or missing,giver 67508 Colossal Viseclaw (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32184,Beastmaster's Quarry: The Crane,90,-396,Landfall,starter,start: blocked: giver unspawned or missing,giver 67503 Ancient Bloodcrown Crane (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32185,Beastmaster's Quarry: The Tiger,90,-396,Landfall,starter,start: blocked: giver unspawned or missing,giver 67438  (Questie (MoP)): giver not in world_dev creature_template | giver 67498 Krasari Elder (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32186,Beastmaster's Quarry: The Crab,90,-396,Landfall,starter,start: blocked: giver unspawned or missing,giver 67508 Colossal Viseclaw (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32369,Secrets of the Past,90,-396,Landfall,starter,start: no source,
+32451,Send A Message,90,-396,Landfall,ender,end: blocked: giver unspawned or missing,giver 67386 Sky Admiral Rogers (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32452,And Then There Were Goblins,90,-396,Landfall,ender,end: blocked: giver unspawned or missing,giver 67386 Sky Admiral Rogers (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32870,Preparing to Strike,90,-344,Legendary,starter,start: blocked: giver unspawned or missing,giver 71426 Wrathion (Questie (MoP)): no spawn in world_dev
+33087,Meet Me Back at the Inn,90,-344,Legendary,starter,start: blocked: giver unspawned or missing,giver 71426 Wrathion (Questie (MoP)): no spawn in world_dev
+9319,A Light in Dark Places,-1,-369,Midsummer,starter,start: no source,
+9322,Wild Fires in Kalimdor,-1,-369,Midsummer,both,start: no source; end: blocked: giver unspawned or missing,giver 16788 Festival Flamekeeper (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2): no spawn in world_dev
+9323,Wild Fires in the Eastern Kingdoms,-1,-369,Midsummer,both,start: no source; end: blocked: giver unspawned or missing,giver 16788 Festival Flamekeeper (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2): no spawn in world_dev
+9367,The Festival of Fire,-1,-369,Midsummer,starter,start: no source,
+9368,The Festival of Fire,-1,-369,Midsummer,starter,start: no source,
+9386,A Light in Dark Places,-1,-369,Midsummer,both,start: no source; end: blocked: giver unspawned or missing,giver 16788 Festival Flamekeeper (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2): no spawn in world_dev
+9388,Flickering Flames in Kalimdor,25,-369,Midsummer,both,start: no source; end: blocked: giver unspawned or missing,giver 16788 Festival Flamekeeper (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2): no spawn in world_dev
+9389,Flickering Flames in the Eastern Kingdoms,25,-369,Midsummer,both,start: no source; end: blocked: giver unspawned or missing,giver 16788 Festival Flamekeeper (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2): no spawn in world_dev
+11691,Summon Ahune,70,-369,Midsummer,both,start: no source; end: blocked: giver unspawned or missing,giver 187882 Ice Stone (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5; TrinityCore TDB 4.4.2): no spawn in world_dev
+26412,The Mosh'Ogg Bounty,28,33,Northern Stranglethorn,starter,start: no source,
+7509,The Forging of Quel'Serrar,60,2159,Onyxia's Lair,starter,start: no source,
+32319,Find Thrall!,90,-397,Pandaren Campaign,ender,end: blocked: giver unspawned or missing,giver 68025 Thrall (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32320,The Horde Is Family,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 68025 Thrall (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template | giver 68025 Thrall (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32326,Insertion,90,-397,Pandaren Campaign,ender,end: blocked: giver unspawned or missing,giver 68077 Fanlyr Silverthorn (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32327,The Darnassus Mission,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 68077 Fanlyr Silverthorn (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template | giver 68077 Fanlyr Silverthorn (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32328,Victorious Return,90,-397,Pandaren Campaign,starter,start: blocked: giver unspawned or missing,giver 68077 Fanlyr Silverthorn (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32372,De-Subjugation,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 68025 Thrall (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template | giver 68025 Thrall (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32416,Jaina's Resolution,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 68651 Lady Jaina Proudmoore (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32417,Sewer Cleaning,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32418,Unfair Trade,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32419,Nowhere to Hide,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32420,Cashing Out,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32421,Nowhere to Run,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32423,What Had To Be Done,90,-397,Pandaren Campaign,starter,start: blocked: giver unspawned or missing,giver 68687 Vereesa Windrunner (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32808,A Little Field Work,90,-397,Pandaren Campaign,ender,end: blocked: giver unspawned or missing,giver 71027 Amber Kearnen (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32809,Gathering Intelligence,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 71027 Amber Kearnen (Questie (MoP)): giver not in world_dev creature_template | giver 71027 Amber Kearnen (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32810,The Darkspear Rebellion,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 71027 Amber Kearnen (Questie (MoP)): giver not in world_dev creature_template | giver 71320 Zen'tabra (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32811,Battlefield: Barrens,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 70978 Vol'jin (Questie (MoP)): giver not in world_dev creature_template | giver 70978 Vol'jin (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32812,The Darkspear Rebellion,90,-397,Pandaren Campaign,ender,end: blocked: giver unspawned or missing,giver 71333 Ki'ta Arrowtusk (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32813,Battle of Sen'jin Village,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 71148 Vol'jin (Questie (MoP)): giver not in world_dev creature_template | giver 71148 Vol'jin (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32814,Battle of Razor Hill,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 71148 Vol'jin (Questie (MoP)): giver not in world_dev creature_template | giver 70978 Vol'jin (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32817,"Complete ""Loyalty"" Scenario",90,-397,Pandaren Campaign,both,start: no source; end: no source,
+32818,"Complete ""The Dark Heart of Pandaria"" Scenario",90,-397,Pandaren Campaign,both,start: no source; end: no source,
+32819,Battlefield: Barrens,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 71148 Vol'jin (Questie (MoP)): giver not in world_dev creature_template | giver 71148 Vol'jin (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32862,Battlefield: Barrens,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 71333 Ki'ta Arrowtusk (Questie (MoP)): giver not in world_dev creature_template | giver 71333 Ki'ta Arrowtusk (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32867,Vol'jin of the Darkspear,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 71333 Ki'ta Arrowtusk (Questie (MoP)): giver not in world_dev creature_template | giver 71148 Vol'jin (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32871,Vol'jin of the Darkspear,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 71320 Zen'tabra (Questie (MoP)): no spawn in world_dev | giver 70978 Vol'jin (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32872,Battlefield: Barrens,90,-397,Pandaren Campaign,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 71333 Ki'ta Arrowtusk (Questie (MoP)): giver not in world_dev creature_template | giver 71333 Ki'ta Arrowtusk (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32895,The Road to War,90,-397,Pandaren Campaign,ender,end: blocked: giver unspawned or missing,giver 71333 Ki'ta Arrowtusk (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+32896,The Road to War,90,-397,Pandaren Campaign,ender,end: blocked: giver unspawned or missing,giver 71333 Ki'ta Arrowtusk (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev creature_template
+781,Attack on Camp Narache,4,220,Red Cloud Mesa,starter,start: no source,
+8746,Metzen the Reindeer,-1,-22,Seasonal,starter,start: no source,
+8762,Metzen the Reindeer,-1,-22,Seasonal,starter,start: no source,
+8897,"Dearest Colara,",-1,-22,Seasonal,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 16005 Lieutenant Jocryn Heldric (TrinityCore TDB 3.3.5): no spawn in world_dev | giver 16002 Colara Dean (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5; TrinityCore TDB 4.4.2): no spawn in world_dev
+8898,"Dearest Colara,",-1,-22,Seasonal,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 16009 Tormek Stoneriver (TrinityCore TDB 3.3.5): no spawn in world_dev | giver 16002 Colara Dean (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5; TrinityCore TDB 4.4.2): no spawn in world_dev
+8899,"Dearest Colara,",-1,-22,Seasonal,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 16001 Aldris Fourclouds (TrinityCore TDB 3.3.5): no spawn in world_dev | giver 16002 Colara Dean (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5; TrinityCore TDB 4.4.2): no spawn in world_dev
+8903,Dangerous Love,-1,-22,Seasonal,both,start: no source; end: blocked: giver unspawned or missing,giver 16105 Aristan Mottar (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2): no spawn in world_dev
+8904,Dangerous Love,-1,-22,Seasonal,both,start: no source; end: blocked: giver unspawned or missing,giver 16108 Fenstad Argyle (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+8979,Fenstad's Hunch,-1,-22,Seasonal,starter,start: no source,
+8980,Zinge's Assessment,-1,-22,Seasonal,ender,end: blocked: giver unspawned or missing,giver 16108 Fenstad Argyle (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5): no spawn in world_dev
+8983,Tracing the Source,-1,-22,Seasonal,ender,end: blocked: giver unspawned or missing,giver 16109 Mara Rennick (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5): no spawn in world_dev
+9024,Aristan's Hunch,-1,-22,Seasonal,starter,start: no source,
+9025,Morgan's Discovery,-1,-22,Seasonal,both,start: held back or rejected; end: blocked: giver unspawned or missing,"held/rejected 279 Morgan Pestle (Questie (MoP)): holiday quest, but the giver is spawned all year (needs a game event row) | giver 16105 Aristan Mottar (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2): no spawn in world_dev"
+9027,Tracing the Source,-1,-22,Seasonal,both,start: held back or rejected; end: blocked: giver unspawned or missing,"held/rejected 6740 Innkeeper Allison (Questie (MoP)): holiday quest, but the giver is spawned all year (needs a game event row) | giver 16106 Evert Sorisam (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5; TrinityCore TDB 4.4.2): no spawn in world_dev"
+11558,Dangerous Love,-1,-22,Seasonal,both,start: no source; end: blocked: giver unspawned or missing,giver 16108 Fenstad Argyle (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+11696,Ahune is Here!,70,-22,Seasonal,starter,start: no source,
+25961,Curious Distraction,81,5144,Shimmering Expanse,starter,start: no source,
+558,Jaina's Autograph,-1,-284,Special,starter,start: no source,
+910,Down at the Docks,-1,-284,Special,starter,start: no source,
+911,Gateway to the Frontier,-1,-284,Special,starter,start: no source,
+915,"You Scream, I Scream...",-1,-284,Special,starter,start: no source,
+925,Cairne's Hoofprint,-1,-284,Special,starter,start: no source,
+1479,The Bough of the Eternals,-1,-284,Special,both,start: no source; end: blocked: giver unspawned or missing,giver 14305 Human Orphan (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5): no spawn in world_dev
+1558,The Stonewrought Dam,-1,-284,Special,both,start: no source; end: blocked: giver unspawned or missing,giver 14305 Human Orphan (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5): no spawn in world_dev
+1687,Spooky Lighthouse,-1,-284,Special,both,start: no source; end: blocked: giver unspawned or missing,giver 14305 Human Orphan (Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5): no spawn in world_dev
+1800,Lordaeron Throne Room,-1,-284,Special,starter,start: no source,
+4822,"You Scream, I Scream...",-1,-284,Special,starter,start: no source,
+12771,Ironforge,-1,-284,Special,starter,start: held back or rejected,held/rejected 29087 Bishop Lazaril (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
+12773,Darnassus,-1,-284,Special,starter,start: held back or rejected,held/rejected 29087 Bishop Lazaril (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
+12774,Stormwind,-1,-284,Special,starter,start: held back or rejected,held/rejected 29087 Bishop Lazaril (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
+12776,The Exodar,-1,-284,Special,starter,start: held back or rejected,held/rejected 29087 Bishop Lazaril (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
+12785,Orgrimmar,-1,-284,Special,starter,start: held back or rejected,held/rejected 28318 Grand Apothecary Putress (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
+12786,Thunder Bluff,-1,-284,Special,starter,start: held back or rejected,held/rejected 28318 Grand Apothecary Putress (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
+12787,The Undercity,-1,-284,Special,starter,start: held back or rejected,held/rejected 28318 Grand Apothecary Putress (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
+12788,Silvermoon,-1,-284,Special,starter,start: held back or rejected,held/rejected 28318 Grand Apothecary Putress (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
+12809,Ironforge,-1,-284,Special,starter,start: held back or rejected,held/rejected 29087 Bishop Lazaril (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
+12812,Orgrimmar,-1,-284,Special,starter,start: held back or rejected,held/rejected 28318 Grand Apothecary Putress (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
+11520,Discovering Your Roots,70,3519,Terokkar Forest,starter,start: no source,
+32105,Pristine Monument Ledger,90,5931,The Arboretum,starter,start: no source,
+13243,Timear Foresees Infinite Agents in your Future!,80,4100,The Culling of Stratholme,starter,start: held back or rejected,"held/rejected 31439 Archmage Timear (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+13251,Proof of Demise: Mal'Ganis,80,4100,The Culling of Stratholme,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+31877,The Inkmasters of the Arboretum,90,5981,The Halfhill Market,starter,start: no source,
+29728,Explosive Evidence,86,5785,The Jade Forest,starter,start: no source,
+32461,The Order of the Cloud Serpent,90,5785,The Jade Forest,starter,start: no source,
+13246,Proof of Demise: Keristrasza,80,4265,The Nexus,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+13240,Timear Foresees Centrifuge Constructs in your Future!,80,4228,The Oculus,starter,start: held back or rejected,"held/rejected 31439 Archmage Timear (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+13247,Proof of Demise: Ley-Guardian Eregos,80,4228,The Oculus,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+29041,Welcome to Paradise,85,5706,The Steam Pools,starter,start: no source,
+29042,Kitchen Clean-Up,85,5706,The Steam Pools,starter,start: no source,
+29043,Lunch Break,85,5706,The Steam Pools,starter,start: no source,
+29044,No Child of Mine,85,5706,The Steam Pools,starter,start: no source,
+29045,Fit for a King,85,5706,The Steam Pools,starter,start: no source,
+29047,Chef's Challenge: Faewing,85,5706,The Steam Pools,starter,start: no source,
+29050,Out of Gas,85,5706,The Steam Pools,starter,start: no source,
+29055,Float My Boat,85,5706,The Steam Pools,starter,start: no source,
+29056,Fruit Round-Up,85,5706,The Steam Pools,starter,start: no source,
+29058,Roc Collection,84,5706,The Steam Pools,starter,start: no source,
+29059,Save 'Em,85,5706,The Steam Pools,both,start: no source; end: no source,
+29060,At Your Service,85,5706,The Steam Pools,starter,start: no source,
+29062,Finding the Cultist,85,5706,The Steam Pools,starter,start: no source,
+29063,Subversion,85,5706,The Steam Pools,both,start: no source; end: no source,
+29064,We Need a Boat,85,5706,The Steam Pools,starter,start: no source,
+29065,Out of This World,85,5706,The Steam Pools,starter,start: no source,
+29070,Twilight Plight,84,5706,The Steam Pools,starter,start: no source,
+29072,"Last Resort, Literally",85,5706,The Steam Pools,starter,start: no source,
+29077,What Hath Dodd Wrought,85,5706,The Steam Pools,starter,start: no source,
+32630,Chief Engineer Jard's Journal,90,6590,The Thunder Forges,starter,start: no source,
+13256,Proof of Demise: Cyanigosa,80,4415,The Violet Hold,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+32974,Rolo's Riddle,90,6757,Timeless Isle,starter,start: no source,
+13627,Jack Me Some Lumber,80,-241,Tournament,starter,start: no source,
+13681,A Chip Off the Ulduar Block,80,-241,Tournament,starter,start: no source,
+14199,Proof of Demise: The Black Knight,80,4723,Trial of the Champion,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+29809,Efficient Excavations,83,5034,Uldum,starter,start: no source,
+24718,The Mighty U'cha,53,490,Un'Goro Crater,starter,start: blocked: giver unspawned or missing,giver 100063  (Questie (MoP)): giver not in world_dev creature_template
+13245,Proof of Demise: Ingvar the Plunderer,80,206,Utgarde Keep,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+13241,Timear Foresees Ymirjar Berserkers in your Future!,80,1196,Utgarde Pinnacle,starter,start: held back or rejected,"held/rejected 31439 Archmage Timear (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+13248,Proof of Demise: King Ymiron,80,1196,Utgarde Pinnacle,starter,start: held back or rejected,"held/rejected 20735 Archmage Lan'dalock (Questie (MoP)): daily/weekly that rotates; no pool_quest pool in world_dev, so a static starter would offer them all at once"
+30200,In Ashen Webs,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 58503 Anji Autumnlight (Questie (MoP)): no spawn in world_dev
+30204,That's Not a Rock!,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58504 Kun Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58504 Kun Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30205,Runelocked,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 63266 Sinan the Dreamer (Questie (MoP)): no spawn in world_dev | giver 63266 Sinan the Dreamer (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30206,Runes in the Ruins,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 63266 Sinan the Dreamer (Questie (MoP)): no spawn in world_dev | giver 63266 Sinan the Dreamer (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30225,The Ashweb Matriarch,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58503 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58503 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30226,Blood on the Rise,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58503 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58503 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30227,"Wulon, the Granite Sentinel",90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58503 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58503 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30228,Troubling the Troublemakers,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58503 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58503 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30233,Cracklefang,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev
+30234,Vicejaw,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev
+30265,Sparkle in the Eye,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev
+30282,Burning Away the Filth,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30283,A Smashing Impression,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58469 Ren Firetongue (Questie (MoP)): no spawn in world_dev | giver 58469 Ren Firetongue (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30284,A Thousand Pointy Teeth,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev | giver 59343 Ren Firetongue (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30288,"My Town, It's On Fire Again",90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59336 Mayor Shiyo (Questie (MoP)): no spawn in world_dev | giver 59336 Mayor Shiyo (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30291,Stunning Display,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev | giver 59343 Ren Firetongue (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30292,Rude Awakenings,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58471 Kun Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58471 Kun Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30293,In Enemy Hands,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58471 Kun Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58471 Kun Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30298,Painting the Ruins Red,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59332 Leven Dawnblade (Questie (MoP)): no spawn in world_dev | giver 59332 Leven Dawnblade (Questie (MoP)): no spawn in world_dev
+30299,No Stone Unturned,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59334 Sun Tenderheart (Questie (MoP)): no spawn in world_dev | giver 59334 Sun Tenderheart (Questie (MoP)): no spawn in world_dev
+30300,The Key to Success,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59334 Sun Tenderheart (Questie (MoP)): no spawn in world_dev | giver 59334 Sun Tenderheart (Questie (MoP)): no spawn in world_dev
+30301,Offering a Warm Welcome,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59332 Leven Dawnblade (Questie (MoP)): no spawn in world_dev | giver 59332 Leven Dawnblade (Questie (MoP)): no spawn in world_dev
+30302,The Imperion Threat,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 59332 Leven Dawnblade (Questie (MoP)): no spawn in world_dev
+30304,Hard as a Rock,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58504 Kun Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58504 Kun Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30305,He Knows What He's Doing,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59333 Rook Stonetoe (Questie (MoP)): no spawn in world_dev | giver 59333 Rook Stonetoe (Questie (MoP)): no spawn in world_dev
+30307,The Eternal Vigil,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58408 Leven Dawnblade (Questie (MoP)): no spawn in world_dev | giver 58408 Leven Dawnblade (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30308,Stone Hard Quilen,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30309,Set in Stone,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30310,Thundering Skies,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30312,Given a Second Chance,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58468 Sun Tenderheart (Questie (MoP)): no spawn in world_dev | giver 58468 Sun Tenderheart (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30313,The Moving Mists,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59342 He Softfoot (Questie (MoP)): no spawn in world_dev | giver 59342 He Softfoot (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30314,The Displaced Paleblade,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59342 He Softfoot (Questie (MoP)): no spawn in world_dev | giver 59342 He Softfoot (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30320,Free Spirits,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58468 Sun Tenderheart (Questie (MoP)): no spawn in world_dev | giver 58468 Sun Tenderheart (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30338,A Weighty Task,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev | giver 59343 Ren Firetongue (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30341,Under Watchful Eyes,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59342 He Softfoot (Questie (MoP)): no spawn in world_dev | giver 59342 He Softfoot (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30342,"Fiery Tongue, Fragile Feet",90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev
+30481,Carved in Stone,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59333 Rook Stonetoe (Questie (MoP)): no spawn in world_dev | giver 59333 Rook Stonetoe (Questie (MoP)): no spawn in world_dev
+30482,The Soul-Gatherer,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58470 He Softfoot (Questie (MoP)): no spawn in world_dev | giver 58470 He Softfoot (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30631,The Shrine of Seven Stars,87,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 58468 Sun Tenderheart (Questie (MoP)): no spawn in world_dev
+30632,The Ruins of Guo-Lai,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58408 Leven Dawnblade (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30633,Out with the Scouts,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30634,Barring Entry,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58471 Kun Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58471 Kun Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30635,Killing the Quilen,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30636,Stones of Power,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30637,The Guo-Lai Halls,90,5840,Vale of Eternal Blossoms,ender,end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30638,Leaving an Opening,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58408 Leven Dawnblade (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30640,Battle Spear of the Thunder King,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59905 Zhi the Harmonious (Questie (MoP)): no spawn in world_dev | giver 59905 Zhi the Harmonious (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30641,Battle Helm of the Thunder King,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59905 Zhi the Harmonious (Questie (MoP)): no spawn in world_dev | giver 59905 Zhi the Harmonious (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30642,Battle Axe of the Thunder King,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59905 Zhi the Harmonious (Questie (MoP)): no spawn in world_dev | giver 59905 Zhi the Harmonious (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev | giver 60403 Zhi the Harmonious (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30643,The Mogu's Message,90,5840,Vale of Eternal Blossoms,ender,end: blocked: giver unspawned or missing,giver 59905 Zhi the Harmonious (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30644,What Comes to Pass,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59905 Zhi the Harmonious (Questie (MoP)): no spawn in world_dev | giver 58468 Sun Tenderheart (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30645,The Might of Three,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58468 Sun Tenderheart (Questie (MoP)): no spawn in world_dev | giver 59906 Sinan the Dreamer (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30646,The Final Power,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59906 Sinan the Dreamer (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+30649,The Shrine of Two Moons,87,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 58468 Sun Tenderheart (Questie (MoP)): no spawn in world_dev
+30654,The Guo-Lai Halls,90,5840,Vale of Eternal Blossoms,both,start: no source; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31131,Whitepetal Lake,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 58408 Leven Dawnblade (Questie (MoP)): no spawn in world_dev
+31136,Behind Our Lines,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 58470 He Softfoot (Questie (MoP)): no spawn in world_dev
+31240,Guo-Lai Infestation,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev | giver 58503 Anji Autumnlight (Questie (MoP)): no spawn in world_dev
+31242,Mistfall Village,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 58408 Leven Dawnblade (Questie (MoP)): no spawn in world_dev
+31243,Attack on Mistfall Village,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 58408 Leven Dawnblade (Questie (MoP)): no spawn in world_dev
+31244,Guo-Lai Encampment,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev | giver 59332 Leven Dawnblade (Questie (MoP)): no spawn in world_dev
+31245,Mistfall Village,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev
+31246,Attack on Mistfall Village,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev
+31247,Setting Sun Garrison,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 59343 Ren Firetongue (Questie (MoP)): no spawn in world_dev
+31248,The Ruins of Guo-Lai,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58408 Leven Dawnblade (Questie (MoP)): no spawn in world_dev | giver 58503 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31249,Mistfall Village,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 58408 Leven Dawnblade (Questie (MoP)): no spawn in world_dev
+31250,Setting Sun Garrison,90,5840,Vale of Eternal Blossoms,starter,start: blocked: giver unspawned or missing,giver 58408 Leven Dawnblade (Questie (MoP)): no spawn in world_dev
+31289,Research Project: The Pandaren Empire,90,5840,Vale of Eternal Blossoms,starter,start: no source,
+31294,The Ruins of Guo-Lai,90,5840,Vale of Eternal Blossoms,ender,end: blocked: giver unspawned or missing,giver 58503 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31295,Mogu within the Ruins of Guo-Lai,90,5840,Vale of Eternal Blossoms,ender,end: blocked: giver unspawned or missing,giver 59332 Leven Dawnblade (Questie (MoP)): no spawn in world_dev
+31296,The Ruins of Guo-Lai,90,5840,Vale of Eternal Blossoms,ender,end: blocked: giver unspawned or missing,giver 58503 Anji Autumnlight (Questie (MoP)): no spawn in world_dev
+31754,Cannonfire,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58471 Kun Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58471 Kun Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31755,Acts of Cruelty,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58468 Sun Tenderheart (Questie (MoP)): no spawn in world_dev | giver 58468 Sun Tenderheart (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31756,High Chance of Rain,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58471 Kun Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58471 Kun Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31757,Unleashed Spirits,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31758,Laosy Scouting,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58471 Kun Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58471 Kun Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31760,Striking First,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+31762,Crumbling Behemoth,90,5840,Vale of Eternal Blossoms,both,start: blocked: giver unspawned or missing; end: blocked: giver unspawned or missing,giver 58465 Anji Autumnlight (Questie (MoP)): no spawn in world_dev | giver 58465 Anji Autumnlight (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+33229,A Flash of Bronze...,90,5840,Vale of Eternal Blossoms,starter,start: no source,
+33230,A Flash of Bronze...,90,5840,Vale of Eternal Blossoms,starter,start: no source,
+1470,Piercing the Veil,-1,-61,Warlock,starter,start: no source,
+1598,The Stolen Tome,-1,-61,Warlock,starter,start: no source,
+1599,Beginnings,-1,-61,Warlock,starter,start: no source,
+8344,Windows to the Source,-1,-61,Warlock,starter,start: no source,
+32311,Enlistment Orders,90,-61,Warlock,both,start: no source; end: no source,
+32313,Hunt Helheim,90,-61,Warlock,both,start: no source; end: no source,
+32314,Slaughter Selenora,90,-61,Warlock,starter,start: no source,
+32340,Plunder the Black Temple,90,-61,Warlock,both,start: no source; end: blocked: giver unspawned or missing,giver 216452  (Questie (MoP); TrinityCore TDB 12.1.0): giver not in world_dev gameobject_template
+32359,The Eye of the Naaru,90,-61,Warlock,both,start: no source; end: no source,
+32360,Awaiting the Black Harvest,90,-61,Warlock,both,start: no source; end: no source,
+27150,The Menders' Stead,37,28,Western Plaguelands,starter,start: no source,
+9733,Warning the Cenarion Circle,64,3521,Zangarmarsh,starter,start: no source,
+9734,Return to the Marsh,63,3521,Zangarmarsh,starter,start: no source,

@@ -1,0 +1,290 @@
+quest_id,title,level,zone_name,role,giver_type,giver_id,giver_name,source,source_location,reason
+13921,He Who Would Be Forgiven,23,Ashenvale,start,creature,100055,,Questie (MoP),,giver not in world_dev creature_template
+31548,Learning the Ropes,-1,Battle Pets,start,creature,63075,Grady Bannson,Questie (MoP),"zone 1 Dun Morogh at 53.83, 50.09",no spawn in world_dev
+31549,On The Mend,-1,Battle Pets,start,creature,63075,Grady Bannson,Questie (MoP),"zone 1 Dun Morogh at 53.83, 50.09",no spawn in world_dev
+31551,Got one!,-1,Battle Pets,start,creature,63075,Grady Bannson,Questie (MoP),"zone 1 Dun Morogh at 53.83, 50.09",no spawn in world_dev
+31556,Learning the Ropes,-1,Battle Pets,start,creature,63077,Lehna,Questie (MoP),"zone 3524 Azuremyst Isle at 49.31, 52.17",no spawn in world_dev
+31568,On The Mend,-1,Battle Pets,start,creature,63077,Lehna,Questie (MoP),"zone 3524 Azuremyst Isle at 49.31, 52.17",no spawn in world_dev
+31569,Got one!,-1,Battle Pets,start,creature,63077,Lehna,Questie (MoP),"zone 3524 Azuremyst Isle at 49.31, 52.17",no spawn in world_dev
+31573,Learning the Ropes,-1,Battle Pets,start,creature,63067,Naleen,Questie (MoP),"zone 215 Mulgore at 49.21, 56.07",no spawn in world_dev
+31574,On The Mend,-1,Battle Pets,start,creature,63067,Naleen,Questie (MoP),"zone 215 Mulgore at 49.21, 56.07",no spawn in world_dev
+31575,Got one!,-1,Battle Pets,start,creature,63067,Naleen,Questie (MoP),"zone 215 Mulgore at 49.21, 56.07",no spawn in world_dev
+31576,Learning the Ropes,-1,Battle Pets,start,creature,63073,Ansel Fincap,Questie (MoP),"zone 85 Tirisfal Glades at 60.93, 54.32",no spawn in world_dev
+31577,On The Mend,-1,Battle Pets,start,creature,63073,Ansel Fincap,Questie (MoP),"zone 85 Tirisfal Glades at 60.93, 54.32",no spawn in world_dev
+31578,Got one!,-1,Battle Pets,start,creature,63073,Ansel Fincap,Questie (MoP),"zone 85 Tirisfal Glades at 60.93, 54.32",no spawn in world_dev
+31580,On The Mend,-1,Battle Pets,start,creature,63080,Jarson Everlong,Questie (MoP),"zone 3430 Eversong Woods at 47.35, 47.35",no spawn in world_dev
+31581,Got one!,-1,Battle Pets,start,creature,63080,Jarson Everlong,Questie (MoP),"zone 3430 Eversong Woods at 47.35, 47.35",no spawn in world_dev
+31824,Level Up!,-1,Battle Pets,start,creature,63080,Jarson Everlong,Questie (MoP),"zone 3430 Eversong Woods at 47.35, 47.35",no spawn in world_dev
+31831,Level Up!,-1,Battle Pets,start,creature,63067,Naleen,Questie (MoP),"zone 215 Mulgore at 49.21, 56.07",no spawn in world_dev
+31970,Grand Master Obalis,-1,Battle Pets,end,creature,66824,Obalis,Questie (MoP); TrinityCore TDB 12.1.0,"zone 440 Tanaris at 62, 49.6",no spawn in world_dev
+31970,Grand Master Obalis,-1,Battle Pets,start,creature,66824,Obalis,Questie (MoP); TrinityCore TDB 12.1.0,"zone 440 Tanaris at 62, 49.6",no spawn in world_dev
+31971,Grand Master Obalis,-1,Battle Pets,end,creature,66824,Obalis,Questie (MoP); TrinityCore TDB 12.1.0,"zone 440 Tanaris at 62, 49.6",no spawn in world_dev
+31971,Grand Master Obalis,-1,Battle Pets,start,creature,66824,Obalis,Questie (MoP); TrinityCore TDB 12.1.0,"zone 440 Tanaris at 62, 49.6",no spawn in world_dev
+31972,Brok,-1,Battle Pets,end,creature,66819,Brok,Questie (MoP); TrinityCore TDB 12.1.0,"zone 616 Mount Hyjal at 61.36, 32.71",no spawn in world_dev
+31972,Brok,-1,Battle Pets,start,creature,66819,Brok,Questie (MoP); TrinityCore TDB 12.1.0,"zone 616 Mount Hyjal at 61.36, 32.71",no spawn in world_dev
+31973,Bordin Steadyfist,-1,Battle Pets,end,creature,66815,Bordin Steadyfist,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5042 Deepholm at 49.87, 57.05",no spawn in world_dev
+31973,Bordin Steadyfist,-1,Battle Pets,start,creature,66815,Bordin Steadyfist,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5042 Deepholm at 49.87, 57.05",no spawn in world_dev
+31974,Goz Banefury,-1,Battle Pets,end,creature,66822,Goz Banefury,Questie (MoP); TrinityCore TDB 12.1.0,"zone 4922 Twilight Highlands at 56.59, 56.79",no spawn in world_dev
+31974,Goz Banefury,-1,Battle Pets,start,creature,66822,Goz Banefury,Questie (MoP); TrinityCore TDB 12.1.0,"zone 4922 Twilight Highlands at 56.59, 56.79",no spawn in world_dev
+31975,The Returning Champion,-1,Battle Pets,start,creature,66466,Stone Cold Trixxy,Questie (MoP),"zone 618 Winterspring at 65.6, 64.4",no spawn in world_dev
+31985,The Triumphant Return,-1,Battle Pets,start,creature,66824,Obalis,Questie (MoP); TrinityCore TDB 12.1.0,"zone 440 Tanaris at 62, 49.6",no spawn in world_dev
+31986,The Triumphant Return,-1,Battle Pets,start,creature,66824,Obalis,Questie (MoP); TrinityCore TDB 12.1.0,"zone 440 Tanaris at 62, 49.6",no spawn in world_dev
+31694,Hisingen Blues,-1,Bernau's Happy Fun Land,end,creature,61665,Marcio's Test Gangster,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+25228,Prophecies Of Doom,-1,Cataclysm,end,creature,39448,Blood Guard Torek,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1637 Orgrimmar at 52.66, 77.45",no spawn in world_dev
+25253,Prophecies Of Doom,-1,Cataclysm,end,creature,39508,Captain Anton,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1519 Stormwind City at 75.56, 44.23",no spawn in world_dev
+25282,Signs Of The Times,-1,Cataclysm,end,creature,39508,Captain Anton,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1519 Stormwind City at 75.56, 44.23",no spawn in world_dev
+25288,Infiltrating The Cult,-1,Cataclysm,end,creature,39827,Overseer Jintak,Questie (MoP); TrinityCore TDB 12.1.0,"zone 14 Durotar at 48.05, 16.79",no spawn in world_dev
+25290,Infiltrating the Cult,-1,Cataclysm,end,creature,40098,Overseer Sylandra,Questie (MoP); TrinityCore TDB 12.1.0,"zone 12 Elwynn Forest at 31.31, 64.94",no spawn in world_dev
+25293,The Missing,-1,Cataclysm,end,creature,39448,Blood Guard Torek,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1637 Orgrimmar at 52.66, 77.45",no spawn in world_dev
+25343,The Master's Plan,-1,Cataclysm,end,creature,39827,Overseer Jintak,Questie (MoP); TrinityCore TDB 12.1.0,"zone 14 Durotar at 48.05, 16.79",no spawn in world_dev
+25347,The Doomsday Plan,-1,Cataclysm,end,creature,39448,Blood Guard Torek,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1637 Orgrimmar at 52.66, 77.45",no spawn in world_dev
+25348,Thwarting Twilight's Hammer,-1,Cataclysm,end,creature,39448,Blood Guard Torek,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1637 Orgrimmar at 52.66, 77.45",no spawn in world_dev
+25351,Alert Our Leaders,-1,Cataclysm,end,creature,4949,Thrall,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+25380,Spreading The Word,-1,Cataclysm,end,creature,39827,Overseer Jintak,Questie (MoP); TrinityCore TDB 12.1.0,"zone 14 Durotar at 48.05, 16.79",no spawn in world_dev
+25414,The Missing,-1,Cataclysm,end,creature,39508,Captain Anton,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1519 Stormwind City at 75.56, 44.23",no spawn in world_dev
+25415,Spreading The Word,-1,Cataclysm,end,creature,40098,Overseer Sylandra,Questie (MoP); TrinityCore TDB 12.1.0,"zone 12 Elwynn Forest at 31.31, 64.94",no spawn in world_dev
+25416,The Master's Plan,-1,Cataclysm,end,creature,40098,Overseer Sylandra,Questie (MoP); TrinityCore TDB 12.1.0,"zone 12 Elwynn Forest at 31.31, 64.94",no spawn in world_dev
+25417,The Doomsday Plan,-1,Cataclysm,end,creature,39508,Captain Anton,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1519 Stormwind City at 75.56, 44.23",no spawn in world_dev
+25418,Thwarting Twilight's Hammer,-1,Cataclysm,end,creature,39508,Captain Anton,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1519 Stormwind City at 75.56, 44.23",no spawn in world_dev
+27767,Back Under Cover,-1,Cataclysm,end,creature,40098,Overseer Sylandra,Questie (MoP); TrinityCore TDB 12.1.0,"zone 12 Elwynn Forest at 31.31, 64.94",no spawn in world_dev
+27799,I Said the Words...,-1,Cataclysm,end,creature,39448,Blood Guard Torek,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1637 Orgrimmar at 52.66, 77.45",no spawn in world_dev
+27800,Back Under Cover,-1,Cataclysm,end,creature,39827,Overseer Jintak,Questie (MoP); TrinityCore TDB 12.1.0,"zone 14 Durotar at 48.05, 16.79",no spawn in world_dev
+27801,Show Me Your Papers,-1,Cataclysm,end,creature,39448,Blood Guard Torek,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1637 Orgrimmar at 52.66, 77.45",no spawn in world_dev
+27802,Arrest the Infiltrators,-1,Cataclysm,end,creature,39448,Blood Guard Torek,Questie (MoP); TrinityCore TDB 12.1.0,"zone 1637 Orgrimmar at 52.66, 77.45",no spawn in world_dev
+10960,When I Grow Up...,-1,Children's Week,start,creature,22817,Blood Elf Orphan,Questie (MoP),,no spawn in world_dev
+33021,"Secrets Lost, Forever?",90,Cooking,start,creature,110020,,Questie (MoP),,giver not in world_dev creature_template
+10999,"One Shot, One Kill",1,Designer Island,end,creature,23003,Joe Rumsey,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2,,no spawn in world_dev
+13996,Can You Get This Quest While I'm In Combat?,80,Designer Island,end,creature,34434,ELM Daze Target,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+13997,If You're Reading This While I'm In Combat...,80,Designer Island,end,creature,34434,ELM Daze Target,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+29531,Kill Stuff,85,Designer Island,end,creature,54619,Quest Wizard,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+11392,Call the Headless Horseman,80,Hallow's End,start,gameobject,186267,Pumpkin Shrine,Questie (MoP),"zone 796 Scarlet Monastery at -1, -1",no spawn in world_dev
+11401,Call the Headless Horseman,-1,Hallow's End,start,gameobject,186267,Pumpkin Shrine,Questie (MoP),"zone 796 Scarlet Monastery at -1, -1",no spawn in world_dev
+11405,Call the Headless Horseman,-1,Hallow's End,start,gameobject,186267,Pumpkin Shrine,TrinityCore TDB 3.3.5,"map 189 (1776.3, 1348.7, 20.4)",no spawn in world_dev
+32292,Forge Ahead!,90,Isle of Thunder,end,creature,70551,Scout Captain Elsia,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6507 Isle of Thunder at 58.4, 42",no spawn in world_dev
+32587,Forge Ahead!,90,Isle of Thunder,end,creature,70552,Scout Captain Daelin,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6507 Isle of Thunder at 58.4, 42",no spawn in world_dev
+32722,Forge Ahead!,90,Isle of Thunder,end,creature,70551,Scout Captain Elsia,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6507 Isle of Thunder at 58.4, 42",no spawn in world_dev
+32724,Forge Ahead!,90,Isle of Thunder,end,creature,70552,Scout Captain Daelin,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6507 Isle of Thunder at 58.4, 42",no spawn in world_dev
+25632,Swift Approach,81,Kelp'thar Forest,end,creature,40917,Legionnaire Nazgrim,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5144 Shimmering Expanse at 51.24, 63.02",no spawn in world_dev
+30125,Profit Mastery,86,Krasarang Wilds,end,creature,58158,Daggle Bombstrider,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30126,Crane Mastery,86,Krasarang Wilds,end,creature,58158,Daggle Bombstrider,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30375,Sea Snakes,87,Krasarang Wilds,end,creature,58609,Anduin Wrynn,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6134 Krasarang Wilds at 40.4, 34.4",no spawn in world_dev
+30765,Regaining Honor,88,Kun-Lai Summit,end,creature,60515,Wu Kao Hsieh,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+32142,We Will Rock You,90,Landfall,end,creature,67386,Sky Admiral Rogers,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32142,We Will Rock You,90,Landfall,start,creature,67386,Sky Admiral Rogers,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32146,Hammer to Fall,90,Landfall,end,creature,67386,Sky Admiral Rogers,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32146,Hammer to Fall,90,Landfall,start,creature,67386,Sky Admiral Rogers,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32157,The Only Good Goblin...,90,Landfall,end,creature,67386,Sky Admiral Rogers,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32157,The Only Good Goblin...,90,Landfall,start,creature,67386,Sky Admiral Rogers,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32181,Beastmaster's Quarry: The Crane,90,Landfall,start,creature,67503,Ancient Bloodcrown Crane,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32182,Beastmaster's Quarry: The Tiger,90,Landfall,start,creature,67498,Krasari Elder,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32183,Beastmaster's Quarry: The Crab,90,Landfall,start,creature,67508,Colossal Viseclaw,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32184,Beastmaster's Quarry: The Crane,90,Landfall,start,creature,67503,Ancient Bloodcrown Crane,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32185,Beastmaster's Quarry: The Tiger,90,Landfall,start,creature,67438,,Questie (MoP),,giver not in world_dev creature_template
+32185,Beastmaster's Quarry: The Tiger,90,Landfall,start,creature,67498,Krasari Elder,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32186,Beastmaster's Quarry: The Crab,90,Landfall,start,creature,67508,Colossal Viseclaw,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32451,Send A Message,90,Landfall,end,creature,67386,Sky Admiral Rogers,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32452,And Then There Were Goblins,90,Landfall,end,creature,67386,Sky Admiral Rogers,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32870,Preparing to Strike,90,Legendary,start,creature,71426,Wrathion,Questie (MoP),"zone 6006 The Veiled Stair at 73.2, 79.4",no spawn in world_dev
+33087,Meet Me Back at the Inn,90,Legendary,start,creature,71426,Wrathion,Questie (MoP),"zone 6006 The Veiled Stair at 73.2, 79.4",no spawn in world_dev
+9322,Wild Fires in Kalimdor,-1,Midsummer,end,creature,16788,Festival Flamekeeper,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2,,no spawn in world_dev
+9323,Wild Fires in the Eastern Kingdoms,-1,Midsummer,end,creature,16788,Festival Flamekeeper,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2,,no spawn in world_dev
+9386,A Light in Dark Places,-1,Midsummer,end,creature,16788,Festival Flamekeeper,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2,,no spawn in world_dev
+9388,Flickering Flames in Kalimdor,25,Midsummer,end,creature,16788,Festival Flamekeeper,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2,,no spawn in world_dev
+9389,Flickering Flames in the Eastern Kingdoms,25,Midsummer,end,creature,16788,Festival Flamekeeper,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2,,no spawn in world_dev
+11691,Summon Ahune,70,Midsummer,end,gameobject,187882,Ice Stone,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5; TrinityCore TDB 4.4.2,"zone 3717 The Slave Pens at -1, -1",no spawn in world_dev
+32319,Find Thrall!,90,Pandaren Campaign,end,creature,68025,Thrall,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6451 Valley of Trials at 44.4, 66.4",giver not in world_dev creature_template
+32320,The Horde Is Family,90,Pandaren Campaign,end,creature,68025,Thrall,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6451 Valley of Trials at 44.4, 66.4",giver not in world_dev creature_template
+32320,The Horde Is Family,90,Pandaren Campaign,start,creature,68025,Thrall,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6451 Valley of Trials at 44.4, 66.4",giver not in world_dev creature_template
+32326,Insertion,90,Pandaren Campaign,end,creature,68077,Fanlyr Silverthorn,Questie (MoP); TrinityCore TDB 12.1.0,"zone 141 Teldrassil at 40, 50.4",giver not in world_dev creature_template
+32327,The Darnassus Mission,90,Pandaren Campaign,end,creature,68077,Fanlyr Silverthorn,Questie (MoP); TrinityCore TDB 12.1.0,"zone 141 Teldrassil at 40, 50.4",giver not in world_dev creature_template
+32327,The Darnassus Mission,90,Pandaren Campaign,start,creature,68077,Fanlyr Silverthorn,Questie (MoP); TrinityCore TDB 12.1.0,"zone 141 Teldrassil at 40, 50.4",giver not in world_dev creature_template
+32328,Victorious Return,90,Pandaren Campaign,start,creature,68077,Fanlyr Silverthorn,Questie (MoP); TrinityCore TDB 12.1.0,"zone 141 Teldrassil at 40, 50.4",giver not in world_dev creature_template
+32372,De-Subjugation,90,Pandaren Campaign,end,creature,68025,Thrall,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6451 Valley of Trials at 44.4, 66.4",giver not in world_dev creature_template
+32372,De-Subjugation,90,Pandaren Campaign,start,creature,68025,Thrall,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6451 Valley of Trials at 44.4, 66.4",giver not in world_dev creature_template
+32416,Jaina's Resolution,90,Pandaren Campaign,end,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32416,Jaina's Resolution,90,Pandaren Campaign,start,creature,68651,Lady Jaina Proudmoore,Questie (MoP); TrinityCore TDB 12.1.0,"zone 141 Teldrassil at 40, 50.4",no spawn in world_dev
+32417,Sewer Cleaning,90,Pandaren Campaign,end,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32417,Sewer Cleaning,90,Pandaren Campaign,start,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32418,Unfair Trade,90,Pandaren Campaign,end,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32418,Unfair Trade,90,Pandaren Campaign,start,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32419,Nowhere to Hide,90,Pandaren Campaign,end,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32419,Nowhere to Hide,90,Pandaren Campaign,start,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32420,Cashing Out,90,Pandaren Campaign,end,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32420,Cashing Out,90,Pandaren Campaign,start,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32421,Nowhere to Run,90,Pandaren Campaign,end,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32421,Nowhere to Run,90,Pandaren Campaign,start,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32423,What Had To Be Done,90,Pandaren Campaign,start,creature,68687,Vereesa Windrunner,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6611 Dalaran at 33.2, 48.8",no spawn in world_dev
+32808,A Little Field Work,90,Pandaren Campaign,end,creature,71027,Amber Kearnen,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32809,Gathering Intelligence,90,Pandaren Campaign,end,creature,71027,Amber Kearnen,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32809,Gathering Intelligence,90,Pandaren Campaign,start,creature,71027,Amber Kearnen,Questie (MoP),,giver not in world_dev creature_template
+32810,The Darkspear Rebellion,90,Pandaren Campaign,end,creature,71320,Zen'tabra,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+32810,The Darkspear Rebellion,90,Pandaren Campaign,start,creature,71027,Amber Kearnen,Questie (MoP),,giver not in world_dev creature_template
+32811,Battlefield: Barrens,90,Pandaren Campaign,end,creature,70978,Vol'jin,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32811,Battlefield: Barrens,90,Pandaren Campaign,start,creature,70978,Vol'jin,Questie (MoP),,giver not in world_dev creature_template
+32812,The Darkspear Rebellion,90,Pandaren Campaign,end,creature,71333,Ki'ta Arrowtusk,Questie (MoP); TrinityCore TDB 12.1.0,"zone 14 Durotar at 49.8, 40",giver not in world_dev creature_template
+32813,Battle of Sen'jin Village,90,Pandaren Campaign,end,creature,71148,Vol'jin,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32813,Battle of Sen'jin Village,90,Pandaren Campaign,start,creature,71148,Vol'jin,Questie (MoP),,giver not in world_dev creature_template
+32814,Battle of Razor Hill,90,Pandaren Campaign,end,creature,70978,Vol'jin,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32814,Battle of Razor Hill,90,Pandaren Campaign,start,creature,71148,Vol'jin,Questie (MoP),,giver not in world_dev creature_template
+32819,Battlefield: Barrens,90,Pandaren Campaign,end,creature,71148,Vol'jin,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32819,Battlefield: Barrens,90,Pandaren Campaign,start,creature,71148,Vol'jin,Questie (MoP),,giver not in world_dev creature_template
+32862,Battlefield: Barrens,90,Pandaren Campaign,end,creature,71333,Ki'ta Arrowtusk,Questie (MoP); TrinityCore TDB 12.1.0,"zone 14 Durotar at 49.8, 40",giver not in world_dev creature_template
+32862,Battlefield: Barrens,90,Pandaren Campaign,start,creature,71333,Ki'ta Arrowtusk,Questie (MoP),"zone 14 Durotar at 49.8, 40",giver not in world_dev creature_template
+32867,Vol'jin of the Darkspear,90,Pandaren Campaign,end,creature,71148,Vol'jin,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32867,Vol'jin of the Darkspear,90,Pandaren Campaign,start,creature,71333,Ki'ta Arrowtusk,Questie (MoP),"zone 14 Durotar at 49.8, 40",giver not in world_dev creature_template
+32871,Vol'jin of the Darkspear,90,Pandaren Campaign,end,creature,70978,Vol'jin,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev creature_template
+32871,Vol'jin of the Darkspear,90,Pandaren Campaign,start,creature,71320,Zen'tabra,Questie (MoP),,no spawn in world_dev
+32872,Battlefield: Barrens,90,Pandaren Campaign,end,creature,71333,Ki'ta Arrowtusk,Questie (MoP); TrinityCore TDB 12.1.0,"zone 14 Durotar at 49.8, 40",giver not in world_dev creature_template
+32872,Battlefield: Barrens,90,Pandaren Campaign,start,creature,71333,Ki'ta Arrowtusk,Questie (MoP),"zone 14 Durotar at 49.8, 40",giver not in world_dev creature_template
+32895,The Road to War,90,Pandaren Campaign,end,creature,71333,Ki'ta Arrowtusk,Questie (MoP); TrinityCore TDB 12.1.0,"zone 14 Durotar at 49.8, 40",giver not in world_dev creature_template
+32896,The Road to War,90,Pandaren Campaign,end,creature,71333,Ki'ta Arrowtusk,Questie (MoP); TrinityCore TDB 12.1.0,"zone 14 Durotar at 49.8, 40",giver not in world_dev creature_template
+8897,"Dearest Colara,",-1,Seasonal,end,creature,16002,Colara Dean,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5; TrinityCore TDB 4.4.2,,no spawn in world_dev
+8897,"Dearest Colara,",-1,Seasonal,start,creature,16005,Lieutenant Jocryn Heldric,TrinityCore TDB 3.3.5,,no spawn in world_dev
+8898,"Dearest Colara,",-1,Seasonal,end,creature,16002,Colara Dean,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5; TrinityCore TDB 4.4.2,,no spawn in world_dev
+8898,"Dearest Colara,",-1,Seasonal,start,creature,16009,Tormek Stoneriver,TrinityCore TDB 3.3.5,,no spawn in world_dev
+8899,"Dearest Colara,",-1,Seasonal,end,creature,16002,Colara Dean,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5; TrinityCore TDB 4.4.2,,no spawn in world_dev
+8899,"Dearest Colara,",-1,Seasonal,start,creature,16001,Aldris Fourclouds,TrinityCore TDB 3.3.5,,no spawn in world_dev
+8903,Dangerous Love,-1,Seasonal,end,creature,16105,Aristan Mottar,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2,,no spawn in world_dev
+8904,Dangerous Love,-1,Seasonal,end,creature,16108,Fenstad Argyle,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+8980,Zinge's Assessment,-1,Seasonal,end,creature,16108,Fenstad Argyle,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5,,no spawn in world_dev
+8983,Tracing the Source,-1,Seasonal,end,creature,16109,Mara Rennick,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5,,no spawn in world_dev
+9025,Morgan's Discovery,-1,Seasonal,end,creature,16105,Aristan Mottar,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 4.4.2,,no spawn in world_dev
+9027,Tracing the Source,-1,Seasonal,end,creature,16106,Evert Sorisam,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5; TrinityCore TDB 4.4.2,,no spawn in world_dev
+11558,Dangerous Love,-1,Seasonal,end,creature,16108,Fenstad Argyle,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+1479,The Bough of the Eternals,-1,Special,end,creature,14305,Human Orphan,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5,,no spawn in world_dev
+1558,The Stonewrought Dam,-1,Special,end,creature,14305,Human Orphan,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5,,no spawn in world_dev
+1687,Spooky Lighthouse,-1,Special,end,creature,14305,Human Orphan,Questie (MoP); TrinityCore TDB 12.1.0; TrinityCore TDB 3.3.5,,no spawn in world_dev
+24718,The Mighty U'cha,53,Un'Goro Crater,start,creature,100063,,Questie (MoP),,giver not in world_dev creature_template
+30200,In Ashen Webs,90,Vale of Eternal Blossoms,start,creature,58503,Anji Autumnlight,Questie (MoP),,no spawn in world_dev
+30204,That's Not a Rock!,90,Vale of Eternal Blossoms,end,creature,58504,Kun Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 34, 38.2",no spawn in world_dev
+30204,That's Not a Rock!,90,Vale of Eternal Blossoms,start,creature,58504,Kun Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 34, 38.2",no spawn in world_dev
+30205,Runelocked,90,Vale of Eternal Blossoms,end,creature,63266,Sinan the Dreamer,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 33.6, 40.6",no spawn in world_dev
+30205,Runelocked,90,Vale of Eternal Blossoms,start,creature,63266,Sinan the Dreamer,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 33.6, 40.6",no spawn in world_dev
+30206,Runes in the Ruins,90,Vale of Eternal Blossoms,end,creature,63266,Sinan the Dreamer,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 33.6, 40.6",no spawn in world_dev
+30206,Runes in the Ruins,90,Vale of Eternal Blossoms,start,creature,63266,Sinan the Dreamer,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 33.6, 40.6",no spawn in world_dev
+30225,The Ashweb Matriarch,90,Vale of Eternal Blossoms,end,creature,58503,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30225,The Ashweb Matriarch,90,Vale of Eternal Blossoms,start,creature,58503,Anji Autumnlight,Questie (MoP),,no spawn in world_dev
+30226,Blood on the Rise,90,Vale of Eternal Blossoms,end,creature,58503,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30226,Blood on the Rise,90,Vale of Eternal Blossoms,start,creature,58503,Anji Autumnlight,Questie (MoP),,no spawn in world_dev
+30227,"Wulon, the Granite Sentinel",90,Vale of Eternal Blossoms,end,creature,58503,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30227,"Wulon, the Granite Sentinel",90,Vale of Eternal Blossoms,start,creature,58503,Anji Autumnlight,Questie (MoP),,no spawn in world_dev
+30228,Troubling the Troublemakers,90,Vale of Eternal Blossoms,end,creature,58503,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30228,Troubling the Troublemakers,90,Vale of Eternal Blossoms,start,creature,58503,Anji Autumnlight,Questie (MoP),,no spawn in world_dev
+30233,Cracklefang,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+30234,Vicejaw,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+30265,Sparkle in the Eye,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+30282,Burning Away the Filth,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30282,Burning Away the Filth,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30283,A Smashing Impression,90,Vale of Eternal Blossoms,end,creature,58469,Ren Firetongue,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5841 Kun-Lai Summit at 56, 91.8",no spawn in world_dev
+30283,A Smashing Impression,90,Vale of Eternal Blossoms,start,creature,58469,Ren Firetongue,Questie (MoP),"zone 5841 Kun-Lai Summit at 56, 91.8",no spawn in world_dev
+30284,A Thousand Pointy Teeth,90,Vale of Eternal Blossoms,end,creature,59343,Ren Firetongue,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30284,A Thousand Pointy Teeth,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+30288,"My Town, It's On Fire Again",90,Vale of Eternal Blossoms,end,creature,59336,Mayor Shiyo,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30288,"My Town, It's On Fire Again",90,Vale of Eternal Blossoms,start,creature,59336,Mayor Shiyo,Questie (MoP),,no spawn in world_dev
+30291,Stunning Display,90,Vale of Eternal Blossoms,end,creature,59343,Ren Firetongue,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30291,Stunning Display,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+30292,Rude Awakenings,90,Vale of Eternal Blossoms,end,creature,58471,Kun Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30292,Rude Awakenings,90,Vale of Eternal Blossoms,start,creature,58471,Kun Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30293,In Enemy Hands,90,Vale of Eternal Blossoms,end,creature,58471,Kun Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30293,In Enemy Hands,90,Vale of Eternal Blossoms,start,creature,58471,Kun Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30298,Painting the Ruins Red,90,Vale of Eternal Blossoms,end,creature,59332,Leven Dawnblade,Questie (MoP),,no spawn in world_dev
+30298,Painting the Ruins Red,90,Vale of Eternal Blossoms,start,creature,59332,Leven Dawnblade,Questie (MoP),,no spawn in world_dev
+30299,No Stone Unturned,90,Vale of Eternal Blossoms,end,creature,59334,Sun Tenderheart,Questie (MoP),,no spawn in world_dev
+30299,No Stone Unturned,90,Vale of Eternal Blossoms,start,creature,59334,Sun Tenderheart,Questie (MoP),,no spawn in world_dev
+30300,The Key to Success,90,Vale of Eternal Blossoms,end,creature,59334,Sun Tenderheart,Questie (MoP),,no spawn in world_dev
+30300,The Key to Success,90,Vale of Eternal Blossoms,start,creature,59334,Sun Tenderheart,Questie (MoP),,no spawn in world_dev
+30301,Offering a Warm Welcome,90,Vale of Eternal Blossoms,end,creature,59332,Leven Dawnblade,Questie (MoP),,no spawn in world_dev
+30301,Offering a Warm Welcome,90,Vale of Eternal Blossoms,start,creature,59332,Leven Dawnblade,Questie (MoP),,no spawn in world_dev
+30302,The Imperion Threat,90,Vale of Eternal Blossoms,start,creature,59332,Leven Dawnblade,Questie (MoP),,no spawn in world_dev
+30304,Hard as a Rock,90,Vale of Eternal Blossoms,end,creature,58504,Kun Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 34, 38.2",no spawn in world_dev
+30304,Hard as a Rock,90,Vale of Eternal Blossoms,start,creature,58504,Kun Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 34, 38.2",no spawn in world_dev
+30305,He Knows What He's Doing,90,Vale of Eternal Blossoms,end,creature,59333,Rook Stonetoe,Questie (MoP),,no spawn in world_dev
+30305,He Knows What He's Doing,90,Vale of Eternal Blossoms,start,creature,59333,Rook Stonetoe,Questie (MoP),,no spawn in world_dev
+30307,The Eternal Vigil,90,Vale of Eternal Blossoms,end,creature,58408,Leven Dawnblade,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30307,The Eternal Vigil,90,Vale of Eternal Blossoms,start,creature,58408,Leven Dawnblade,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30308,Stone Hard Quilen,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30308,Stone Hard Quilen,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30309,Set in Stone,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30309,Set in Stone,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30310,Thundering Skies,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30310,Thundering Skies,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30312,Given a Second Chance,90,Vale of Eternal Blossoms,end,creature,58468,Sun Tenderheart,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30312,Given a Second Chance,90,Vale of Eternal Blossoms,start,creature,58468,Sun Tenderheart,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30313,The Moving Mists,90,Vale of Eternal Blossoms,end,creature,59342,He Softfoot,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30313,The Moving Mists,90,Vale of Eternal Blossoms,start,creature,59342,He Softfoot,Questie (MoP),,no spawn in world_dev
+30314,The Displaced Paleblade,90,Vale of Eternal Blossoms,end,creature,59342,He Softfoot,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30314,The Displaced Paleblade,90,Vale of Eternal Blossoms,start,creature,59342,He Softfoot,Questie (MoP),,no spawn in world_dev
+30320,Free Spirits,90,Vale of Eternal Blossoms,end,creature,58468,Sun Tenderheart,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30320,Free Spirits,90,Vale of Eternal Blossoms,start,creature,58468,Sun Tenderheart,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30338,A Weighty Task,90,Vale of Eternal Blossoms,end,creature,59343,Ren Firetongue,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30338,A Weighty Task,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+30341,Under Watchful Eyes,90,Vale of Eternal Blossoms,end,creature,59342,He Softfoot,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30341,Under Watchful Eyes,90,Vale of Eternal Blossoms,start,creature,59342,He Softfoot,Questie (MoP),,no spawn in world_dev
+30342,"Fiery Tongue, Fragile Feet",90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+30481,Carved in Stone,90,Vale of Eternal Blossoms,end,creature,59333,Rook Stonetoe,Questie (MoP),,no spawn in world_dev
+30481,Carved in Stone,90,Vale of Eternal Blossoms,start,creature,59333,Rook Stonetoe,Questie (MoP),,no spawn in world_dev
+30482,The Soul-Gatherer,90,Vale of Eternal Blossoms,end,creature,58470,He Softfoot,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5841 Kun-Lai Summit at 55.2, 92",no spawn in world_dev
+30482,The Soul-Gatherer,90,Vale of Eternal Blossoms,start,creature,58470,He Softfoot,Questie (MoP),"zone 5841 Kun-Lai Summit at 55.2, 92",no spawn in world_dev
+30631,The Shrine of Seven Stars,87,Vale of Eternal Blossoms,start,creature,58468,Sun Tenderheart,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30632,The Ruins of Guo-Lai,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30632,The Ruins of Guo-Lai,90,Vale of Eternal Blossoms,start,creature,58408,Leven Dawnblade,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30633,Out with the Scouts,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30633,Out with the Scouts,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30634,Barring Entry,90,Vale of Eternal Blossoms,end,creature,58471,Kun Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30634,Barring Entry,90,Vale of Eternal Blossoms,start,creature,58471,Kun Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30635,Killing the Quilen,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30635,Killing the Quilen,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30636,Stones of Power,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30636,Stones of Power,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30637,The Guo-Lai Halls,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30638,Leaving an Opening,90,Vale of Eternal Blossoms,end,creature,58408,Leven Dawnblade,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30638,Leaving an Opening,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30640,Battle Spear of the Thunder King,90,Vale of Eternal Blossoms,end,creature,59905,Zhi the Harmonious,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30640,Battle Spear of the Thunder King,90,Vale of Eternal Blossoms,start,creature,59905,Zhi the Harmonious,Questie (MoP),,no spawn in world_dev
+30641,Battle Helm of the Thunder King,90,Vale of Eternal Blossoms,end,creature,59905,Zhi the Harmonious,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30641,Battle Helm of the Thunder King,90,Vale of Eternal Blossoms,start,creature,59905,Zhi the Harmonious,Questie (MoP),,no spawn in world_dev
+30642,Battle Axe of the Thunder King,90,Vale of Eternal Blossoms,end,creature,59905,Zhi the Harmonious,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30642,Battle Axe of the Thunder King,90,Vale of Eternal Blossoms,end,creature,60403,Zhi the Harmonious,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30642,Battle Axe of the Thunder King,90,Vale of Eternal Blossoms,start,creature,59905,Zhi the Harmonious,Questie (MoP),,no spawn in world_dev
+30643,The Mogu's Message,90,Vale of Eternal Blossoms,end,creature,59905,Zhi the Harmonious,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30644,What Comes to Pass,90,Vale of Eternal Blossoms,end,creature,58468,Sun Tenderheart,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30644,What Comes to Pass,90,Vale of Eternal Blossoms,start,creature,59905,Zhi the Harmonious,Questie (MoP),,no spawn in world_dev
+30645,The Might of Three,90,Vale of Eternal Blossoms,end,creature,59906,Sinan the Dreamer,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+30645,The Might of Three,90,Vale of Eternal Blossoms,start,creature,58468,Sun Tenderheart,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30646,The Final Power,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30646,The Final Power,90,Vale of Eternal Blossoms,start,creature,59906,Sinan the Dreamer,Questie (MoP),,no spawn in world_dev
+30649,The Shrine of Two Moons,87,Vale of Eternal Blossoms,start,creature,58468,Sun Tenderheart,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+30654,The Guo-Lai Halls,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31131,Whitepetal Lake,90,Vale of Eternal Blossoms,start,creature,58408,Leven Dawnblade,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31136,Behind Our Lines,90,Vale of Eternal Blossoms,start,creature,58470,He Softfoot,Questie (MoP),"zone 5841 Kun-Lai Summit at 55.2, 92",no spawn in world_dev
+31240,Guo-Lai Infestation,90,Vale of Eternal Blossoms,end,creature,58503,Anji Autumnlight,Questie (MoP),,no spawn in world_dev
+31240,Guo-Lai Infestation,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+31242,Mistfall Village,90,Vale of Eternal Blossoms,start,creature,58408,Leven Dawnblade,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31243,Attack on Mistfall Village,90,Vale of Eternal Blossoms,start,creature,58408,Leven Dawnblade,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31244,Guo-Lai Encampment,90,Vale of Eternal Blossoms,end,creature,59332,Leven Dawnblade,Questie (MoP),,no spawn in world_dev
+31244,Guo-Lai Encampment,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+31245,Mistfall Village,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+31246,Attack on Mistfall Village,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+31247,Setting Sun Garrison,90,Vale of Eternal Blossoms,start,creature,59343,Ren Firetongue,Questie (MoP),,no spawn in world_dev
+31248,The Ruins of Guo-Lai,90,Vale of Eternal Blossoms,end,creature,58503,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+31248,The Ruins of Guo-Lai,90,Vale of Eternal Blossoms,start,creature,58408,Leven Dawnblade,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31249,Mistfall Village,90,Vale of Eternal Blossoms,start,creature,58408,Leven Dawnblade,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31250,Setting Sun Garrison,90,Vale of Eternal Blossoms,start,creature,58408,Leven Dawnblade,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31294,The Ruins of Guo-Lai,90,Vale of Eternal Blossoms,end,creature,58503,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
+31295,Mogu within the Ruins of Guo-Lai,90,Vale of Eternal Blossoms,end,creature,59332,Leven Dawnblade,Questie (MoP),,no spawn in world_dev
+31296,The Ruins of Guo-Lai,90,Vale of Eternal Blossoms,end,creature,58503,Anji Autumnlight,Questie (MoP),,no spawn in world_dev
+31754,Cannonfire,90,Vale of Eternal Blossoms,end,creature,58471,Kun Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31754,Cannonfire,90,Vale of Eternal Blossoms,start,creature,58471,Kun Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31755,Acts of Cruelty,90,Vale of Eternal Blossoms,end,creature,58468,Sun Tenderheart,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31755,Acts of Cruelty,90,Vale of Eternal Blossoms,start,creature,58468,Sun Tenderheart,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31756,High Chance of Rain,90,Vale of Eternal Blossoms,end,creature,58471,Kun Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31756,High Chance of Rain,90,Vale of Eternal Blossoms,start,creature,58471,Kun Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31757,Unleashed Spirits,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31757,Unleashed Spirits,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31758,Laosy Scouting,90,Vale of Eternal Blossoms,end,creature,58471,Kun Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31758,Laosy Scouting,90,Vale of Eternal Blossoms,start,creature,58471,Kun Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31760,Striking First,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31760,Striking First,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31762,Crumbling Behemoth,90,Vale of Eternal Blossoms,end,creature,58465,Anji Autumnlight,Questie (MoP); TrinityCore TDB 12.1.0,"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+31762,Crumbling Behemoth,90,Vale of Eternal Blossoms,start,creature,58465,Anji Autumnlight,Questie (MoP),"zone 5840 Vale of Eternal Blossoms at 56.6, 43.6",no spawn in world_dev
+32340,Plunder the Black Temple,90,Warlock,end,gameobject,216452,,Questie (MoP); TrinityCore TDB 12.1.0,,giver not in world_dev gameobject_template
