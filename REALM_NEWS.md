@@ -13,6 +13,7 @@ merged: what players will notice, not how it was done.
 - The Pandaren campaign's missing characters are back: Thrall in the Valley of Trials and on the Echo Isles, Fanlyr Silverthorn and Jaina in Teldrassil, Vereesa in Dalaran, Sky Admiral Rogers aboard the Skyfire, and Vol'jin, Ki'ta Arrowtusk, Zen'tabra and Amber Kearnen for the Darkspear Rebellion in Durotar, so those quest chains can be finished.
 - The Golden Lotus masters are back in the Vale of Eternal Blossoms: at the Ruins of Guo-Lai camp, Whitepetal Lake, the Golden Pagoda and Mistfall Village, with their daily quests.
 - Grand Master Pet Tamers Obalis (Uldum) and Stone Cold Trixxy (Winterspring) are back, so their pet battle quests can be done. Anduin Wrynn is back at the Temple of the Red Crane in Krasarang Wilds with his quests, and the blood elf orphan in Children's Week offers When I Grow Up... Scout Captains Elsia (Horde) and Daelin (Alliance) at the Shado-Pan Garrison on the Isle of Thunder take Forge Ahead! again.
+- Glinting Sand on the Timeless Isle can be searched again and sometimes holds Rolo's Riddle, which starts its quest.
 
 ## 2026-12-07
 

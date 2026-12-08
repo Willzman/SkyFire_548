@@ -10,12 +10,13 @@ Quests in `world_dev` with no starter, no ender or neither, filled from TrinityC
 | Skipped as unused (`quest-gaps-unused.csv`) | 5,659 |
 | Rows added | 196, for 187 quests |
 | Quests now with both a starter and an ender | 94 |
-| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 92 |
-| Quests still missing something (`quest-gaps-remaining.csv`, refreshed after #511-#515) | 145 |
-| ... of which blocked on an unspawned or missing giver | 11 |
+| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 183 |
+| Not given by an NPC by design (`quest-gaps-scripted.csv`, step 3) | 24 |
+| Quests still missing something (`quest-gaps-remaining.csv`, after step 3, #516) | 29 |
+| ... of which blocked on an unspawned or missing giver | 5 |
 | ... of which a source has a giver that was held back or rejected | 0 |
-| ... of which no source has anything | 134 |
-| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,116 of 10,261 = 98.59%** |
+| ... of which no source has anything | 24 |
+| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,117 of 10,146 = 99.71%** |
 | Conflicts logged (`quest-gaps-conflicts.csv`) | 26 |
 
 ## Rows added, by source
@@ -81,7 +82,7 @@ The 17 Wrath heroic dailies are held back: `world_dev` has no `pool_quest` rotat
 
 ## Still without a source
 
-134 quests have nothing in any source (refreshed 2026-12-08). Biggest groups: The Steam Pools 19, Jewelcrafting 12, (none) 10, Warlock 9, Special 7, Isle of Quel'Danas 7, Seasonal 5, Isle of Thunder 5.
+After step 3 (#516), 24 quests have nothing in any source; see "Step 3" below.
 
 ## Follow-up after the owner's answers (2026-12-08)
 
@@ -164,3 +165,33 @@ three linked quests (31897, 31909, 31977) that his spawn also makes reachable.
   optional breadcrumb, exclusive with 32870, which works. Needs the legendary chain's phases first.
 - 13921, 24718, 33021: Questie names Legion-era NPC ids (100055, 100063, 110020); 32340: gameobject 216452 has no
   template (TrinityCore 12.1.0 has it with no spawn). Effectively no source.
+
+## Step 3: the quests no source gives a giver (2026-12-08, PR #516)
+
+The 145 quests left after #515 were read one by one (`skyfire_port_plan/tools/questgap/step3_classify.py`, decisions with a
+reason each in `step3_decisions.tsv` there). What was searched: Questie's MoP quest data (no starter for any of them),
+QuestieDB's corrections, all three TrinityCore world dumps in full (creature, gameobject, game event and area trigger
+starters, 3.3.5 / 4.4.2 / 12.1.0), pandaria, LoA, the item tables (an item that starts the quest) and the quest chains
+(the ender of the previous quest). Results:
+- **Fixed (1):** Rolo's Riddle 32974. QuestieDB: item 102225 starts it and drops from Glinting Sand 222684 on the Timeless
+  Isle; `world_dev` had the 64 Glinting Sand spawns but no template and no item. Template from pandaria, item from LoA,
+  3% drop (`sql/pending_updates/world/quest_gap_step3_rolos_riddle.sql`).
+- **Removed (91), moved to `quest-gaps-removed.csv`:**
+  - 60 carry the client's `QUEST_FLAGS_DEPRECATED` (0x4000, "not generically available") and no source has a starter.
+    The flag is on 97% of the quests removed in Cataclysm and on 0.3% (33 of 10,116) of the complete live ones. Among
+    them: the Steam Pools (19, unreleased goblin resort), the old orphan trips, Metzen, the Cataclysm pre-launch
+    Stormwind / Orgrimmar quests, the Kelp'thar Forest alternates, the old warlock quests, Quel'Serrar.
+  - 3 duplicates of a quest with the same title that an item already starts (32105 / 31805, 29809 / 28132,
+    32107 / 31443); 26565 "A Furious Catch (REMOVED)"; 8979 / 9024 (Love is in the Air hunches between removed quests);
+    32360 (5.1 placeholder "To Be Continued in Patch 5.2"); 11691 / 11696 (old Ahune flow, only TrinityCore 3.3.5 starts
+    them).
+  - 24 **likely removed**: pre-Mists quests with no starter in any TrinityCore from 3.3.5 to 12.1.0, Questie, pandaria
+    or LoA. Isle of Quel'Danas phase dailies (9), Argent Tournament building quests (2), old Midsummer (3), and
+    single breadcrumbs. These are the least certain; any can come back if a source turns up.
+- **Not given by an NPC (24), in `quest-gaps-scripted.csv` and out of the count:** 12 reward or tracking quests the game
+  hands out itself (raid finder, scenarios, short-supply, Isle of Thunder assault trackers) and 12 auto-accept or
+  player-cast quests (flags 0x80000 / 0x100000 / 0x200000) that a script, area or spell offers. These are step 5 work
+  (are they offered in game?), not missing givers.
+- **Still open (29):** 23 Mists quests with no data anywhere (Jewelcrafting "The Finer Things" 12, warlock 32311 /
+  32313 / 32314, Forge Ahead! 32722 / 32724, 30961, 31289, 31877, 32369, 32630, 33139) and the 6 the owner chose to leave
+  (Headless Horseman 4, 30765, 33087).

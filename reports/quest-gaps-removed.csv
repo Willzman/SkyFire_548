@@ -91,3 +91,94 @@ quest_id,title,level,zone_name,why_removed
 12788,Silvermoon,-1,Special,"start: Wrath launch event (3.0) city quest; only TrinityCore 3.3.5 has its starter, Grand Apothecary Putress 28318"
 12809,Ironforge,-1,Special,"start: Wrath launch event (3.0) city quest; only TrinityCore 3.3.5 has its starter, Bishop Lazaril 29087"
 12812,Orgrimmar,-1,Special,"start: Wrath launch event (3.0) city quest; only TrinityCore 3.3.5 has its starter, Grand Apothecary Putress 28318"
+558,Jaina's Autograph,-1,Special,start: client marks it deprecated (flag 0x4000) and no source has a starter
+781,Attack on Camp Narache,4,Red Cloud Mesa,start: client marks it deprecated (flag 0x4000) and no source has a starter
+910,Down at the Docks,-1,Special,start: client marks it deprecated (flag 0x4000) and no source has a starter
+911,Gateway to the Frontier,-1,Special,start: client marks it deprecated (flag 0x4000) and no source has a starter
+915,"You Scream, I Scream...",-1,Special,start: client marks it deprecated (flag 0x4000) and no source has a starter
+925,Cairne's Hoofprint,-1,Special,start: client marks it deprecated (flag 0x4000) and no source has a starter
+1133,Journey to Astranaar,20,Darkshore,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+1470,Piercing the Veil,-1,Warlock,start: client marks it deprecated (flag 0x4000) and no source has a starter
+1598,The Stolen Tome,-1,Warlock,start: client marks it deprecated (flag 0x4000) and no source has a starter
+1599,Beginnings,-1,Warlock,start: client marks it deprecated (flag 0x4000) and no source has a starter
+1800,Lordaeron Throne Room,-1,Special,start: client marks it deprecated (flag 0x4000) and no source has a starter
+4822,"You Scream, I Scream...",-1,Special,start: client marks it deprecated (flag 0x4000) and no source has a starter
+7507,Foror's Compendium,60,Dire Maul,start: client marks it deprecated (flag 0x4000) and no source has a starter
+7508,The Forging of Quel'Serrar,60,Dire Maul,start: client marks it deprecated (flag 0x4000) and no source has a starter
+7509,The Forging of Quel'Serrar,60,Onyxia's Lair,start: client marks it deprecated (flag 0x4000) and no source has a starter
+8344,Windows to the Source,-1,Warlock,start: client marks it deprecated (flag 0x4000) and no source has a starter
+8746,Metzen the Reindeer,-1,Seasonal,start: client marks it deprecated (flag 0x4000) and no source has a starter
+8762,Metzen the Reindeer,-1,Seasonal,start: client marks it deprecated (flag 0x4000) and no source has a starter
+8979,Fenstad's Hunch,-1,Seasonal,start: Love is in the Air hunch whose follow-up 8980 and previous quest 11558 are removed
+9024,Aristan's Hunch,-1,Seasonal,start: Love is in the Air hunch whose follow-up 9025 and previous quest 8903 are removed
+9319,A Light in Dark Places,-1,Midsummer,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+9367,The Festival of Fire,-1,Midsummer,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+9368,The Festival of Fire,-1,Midsummer,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+9733,Warning the Cenarion Circle,64,Zangarmarsh,start: client marks it deprecated (flag 0x4000) and no source has a starter
+9734,Return to the Marsh,63,Zangarmarsh,start: client marks it deprecated (flag 0x4000) and no source has a starter
+11496,The Sanctum Wards,70,Isle of Quel'Danas,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+11513,Intercepting the Mana Cells,70,Blade's Edge Mountains,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+11520,Discovering Your Roots,70,Terokkar Forest,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+11524,Erratic Behavior,70,Isle of Quel'Danas,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+11532,Distraction at the Dead Scar,70,Isle of Quel'Danas,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+11535,Making Ready,70,Isle of Quel'Danas,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+11539,Taking the Harbor,70,Isle of Quel'Danas,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+11542,Intercept the Reinforcements,70,Isle of Quel'Danas,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+11545,A Charitable Donation,70,Isle of Quel'Danas,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+11691,Summon Ahune,70,Midsummer,"start: old Ahune summoning flow: only TrinityCore 3.3.5 has a starter (event 1), none from Cataclysm on"
+11696,Ahune is Here!,70,Seasonal,"start: old Ahune summoning flow: only TrinityCore 3.3.5 has a starter (event 1), none from Cataclysm on"
+12023,Sweeter Revenge,73,Dragonblight,"both: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+13378,Chief Engineer Copperclaw,80,Icecrown,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+13524,Escape from Silverbrook,74,Grizzly Hills,start: client marks it deprecated (flag 0x4000) and no source has a starter
+13627,Jack Me Some Lumber,80,Tournament,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+13681,A Chip Off the Ulduar Block,80,Tournament,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+13692,The Sword and the Sea,80,Fishing,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+14447,Takes One to Know One,80,Icecrown,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+14448,Takes One to Know One,80,Icecrown,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+24521,Report for Tryouts,3,Kezan,start: client marks it deprecated (flag 0x4000) and no source has a starter
+25425,Warn King Wrynn,-1,Cataclysm,start: client marks it deprecated (flag 0x4000) and no source has a starter
+25631,Caught Off-Guard,81,Kelp'thar Forest,start: client marks it deprecated (flag 0x4000) and no source has a starter
+25632,Swift Approach,81,Kelp'thar Forest,start: client marks it deprecated (flag 0x4000) and no source has a starter
+25633,An Occupation of Time,81,Kelp'thar Forest,start: client marks it deprecated (flag 0x4000) and no source has a starter
+25634,A Better Vantage,81,Kelp'thar Forest,start: client marks it deprecated (flag 0x4000) and no source has a starter
+25961,Curious Distraction,81,Shimmering Expanse,start: client marks it deprecated (flag 0x4000) and no source has a starter
+26412,The Mosh'Ogg Bounty,28,Northern Stranglethorn,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+26565,A Furious Catch (REMOVED),-1,Fishing,start: title says (REMOVED)
+26756,Nessa Shadowsong,10,Darnassus,start: client marks it deprecated (flag 0x4000) and no source has a starter
+26757,The Bounty of Teldrassil,10,Darkshore,start: client marks it deprecated (flag 0x4000) and no source has a starter
+27150,The Menders' Stead,37,Western Plaguelands,"start: likely removed: pre-Mists quest with no starter in TrinityCore 3.3.5, 4.4.2 or 12.1.0, Questie (MoP), pandaria or LoA"
+27741,Show Me Your Papers,-1,Cataclysm,start: client marks it deprecated (flag 0x4000) and no source has a starter
+27749,Arrest the Infiltrators,-1,Cataclysm,start: client marks it deprecated (flag 0x4000) and no source has a starter
+27780,I Said the Words...,-1,Cataclysm,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29041,Welcome to Paradise,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29042,Kitchen Clean-Up,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29043,Lunch Break,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29044,No Child of Mine,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29045,Fit for a King,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29047,Chef's Challenge: Faewing,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29050,Out of Gas,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29055,Float My Boat,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29056,Fruit Round-Up,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29058,Roc Collection,84,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29059,Save 'Em,85,The Steam Pools,both: client marks it deprecated (flag 0x4000) and no source has a starter
+29060,At Your Service,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29062,Finding the Cultist,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29063,Subversion,85,The Steam Pools,both: client marks it deprecated (flag 0x4000) and no source has a starter
+29064,We Need a Boat,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29065,Out of This World,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29070,Twilight Plight,84,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29072,"Last Resort, Literally",85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29077,What Hath Dodd Wrought,85,The Steam Pools,start: client marks it deprecated (flag 0x4000) and no source has a starter
+29809,Efficient Excavations,83,Uldum,"start: duplicate of 28132 (same title), which its item starts"
+30125,Profit Mastery,86,Krasarang Wilds,both: client marks it deprecated (flag 0x4000) and no source has a starter
+30126,Crane Mastery,86,Krasarang Wilds,both: client marks it deprecated (flag 0x4000) and no source has a starter
+30180,Labor for Labor,86,Krasarang Wilds,start: client marks it deprecated (flag 0x4000) and no source has a starter
+30375,Sea Snakes,87,Krasarang Wilds,start: client marks it deprecated (flag 0x4000) and no source has a starter
+31174,The Dread Vos,90,Dread Wastes,start: client marks it deprecated (flag 0x4000) and no source has a starter
+32105,Pristine Monument Ledger,90,The Arboretum,"start: duplicate of 31805 (same title), which its item starts"
+32107,Flying Tiger Gourami,-1,Fishing,"start: duplicate of 31443 (same title), which its item starts"
+32360,Awaiting the Black Harvest,90,Warlock,"both: patch 5.1 placeholder (""To Be Continued in Patch 5.2""), replaced in 5.2"
+32516,The Bloodletter,90,Isle of Thunder,start: client marks it deprecated (flag 0x4000) and no source has a starter
+32569,Trailing Light in the Dark,90,Isle of Thunder,start: client marks it deprecated (flag 0x4000) and no source has a starter
+32817,"Complete ""Loyalty"" Scenario",90,Pandaren Campaign,both: client marks it deprecated (flag 0x4000) and no source has a starter
+32818,"Complete ""The Dark Heart of Pandaria"" Scenario",90,Pandaren Campaign,both: client marks it deprecated (flag 0x4000) and no source has a starter
