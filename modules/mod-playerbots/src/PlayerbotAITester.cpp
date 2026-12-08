@@ -2019,6 +2019,16 @@ bool PlayerbotAI::UpdateQuestTest(uint32 elapsed)
             return true;
         }
 
+        // At the spawn and still not in its phase: the phase's conditions (a quest
+        // state, often) are not met for this bot. Anji Autumnlight, Ki'ta Arrowtusk.
+        if (uint32 const phase = sBotSpawnIndex->GetUnseenPhase(_test.giverSpawn, _bot))
+        {
+            std::ostringstream out;
+            out << GetTestStepName() << ": " << EntryLabel(_test.giverEntry, _test.giverIsObject)
+                << " - giver is phased (phase " << phase << ")";
+            FinishQuestTest(BotTestOutcome::Fail, out.str());
+            return true;
+        }
         sBotFindings->Record(ender ? BotFindingType::QuestEnderMissing : BotFindingType::QuestStarterMissing,
             _test.questId, _test.giverEntry, _bot);
         FinishQuestTest(BotTestOutcome::Fail, std::string(GetTestStepName()) + ": "

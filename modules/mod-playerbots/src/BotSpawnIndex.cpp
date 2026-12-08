@@ -372,6 +372,25 @@ bool BotSpawnIndex::IsSpawnUsable(BotSpawn const& spawn, Player const* viewer) c
     return true;
 }
 
+uint32 BotSpawnIndex::GetUnseenPhase(BotSpawn const& spawn, Player const* viewer) const
+{
+    auto const seen = [viewer](uint32 phase)
+    {
+        return viewer->IsPhased(phase) || (phase == 169 && viewer->GetPhases().empty());
+    };
+    if (spawn.phaseId)
+        return seen(spawn.phaseId) ? 0 : spawn.phaseId;
+    if (spawn.phaseGroup)
+    {
+        std::set<uint32> const& phases = GetPhasesForGroup(spawn.phaseGroup);
+        for (uint32 phase : phases)
+            if (seen(phase))
+                return 0;
+        return phases.empty() ? 0 : *phases.begin();
+    }
+    return 0;
+}
+
 uint32 BotSpawnIndex::GetBlockingPhase(uint32 entry, bool gameobject, Player const* viewer) const
 {
     if (!viewer)

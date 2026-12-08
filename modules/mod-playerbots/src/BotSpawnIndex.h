@@ -78,6 +78,9 @@ public:
     // viewer cannot reach (first phase of its group for a phase group); 0 when
     // there is none.
     uint32 GetBlockingPhase(uint32 entry, bool gameobject, Player const* viewer) const;
+    // The spawn's phase when the viewer is not in it now (an area phase counts
+    // only once the viewer has it, so call this where the spawn stands); else 0.
+    uint32 GetUnseenPhase(BotSpawn const& spawn, Player const* viewer) const;
 
     // Creature / gameobject entries that start the quest (empty when none).
     std::vector<uint32> const& GetCreatureStarters(uint32 questId) const;
