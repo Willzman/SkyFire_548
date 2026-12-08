@@ -68,3 +68,16 @@ quest_id,title,level,zone_name,why_removed
 30200,In Ashen Webs,90,Vale of Eternal Blossoms,"end: only ender is Anji Autumnlight 58465, a Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO)"
 30302,The Imperion Threat,90,Vale of Eternal Blossoms,"end: only ender is Leven Dawnblade 58408, a Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO)"
 31136,Behind Our Lines,90,Vale of Eternal Blossoms,"end: only ender is Leven Dawnblade 58408, a Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO)"
+8980,Zinge's Assessment,-1,Seasonal,end: pre-3.3 Love is in the Air (givers 16108)
+8983,Tracing the Source,-1,Seasonal,end: pre-3.3 Love is in the Air (givers 16109)
+30631,The Shrine of Seven Stars,87,Vale of Eternal Blossoms,start: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58468)
+30637,The Guo-Lai Halls,90,Vale of Eternal Blossoms,end: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58465)
+30649,The Shrine of Two Moons,87,Vale of Eternal Blossoms,start: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58468)
+31131,Whitepetal Lake,90,Vale of Eternal Blossoms,start: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58408)
+31242,Mistfall Village,90,Vale of Eternal Blossoms,start: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58408)
+31243,Attack on Mistfall Village,90,Vale of Eternal Blossoms,start: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58408)
+31249,Mistfall Village,90,Vale of Eternal Blossoms,start: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58408)
+31250,Setting Sun Garrison,90,Vale of Eternal Blossoms,start: Golden Pagoda post removed in 5.4 (QuestieDB pre-SoO) (givers 58408)
+1479,The Bough of the Eternals,-1,Special,"start: old Human Orphan trip, replaced in Cataclysm by 29093/29106/29107 (no source has a starter)"
+1558,The Stonewrought Dam,-1,Special,"start: old Human Orphan trip, replaced in Cataclysm by 29093/29106/29107 (no source has a starter)"
+1687,Spooky Lighthouse,-1,Special,"start: old Human Orphan trip, replaced in Cataclysm by 29093/29106/29107 (no source has a starter)"

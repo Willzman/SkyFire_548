@@ -10,11 +10,12 @@ Quests in `world_dev` with no starter, no ender or neither, filled from TrinityC
 | Skipped as unused (`quest-gaps-unused.csv`) | 5,659 |
 | Rows added | 196, for 187 quests |
 | Quests now with both a starter and an ender | 94 |
-| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 69 |
-| Quests still missing something (`quest-gaps-remaining.csv`) | 290 |
-| ... of which blocked on an unspawned or missing giver | 134 |
-| ... of which a source has a giver that was held back or rejected | 27 |
-| ... of which no source has anything | 129 |
+| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 82 |
+| Quests still missing something (`quest-gaps-remaining.csv`, refreshed after #511-#515) | 157 |
+| ... of which blocked on an unspawned or missing giver | 15 |
+| ... of which a source has a giver that was held back or rejected | 10 |
+| ... of which no source has anything | 132 |
+| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,114 of 10,271 = 98.47%** |
 | Conflicts logged (`quest-gaps-conflicts.csv`) | 26 |
 
 ## Rows added, by source
@@ -80,7 +81,7 @@ The 17 Wrath heroic dailies are held back: `world_dev` has no `pool_quest` rotat
 
 ## Still without a source
 
-129 quests have nothing in any source. Biggest groups: The Steam Pools 19, Jewelcrafting 12, (none) 10, Warlock 9, Isle of Quel'Danas 7, Special 7, Isle of Thunder 5, Seasonal 5.
+132 quests have nothing in any source (refreshed 2026-12-08). Biggest groups: The Steam Pools 19, Jewelcrafting 12, (none) 10, Warlock 9, Special 7, Isle of Quel'Danas 7, Seasonal 5, Isle of Thunder 5.
 
 ## Follow-up after the owner's answers (2026-12-08)
 
@@ -120,3 +121,40 @@ Script: `skyfire_port_plan/tools/questgap/removed_quests.py`.
 On top of the CSVs: the 5.1 / 5.3 campaign NPCs (13 spawns, 24 starters, 30 enders) and the live Golden Lotus givers
 (13 spawns, 35 starters, 32 enders for 39 quests) were placed from QuestieDB positions, with phases from Questie's
 `Phasing.lua`. See `sql/pending_updates/world/quest_gap_fill_pandaren_campaign.sql` and `quest_gap_fill_golden_lotus.sql`.
+
+
+## Coverage and the remaining givers (2026-12-08, PR #515)
+
+**Coverage metric.** `skyfire_port_plan/tools/questgap/04_coverage.sql`, run after `01_gaps.sql` on `world_dev`:
+- Denominator: every `quest_template` row, minus the unused rules of `01_gaps.sql` (applied to all quests, not just the
+  gaps: test titles, dungeon finder rewards, disabled, Method 1, tracking, auto-complete, removed in Cataclysm, Questie's
+  MoP blacklist), minus `quest-gaps-removed.csv`. That leaves 10,271 live 5.4.8 quests.
+- A quest counts as started if a creature, gameobject or game event relation starts it, or an item, a spell (effect 150)
+  or a SmartAI script (action 7) does. 172 complete quests rely on those last three.
+- Result: 10,114 have both a starter and an ender (98.47%); 115 lack a starter, 2 an ender, 40 both.
+- A looser count that keeps every complete quest except test titles, disabled and removed ones (many auto-complete
+  quests do have givers) gives 11,900 of 12,057 = 98.70%.
+
+**Removed rule fix.** `removed_quests.py` only checked quests missing both roles (the report says `starter` / `ender`, the
+script looked for `start` / `end`). Fixed; 13 more quests moved to `quest-gaps-removed.csv` (82 now):
+- 8 Golden Lotus quests whose only starter or ender is a removed Pagoda post (30631, 30637, 30649, 31131, 31242, 31243,
+  31249, 31250), and 8980 / 8983, whose only ender is a pre-3.3 Love is in the Air NPC.
+- 1479, 1558 and 1687, the old Human Orphan trips: Cataclysm replaced them with 29093, 29106 and 29107 (same previous
+  quest 1468, same role); no source has a starter for the old three.
+
+**Placed in #515** (`sql/pending_updates/world/quest_gap_fill_remaining_givers.sql`), from QuestieDB's corrections:
+Obalis 66824 (Uldum) and Stone Cold Trixxy 66466 (Winterspring), Grand Master Pet Tamers, and Anduin Wrynn 58609 (Temple
+of the Red Crane, Krasarang Wilds); plus the Blood Elf Orphan as Children's Week starter of 10960. Trixxy already had
+three linked quests (31897, 31909, 31977) that his spawn also makes reachable.
+
+**Still blocked (15), and why:**
+- Isle of Thunder, Forge Ahead! (32292, 32587, 32722, 32724): Scout Captain Elsia 70551 / Daelin 70552. Only Questie's
+  raw table has a position, the same point for both (58.4, 42), with no phase; the corrections give none. Needs a
+  faction phase and a better position.
+- Hallow's End, Call the Headless Horseman (11392, 11401, 11405): the only Pumpkin Shrine position (TrinityCore) is on
+  the old graveyard map 189, but our Headless Horseman is on the new Scarlet Monastery map 1004.
+- Daggle Bombstrider 58158 (30125, 30126) and Wu Kao Hsieh 60515 (30765): no position in any source.
+- Wrathion 71426 (33087 Meet Me Back at the Inn): his spot at Mason's Folly already has two Wrathions; 33087 is an
+  optional breadcrumb, exclusive with 32870, which works. Needs the legendary chain's phases first.
+- 13921, 24718, 33021: Questie names Legion-era NPC ids (100055, 100063, 110020); 32340: gameobject 216452 has no
+  template (TrinityCore 12.1.0 has it with no spawn). Effectively no source.
