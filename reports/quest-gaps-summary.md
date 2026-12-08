@@ -10,12 +10,12 @@ Quests in `world_dev` with no starter, no ender or neither, filled from TrinityC
 | Skipped as unused (`quest-gaps-unused.csv`) | 5,659 |
 | Rows added | 196, for 187 quests |
 | Quests now with both a starter and an ender | 94 |
-| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 82 |
-| Quests still missing something (`quest-gaps-remaining.csv`, refreshed after #511-#515) | 157 |
-| ... of which blocked on an unspawned or missing giver | 15 |
-| ... of which a source has a giver that was held back or rejected | 10 |
-| ... of which no source has anything | 132 |
-| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,114 of 10,271 = 98.47%** |
+| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 92 |
+| Quests still missing something (`quest-gaps-remaining.csv`, refreshed after #511-#515) | 145 |
+| ... of which blocked on an unspawned or missing giver | 11 |
+| ... of which a source has a giver that was held back or rejected | 0 |
+| ... of which no source has anything | 134 |
+| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,116 of 10,261 = 98.59%** |
 | Conflicts logged (`quest-gaps-conflicts.csv`) | 26 |
 
 ## Rows added, by source
@@ -81,7 +81,7 @@ The 17 Wrath heroic dailies are held back: `world_dev` has no `pool_quest` rotat
 
 ## Still without a source
 
-132 quests have nothing in any source (refreshed 2026-12-08). Biggest groups: The Steam Pools 19, Jewelcrafting 12, (none) 10, Warlock 9, Special 7, Isle of Quel'Danas 7, Seasonal 5, Isle of Thunder 5.
+134 quests have nothing in any source (refreshed 2026-12-08). Biggest groups: The Steam Pools 19, Jewelcrafting 12, (none) 10, Warlock 9, Special 7, Isle of Quel'Danas 7, Seasonal 5, Isle of Thunder 5.
 
 ## Follow-up after the owner's answers (2026-12-08)
 
@@ -128,12 +128,12 @@ On top of the CSVs: the 5.1 / 5.3 campaign NPCs (13 spawns, 24 starters, 30 ende
 **Coverage metric.** `skyfire_port_plan/tools/questgap/04_coverage.sql`, run after `01_gaps.sql` on `world_dev`:
 - Denominator: every `quest_template` row, minus the unused rules of `01_gaps.sql` (applied to all quests, not just the
   gaps: test titles, dungeon finder rewards, disabled, Method 1, tracking, auto-complete, removed in Cataclysm, Questie's
-  MoP blacklist), minus `quest-gaps-removed.csv`. That leaves 10,271 live 5.4.8 quests.
+  MoP blacklist), minus `quest-gaps-removed.csv`. That leaves 10,261 live 5.4.8 quests.
 - A quest counts as started if a creature, gameobject or game event relation starts it, or an item, a spell (effect 150)
   or a SmartAI script (action 7) does. 172 complete quests rely on those last three.
-- Result: 10,114 have both a starter and an ender (98.47%); 115 lack a starter, 2 an ender, 40 both.
+- Result: 10,116 have both a starter and an ender (98.59%); 107 lack a starter, 38 both.
 - A looser count that keeps every complete quest except test titles, disabled and removed ones (many auto-complete
-  quests do have givers) gives 11,900 of 12,057 = 98.70%.
+  quests do have givers) gives 11,902 of 12,047 = 98.80%.
 
 **Removed rule fix.** `removed_quests.py` only checked quests missing both roles (the report says `starter` / `ender`, the
 script looked for `start` / `end`). Fixed; 13 more quests moved to `quest-gaps-removed.csv` (82 now):
@@ -147,10 +147,16 @@ Obalis 66824 (Uldum) and Stone Cold Trixxy 66466 (Winterspring), Grand Master Pe
 of the Red Crane, Krasarang Wilds); plus the Blood Elf Orphan as Children's Week starter of 10960. Trixxy already had
 three linked quests (31897, 31909, 31977) that his spawn also makes reachable.
 
-**Still blocked (15), and why:**
-- Isle of Thunder, Forge Ahead! (32292, 32587, 32722, 32724): Scout Captain Elsia 70551 / Daelin 70552. Only Questie's
-  raw table has a position, the same point for both (58.4, 42), with no phase; the corrections give none. Needs a
-  faction phase and a better position.
+**Owner's decisions (2026-12-08):**
+- The 10 held Wrath launch event (3.0) city quests (12771, 12773, 12774, 12776, 12809 from Bishop Lazaril; 12785-12788,
+  12812 from Grand Apothecary Putress) are removed (92 removed now).
+- Isle of Thunder, Forge Ahead!: Scout Captain Elsia 70551 (Horde) and Daelin 70552 (Alliance) placed at Questie's raw
+  point (58.4, 42, the Shado-Pan Garrison), each shown to one faction with the island's own invisibility auras (65052
+  Horde / 65499 Alliance); Daelin's faction 14 fixed to 35. 32292 and 32587 are complete; 32722 and 32724 still have no
+  starter in any source.
+- The Shrine intro quests 30631 / 30649 stay removed; the rest below stays as it is.
+
+**Still blocked (11), and why:**
 - Hallow's End, Call the Headless Horseman (11392, 11401, 11405): the only Pumpkin Shrine position (TrinityCore) is on
   the old graveyard map 189, but our Headless Horseman is on the new Scarlet Monastery map 1004.
 - Daggle Bombstrider 58158 (30125, 30126) and Wu Kao Hsieh 60515 (30765): no position in any source.

@@ -40,16 +40,6 @@ quest_id,title,level,zone_or_sort,zone_name,missing,status,details
 11691,Summon Ahune,70,-369,Midsummer,starter,start: no source,
 11696,Ahune is Here!,70,-22,Seasonal,starter,start: no source,
 12023,Sweeter Revenge,73,65,Dragonblight,both,start: no source; end: no source,
-12771,Ironforge,-1,-284,Special,starter,start: held back or rejected,held/rejected 29087 Bishop Lazaril (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
-12773,Darnassus,-1,-284,Special,starter,start: held back or rejected,held/rejected 29087 Bishop Lazaril (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
-12774,Stormwind,-1,-284,Special,starter,start: held back or rejected,held/rejected 29087 Bishop Lazaril (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
-12776,The Exodar,-1,-284,Special,starter,start: held back or rejected,held/rejected 29087 Bishop Lazaril (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
-12785,Orgrimmar,-1,-284,Special,starter,start: held back or rejected,held/rejected 28318 Grand Apothecary Putress (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
-12786,Thunder Bluff,-1,-284,Special,starter,start: held back or rejected,held/rejected 28318 Grand Apothecary Putress (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
-12787,The Undercity,-1,-284,Special,starter,start: held back or rejected,held/rejected 28318 Grand Apothecary Putress (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
-12788,Silvermoon,-1,-284,Special,starter,start: held back or rejected,held/rejected 28318 Grand Apothecary Putress (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
-12809,Ironforge,-1,-284,Special,starter,start: held back or rejected,held/rejected 29087 Bishop Lazaril (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
-12812,Orgrimmar,-1,-284,Special,starter,start: held back or rejected,held/rejected 28318 Grand Apothecary Putress (TrinityCore TDB 3.3.5): only TrinityCore 3.3.5 (pre-Cataclysm) has it: likely removed
 13378,Chief Engineer Copperclaw,80,210,Icecrown,starter,start: no source,
 13524,Escape from Silverbrook,74,394,Grizzly Hills,starter,start: no source,
 13627,Jack Me Some Lumber,80,-241,Tournament,starter,start: no source,
@@ -128,7 +118,6 @@ quest_id,title,level,zone_or_sort,zone_name,missing,status,details
 32105,Pristine Monument Ledger,90,5931,The Arboretum,starter,start: no source,
 32107,Flying Tiger Gourami,-1,-101,Fishing,starter,start: no source,
 32205,Gather Scout Reports,90,6507,Isle of Thunder,both,start: no source; end: no source,
-32292,Forge Ahead!,90,6507,Isle of Thunder,ender,end: blocked: giver unspawned or missing,giver 70551 Scout Captain Elsia (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
 32311,Enlistment Orders,90,-61,Warlock,both,start: no source; end: no source,
 32313,Hunt Helheim,90,-61,Warlock,both,start: no source; end: no source,
 32314,Slaughter Selenora,90,-61,Warlock,starter,start: no source,
@@ -141,10 +130,9 @@ quest_id,title,level,zone_or_sort,zone_name,missing,status,details
 32516,The Bloodletter,90,6507,Isle of Thunder,starter,start: no source,
 32569,Trailing Light in the Dark,90,6507,Isle of Thunder,starter,start: no source,
 32570,Gather Scout Reports,90,6507,Isle of Thunder,both,start: no source; end: no source,
-32587,Forge Ahead!,90,6507,Isle of Thunder,ender,end: blocked: giver unspawned or missing,giver 70552 Scout Captain Daelin (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
 32630,Chief Engineer Jard's Journal,90,6590,The Thunder Forges,starter,start: no source,
-32722,Forge Ahead!,90,6507,Isle of Thunder,both,start: no source; end: blocked: giver unspawned or missing,giver 70551 Scout Captain Elsia (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
-32724,Forge Ahead!,90,6507,Isle of Thunder,both,start: no source; end: blocked: giver unspawned or missing,giver 70552 Scout Captain Daelin (Questie (MoP); TrinityCore TDB 12.1.0): no spawn in world_dev
+32722,Forge Ahead!,90,6507,Isle of Thunder,starter,start: no source,
+32724,Forge Ahead!,90,6507,Isle of Thunder,starter,start: no source,
 32817,"Complete ""Loyalty"" Scenario",90,-397,Pandaren Campaign,both,start: no source; end: no source,
 32818,"Complete ""The Dark Heart of Pandaria"" Scenario",90,-397,Pandaren Campaign,both,start: no source; end: no source,
 32897,Daily Selected Scenario,90,0,,both,start: no source; end: no source,

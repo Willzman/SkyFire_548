@@ -4,10 +4,6 @@ quest_id,title,level,zone_name,role,giver_type,giver_id,giver_name,source,source
 11392,Call the Headless Horseman,80,Hallow's End,start,gameobject,186267,Pumpkin Shrine,Questie (MoP),"zone 796 Scarlet Monastery at -1, -1",no spawn in world_dev
 11401,Call the Headless Horseman,-1,Hallow's End,start,gameobject,186267,Pumpkin Shrine,Questie (MoP),"zone 796 Scarlet Monastery at -1, -1",no spawn in world_dev
 11405,Call the Headless Horseman,-1,Hallow's End,start,gameobject,186267,Pumpkin Shrine,TrinityCore TDB 3.3.5,"map 189 (1776.3, 1348.7, 20.4)",no spawn in world_dev
-32292,Forge Ahead!,90,Isle of Thunder,end,creature,70551,Scout Captain Elsia,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6507 Isle of Thunder at 58.4, 42",no spawn in world_dev
-32587,Forge Ahead!,90,Isle of Thunder,end,creature,70552,Scout Captain Daelin,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6507 Isle of Thunder at 58.4, 42",no spawn in world_dev
-32722,Forge Ahead!,90,Isle of Thunder,end,creature,70551,Scout Captain Elsia,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6507 Isle of Thunder at 58.4, 42",no spawn in world_dev
-32724,Forge Ahead!,90,Isle of Thunder,end,creature,70552,Scout Captain Daelin,Questie (MoP); TrinityCore TDB 12.1.0,"zone 6507 Isle of Thunder at 58.4, 42",no spawn in world_dev
 30125,Profit Mastery,86,Krasarang Wilds,end,creature,58158,Daggle Bombstrider,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
 30126,Crane Mastery,86,Krasarang Wilds,end,creature,58158,Daggle Bombstrider,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
 30765,Regaining Honor,88,Kun-Lai Summit,end,creature,60515,Wu Kao Hsieh,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
