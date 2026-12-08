@@ -10,13 +10,13 @@ Quests in `world_dev` with no starter, no ender or neither, filled from TrinityC
 | Skipped as unused (`quest-gaps-unused.csv`) | 5,659 |
 | Rows added | 196, for 187 quests |
 | Quests now with both a starter and an ender | 94 |
-| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 183 |
-| Not given by an NPC by design (`quest-gaps-scripted.csv`, step 3) | 24 |
-| Quests still missing something (`quest-gaps-remaining.csv`, after step 3, #516) | 29 |
-| ... of which blocked on an unspawned or missing giver | 5 |
+| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 193 |
+| Not given by an NPC by design (`quest-gaps-scripted.csv`, steps 3 and 6) | 27 |
+| Quests still missing something (`quest-gaps-remaining.csv`, after step 6) | 15 |
+| ... of which blocked on an unspawned or missing giver | 1 |
 | ... of which a source has a giver that was held back or rejected | 0 |
-| ... of which no source has anything | 24 |
-| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,117 of 10,146 = 99.71%** |
+| ... of which no source has anything | 14 |
+| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,118 of 10,133 = 99.85%** |
 | Conflicts logged (`quest-gaps-conflicts.csv`) | 26 |
 
 ## Rows added, by source
@@ -232,3 +232,24 @@ instead of failing, and give the test more time for farming quests.
 
 The Whispering Pandaren Spirit has faction 14 (hostile) from an earlier LoA template sync; all sources agree, but its
 three sibling spirits are friendly here. Check in game that a player can take 32440 from it.
+
+## Step 6: online references for the open quests (2026-12-08)
+
+The 29 still-open quests were looked up in Warcraft Wiki, Wowpedia, WoWDB and Icy Veins (not Wowhead; the 5.4.8
+Twinhead database refuses automated reads). Decisions are in `skyfire_port_plan/tools/questgap/step3_classify.py`
+(`ONLINE`), with the source named in each reason.
+- **Fixed (1):** Research Project: The Pandaren Empire 31289. Master Liu 63984 starts it. He already ended it and
+  started its sister daily 31288 (`sql/pending_updates/world/quest_gap_step6_research_daily.sql`).
+- **Removed (10):**
+  - 31877 duplicates 31876 (same title and ender; Lorewalker Huynh starts 31876).
+  - 30961 Savior of the Inkgill and 30765 Regaining Honor never left the Mists beta.
+  - The warlock green fire start 32311 / 32313 / 32314 never left the 5.1 test realms.
+  - The four Call the Headless Horseman quests were removed in 4.0.3a, when the fight moved to the dungeon finder.
+    This replaces the owner's earlier "leave as is" call, with the owner's go-ahead.
+- **Not given by an NPC (3):** Forge Ahead! 32722 / 32724 start by themselves after Meta Lord Mono-Han dies. Secrets
+  Lost, Forever? 33139 starts by itself after Bad Feeling, Worse Result.
+- **Still open (15):**
+  - The 12 Jewelcrafting "The Finer Things" dailies: no MoP reference found. Jasper Beryl 64958 is in the templates but
+    spawned nowhere.
+  - 32369 Secrets of the Past and 32630 Chief Engineer Jard's Journal: nothing found.
+  - Wrathion's 33087: real in 5.4.8 (removed in 6.0.2), but Wrathion 71426 has no position in any source.

@@ -8,9 +8,12 @@ quest_id,title,zone_name,missing,why_not_npc_given
 32897,Daily Selected Scenario,,both,scenario reward tracker
 33233,Short-Supply Reward,,both,short-supply reward tracker
 33025,NC S2 Q2,Cooking,both,internal cooking tracker (NC S2 Q2)
+33139,"Secrets Lost, Forever?",Cooking,starter,"starts by itself after Bad Feeling, Worse Result, noodle cart chain (Warcraft Wiki)"
 32205,Gather Scout Reports,Isle of Thunder,both,"Isle of Thunder assault tracker, no text"
 32492,Destroy Cauldrons,Isle of Thunder,both,"Isle of Thunder assault tracker, no text"
 32570,Gather Scout Reports,Isle of Thunder,both,"Isle of Thunder assault tracker, no text"
+32722,Forge Ahead!,Isle of Thunder,starter,"starts by itself after killing Meta Lord Mono-Han, Isle of Thunder (Wowpedia, Icy Veins)"
+32724,Forge Ahead!,Isle of Thunder,starter,"starts by itself after killing Meta Lord Mono-Han, Isle of Thunder (Wowpedia, Icy Veins)"
 29728,Explosive Evidence,The Jade Forest,starter,"player-cast quest (flags 0x2200008): offered by a script, area or spell, not an NPC"
 32340,Plunder the Black Temple,Warlock,both,"player-cast quest (flags 0x300000): offered by a script, area or spell, not an NPC"
 29541,Take Care of It,,both,"auto-accept quest (flags 0xc0000): offered by a script, area or spell, not an NPC"

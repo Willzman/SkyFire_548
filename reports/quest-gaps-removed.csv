@@ -182,3 +182,13 @@ quest_id,title,level,zone_name,why_removed
 32569,Trailing Light in the Dark,90,Isle of Thunder,start: client marks it deprecated (flag 0x4000) and no source has a starter
 32817,"Complete ""Loyalty"" Scenario",90,Pandaren Campaign,both: client marks it deprecated (flag 0x4000) and no source has a starter
 32818,"Complete ""The Dark Heart of Pandaria"" Scenario",90,Pandaren Campaign,both: client marks it deprecated (flag 0x4000) and no source has a starter
+11392,Call the Headless Horseman,80,Hallow's End,start: removed in 4.0.3a; the Horseman is fought through the dungeon finder (Warcraft Wiki)
+11401,Call the Headless Horseman,-1,Hallow's End,start: removed in 4.0.3a; the Horseman is fought through the dungeon finder (Warcraft Wiki)
+11404,Call the Headless Horseman,-1,Hallow's End,start: removed in 4.0.3a; the Horseman is fought through the dungeon finder (Warcraft Wiki)
+11405,Call the Headless Horseman,-1,Hallow's End,start: removed in 4.0.3a; the Horseman is fought through the dungeon finder (Warcraft Wiki)
+30765,Regaining Honor,88,Kun-Lai Summit,both: did not make it out of the Mists beta (Warcraft Wiki)
+30961,Savior of the Inkgill,0,,start: did not make it out of the Mists beta (Warcraft Wiki)
+31877,The Inkmasters of the Arboretum,90,The Halfhill Market,"start: duplicate of 31876 (same title and ender), which Lorewalker Huynh 64691 starts (Warcraft Wiki)"
+32311,Enlistment Orders,90,Warlock,both: did not make it out of the 5.1 test realms (Warcraft Wiki; WoWDB: not available in game)
+32313,Hunt Helheim,90,Warlock,both: did not make it out of the 5.1 test realms (Warcraft Wiki; WoWDB: not available in game)
+32314,Slaughter Selenora,90,Warlock,start: did not make it out of the 5.1 test realms (Warcraft Wiki; WoWDB: not available in game)

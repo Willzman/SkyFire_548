@@ -1,6 +1,2 @@
 quest_id,title,level,zone_name,role,giver_type,giver_id,giver_name,source,source_location,reason
-11392,Call the Headless Horseman,80,Hallow's End,start,gameobject,186267,Pumpkin Shrine,Questie (MoP),"zone 796 Scarlet Monastery at -1, -1",no spawn in world_dev
-11401,Call the Headless Horseman,-1,Hallow's End,start,gameobject,186267,Pumpkin Shrine,Questie (MoP),"zone 796 Scarlet Monastery at -1, -1",no spawn in world_dev
-11405,Call the Headless Horseman,-1,Hallow's End,start,gameobject,186267,Pumpkin Shrine,TrinityCore TDB 3.3.5,"map 189 (1776.3, 1348.7, 20.4)",no spawn in world_dev
-30765,Regaining Honor,88,Kun-Lai Summit,end,creature,60515,Wu Kao Hsieh,Questie (MoP); TrinityCore TDB 12.1.0,,no spawn in world_dev
 33087,Meet Me Back at the Inn,90,Legendary,start,creature,71426,Wrathion,Questie (MoP),"zone 6006 The Veiled Stair at 73.2, 79.4",no spawn in world_dev
