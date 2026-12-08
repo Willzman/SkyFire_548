@@ -10,13 +10,13 @@ Quests in `world_dev` with no starter, no ender or neither, filled from TrinityC
 | Skipped as unused (`quest-gaps-unused.csv`) | 5,659 |
 | Rows added | 196, for 187 quests |
 | Quests now with both a starter and an ender | 94 |
-| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 193 |
+| Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 206 |
 | Not given by an NPC by design (`quest-gaps-scripted.csv`, steps 3 and 6) | 27 |
-| Quests still missing something (`quest-gaps-remaining.csv`, after step 7) | 14 |
+| Quests still missing something (`quest-gaps-remaining.csv`, after step 8) | 1 |
 | ... of which blocked on an unspawned or missing giver | 0 |
 | ... of which a source has a giver that was held back or rejected | 0 |
-| ... of which no source has anything | 14 |
-| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,119 of 10,133 = 99.86%** |
+| ... of which no source has anything | 1 |
+| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,119 of 10,120 = 99.99%** |
 | Conflicts logged (`quest-gaps-conflicts.csv`) | 26 |
 
 ## Rows added, by source
@@ -262,3 +262,16 @@ at 75.3, 76.27 on The Veiled Stair, and Wowhead's map for 71426 lists the same p
 Stair). Every source has npcflag 0 on 71426, so the quest giver flag is added
 (`sql/pending_updates/world/quest_gap_step7_wrathion_inn.sql`). Remaining: the 12 "The Finer Things" dailies, 32369 and
 32630, with no source anywhere.
+
+## Step 8: the last 14 checked on Wowhead (2026-12-08, at the owner's request)
+
+Wowhead (MoP Classic and retail) lists no starter or ender for any of the 14 quests still open after step 7.
+- **Removed (13):**
+  - The 12 Jewelcrafting "The Finer Things" dailies. Wowhead names no giver, only "any member of the Pandaria
+    Treasure Society". The one member, Jasper Beryl 64958, has "location unknown" on both sites, and no source
+    spawns him. They were never released.
+  - 32630 Chief Engineer Jard's Journal. On the 5.2 PTR an item (94862) from Itoka started it. In 5.4 the quest was
+    replaced by the world-drop Schematic: Chief Engineer Jard's Journal 100910, which already drops in `world_dev`.
+    Item 94862 is not in our data.
+- **Still open (1):** 32369 Secrets of the Past (Landfall, Horde on Wowhead). No starter anywhere; the only comment
+  says it was not offered at Revered.
