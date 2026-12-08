@@ -21,6 +21,7 @@
 #include <deque>
 #include <mutex>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 class Player;
@@ -85,6 +86,7 @@ private:
 
     uint32 _timer = 0;
     std::deque<Queued> _queue;
+    std::unordered_set<uint64> _dispatchedThisRound;
 
     mutable std::mutex _lock;
     std::vector<BotTestResult> _reported; // from map threads, drained in Update

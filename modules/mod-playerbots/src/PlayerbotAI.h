@@ -233,6 +233,12 @@ public:
     // outcome to BotTestMgr. World thread. prepare lets a random bot be leveled
     // for the quest. False with *error when this bot cannot run it.
     bool StartQuestTest(uint32 questId, uint64 requesterGuid, bool prepare, std::string* error);
+    // Empty when the bot can start a test now; else why not (dead, in combat, on a
+    // flight path, a teleport pending, ...). A busy bot fails every trip at 0 s.
+    std::string TestBusyReason() const;
+    // Empty when the quest is for this bot's side: its race may take it and at
+    // least one creature that starts it is not hostile to the bot. Else why not.
+    std::string QuestSideRefusal(Quest const* quest) const;
     // Drops a running test without a result.
     void CancelQuestTest();
     // World thread: carries out a teleport TravelToSpawn asked for.
@@ -681,8 +687,12 @@ private:
     void CollectQuestKillEntries(std::unordered_set<uint32>& out) const;
     // Nearest place to work on an open objective of the quest.
     bool FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const;
+    // A spawn the bot can see wins over one in a phase it is not in. With none it
+    // can see, the phased one is still returned and *blockedPhase says its phase.
+    // *allHostile: there are givers, and every one is hostile to the bot.
     bool FindQuestGiverSpawn(Quest const* quest, bool ender, uint32& entry, bool& isObject, BotSpawn& out,
-        bool& anyRelation) const;
+        bool& anyRelation, bool* allHostile = nullptr, uint32* blockedPhase = nullptr) const;
+    bool IsQuestGiverHostile(uint32 entry, bool isObject) const;
     // Walks to a spot on this map; teleports when it is on another map or far
     // away and teleporting is allowed. False when the bot cannot get there.
     bool TravelToSpawn(BotSpawn const& spawn);

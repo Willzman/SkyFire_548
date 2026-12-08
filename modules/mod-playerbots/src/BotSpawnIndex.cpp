@@ -372,6 +372,28 @@ bool BotSpawnIndex::IsSpawnUsable(BotSpawn const& spawn, Player const* viewer) c
     return true;
 }
 
+uint32 BotSpawnIndex::GetBlockingPhase(uint32 entry, bool gameobject, Player const* viewer) const
+{
+    if (!viewer)
+        return 0;
+    RowVec const& rows = gameobject ? _gameobjects : _creatures;
+    auto it = std::lower_bound(rows.begin(), rows.end(), entry,
+        [](Row const& row, uint32 value) { return row.entry < value; });
+    for (; it != rows.end() && it->entry == entry; ++it)
+    {
+        BotSpawn const& spawn = it->spawn;
+        // Out of the world for its game event: not a phase matter.
+        if (!IsSpawnUsable(spawn, nullptr) || IsSpawnUsable(spawn, viewer))
+            continue;
+        if (spawn.phaseId)
+            return spawn.phaseId;
+        std::set<uint32> const& phases = GetPhasesForGroup(spawn.phaseGroup);
+        if (!phases.empty())
+            return *phases.begin();
+    }
+    return 0;
+}
+
 bool BotSpawnIndex::FindNearest(uint32 entry, bool gameobject, uint32 mapId, float x, float y, float z,
     bool sameMapOnly, BotSpawn& out, Player const* viewer, uint32 preferMapId) const
 {

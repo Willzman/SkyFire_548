@@ -1012,8 +1012,18 @@ bool PlayerbotAI::IsInsideAreaTrigger(AreaTriggerEntry const* trigger) const
         && std::fabs(_bot->GetPositionZ() - trigger->z) <= trigger->box_z / 2 + delta;
 }
 
+bool PlayerbotAI::IsQuestGiverHostile(uint32 entry, bool isObject) const
+{
+    FactionTemplateEntry const* botFaction = _bot->GetFactionTemplateEntry();
+    if (isObject || !botFaction)
+        return false;
+    CreatureTemplate const* creature = sObjectMgr->GetCreatureTemplate(entry);
+    FactionTemplateEntry const* faction = creature ? sFactionTemplateStore.LookupEntry(creature->faction_A) : nullptr;
+    return faction && botFaction->IsHostileTo(*faction);
+}
+
 bool PlayerbotAI::FindQuestGiverSpawn(Quest const* quest, bool ender, uint32& entry, bool& isObject,
-    BotSpawn& out, bool& anyRelation) const
+    BotSpawn& out, bool& anyRelation, bool* allHostile, uint32* blockedPhase) const
 {
     uint32 const questId = quest->GetQuestId();
     std::vector<std::pair<uint32, bool>> givers;
@@ -1037,41 +1047,67 @@ bool PlayerbotAI::FindQuestGiverSpawn(Quest const* quest, bool ender, uint32& en
     anyRelation = !givers.empty();
     entry = givers.empty() ? 0 : givers.front().first;
     isObject = !givers.empty() && givers.front().second;
+    if (allHostile)
+        *allHostile = false;
+    if (blockedPhase)
+        *blockedPhase = 0;
 
-    FactionTemplateEntry const* botFaction = _bot->GetFactionTemplateEntry();
+    // Pass 0 takes only spawns the bot can see; pass 1, with none, any spawn.
+    bool anyFriendly = false;
     bool found = false;
-    bool foundSameMap = false;
-    float bestDist = 0.0f;
-    for (auto const& giver : givers)
+    for (int pass = 0; pass < 2 && !found; ++pass)
     {
-        // A quest both factions can do has a giver on each side.
-        if (!giver.second && botFaction)
+        bool foundSameMap = false;
+        float bestDist = 0.0f;
+        for (auto const& giver : givers)
         {
-            CreatureTemplate const* creature = sObjectMgr->GetCreatureTemplate(giver.first);
-            FactionTemplateEntry const* faction = creature ? sFactionTemplateStore.LookupEntry(creature->faction_A) : nullptr;
-            if (faction && botFaction->IsHostileTo(*faction))
+            // A quest both factions can do has a giver on each side.
+            if (IsQuestGiverHostile(giver.first, giver.second))
                 continue;
+            anyFriendly = true;
+
+            BotSpawn spawn;
+            if (!sBotSpawnIndex->FindNearest(giver.first, giver.second, _bot->GetMapId(), _bot->GetPositionX(),
+                _bot->GetPositionY(), _bot->GetPositionZ(), false, spawn, pass == 0 ? _bot : nullptr))
+                continue;
+
+            bool const sameMap = spawn.mapId == _bot->GetMapId();
+            float const dist = sameMap ? _bot->GetExactDist(spawn.x, spawn.y, spawn.z) : 0.0f;
+            if (found && foundSameMap && (!sameMap || dist >= bestDist))
+                continue;
+            if (found && !foundSameMap && !sameMap)
+                continue;
+            out = spawn;
+            entry = giver.first;
+            isObject = giver.second;
+            found = true;
+            foundSameMap = sameMap;
+            bestDist = dist;
         }
-
-        BotSpawn spawn;
-        if (!sBotSpawnIndex->FindNearest(giver.first, giver.second, _bot->GetMapId(), _bot->GetPositionX(),
-            _bot->GetPositionY(), _bot->GetPositionZ(), false, spawn))
-            continue;
-
-        bool const sameMap = spawn.mapId == _bot->GetMapId();
-        float const dist = sameMap ? _bot->GetExactDist(spawn.x, spawn.y, spawn.z) : 0.0f;
-        if (found && foundSameMap && (!sameMap || dist >= bestDist))
-            continue;
-        if (found && !foundSameMap && !sameMap)
-            continue;
-        out = spawn;
-        entry = giver.first;
-        isObject = giver.second;
-        found = true;
-        foundSameMap = sameMap;
-        bestDist = dist;
+        if (found && pass == 1 && blockedPhase)
+            *blockedPhase = sBotSpawnIndex->GetBlockingPhase(entry, isObject, _bot);
     }
+    if (allHostile)
+        *allHostile = anyRelation && !anyFriendly;
     return found;
+}
+
+std::string PlayerbotAI::QuestSideRefusal(Quest const* quest) const
+{
+    if (!_bot || !quest)
+        return "no bot or no quest";
+    uint32 const races = quest->GetRequiredRaces() & RACEMASK_ALL_PLAYABLE;
+    if (races && !(races & _bot->getRaceMask()))
+        return "the quest is for other races than this bot's";
+
+    // An NPC that starts a quest from the other faction: this bot cannot take it from him.
+    std::vector<uint32> const& creatures = sBotSpawnIndex->GetCreatureStarters(quest->GetQuestId());
+    if (creatures.empty() || !sBotSpawnIndex->GetGameObjectStarters(quest->GetQuestId()).empty())
+        return std::string();
+    for (uint32 creature : creatures)
+        if (!IsQuestGiverHostile(creature, false))
+            return std::string();
+    return "every quest giver is hostile to this bot";
 }
 
 // ---------------------------------------------------------------------------
@@ -1583,6 +1619,24 @@ char const* PlayerbotAI::GetTestStepName() const
     }
 }
 
+std::string PlayerbotAI::TestBusyReason() const
+{
+    if (!_bot || !_bot->IsInWorld() || _clientControlled)
+        return "not a bot that can run tests";
+    if (!_bot->IsAlive())
+        return "the bot is busy: dead";
+    if (_bot->IsInCombat() || !_bot->getAttackers().empty())
+        return "the bot is busy: in combat";
+    // On a flight path TravelToSpawn refuses every trip off the bot's spot (Womijemo, step 5).
+    if (_bot->IsInFlight())
+        return "the bot is busy: on a flight path";
+    if (_bot->IsBeingTeleported() || _pendingTeleport.active)
+        return "the bot is busy: being teleported";
+    if (_bot->GetMap()->Instanceable())
+        return "the bot is busy: in an instance";
+    return std::string();
+}
+
 bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prepare, std::string* error)
 {
     auto fail = [error](std::string const& reason)
@@ -1601,8 +1655,9 @@ bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prep
         return fail("already running a test");
     if (_bot->GetGroup())
         return fail("the bot is in a group");
-    if (_bot->GetMap()->Instanceable() || _bot->IsInCombat() || _bot->IsBeingTeleported() || !_bot->IsAlive())
-        return fail("the bot is busy (instance, combat, teleport or dead)");
+    std::string const busy = TestBusyReason();
+    if (!busy.empty())
+        return fail(busy);
     if (_bot->InBattleground() || _bot->InBattlegroundQueue())
         return fail("the bot is queued for a battleground or arena");
     if (!sBotSpawnIndex->IsLoaded())
@@ -1616,6 +1671,9 @@ bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prep
 
     if (DisableMgr::IsDisabledFor(DISABLE_TYPE_QUEST, questId, _bot))
         return fail("the quest is disabled");
+    std::string const side = QuestSideRefusal(quest);
+    if (!side.empty())
+        return fail(side);
     std::string refusal = TakeQuestRefusal(_bot, quest, false, false);
     if (!refusal.empty())
         return fail(refusal);
@@ -1739,7 +1797,21 @@ bool PlayerbotAI::BeginTestStep(TestStep step, std::string& failure)
 
     bool const ender = step == TestStep::TurnIn;
     bool anyRelation = false;
-    if (!FindQuestGiverSpawn(quest, ender, _test.giverEntry, _test.giverIsObject, _test.giverSpawn, anyRelation))
+    bool allHostile = false;
+    uint32 blockedPhase = 0;
+    bool const found = FindQuestGiverSpawn(quest, ender, _test.giverEntry, _test.giverIsObject, _test.giverSpawn,
+        anyRelation, &allHostile, &blockedPhase);
+    if (found && blockedPhase)
+    {
+        // Every spawn stands in a phase this bot is not in: walking there would only
+        // end in "not at its spawn point".
+        std::ostringstream out;
+        out << (ender ? "turn in: ender " : "accept: starter ") << EntryLabel(_test.giverEntry, _test.giverIsObject)
+            << " - giver is phased (phase " << blockedPhase << ")";
+        failure = out.str();
+        return false;
+    }
+    if (!found)
     {
         std::ostringstream out;
         if (!anyRelation && ender && IsSelfTurnIn(quest))
@@ -1764,12 +1836,15 @@ bool PlayerbotAI::BeginTestStep(TestStep step, std::string& failure)
             if (!ender && quest->GetSrcItemId())
                 out << " (it starts from item " << quest->GetSrcItemId() << ')';
         }
+        else if (allHostile)
+            out << (ender ? "turn in: every ender" : "accept: every starter") << " is hostile to this bot ("
+                << EntryLabel(_test.giverEntry, _test.giverIsObject) << ')';
         else
         {
             sBotFindings->Record(ender ? BotFindingType::QuestEnderNoSpawn : BotFindingType::QuestStarterNoSpawn,
                 _test.questId, _test.giverEntry, _bot);
             out << (ender ? "turn in: ender " : "accept: starter ")
-                << EntryLabel(_test.giverEntry, _test.giverIsObject) << " has no spawn the bot can use";
+                << EntryLabel(_test.giverEntry, _test.giverIsObject) << " has no spawn at all";
         }
         failure = out.str();
         return false;

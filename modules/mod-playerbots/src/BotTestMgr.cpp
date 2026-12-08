@@ -135,10 +135,20 @@ bool BotTestMgr::Dispatch(Queued& job)
         PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(job.botGuid);
         if (!ai)
             result.message = "the bot is not online";
-        else if (ai->StartQuestTest(job.questId, job.requester, true, &result.message))
-            return true;
-        else if (ai->GetBot())
-            result.bot = ai->GetBot()->GetName();
+        else
+        {
+            // The chosen bot is busy (flying, fighting, dead): wait for it.
+            std::string const busy = ai->IsQuestTesting() ? std::string("already running a test") : ai->TestBusyReason();
+            if (!busy.empty())
+            {
+                job.lastError = busy;
+                return false;
+            }
+            if (ai->StartQuestTest(job.questId, job.requester, true, &result.message))
+                return true;
+            if (ai->GetBot())
+                result.bot = ai->GetBot()->GetName();
+        }
 
         Report(result);
         return true;
@@ -154,15 +164,28 @@ bool BotTestMgr::Dispatch(Queued& job)
         {
             if (!sPlayerbotMgr->IsRandomBot(guid) || sPlayerbotMgr->IsTestBot(guid))
                 continue;
+            // One test per bot per round: a bot whose test ended at once is not handed the next one.
+            if (_dispatchedThisRound.count(guid))
+                continue;
             PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(guid);
             if (!ai || ai->IsQuestTesting())
                 continue;
 
-            std::string error;
-            if (ai->StartQuestTest(job.questId, job.requester, pass == 1, &error))
+            // Only a bot that is ready: a dead, fighting or flying one, or one a GM placed,
+            // failed the trip to the giver at 0 s ("cannot travel to ...").
+            std::string error = ai->TestBusyReason();
+            if (error.empty() && ai->IsHeldInPlace())
+                error = "the bot is busy: held where a GM put it";
+            bool const busy = !error.empty();
+            if (!busy && ai->StartQuestTest(job.questId, job.requester, pass == 1, &error))
+            {
+                _dispatchedThisRound.insert(guid);
                 return true;
-            // Remember the most telling refusal, not "wrong class" from the last bot tried.
-            if (job.lastError.empty() || error.find("earlier quest") != std::string::npos)
+            }
+            // Remember the most telling refusal: not "wrong class" from the last bot tried,
+            // and not a busy bot over one that could not take the quest.
+            bool const lastWasBusy = job.lastError.rfind("the bot is busy", 0) == 0;
+            if (job.lastError.empty() || error.find("earlier quest") != std::string::npos || (lastWasBusy && !busy))
                 job.lastError = error;
         }
     }
@@ -191,6 +214,7 @@ void BotTestMgr::Update(uint32 diff)
     uint32 running = CountRunning();
     uint32 const limit = sPlayerbotMgr->GetTestMaxConcurrent();
 
+    _dispatchedThisRound.clear();
     for (auto itr = _queue.begin(); itr != _queue.end() && running < limit;)
     {
         if (Dispatch(*itr))
