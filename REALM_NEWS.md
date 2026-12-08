@@ -9,6 +9,7 @@ merged: what players will notice, not how it was done.
 ## 2026-12-08
 
 - Archmage Timear and Archmage Lan'dalock in Dalaran offer one Wrath dungeon daily each again, a new one every day. Five battle pet tutorial trainers, three battle pet tamers in Deepholm, Mount Hyjal and the Twilight Highlands, Legionnaire Nazgrim in Vashj'ir and Ahune's Ice Stone (Midsummer) are back.
+- After a Beastmaster's Hunt daily in Krasarang Wilds you can take their caught crane, tiger or crab back to Jorn Skyseer again (Beastmaster's Quarry). Wrathion at the Tavern in the Mists offers Preparing to Strike.
 
 ## 2026-12-07
 
