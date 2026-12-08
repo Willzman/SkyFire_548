@@ -13,4 +13,3 @@ quest_id,title,level,zone_or_sort,zone_name,missing,status,details
 31567,The Finer Things,-1,-373,Jewelcrafting,both,start: no source; end: no source,
 32369,Secrets of the Past,90,-396,Landfall,starter,start: no source,
 32630,Chief Engineer Jard's Journal,90,6590,The Thunder Forges,starter,start: no source,
-33087,Meet Me Back at the Inn,90,-344,Legendary,starter,start: blocked: giver unspawned or missing,giver 71426 Wrathion (Questie (MoP)): no spawn in world_dev

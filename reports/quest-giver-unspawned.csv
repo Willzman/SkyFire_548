@@ -1,2 +1,1 @@
 quest_id,title,level,zone_name,role,giver_type,giver_id,giver_name,source,source_location,reason
-33087,Meet Me Back at the Inn,90,Legendary,start,creature,71426,Wrathion,Questie (MoP),"zone 6006 The Veiled Stair at 73.2, 79.4",no spawn in world_dev

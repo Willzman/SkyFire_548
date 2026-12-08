@@ -12,11 +12,11 @@ Quests in `world_dev` with no starter, no ender or neither, filled from TrinityC
 | Quests now with both a starter and an ender | 94 |
 | Removed from the game before 5.4.8, so not missing (`quest-gaps-removed.csv`) | 193 |
 | Not given by an NPC by design (`quest-gaps-scripted.csv`, steps 3 and 6) | 27 |
-| Quests still missing something (`quest-gaps-remaining.csv`, after step 6) | 15 |
-| ... of which blocked on an unspawned or missing giver | 1 |
+| Quests still missing something (`quest-gaps-remaining.csv`, after step 7) | 14 |
+| ... of which blocked on an unspawned or missing giver | 0 |
 | ... of which a source has a giver that was held back or rejected | 0 |
 | ... of which no source has anything | 14 |
-| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,118 of 10,133 = 99.85%** |
+| **Coverage: live 5.4.8 quests with a starter and an ender** (see below) | **10,119 of 10,133 = 99.86%** |
 | Conflicts logged (`quest-gaps-conflicts.csv`) | 26 |
 
 ## Rows added, by source
@@ -253,3 +253,12 @@ Twinhead database refuses automated reads). Decisions are in `skyfire_port_plan/
     spawned nowhere.
   - 32369 Secrets of the Past and 32630 Chief Engineer Jard's Journal: nothing found.
   - Wrathion's 33087: real in 5.4.8 (removed in 6.0.2), but Wrathion 71426 has no position in any source.
+
+## Step 7: Wrathion at the Tavern in the Mists (2026-12-08)
+
+Meet Me Back at the Inn (33087) had no starter. QuestieDB says Wrathion 71426 starts it after Cloak of Virtue (32861),
+at 75.3, 76.27 on The Veiled Stair, and Wowhead's map for 71426 lists the same point. That is where Wrathion 64822 and
+70476 already stand, so 71426 is phased in only between Cloak of Virtue and this quest (our phase 2297 on The Veiled
+Stair). Every source has npcflag 0 on 71426, so the quest giver flag is added
+(`sql/pending_updates/world/quest_gap_step7_wrathion_inn.sql`). Remaining: the 12 "The Finer Things" dailies, 32369 and
+32630, with no source anywhere.
