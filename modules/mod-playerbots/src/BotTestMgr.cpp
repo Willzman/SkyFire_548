@@ -27,6 +27,9 @@ namespace
     uint32 const NO_BOT_TIMEOUT = 60 * IN_MILLISECONDS;
     size_t const MAX_RESULTS = 500;
     size_t const MAX_QUEUE = 2000;
+    // A quest only a busy bot of its side can take (random bots grind, so they are
+    // often in combat) waits this long for it once nothing else runs.
+    uint32 const BUSY_BOT_WAIT = 10 * MINUTE * IN_MILLISECONDS;
 
     // Group, dungeon, raid and PvP quests are not something one bot can finish.
     bool IsSoloQuest(Quest const* quest)
@@ -154,6 +157,24 @@ bool BotTestMgr::Dispatch(Queued& job)
         return true;
     }
 
+    Quest const* quest = sObjectMgr->GetQuestTemplate(job.questId);
+    if (!quest)
+        return false;
+    job.lastError.clear();
+    job.lastErrorRank = -1;
+    job.sideBotBusy = false;
+    // Keep the most telling refusal: a missing chain quest, then any other refusal,
+    // then a busy bot of the quest's side, then the wrong side (not "wrong class"
+    // from the last bot tried).
+    auto const note = [&job](std::string const& error, int rank)
+    {
+        if (rank > job.lastErrorRank)
+        {
+            job.lastError = error;
+            job.lastErrorRank = rank;
+        }
+    };
+
     std::vector<uint64> guids;
     sPlayerbotMgr->GetBotGuids(guids);
 
@@ -171,22 +192,29 @@ bool BotTestMgr::Dispatch(Queued& job)
             if (!ai || ai->IsQuestTesting())
                 continue;
 
+            std::string const side = ai->QuestSideRefusal(quest);
+            if (!side.empty())
+            {
+                note(side, 1);
+                continue;
+            }
             // Only a bot that is ready: a dead, fighting or flying one, or one a GM placed,
             // failed the trip to the giver at 0 s ("cannot travel to ...").
             std::string error = ai->TestBusyReason();
             if (error.empty() && ai->IsHeldInPlace())
                 error = "the bot is busy: held where a GM put it";
-            bool const busy = !error.empty();
-            if (!busy && ai->StartQuestTest(job.questId, job.requester, pass == 1, &error))
+            if (!error.empty())
+            {
+                job.sideBotBusy = true;
+                note(error, 2);
+                continue;
+            }
+            if (ai->StartQuestTest(job.questId, job.requester, pass == 1, &error))
             {
                 _dispatchedThisRound.insert(guid);
                 return true;
             }
-            // Remember the most telling refusal: not "wrong class" from the last bot tried,
-            // and not a busy bot over one that could not take the quest.
-            bool const lastWasBusy = job.lastError.rfind("the bot is busy", 0) == 0;
-            if (job.lastError.empty() || error.find("earlier quest") != std::string::npos || (lastWasBusy && !busy))
-                job.lastError = error;
+            note(error, error.find("earlier quest") != std::string::npos ? 4 : 3);
         }
     }
     return false;
@@ -227,6 +255,11 @@ void BotTestMgr::Update(uint32 diff)
         // While other tests run, a chain quest may just be waiting for its predecessor.
         if (running)
             itr->waitedMs = 0;
+        else if (itr->sideBotBusy && itr->busyWaitMs < BUSY_BOT_WAIT)
+        {
+            itr->busyWaitMs += elapsed;
+            itr->waitedMs = 0;
+        }
         else
             itr->waitedMs += elapsed;
 

@@ -78,6 +78,11 @@ private:
         uint64 botGuid = 0;
         uint32 waitedMs = 0;
         std::string lastError;
+        // How telling lastError is (Dispatch keeps the highest).
+        int lastErrorRank = -1;
+        // A bot of the quest's side was busy last round: wait for it (up to BUSY_BOT_WAIT).
+        bool sideBotBusy = false;
+        uint32 busyWaitMs = 0;
     };
 
     bool Dispatch(Queued& job);
