@@ -10,6 +10,7 @@ merged: what players will notice, not how it was done.
 
 - Archmage Timear and Archmage Lan'dalock in Dalaran offer one Wrath dungeon daily each again, a new one every day. Five battle pet tutorial trainers, three battle pet tamers in Deepholm, Mount Hyjal and the Twilight Highlands, Legionnaire Nazgrim in Vashj'ir and Ahune's Ice Stone (Midsummer) are back.
 - After a Beastmaster's Hunt daily in Krasarang Wilds you can take your caught crane, tiger or crab back to Jorn Skyseer again (Beastmaster's Quarry). Wrathion at the Tavern in the Mists offers Preparing to Strike.
+- The Pandaren campaign's missing characters are back: Thrall in the Valley of Trials and on the Echo Isles, Fanlyr Silverthorn and Jaina in Teldrassil, Vereesa in Dalaran, Sky Admiral Rogers aboard the Skyfire, and Vol'jin, Ki'ta Arrowtusk, Zen'tabra and Amber Kearnen for the Darkspear Rebellion in Durotar, so those quest chains can be finished.
 
 ## 2026-12-07
 
