@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-08
+
+- Archmage Timear and Archmage Lan'dalock in Dalaran offer one Wrath dungeon daily each again, a new one every day. Five battle pet tutorial trainers, three battle pet tamers in Deepholm, Mount Hyjal and the Twilight Highlands, Legionnaire Nazgrim in Vashj'ir and Ahune's Ice Stone (Midsummer) are back.
+
 ## 2026-12-07
 
 - About 110 Pandaria quests that no one offered or no one took back now have their quest giver or turn-in: Golden Lotus dailies in the Vale of Eternal Blossoms, the Pandaren campaign, Lion's Landing and Domination Point, the Steam Pools, battle pet quests and more.

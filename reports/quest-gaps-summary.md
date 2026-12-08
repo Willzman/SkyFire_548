@@ -80,3 +80,24 @@ The 17 Wrath heroic dailies are held back: `world_dev` has no `pool_quest` rotat
 ## Still without a source
 
 129 quests have nothing in any source. Biggest groups: The Steam Pools 19, Jewelcrafting 12, (none) 10, Warlock 9, Isle of Quel'Danas 7, Special 7, Isle of Thunder 5, Seasonal 5.
+
+## Follow-up after the owner's answers (2026-12-08)
+
+`sql/pending_updates/world/quest_gap_fill_wrath_dailies.sql` and `quest_gap_fill_giver_spawns.sql`. The CSV reports above are
+as of the first pass; these changes come on top.
+
+- **Wrath heroic dailies (17 quests):** two one-a-day pools of our own (9909 Archmage Timear, 4 normal dailies; 9910 Archmage
+  Lan'dalock, 13 "Proof of Demise" heroic dailies, The Black Knight included) and their starters from Questie (MoP). All 17
+  are now complete. TrinityCore 3.3.5 / 4.4.2 / 12.1.0 have no pool or starter for them.
+- **Giver spawns:** of the 75 unspawned givers in `quest-giver-unspawned.csv`, only 10 have a spawn in any source
+  (pandaria_5.4.8 / LoA, TDB 12.1.0); all 10 were added (GUIDs 9697000-9697008, gameobject 9697000):
+  five battle pet tutorial tamers (Naleen, Ansel Fincap, Grady Bannson, Lehna, Jarson Everlong) and three Cataclysm-zone
+  tamers (Bordin Steadyfist, Brok, Goz Banefury), Legionnaire Nazgrim in the Shimmering Expanse, and the Ice Stone in the
+  Slave Pens (Midsummer only). That fills 24 quest links for 21 quests.
+- **Not spawned, on purpose:** the Elemental Unrest (pre-Cataclysm event) NPCs Blood Guard Torek, Captain Anton, Overseer
+  Jintak and Overseer Sylandra (20 quests) exist only as event-48 spawns in LoA, an event `world_dev` doesn't have (its 48 is
+  Wintergrasp); the Pumpkin Shrine is only on the retired map 189 (old Scarlet Monastery); Ki'ta Arrowtusk has no template.
+  The other 61 givers have no spawn in any source (most are summoned by scripts, for example the Pandaren starting-zone
+  masters and the Hallow's End and Children's Week NPCs).
+- **Hallow's End 9025 / 9027:** still held. Their enders (Aristan Mottar, Evert Sorisam) have no spawn in any source, so an
+  event starter would hand out quests no one could turn in.
