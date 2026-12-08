@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-08
 
+- Stable masters can heal and revive your battle pets ("I'd like to heal and revive my battle pets."), so the "On The Mend" pet battle quests can be finished.
 - Lor'themar Theron in Kun-Lai Summit, the Whispering Pandaren Spirit in the Jade Forest and Card Trader Leila in Bizmo's Brawlpub are no longer hostile, so their quests can be picked up. The Whispering Pandaren Spirit no longer stands there twice.
 - After Cloak of Virtue, Wrathion waits at the Tavern in the Mists with the next step of the legendary cloak quest line (Meet Me Back at the Inn).
 - Master Liu in the Vale of Eternal Blossoms offers Research Project: The Pandaren Empire again.
