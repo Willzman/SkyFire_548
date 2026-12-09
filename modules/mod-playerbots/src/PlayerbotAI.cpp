@@ -95,6 +95,7 @@ namespace
     // tower, a mesa) that the bot cannot walk to is reached as by the lift.
     constexpr float BOT_LIFT_MAX_ACROSS = 150.0f;
     constexpr float BOT_LIFT_MIN_RISE = 15.0f;
+    constexpr float BOT_LIFT_GROUND_TOLERANCE = 5.0f;
     // Trips to one quest board a session: a board whose quest the bot cannot take
     // there (another phase) does not pull it back every time it moves on.
     constexpr uint8 BOT_BOARD_MAX_TRIPS = 2;
@@ -807,6 +808,11 @@ bool PlayerbotAI::TryTravelByLift()
     float const rise = std::fabs(_travel.z - _bot->GetPositionZ());
     if (_bot->GetExactDist2d(_travel.x, _travel.y) > BOT_LIFT_MAX_ACROSS || rise < BOT_LIFT_MIN_RISE)
         return false;
+    // Only to a place with something to stand on (a deck, a mesa, a cave), never
+    // up into the air under a flying creature's spawn.
+    float const ground = _bot->GetMap()->GetHeight(_bot->GetPhaseMask(), _travel.x, _travel.y, _travel.z + 2.0f);
+    if (ground <= INVALID_HEIGHT || std::fabs(ground - _travel.z) > BOT_LIFT_GROUND_TOLERANCE)
+        return false;
     SF_LOG_DEBUG("modules", "[mod-playerbots] %s could not walk %.0f yd up or down to %.1f %.1f %.1f: taken there.",
         _bot->GetName().c_str(), rise, _travel.x, _travel.y, _travel.z);
     _pendingTeleport.mapId = _travel.mapId;
@@ -961,6 +967,10 @@ bool PlayerbotAI::RunTravel()
 
     if (IsTravelArrived())
     {
+        // Under or over the place rather than at it (the Skyfire moored above
+        // Stormwind Harbor, a mesa top): a player flies or takes the lift there.
+        if (TryTravelByLift())
+            return true;
         ClearTravelDestination();
         // Keep mount if master is still mounted; otherwise Sync will dismount.
         SyncMountWithMaster();
