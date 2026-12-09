@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-08
 
+- Dread Wastes: Some camp guards now walk patrols around their camps; more critters and animals move about instead of standing frozen.
 - Townlong Steppes: Some camp guards now walk patrols around their camps; more critters and animals move about instead of standing frozen.
 - Kun-Lai Summit: Some camp guards now walk patrols around their camps; more critters and animals move about instead of standing frozen.
 - Krasarang Wilds: Some camp guards now walk patrols around their camps; more critters and animals move about instead of standing frozen.
