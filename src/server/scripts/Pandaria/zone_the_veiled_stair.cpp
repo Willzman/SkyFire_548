@@ -186,6 +186,7 @@ enum eQuest
     // Celesial Blessing
     QUEST_CELESTIAL_BLESSING             = 32805,
     QUEST_CLOAK_OF_VIRTUE                = 32861,
+    QUEST_OBJECTIVE_CLOAK_TRAVEL_TO_MASONS_FOLLY = 270521, // kill credit 71299
 
     // Judgment of Black Prince
     QUEST_A_PANDAREN_LEGEND              = 33104,
@@ -2399,6 +2400,16 @@ class AreaTrigger_at_massons_folly : public AreaTriggerScript
                 if (player->GetQuestStatus(QUEST_CROWN_OF_THE_HEAVEN) == QUEST_STATUS_INCOMPLETE && !player->HasAura(SPELL_MASSONS_FOLLY_FINAL_EVENT))
                 {
                     player->CastSpell(player, SPELL_MASSONS_FOLLY_FINAL_EVENT, true);
+                    return true;
+                }
+
+                // 5.4: Cloak of Virtue taken from Wrathion 69782 in the Tavern in the Mists. Arriving here summons
+                // Wrathion 71426 for the celestial scene and gives "Travel to Mason's Folly" (objective 270521).
+                // Taken from Wrathion 71424 here, the spell is cast on accept instead and the credit is already set.
+                if (player->GetQuestStatus(QUEST_CLOAK_OF_VIRTUE) == QUEST_STATUS_INCOMPLETE
+                    && !player->GetQuestObjectiveCounter(QUEST_OBJECTIVE_CLOAK_TRAVEL_TO_MASONS_FOLLY))
+                {
+                    player->CastSpell(player, SPELL_SUMMON_WRATHION_CELESTIAL_END, true);
                     return true;
                 }
             }

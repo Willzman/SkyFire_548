@@ -6,8 +6,27 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-08
+
+- Horde: the Sentry Wards in Lion's Landing can be placed, Thrall's Echo Isles quests (The Horde Is Family, De-Subjugation) have their Kor'kron to fight, and the Darkspear Rebellion battles of Sen'jin Village and Razor Hill have their Kor'kron attackers and leaders. Alliance: The Darnassus Mission, Jaina's Resolution (Jaina takes you to Dalaran) and the Dalaran purge quests (Unfair Trade, Cashing Out, Nowhere to Run) can be finished; so can A Little Field Work and Vol'jin of the Darkspear.
+- More Golden Lotus dailies in the Vale of Eternal Blossoms can be finished: put out the fires in Mistfall Village, smash the Shao-Tien Ritual Statues, kill the Mindbenders to free their guards, lure enemies into He's Poison Traps, hunt Fog Walkers and (with a Flare) Shao-Tien Surveyors at Whitepetal Lake, and follow He Softfoot into the Guo-Lai Halls. In Cloak of Virtue, reaching Mason's Folly on the Veiled Stair now counts.
+- Stable masters can heal and revive your battle pets ("I'd like to heal and revive my battle pets."), so the "On The Mend" pet battle quests can be finished.
+- Lor'themar Theron in Kun-Lai Summit, the Whispering Pandaren Spirit in the Jade Forest and Card Trader Leila in Bizmo's Brawlpub are no longer hostile, so their quests can be picked up. The Whispering Pandaren Spirit no longer stands there twice.
+- After Cloak of Virtue, Wrathion stays at Mason's Folly on the Veiled Stair with the next step of the legendary cloak quest line (Meet Me Back at the Inn).
+- Master Liu in the Vale of Eternal Blossoms offers Research Project: The Pandaren Empire again.
+- Krokk, Stikwad and Horzak Zignibble in Kalimdor, John J. Keeshan in the Redridge Mountains, Cassius the White in the Twilight Highlands and the Whispering Pandaren Spirit in the Jade Forest are back, so their quests can be taken or handed in again.
+- Archmage Timear and Archmage Lan'dalock in Dalaran offer one Wrath dungeon daily each again, a new one every day. Five battle pet tutorial trainers, three battle pet tamers in Deepholm, Mount Hyjal and the Twilight Highlands, Legionnaire Nazgrim in Vashj'ir and Ahune's Ice Stone (Midsummer) are back.
+- After a Beastmaster's Hunt daily in Krasarang Wilds you can take your caught crane, tiger or crab back to Jorn Skyseer again (Beastmaster's Quarry). Wrathion at the Tavern in the Mists offers Preparing to Strike.
+- The Pandaren campaign's missing characters are back: Thrall in the Valley of Trials and on the Echo Isles, Fanlyr Silverthorn and Jaina in Teldrassil, Vereesa in Dalaran, Sky Admiral Rogers aboard the Skyfire, and Vol'jin, Ki'ta Arrowtusk, Zen'tabra and Amber Kearnen for the Darkspear Rebellion in Durotar, so those quest chains can be finished.
+- The Golden Lotus masters are back in the Vale of Eternal Blossoms: at the Ruins of Guo-Lai camp, Whitepetal Lake, the Golden Pagoda and Mistfall Village, with their daily quests.
+- Grand Master Pet Tamers Obalis (Uldum) and Stone Cold Trixxy (Winterspring) are back, so their pet battle quests can be done. Anduin Wrynn is back at the Temple of the Red Crane in Krasarang Wilds with his quests, and the blood elf orphan in Children's Week offers When I Grow Up... Scout Captains Elsia (Horde) and Daelin (Alliance) at the Shado-Pan Garrison on the Isle of Thunder take Forge Ahead! again.
+- Glinting Sand on the Timeless Isle can be searched again and sometimes holds Rolo's Riddle, which starts its quest.
+
 ## 2026-12-07
 
+- About 110 Pandaria quests that no one offered or no one took back now have their quest giver or turn-in: Golden Lotus dailies in the Vale of Eternal Blossoms, the Pandaren campaign, Lion's Landing and Domination Point, the Steam Pools, battle pet quests and more.
+- About 25 Outland and Northrend quests can be handed in again, among them the Wrath heroic "Proof of Demise" quests at Archmage Lan'dalock, the Ahune quests and Children's Week with Lady Liadrin.
+- About 50 quests in Kalimdor, the Eastern Kingdoms and the Cataclysm zones have their missing quest giver or turn-in, among them Lasha Gearwheel's Darkmoon Faire quests, Journey to Astranaar and Twilight Highlands quests.
 - Bots sent to a place high above or below them, like the Skyfire airship over Stormwind Harbor, now get up there instead of waiting underneath.
 - Over 1,100 spells that move you somewhere now take you to the right place: quest, event, instance and city teleports and portals that used to fail or leave you where you stood.
 - Pandaren banquets and noodle soups give their Well Fed buff, Drums of Rage work, Night Elves' Shadowmeld drops you out of combat (not in boss fights), Goblins' Rocket Barrage hits as hard as its tooltip says, and the Sylvanas' Music Box, Primal Egg and Isle of Thunder beacons work.
