@@ -254,7 +254,7 @@ Twinhead database refuses automated reads). Decisions are in `skyfire_port_plan/
   - 32369 Secrets of the Past and 32630 Chief Engineer Jard's Journal: nothing found.
   - Wrathion's 33087: real in 5.4.8 (removed in 6.0.2), but Wrathion 71426 has no position in any source.
 
-## Step 7: Wrathion at the Tavern in the Mists (2026-12-08)
+## Step 7: Wrathion at Mason's Folly (2026-12-08)
 
 Meet Me Back at the Inn (33087) had no starter. QuestieDB says Wrathion 71426 starts it after Cloak of Virtue (32861),
 at 75.3, 76.27 on The Veiled Stair, and Wowhead's map for 71426 lists the same point. That is where Wrathion 64822 and

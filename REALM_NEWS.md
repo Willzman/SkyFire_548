@@ -9,7 +9,7 @@ merged: what players will notice, not how it was done.
 ## 2026-12-08
 
 - Lor'themar Theron in Kun-Lai Summit, the Whispering Pandaren Spirit in the Jade Forest and Card Trader Leila in Bizmo's Brawlpub are no longer hostile, so their quests can be picked up. The Whispering Pandaren Spirit no longer stands there twice.
-- After Cloak of Virtue, Wrathion waits at the Tavern in the Mists with the next step of the legendary cloak quest line (Meet Me Back at the Inn).
+- After Cloak of Virtue, Wrathion stays at Mason's Folly on the Veiled Stair with the next step of the legendary cloak quest line (Meet Me Back at the Inn).
 - Master Liu in the Vale of Eternal Blossoms offers Research Project: The Pandaren Empire again.
 - Krokk, Stikwad and Horzak Zignibble in Kalimdor, John J. Keeshan in the Redridge Mountains, Cassius the White in the Twilight Highlands and the Whispering Pandaren Spirit in the Jade Forest are back, so their quests can be taken or handed in again.
 - Archmage Timear and Archmage Lan'dalock in Dalaran offer one Wrath dungeon daily each again, a new one every day. Five battle pet tutorial trainers, three battle pet tamers in Deepholm, Mount Hyjal and the Twilight Highlands, Legionnaire Nazgrim in Vashj'ir and Ahune's Ice Stone (Midsummer) are back.

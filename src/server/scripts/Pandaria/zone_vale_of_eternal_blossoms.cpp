@@ -21,7 +21,8 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
+
 #include "../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -1555,6 +1556,113 @@ class scene_why_do_we_fight : public SceneScript
         }
 };
 
+
+// Quest 30305 "He Knows What He's Doing": He's Poison Trap (213303). The
+// core's trap code only catches players when a trap has no owner, so the
+// template's radius is cleared in SQL and this AI catches the enemies a
+// player leads over the trap instead: they are paralyzed and the player
+// gets He's Poison Trap Credit (63732).
+enum HePoisonTrap
+{
+    QUEST_HE_KNOWS_WHAT_HES_DOING   = 30305,
+    SPELL_HE_POISON_TRAP            = 124308,
+    NPC_HE_POISON_TRAP_CREDIT       = 63732,
+};
+
+struct go_he_poison_trapAI : public GameObjectAI
+{
+    go_he_poison_trapAI(GameObject* go) : GameObjectAI(go) { }
+
+    uint32 checkTimer = 1000;
+
+    void UpdateAI(uint32 diff) override
+    {
+        if (checkTimer > diff)
+        {
+            checkTimer -= diff;
+            return;
+        }
+        checkTimer = 1000;
+
+        if (!go->isSpawned())
+            return;
+
+        std::list<Unit*> units;
+        Skyfire::AnyUnitInObjectRangeCheck check(go, 4.0f);
+        Skyfire::UnitListSearcher<Skyfire::AnyUnitInObjectRangeCheck> searcher(go, units, check);
+        go->VisitNearbyObject(4.0f, searcher);
+
+        for (Unit* unit : units)
+        {
+            Creature* creature = unit->ToCreature();
+            if (!creature || creature->IsPet() || creature->IsTotem() || !creature->IsInCombat()
+                || creature->HasAura(SPELL_HE_POISON_TRAP))
+                continue;
+
+            Unit* victim = creature->GetVictim();
+            Player* player = victim ? victim->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
+            if (!player || player->GetQuestStatus(QUEST_HE_KNOWS_WHAT_HES_DOING) != QUEST_STATUS_INCOMPLETE)
+                continue;
+
+            creature->AddAura(SPELL_HE_POISON_TRAP, creature);
+            player->KilledMonsterCredit(NPC_HE_POISON_TRAP_CREDIT);
+            return;
+        }
+    }
+};
+
+class go_he_poison_trap : public GameObjectScript
+{
+    public:
+        go_he_poison_trap() : GameObjectScript("go_he_poison_trap") { }
+
+        GameObjectAI* GetAI(GameObject* go) const override
+        {
+            return new go_he_poison_trapAI(go);
+        }
+};
+
+// Quest 30283 "A Smashing Impression": the four Shao-Tien Ritual Statues
+// (63087-63090) stand together; the ritual counts as destroyed (credit 63123)
+// for the player who breaks the last statue still standing.
+enum ShaoTienRitualStatue
+{
+    NPC_MOGU_RITUAL_DESTROYED_CREDIT = 63123,
+};
+
+struct npc_shao_tien_ritual_statue : public ScriptedAI
+{
+    npc_shao_tien_ritual_statue(Creature* creature) : ScriptedAI(creature) { }
+
+    void Reset() override
+    {
+        SetCombatMovement(false);
+    }
+
+    void UpdateAI(uint32 /*diff*/) override { }
+
+    void JustDied(Unit* killer) override
+    {
+        for (uint32 entry = 63087; entry <= 63090; ++entry)
+            if (entry != me->GetEntry() && me->FindNearestCreature(entry, 40.0f, true))
+                return;
+
+        Player* player = killer ? killer->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
+        if (!player)
+            return;
+
+        if (Group* group = player->GetGroup())
+        {
+            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+                if (Player* member = ref->GetSource())
+                    if (member->IsAtGroupRewardDistance(me))
+                        member->KilledMonsterCredit(NPC_MOGU_RITUAL_DESTROYED_CREDIT);
+        }
+        else
+            player->KilledMonsterCredit(NPC_MOGU_RITUAL_DESTROYED_CREDIT);
+    }
+};
+
 } // namespace
 
 void AddSC_vale_of_eternal_blossoms()
@@ -1588,5 +1696,7 @@ void AddSC_vale_of_eternal_blossoms()
     new creature_script<npc_general_temuja>("npc_general_temuja");
     new creature_script<npc_veb_shado_pan_trainee>("npc_veb_shado_pan_trainee");
     new go_guo_lai_treasure_cache();
+    new go_he_poison_trap();
+    new creature_script<npc_shao_tien_ritual_statue>("npc_shao_tien_ritual_statue");
     new scene_why_do_we_fight();
 }
