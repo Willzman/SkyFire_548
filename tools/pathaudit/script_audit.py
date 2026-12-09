@@ -121,11 +121,11 @@ for m, n in maps_with_spawns.items():
 # ---- doors
 # type 0 also covers crates, torches, cages and doodads; keep only things that block a way through
 DOORISH = re.compile(r'door|gate|portcullis|barrier|bars|grate|wall|entrance|exit', re.I)
-gos = K.q(DB, "SELECT g.guid,g.id,g.map,g.position_x,g.position_y,g.position_z,g.state,t.name,t.ScriptName,t.AIName FROM gameobject g JOIN gameobject_template t ON t.entry=g.id WHERE t.type=0")
+gos = K.q(DB, "SELECT g.guid,g.id,g.map,g.position_x,g.position_y,g.position_z,g.state,t.name,t.ScriptName,t.AIName,t.data1 FROM gameobject g JOIN gameobject_template t ON t.entry=g.id WHERE t.type=0")
 gsmart = set(int(r[0]) for r in K.q(DB, "SELECT DISTINCT entryorguid FROM smart_scripts WHERE source_type=1"))
-for g, e, m, x, y, z, st, name, sn, ai in gos:
+for g, e, m, x, y, z, st, name, sn, ai, lock in gos:
     g, e, m = int(g), int(e), int(m)
-    if not INST(m) or int(st) != 1: continue
+    if not INST(m) or int(st) != 1 or int(lock): continue   # a lock id means a key or lockpicking opens it
     if e in nums or e in smart_params or e in event_scr or sn or ai or e in gsmart: continue
     if not DOORISH.search(name) or 'teleportpad' in name.lower().replace('_', ''): continue
     add(pri(m, 1), 'door', m, K.map_name.get(m, ''), e, g, name, 'closed door nothing opens',
@@ -153,6 +153,9 @@ for r in K.q(DB, "SELECT ConditionValue1 FROM conditions WHERE ConditionTypeOrRe
 killcredit = set()
 for r in K.q(DB, "SELECT KillCredit1,KillCredit2 FROM creature_template"):
     killcredit.update(int(v) for v in r)
+# spells that give kill credit (SpellEffect: [2] effect 90 KILL_CREDIT / 134 KILL_CREDIT2, [13] MiscValueA = creature)
+se, _ = dbc('SpellEffect')
+killcredit.update(r[13] for r in se if r[2] in (90, 134))
 qobj = collections.defaultdict(list)
 for qid, typ, oid, amt in K.q(DB, "SELECT questId,type,objectId,amount FROM quest_objective"):
     qobj[int(qid)].append((int(typ), int(oid), int(amt)))
