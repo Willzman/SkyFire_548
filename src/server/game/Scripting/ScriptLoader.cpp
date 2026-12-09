@@ -912,6 +912,8 @@ void AddSC_boss_nalak();
 void AddSC_isle_of_thunder();
 void AddSC_instance_isle_of_thunder();
 void AddSC_instance_thunder_king_citadel();
+void AddSC_pursuing_the_black_harvest();
+void AddSC_instance_pursuing_the_black_harvest();
 // Scenarios, 5.0 (ported from LoA)
 void AddSC_brewing_storm_scenario();
 void AddSC_instance_brewing_storm();
@@ -1946,6 +1948,8 @@ void AddPandariaScripts()
     AddSC_isle_of_thunder();
     AddSC_instance_isle_of_thunder();
     AddSC_instance_thunder_king_citadel();
+    AddSC_pursuing_the_black_harvest();
+    AddSC_instance_pursuing_the_black_harvest();
     // Scenarios, 5.0 (ported from LoA)
     AddSC_brewing_storm_scenario();
     AddSC_instance_brewing_storm();
