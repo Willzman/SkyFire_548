@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-08
 
+- Horde, Dalaran scenario: reaching the escape point now completes One Last Grasp and takes you to Silvermoon City.
 - Blackfathom Deeps: Old Serra'kis now uses Leech Pulse, draining health from everyone near him every few seconds, instead of only meleeing.
 - Warlocks: the Pursuing the Black Harvest scenario (Black Temple, the green fire questline) has its events scripted: Akama, the Shrine of Lost Souls, the Essence of Order and the fight with Kanrethad Ebonlocke.
 - Mogu'shan Vaults and Heart of Fear: bosses and creatures such as Feng the Accursed, the Spirit Kings and the Sha of Anger show their English names instead of cut-off French ones.
