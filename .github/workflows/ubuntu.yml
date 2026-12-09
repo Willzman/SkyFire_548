@@ -6,10 +6,14 @@ on:
     branches: [ main, trunk, Development, Stable ]
     paths-ignore:
       - 'sql/**'
+      - '**/*.md'
+      - 'reports/**'
   pull_request:
     branches: [ main, trunk, Development, Stable ]
     paths-ignore:
       - 'sql/**'
+      - '**/*.md'
+      - 'reports/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
