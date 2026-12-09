@@ -113,6 +113,9 @@ set(scripts_STAT_SRCS
   Pandaria/zone_isle_of_thunder.cpp
   Pandaria/Scenarios/IsleOfThunder/instance_isle_of_thunder.cpp
   Pandaria/Scenarios/IsleOfThunder/instance_thunder_king_citadel.cpp
+  Pandaria/Scenarios/IsleOfThunder/pursuing_the_black_harvest.h
+  Pandaria/Scenarios/IsleOfThunder/pursuing_the_black_harvest.cpp
+  Pandaria/Scenarios/IsleOfThunder/instance_pursuing_the_black_harvest.cpp
   Pandaria/Scenarios/BrewingStorm/brewing_storm.h
   Pandaria/Scenarios/BrewingStorm/brewing_storm.cpp
   Pandaria/Scenarios/BrewingStorm/instance_brewing_storm.cpp
