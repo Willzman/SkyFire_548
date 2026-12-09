@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-08
 
+- Horde: the Sentry Wards in Lion's Landing can be placed, Thrall's Echo Isles quests (The Horde Is Family, De-Subjugation) have their Kor'kron to fight, and the Darkspear Rebellion battles of Sen'jin Village and Razor Hill have their Kor'kron attackers and leaders. Alliance: The Darnassus Mission, Jaina's Resolution (Jaina takes you to Dalaran) and the Dalaran purge quests (Unfair Trade, Cashing Out, Nowhere to Run) can be finished; so can A Little Field Work and Vol'jin of the Darkspear.
 - More Golden Lotus dailies in the Vale of Eternal Blossoms can be finished: put out the fires in Mistfall Village, smash the Shao-Tien Ritual Statues, kill the Mindbenders to free their guards, lure enemies into He's Poison Traps, hunt Fog Walkers and (with a Flare) Shao-Tien Surveyors at Whitepetal Lake, and follow He Softfoot into the Guo-Lai Halls. In Cloak of Virtue, reaching Mason's Folly on the Veiled Stair now counts.
 - Stable masters can heal and revive your battle pets ("I'd like to heal and revive my battle pets."), so the "On The Mend" pet battle quests can be finished.
 - Lor'themar Theron in Kun-Lai Summit, the Whispering Pandaren Spirit in the Jade Forest and Card Trader Leila in Bizmo's Brawlpub are no longer hostile, so their quests can be picked up. The Whispering Pandaren Spirit no longer stands there twice.
