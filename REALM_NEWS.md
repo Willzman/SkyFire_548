@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-08
 
+- Krasarang Wilds: Some camp guards now walk patrols around their camps; more critters and animals move about instead of standing frozen.
 - Valley of the Four Winds: Patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; more critters and animals move about instead of standing frozen.
 - The Jade Forest: Some camp guards now walk patrols around their camps; patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; more critters and animals move about instead of standing frozen.
 - Horde: the Sentry Wards in Lion's Landing can be placed, Thrall's Echo Isles quests (The Horde Is Family, De-Subjugation) have their Kor'kron to fight, and the Darkspear Rebellion battles of Sen'jin Village and Razor Hill have their Kor'kron attackers and leaders. Alliance: The Darnassus Mission, Jaina's Resolution (Jaina takes you to Dalaran) and the Dalaran purge quests (Unfair Trade, Cashing Out, Nowhere to Run) can be finished; so can A Little Field Work and Vol'jin of the Darkspear.
