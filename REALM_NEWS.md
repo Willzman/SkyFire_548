@@ -27,6 +27,8 @@ merged: what players will notice, not how it was done.
 - About 110 Pandaria quests that no one offered or no one took back now have their quest giver or turn-in: Golden Lotus dailies in the Vale of Eternal Blossoms, the Pandaren campaign, Lion's Landing and Domination Point, the Steam Pools, battle pet quests and more.
 - About 25 Outland and Northrend quests can be handed in again, among them the Wrath heroic "Proof of Demise" quests at Archmage Lan'dalock, the Ahune quests and Children's Week with Lady Liadrin.
 - About 50 quests in Kalimdor, the Eastern Kingdoms and the Cataclysm zones have their missing quest giver or turn-in, among them Lasha Gearwheel's Darkmoon Faire quests, Journey to Astranaar and Twilight Highlands quests.
+- Bots sent to a place high above or below them, like the Skyfire airship over Stormwind Harbor, now get up there instead of waiting underneath.
+- Over 1,100 spells that move you somewhere now take you to the right place: quest, event, instance and city teleports and portals that used to fail or leave you where you stood.
 - Pandaren banquets and noodle soups give their Well Fed buff, Drums of Rage work, Night Elves' Shadowmeld drops you out of combat (not in boss fights), Goblins' Rocket Barrage hits as hard as its tooltip says, and the Sylvanas' Music Box, Primal Egg and Isle of Thunder beacons work.
 - Justice Points can be saved up to 4,000 again (the cap was 40). Rares and bosses that drop currency like Timeless Coins show it in the loot window. Many more Pandaria and Eastern Kingdoms NPCs have their gossip and greetings. Normal Outland and Northrend dungeon mobs have the right level, the Drak'Tharon Guardians and Shadow Labyrinth skeletons can be targeted, and Stratholme has one Hearthsinger Forresten.
 

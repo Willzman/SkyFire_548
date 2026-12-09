@@ -21,6 +21,7 @@
 #include <deque>
 #include <mutex>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 class Player;
@@ -77,6 +78,11 @@ private:
         uint64 botGuid = 0;
         uint32 waitedMs = 0;
         std::string lastError;
+        // How telling lastError is (Dispatch keeps the highest).
+        int lastErrorRank = -1;
+        // A bot of the quest's side was busy last round: wait for it (up to BUSY_BOT_WAIT).
+        bool sideBotBusy = false;
+        uint32 busyWaitMs = 0;
     };
 
     bool Dispatch(Queued& job);
@@ -85,6 +91,7 @@ private:
 
     uint32 _timer = 0;
     std::deque<Queued> _queue;
+    std::unordered_set<uint64> _dispatchedThisRound;
 
     mutable std::mutex _lock;
     std::vector<BotTestResult> _reported; // from map threads, drained in Update
