@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-08
 
+- Kun-Lai Summit: Some camp guards now walk patrols around their camps; more critters and animals move about instead of standing frozen.
 - Krasarang Wilds: Some camp guards now walk patrols around their camps; more critters and animals move about instead of standing frozen.
 - Valley of the Four Winds: Patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; more critters and animals move about instead of standing frozen.
 - The Jade Forest: Some camp guards now walk patrols around their camps; patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; more critters and animals move about instead of standing frozen.
