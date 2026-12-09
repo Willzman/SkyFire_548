@@ -28,6 +28,7 @@
 #include "ScriptedGossip.h"
 #include "InstanceScript.h"
 #include "SpellScript.h"
+#include "GameObjectAI.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
