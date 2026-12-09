@@ -13,6 +13,18 @@ Thanks to the ScriptDev2 team (http://www.scriptdev2.com) for scripts.
 Thanks to the WCell team (especially Ralek) for research on realm reconnect
 sequence, item scaling stats algorithm, gameobject rotation issues.
 
+Thanks to the GPL projects this fork ports scripts and world data from (each ported
+file keeps its original copyright header; data imports name their source in the SQL):
+- TrinityCore (https://github.com/TrinityCore/TrinityCore, GPL v2+): scripts and the TDB
+  world databases (3.3.5, 4.4.2 and 12.1 releases), incl. creature paths and wander radii.
+- Legends of Azeroth Pandaria 5.4.8 (GPL v2+): MoP scripts, spawns, paths, SmartAI.
+- LoA-Pandaria-Playerbots (https://github.com/1LineAtaTime/LoA-Pandaria-Playerbots, GPL v2).
+- alexkulya/pandaria_5.4.8 (https://github.com/alexkulya/pandaria_5.4.8, GPL v2).
+- MaNGOS Four (https://github.com/mangosfour, GPL v3): EventAI and patrol paths.
+- AzerothCore (https://github.com/azerothcore/azerothcore-wotlk, GPL v2+) and mod-playerbots.
+Used as reference only, never copied: Deadly Boss Mods (ability lists, timers and phase
+triggers for boss scripts written here) and the Questie database.
+
 Thanks go out to the following people for various patches/code (listed in the
 order they were added) (there may be duplicates or invalid names, most of them
 were extracted from commits):
