@@ -82,3 +82,19 @@ compare.
 
 `reports/path-audit.csv` is the state before the fixes, `reports/path-audit-remaining.csv`
 after all zone files are applied (2026-12-08: 25,450 -> 13,303 findings).
+
+## Script audit (`script_audit.py`)
+
+Writes `reports/script-audit.csv` from `world_dev`, the client DBCs and the C++ scripts in
+`src/server/scripts` (any number in the source counts as "referenced"), Pandaria first:
+
+| category | what it lists |
+|---|---|
+| `boss` | creatures named in DungeonEncounter / the Encounter Journal with no ScriptName or SmartAI, and journal bosses never spawned or summoned; names that a scripted template also carries (intro or event copies) are skipped |
+| `instance` | dungeon, raid and scenario maps with spawns and no instance script |
+| `door` | closed (state 1) doors, gates, grates and walls in instances that nothing refers to (crates, torches and doodads are skipped) |
+| `spells` | spawned creatures with spells in `spell1`-`spell8` and no AI to cast them |
+| `quest` | event/exploration quests nothing completes, and kill objectives whose creature is never spawned or summoned |
+
+Priority: 0 Pandaria bosses and instances, 1 Pandaria doors and casters, 2 Pandaria quests,
+3 Pandaria open-world casters, 4-7 the same for older content.
