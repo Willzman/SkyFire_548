@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-08
 
+- older dungeons, raids and other maps: Patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; patrols that start together walk together as a group; more critters and animals move about instead of standing frozen.
 - Deepholm, Gilneas, the Lost Isles, Tol Barad and the Maelstrom: Patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; patrols that start together walk together as a group; more critters and animals move about instead of standing frozen.
 - Northrend: Patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; patrols that start together walk together as a group; more critters and animals move about instead of standing frozen.
 - Outland: Patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; patrols that start together walk together as a group; more critters and animals move about instead of standing frozen.
