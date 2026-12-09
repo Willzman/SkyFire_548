@@ -2,6 +2,8 @@
 """Waypoint / movement audit for world_dev. Writes path-audit.csv.
 Data: world_dev (mysql), map files (zones), mmaps via ./navcheck."""
 import subprocess, struct, math, csv, os, sys, collections
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common as K
 DATA = os.path.expanduser('~/skyfire/data')
 DB = sys.argv[1] if len(sys.argv) > 1 else 'world_dev'
 OUT = sys.argv[2] if len(sys.argv) > 2 else 'path-audit.csv'
@@ -113,6 +115,7 @@ for r in q("SELECT id,point,position_x,position_y,position_z,delay,move_flag FRO
     wp[int(r[0])].append((int(r[1]), float(r[2]), float(r[3]), float(r[4]), int(r[5]), int(r[6])))
 print('creatures %d paths %d' % (len(cre), len(wp)), file=sys.stderr)
 
+MV = K.smart_movers(DB)
 C = []
 for r in cre:
     d = dict(guid=int(r[0]), entry=int(r[1]), name=r[2], map=int(r[3]), x=float(r[4]), y=float(r[5]), z=float(r[6]),
@@ -121,7 +124,7 @@ for r in cre:
              bytes1=int(r[19]), emote=int(r[20]), uflags=int(r[21]), fextra=int(r[22]))
     d['flyer'] = bool(d['inhabit'] & 4) or not (d['inhabit'] & 1) or bool((d['bytes1'] >> 24) & 0xFF)
     d['trigger'] = bool(d['fextra'] & 0x80)
-    d['scripted'] = d['ai'] != '' or d['script'] != '' or d['guid'] in guidsai
+    d['scripted'] = d['script'] != '' or d['entry'] in MV[0] or d['guid'] in MV[1]
     C.append(d)
 
 # ---- navmesh queries
@@ -155,16 +158,16 @@ def dist(a, b): return math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2]
 def d2(a, b): return math.hypot(a[0] - b[0], a[1] - b[1])
 
 def reversing(pts):
+    """turning index of an out-and-back path (A B C B), else None"""
     n = len(pts)
-    if n < 3: return False
+    if n < 3: return None
     best = 0
     for t in range(1, n - 1):
         pairs = min(t, n - 1 - t)
         if pairs < 1: continue
         ok = sum(1 for j in range(1, pairs + 1) if dist(pts[t - j], pts[t + j]) < 2.5)
-        if ok == pairs and pairs >= max(1, (n - 1) // 2 - 1): best = max(best, pairs)
-    # also: path ends next to point 1 (classic stored out-and-back) and the walk covers each spot twice
-    return best >= 1 and best * 2 + 2 >= n
+        if ok == pairs and pairs * 2 + 2 >= n and pairs > best: best = pairs; turn = t
+    return turn if best else None
 
 issues = []  # (sev, c, issue, detail)
 def add(sev, c, issue, detail=''):
@@ -184,9 +187,13 @@ for c in C:
         n = len(pts)
         loop = sum(dist(pts[i], pts[(i + 1) % n]) for i in range(n)) if n > 1 else 0
         if n == 1: add(2, c, '1-point path', 'path %d' % pid)
+        elif n == 2 and wp[pid][0][4] and wp[pid][1][4]: pass   # pauses at both ends
         elif n == 2: add(2, c, '2-point path (paces back and forth)', 'path %d, %.0f yd apart' % (pid, dist(pts[0], pts[1])))
+        elif loop < 12 and any(p[4] for p in wp[pid]): pass   # short, but pauses on the way
         elif loop < 12: add(3, c, 'very short path', 'path %d, %d points, %.0f yd round trip' % (pid, n, loop))
-        if n >= 4 and reversing(pts): add(2, c, 'path reverses at the end instead of looping', 'path %d, %d points' % (pid, n))
+        t = reversing(pts) if n >= 4 else None
+        if t is not None and not (wp[pid][t][4] and wp[pid][0][4]):
+            add(2, c, 'path reverses at the end instead of looping', 'path %d, %d points, no pause at the turning points' % (pid, n))
         md = min(d2(p, (c['x'], c['y'])) for p in pts); mx = max(d2(p, (c['x'], c['y'])) for p in pts)
         if md > 30: add(1, c, 'path far from spawn', 'nearest point %.0f yd from spawn (path %d)' % (md, pid))
         elif mx > 250 and not c['flyer']: add(3, c, 'path roams far from spawn', 'farthest point %.0f yd' % mx)

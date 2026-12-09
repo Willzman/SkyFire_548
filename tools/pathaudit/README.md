@@ -48,3 +48,37 @@ between them.
 
 Rows are sorted with every high-severity issue first (Pandaria first), then by
 zone with Pandaria zones (Map.dbc expansion 4) first.
+
+## Fixes (Part A steps 2 and 3)
+
+`run.sh <world_dev backup .sql.gz>` runs the whole chain on the server and tests it on a
+copy (`world_pathtest`): audit, sources, fixes, patrols, SQL, apply twice, audit the copy,
+compare.
+
+1. `pathsrc.py`: paths and wander radii from the same creature at the same spot (same
+   entry, mutual nearest spawn within 10 yd, heights within 10 yd) in TrinityCore TDB 4.4.2
+   (`tc442`), TDB 12.1 (`tc1210`, Pandaria only, never the Vale of Eternal Blossoms, which
+   8.3 rebuilt) and LoA (`loa_base`, default phase). TC paths flagged
+   `FollowPathBackwardsFromEndToStart` are written out and back, since our core only loops.
+   A path is kept only if every point and leg passes the audit checks on our navmesh. Also
+   lists spawns a source keeps standing (`pathsrc_still.tsv`), which stay standing.
+2. `pathfix.py`: everything else, generated on our navmesh, in rounds until each path is
+   clean: points off the walkable surface moved onto it (within 10 yd) or dropped; blocked
+   legs routed along the navmesh's corners; legs over 40 yd split; a path that ends far from
+   its start closes along the navmesh when the way back is under 120 yd, otherwise walks back
+   the way it came; out-and-back and 2-point paths pause 3-8 s at each end facing ahead;
+   short loops pause; spawns with no usable path stand (animals and critters wander 3 yd).
+   Wander radii: critters 5 yd, idle animals 3 yd (unless a source keeps them standing),
+   broken radii fixed, every radius checked on 8 points of its circle for drops (>5 yd below)
+   and walls and cut down when needed. Patrollers that spawn within 6 yd of each other on the
+   same route become a formation (followers stop walking their own copy of the path).
+   Paths with waypoint scripts and creatures whose script moves them (C++ script, or SmartAI
+   with waypoint/move/follow/jump actions or events, `common.smart_movers`) are left alone.
+3. `patrolgen.py`: patrols for friendly guard posts with none (the Pandaria continent had
+   26 patrolling spawns of 40,535, LoA 35): about one guard in four per camp walks from its
+   post past the camp's other NPCs of its faction and back, pausing by each.
+4. `mksql.py`: one `paths_<zone>.sql` per zone batch; generated rows carry a
+   `-- generated (replace if real data turns up)` comment, sourced ones `-- from <source>`.
+
+`reports/path-audit.csv` is the state before the fixes, `reports/path-audit-remaining.csv`
+after all zone files are applied (2026-12-08: 25,450 -> 13,303 findings).
