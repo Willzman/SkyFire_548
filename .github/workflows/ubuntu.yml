@@ -1,15 +1,41 @@
 name: ubuntu-build
 
+# Full Linux build. To keep this fork's Actions usage low (GitHub paused Actions
+# on it once for usage), it runs only when something that is compiled changes,
+# not on draft pull requests, and not on pushes to Development: every pull
+# request into Development has already been built, and the dev realm builds each
+# branch too. Pushes to Stable and main still build. Run it by hand from the
+# Actions tab when needed.
+
 on:
   workflow_dispatch:
   push:
-    branches: [ main, trunk, Development, Stable ]
-    paths-ignore:
-      - 'sql/**'
+    branches: [ main, trunk, Stable ]
+    paths:
+      - 'src/**'
+      - 'dep/**'
+      - 'cmake/**'
+      - 'modules/**'
+      - '**/CMakeLists.txt'
+      - '*.cmake'
+      - 'tools/dev/game_metrics.ps1'
+      - 'tools/dev/ci_apt_install.sh'
+      - 'tools/dev/test_module_configuration.py'
+      - '.github/workflows/ubuntu.yml'
   pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review ]
     branches: [ main, trunk, Development, Stable ]
-    paths-ignore:
-      - 'sql/**'
+    paths:
+      - 'src/**'
+      - 'dep/**'
+      - 'cmake/**'
+      - 'modules/**'
+      - '**/CMakeLists.txt'
+      - '*.cmake'
+      - 'tools/dev/game_metrics.ps1'
+      - 'tools/dev/ci_apt_install.sh'
+      - 'tools/dev/test_module_configuration.py'
+      - '.github/workflows/ubuntu.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -29,6 +55,7 @@ env:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 360
 
