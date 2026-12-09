@@ -1,19 +1,11 @@
 name: ubuntu-pch-smoke
 
+# Builds shared, authserver and packetlogserver with PCH. ubuntu-build already
+# builds all of these with PCH, so this only runs by hand (Actions tab) to save
+# this fork's Actions usage.
+
 on:
   workflow_dispatch:
-  push:
-    branches: [ main, trunk, Development, Stable ]
-    paths-ignore:
-      - 'sql/**'
-      - '**/*.md'
-      - 'reports/**'
-  pull_request:
-    branches: [ main, trunk, Development, Stable ]
-    paths-ignore:
-      - 'sql/**'
-      - '**/*.md'
-      - 'reports/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
