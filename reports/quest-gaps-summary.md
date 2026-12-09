@@ -305,3 +305,22 @@ pandaria, TrinityCore 4.4.2 and 12.1.0, Questie and the 5.4.8 spell data:
 - **Giver phased (1):** 32810. Zen'tabra 71320 stands in the Darkspear Rebellion phase.
 
 Coverage is unchanged (every one of these quests already had a starter and an ender).
+
+## Scripts for the "script work" quests (batches 1 and 2)
+
+All 22 quests from step 9's script list now have a way to finish. Positions are chosen, not sourced: no
+5.4.8 source (SkyFire, LoA, pandaria) nor TrinityCore 12.1 spawns these creatures, and Questie has points only
+for a few.
+
+- **Batch 1** (`port/quest-scripts-batch1`): Golden Lotus 30192, 30288 (fires, visuals, spell conditions,
+  SAI credit), 30289 (Mindbenders could not be attacked), 30305 (He's Poison Trap GameObject AI), 30283 (Ritual
+  Statues, C++), 30313 and 30341 (Fog Walkers, stealthed Surveyors), 30639 (credit NPCs in the Guo-Lai Halls).
+  30238 already worked (the gravestones cast the credit on the player). Cloak of Virtue 32861: the Mason's Folly
+  area trigger summons Wrathion and gives the travel credit.
+- **Batch 2** (`port/quest-scripts-batch2`): 32133 ward spots in Lion's Landing; 32320 and 32372 Kor'kron on the
+  Echo Isles (phase 2287, now also while 32320 is in the log); 32813 and 32814 Kor'kron at Sen'jin Village and
+  Razor Hill (new phases 2289 and 2290 while the quest is in the log); 32327 Cenarion Enclave and Divine Bell
+  credits; 32416 Jaina's gossip teleport to Dalaran (map 1106); 32418, 32420 and 32421 Sunreaver targets and
+  dragonhawks in Dalaran; 32808 and 32871 credit at Gleep, Amber Kearnen and Vol'jin.
+- Still missing: 32814's "Free 6 Captives" objectives (indexes 0 and 1) have no `quest_objective` rows in any
+  source, so the quest only asks for the three Kor'kron leaders.
