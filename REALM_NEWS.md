@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-08
 
+- Kalimdor: Patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; patrols that start together walk together as a group; more critters and animals move about instead of standing frozen.
 - Eastern Kingdoms: Patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; patrols that start together walk together as a group; more critters and animals move about instead of standing frozen.
 - Pandaria dungeons, raids and scenarios: Patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; more critters and animals move about instead of standing frozen.
 - Isle of Thunder and the Timeless Isle: Patrolling creatures keep to walkable ground instead of walking through walls, floating or cutting straight back to the start of their route, and pause at the ends of their routes; more critters and animals move about instead of standing frozen.
