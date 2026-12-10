@@ -15,8 +15,7 @@
 // what the collision library needs from the rest of the core
 uint32 GetLiquidFlags(uint32) { return 0; }
 namespace DisableMgr { bool IsDisabledFor(DisableType, uint32, Unit const*, uint8) { return false; } }
-namespace Skyfire { void Assert(char const* f, int l, char const* fn, char const* m) { fprintf(stderr, "assert %s:%d %s %s
-", f, l, fn, m); abort(); } }
+namespace Skyfire { void Assert(char const* f, int l, char const* fn, char const* m) { fprintf(stderr, "assert %s:%d %s %s\n", f, l, fn, m); abort(); } }
 static std::set<std::tuple<int,int,int>> loaded;
 static VMAP::VMapManager2 vm;
 static std::string base;
