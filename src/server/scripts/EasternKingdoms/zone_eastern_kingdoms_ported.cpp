@@ -2127,7 +2127,7 @@ void AddSC_eastern_kingdoms_ported()
     new creature_script<gilneas_pan::npc_duskhaven_watchman>("npc_duskhaven_watchman");
     new gilneas_pan::npc_forsaken_catapult();
     new creature_script<gilneas_pan::npc_forsaken_invader>("npc_forsaken_invader");
-    new creature_script<silverpine::npc_fenwick_thatros>("npc_fenwick_thatros");
+    // npc_fenwick_thatros: LoA-Playerbots' newer version in zone_silverpine_forest.cpp
     new elwynn::npc_varian_wrynn_alliance_way_quest();
     new creature_script<elwynn::npc_brother_paxton>("npc_brother_paxton");
     new stranglethorn::npc_stranglethorn_priestess_hurala();
