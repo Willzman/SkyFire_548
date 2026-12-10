@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- Toys come alive: the Sky Lantern follows you, the Anatomical Dummy talks back, the Vision of the Naaru, the Sword Dancers, the Mini Mana Bomb, the Haunted Memento, the Ethereal Soul-Trader and the Pandaren firework launcher all work.
 - Wandering Isle: each brazier in The Challenger's Fires counts once, Master Li Fei's Feet of Fury hits you properly, and the monkeys share their wisdom.
 - Tanaris "Rocket Rescue": the Steamwheedle balloon now flies you over the sunken port so you can drop life rockets to the survivors.
 - Alliance: King Varian now summons Aysa and Jojo for "The Alliance Way"; Hogger's minions join his fight; "Extinguishing Hope" gives you the fire extinguisher.
