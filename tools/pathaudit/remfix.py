@@ -7,7 +7,8 @@ the flagged problem and adds none the path did not already have:
   - a path that ends far from its start walks back the way it came, pausing at both ends.
 Paths with waypoint scripts or used by scripted creatures are left alone. Output: remfix.tsv (mksql.py format)."""
 import csv, collections, hashlib, json, sys, common as K
-RETRY = len(sys.argv) > 1
+RETRY = len(sys.argv) > 1 and sys.argv[1] == "retry"
+ROUTE = "route" in sys.argv
 SNAPOFF = set(int(v) for v in open("remfix_snapoff.txt").read().split()) if RETRY else set()
 C = K.load_creatures("world_dev"); byg = {c["guid"]: c for c in C}
 wp = K.load_paths("world_dev")
@@ -56,8 +57,30 @@ for pid, (c, kinds) in todo.items():
             if pts[t][4] == 0: pts[t][4] = H(c["guid"] + t, 3, 8) * 1000; pts[t][3] = heading(pts[frm], pts[t])
         notes.append("walks back the way it came instead of cutting %.0f yd straight back" % closing)
     if notes and len(pts) >= 2: new[pid] = (pts, notes)
+def route(pid, pts, c):
+    q = []
+    n = len(pts)
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        q.append((c["map"], "S\t%d_s%d\t%d\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f" % (pid, i, c["map"], a[0], a[1], a[2], b[0], b[1], b[2])))
+    rs = K.navcheck(q); out = []; routed = 0
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]; out.append(a)
+        if K.wet(c["map"], a[0], a[1], a[2]) or K.wet(c["map"], b[0], b[1], b[2]): continue
+        sres = rs.get("%d_s%d" % (pid, i)); d = K.dist(a, b)
+        blocked = not sres or sres[0] != "1" or int(sres[3]) or float(sres[1]) > 2 * float(sres[2]) + 10
+        if not blocked: continue
+        if sres and sres[0] == "1" and not int(sres[3]) and float(sres[1]) <= 3 * d + 20 and len(sres) > 4 and sres[4]:
+            corners = [tuple(map(float, x.split(","))) for x in sres[4].split("|")][1:-1]
+            out += [[x, y, z, 0, 0, a[5]] for x, y, z in corners]; routed += 1
+    return out, routed
+if ROUTE:
+    for pid in list(new):
+        pts, notes = new[pid]
+        rp, nr = route(pid, pts, todo[pid][0])
+        if nr: new[pid] = (rp, notes + ["routed %d blocked leg(s) along the navmesh" % nr])
 res2 = K.navcheck([q for pid, (pts, n) in new.items() for q in K.path_queries("n%d" % pid, todo[pid][0]["map"], [p[:3] for p in pts])])
-retry = []; out = open("remfix2.tsv" if RETRY else "remfix.tsv", "w"); stat = collections.Counter()
+retry = []; out = open("remfix3.tsv" if ROUTE else "remfix2.tsv" if RETRY else "remfix.tsv", "w"); stat = collections.Counter()
 for pid, (pts, notes) in new.items():
     c, kinds = todo[pid]
     ob = set(K.path_problems("o%d" % pid, c, [p[:3] for p in orig[pid]], res, spawn_reach=1e9))
@@ -71,4 +94,4 @@ for pid, (pts, notes) in new.items():
     f = dict(guid=c["guid"], kind="repath", source="generated", pid=pid, pts=[tuple(p) for p in pts], note="; ".join(notes), users=[u["guid"] for u in users[pid] if u["mt"] == 2])
     out.write("%d\t%d\t%s\t%s\n" % (c["guid"], zid[c["guid"]], K.map_name.get(c["map"], str(c["map"])), json.dumps(f)))
 print(len(todo), "paths;", dict(stat))
-if not RETRY: open("remfix_snapoff.txt", "w").write(" ".join(map(str, retry)))
+if not RETRY and not ROUTE: open("remfix_snapoff.txt", "w").write(" ".join(map(str, retry)))
