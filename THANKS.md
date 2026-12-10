@@ -19,7 +19,7 @@ file keeps its original copyright header; data imports name their source in the 
   world databases (3.3.5, 4.4.2 and 12.1 releases), incl. creature paths and wander radii.
 - Legends of Azeroth Pandaria 5.4.8 (GPL v2+): MoP scripts, spawns, paths, SmartAI.
 - LoA-Pandaria-Playerbots (https://github.com/1LineAtaTime/LoA-Pandaria-Playerbots, GPL v2): the
-  Uldum, Tirisfal Glades, Arathi Highlands, the Hinterlands, Wetlands, Stormwind, Vashj'ir, Felwood, Gilneas, Hillsbrad Foothills, Silverpine Forest, Eastern and Western Plaguelands, Kezan and Lost Isles quest scripts and
+  Durotar and Orgrimmar (The Horde Way), Uldum, Tirisfal Glades, Arathi Highlands, the Hinterlands, Wetlands, Stormwind, Vashj'ir, Felwood, Gilneas, Hillsbrad Foothills, Silverpine Forest, Eastern and Western Plaguelands, Kezan and Lost Isles quest scripts and
   their world data,
   among others.
 - alexkulya/pandaria_5.4.8 (https://github.com/alexkulya/pandaria_5.4.8, GPL v2).
