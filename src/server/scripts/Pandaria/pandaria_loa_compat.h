@@ -633,6 +633,32 @@ namespace LoaCompat
         source->MonsterWhisper(msg.c_str(), target, true);
     }
 
+    // LoA-Playerbots Unit::IsInCombatWith(who): the two are fighting each other (one attacks the other, or either has
+    // the other on its threat list).
+    inline bool IsInCombatWith(Unit* a, Unit* b)
+    {
+        if (!a || !b || a == b || !a->IsInCombat() || !b->IsInCombat())
+            return false;
+        if (a->GetVictim() == b || b->GetVictim() == a || a->getAttackers().count(b) || b->getAttackers().count(a))
+            return true;
+        if (a->CanHaveThreatList() && a->getThreatManager().getThreat(b) > 0.0f)
+            return true;
+        return b->CanHaveThreatList() && b->getThreatManager().getThreat(a) > 0.0f;
+    }
+
+    // LoA-Playerbots Map::SummonCreature(..., privateObjectOwner): a summon owned by the map (outlives the summoner) that
+    // only the owner (a player or a group) sees.
+    inline TempSummon* MapSummonPersonal(Map* map, uint32 entry, Position const& pos, uint32 durationMs, Unit* summoner, uint64 ownerGUID)
+    {
+        TempSummon* summon = map->SummonCreature(entry, pos, nullptr, durationMs, summoner);
+        if (summon && ownerGUID)
+        {
+            summon->SetPrivateObjectOwner(ownerGUID);
+            summon->UpdateObjectVisibility();
+        }
+        return summon;
+    }
+
 } // namespace LoaCompat
 
 // LoA-Playerbots QuestScript, bound there by quest_template_addon.ScriptName: here a PlayerScript given its quests, which
