@@ -744,8 +744,8 @@ void AddSC_kalimdor_ported()
     new creature_script<thunder_bluff::npc_baine_bloodhoof>("npc_baine_bloodhoof");
     new creature_script<kezan::npc_sister_goldskimmer>("npc_sister_goldskimmer");
     new culling_of_stratholme::npc_chromie();
-    new uldum::npc_prince_nadun();
-    new uldum::npc_quest_impending_retribution();
+    // npc_prince_nadun: the same script is in LoA-Playerbots' zone_uldum.cpp
+    // npc_quest_impending_retribution: the same script is in LoA-Playerbots' zone_uldum.cpp
     new dire_maul::npc_old_ironbark();
     new mulgore::npc_skorn_whitecloud();
     new creature_script<azshara::npc_azshara_awol_grunt>("npc_azshara_awol_grunt");
