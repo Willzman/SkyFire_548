@@ -585,7 +585,83 @@ namespace LoaCompat
         return true;
     }
 
+    // LoA-Playerbots EventProcessor::AddEventAtOffset(lambda, offset): runs the function once after the delay
+    inline void AddLambdaEvent(EventProcessor& events, std::function<void()> const& function, uint64 delayMs)
+    {
+        events.AddEvent(new FunctionEvent(function), events.CalculateTime(delayMs));
+    }
+    inline void AddLambdaEvent(EventProcessor& events, std::function<void()> const& function, Milliseconds delay)
+    {
+        AddLambdaEvent(events, function, uint64(delay.count()));
+    }
+
+    // LoA-Playerbots WorldObject::GetWorldLocation
+    inline WorldLocation GetWorldLocation(WorldObject const* obj)
+    {
+        return WorldLocation(obj->GetMapId(), obj->GetPositionX(), obj->GetPositionY(), obj->GetPositionZ(), obj->GetOrientation());
+    }
+
+    // LoA-Playerbots SummonCreature(..., privateObjectOwner): a summon only one player sees (scene actors, cameras,
+    // companions). SkyFire sets the owner after the summon, as its own scripts do; the visibility update hides it
+    // from everyone else.
+    inline TempSummon* SummonPersonal(WorldObject* summoner, uint32 entry, Position const& pos, TempSummonType type,
+        uint32 despawnMs, uint32 vehId, uint64 ownerGUID)
+    {
+        TempSummon* summon = summoner->SummonCreature(entry, pos, type, despawnMs, vehId);
+        if (summon && ownerGUID)
+        {
+            summon->SetPrivateObjectOwner(ownerGUID);
+            summon->UpdateObjectVisibility();
+        }
+        return summon;
+    }
+    inline TempSummon* SummonPersonal(WorldObject* summoner, uint32 entry, Position const& pos, TempSummonType type,
+        Milliseconds despawn, uint32 vehId, uint64 ownerGUID)
+    {
+        return SummonPersonal(summoner, entry, pos, type, uint32(despawn.count()), vehId, ownerGUID);
+    }
+
+    // LoA-Playerbots Player/Unit::Whisper(broadcastTextId, target, isBossWhisper). SkyFire has no broadcast_text store, so
+    // the scripts carry their texts; "$B" is the client's line break.
+    inline void BossWhisper(WorldObject* source, Player* target, char const* text)
+    {
+        if (!source || !target || !text)
+            return;
+        std::string msg(text);
+        for (size_t pos = msg.find("$B"); pos != std::string::npos; pos = msg.find("$B", pos))
+            msg.replace(pos, 2, "\n");
+        source->MonsterWhisper(msg.c_str(), target, true);
+    }
+
 } // namespace LoaCompat
+
+// LoA-Playerbots QuestScript, bound there by quest_template_addon.ScriptName: here a PlayerScript given its quests, which
+// passes on only their status changes (PlayerScript::OnQuestStatusChange sees every quest).
+class LoaQuestScript : public PlayerScript
+{
+public:
+    LoaQuestScript(char const* name, std::initializer_list<uint32> questIds) : PlayerScript(name), _questIds(questIds) { }
+
+    void OnQuestStatusChange(Player* player, Quest const* quest, QuestStatus oldStatus, QuestStatus newStatus) final
+    {
+        if (std::find(_questIds.begin(), _questIds.end(), quest->GetQuestId()) != _questIds.end())
+            OnStatusChange(player, quest, oldStatus, newStatus);
+    }
+
+    virtual void OnStatusChange(Player* /*player*/, Quest const* /*quest*/, QuestStatus /*oldStatus*/, QuestStatus /*newStatus*/) { }
+
+private:
+    std::vector<uint32> _questIds;
+};
+
+// LoA-Playerbots SpellScript/AuraScript Validate helper: true when every spell id exists in the client data
+inline bool ValidateSpellInfo(std::initializer_list<uint32> spellIds)
+{
+    for (uint32 spellId : spellIds)
+        if (!sSpellMgr->GetSpellInfo(spellId))
+            return false;
+    return true;
+}
 
 // LoA CasterMovement (ScriptedCreature.h): keeps a caster at spell range, and sends it into melee when it is silenced,
 // out of power or has every listed spell on cooldown.

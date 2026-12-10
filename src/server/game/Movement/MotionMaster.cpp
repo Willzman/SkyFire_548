@@ -367,6 +367,29 @@ void MotionMaster::MoveJump(float x, float y, float z, float speedXY, float spee
     Mutate(new EffectMovementGenerator(id, arrivalSpellId), MOTION_SLOT_CONTROLLED);
 }
 
+void MotionMaster::MoveSmoothPath(uint32 pointId, Position const* pathPoints, size_t pathSize, bool walk, bool fly)
+{
+    Movement::MoveSplineInit init(_owner);
+
+    if (fly)
+    {
+        init.SetFly();
+        init.SetUncompressed();
+        init.SetSmooth();
+    }
+
+    Movement::PointsArray path;
+    path.reserve(pathSize);
+    for (size_t i = 0; i < pathSize; ++i)
+        path.push_back(G3D::Vector3(pathPoints[i].GetPositionX(), pathPoints[i].GetPositionY(), pathPoints[i].GetPositionZ()));
+
+    init.MovebyPath(path);
+    init.SetWalk(walk);
+    init.Launch();
+
+    Mutate(new EffectMovementGenerator(pointId), MOTION_SLOT_ACTIVE);
+}
+
 void MotionMaster::MoveCirclePath(float x, float y, float z, float radius, bool clockwise, uint8 stepCount, float velocityOrDuration)
 {
     float step = 2 * float(M_PI) / stepCount * (clockwise ? -1.0f : 1.0f);
