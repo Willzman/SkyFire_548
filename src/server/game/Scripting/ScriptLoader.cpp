@@ -294,6 +294,7 @@ void AddSC_eastern_plaguelands_darrowshire();
 void AddSC_eastern_plaguelands_finale();
 void AddSC_western_plaguelands();
 void AddSC_elwynn_forest();
+void AddSC_elwynn_alliance_way();
 void AddSC_eversong_woods();
 void AddSC_ghostlands();
 void AddSC_gilneas();
@@ -1342,6 +1343,7 @@ void AddEasternKingdomsScripts()
     AddSC_silverpine_forest();
     AddSC_stranglethorn_vale();
     AddSC_elwynn_forest();
+    AddSC_elwynn_alliance_way();
     AddSC_redridge_camp_everstill();
     AddSC_redridge_mountains();
     AddSC_westfall();
