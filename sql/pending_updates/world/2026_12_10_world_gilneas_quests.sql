@@ -331,3 +331,15 @@ UPDATE `creature_template` SET `ScriptName` = 'npc_wyvern_endgame', `AIName` = '
 DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` IN (36616, 36288, 35463, 36459, 37067, 35231, 35230, 36287, 36440, 36211, 34511, 35631, 34864, 50260, 38150, 41599, 38331, 36452, 43751, 43747, 36289, 35369, 35370, 35550, 36294, 38553, 36331, 38469, 35077, 35552, 35378, 43566, 36461, 36540, 36555, 34850, 38218, 34913, 35907, 35081, 44928, 43336, 38765, 43749, 35905, 36458, 35170, 35167, 35188, 35456, 43713);
 UPDATE `gameobject_template` SET `ScriptName` = 'go_koroth_banner', `AIName` = '' WHERE `entry` = 201594;
 UPDATE `gameobject_template` SET `ScriptName` = 'go_gilneas_gunship_rope', `AIName` = '' WHERE `entry` = 204428;
+
+-- Spell scripts of the ported file that LoA-Playerbots binds (Attack Lurker, the prison Pull To)
+DELETE FROM `spell_script_names` WHERE `spell_id` IN (67805, 67357);
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(67805, 'spell_attack_lurker'),
+(67357, 'spell_gilneas_pull_to');
+-- LoA-Playerbots' "no knockback" flags_extra bit, which this core does not have (the core would strip it at startup)
+UPDATE `creature_template` SET `flags_extra` = `flags_extra` & ~0x00200000 WHERE `entry` = 37921;
+-- Gandling's Shadow Prison in Western Plaguelands (#572): the spell script the port brought, unbound until now
+DELETE FROM `spell_script_names` WHERE `spell_id` = 86780;
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(86780, 'spell_shadow_prison_gandling');
