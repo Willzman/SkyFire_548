@@ -1,7 +1,7 @@
 -- Flying creature paths: cataclysm zones
 -- From reports/path-audit.csv (tools/pathaudit). "from <source>" rows come from TrinityCore TDB 4.4.2 / 12.1
 -- or LoA world data at the same spot and passed the navmesh checks; "generated" rows were built by
--- tools/pathaudit/flyfix.py on our navmesh and can be replaced when real data turns up.
+-- tools/pathaudit/flyfix.py and flyvmap.py (navmesh, terrain, vmaps) and can be replaced when real data turns up.
 -- Path ids are spawn guid * 10 (+1..9 when taken). Safe to run twice.
 
 -- generated (replace if real data turns up): Twilight Pyremaw (42824) guid 226704, Deepholm: flying path: 2 leg(s) that clipped the ground lifted
@@ -130,32 +130,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (2318440,3,1959.480,-438.315,181.811,0.0000,0,0,0,100,0),
 (2318440,4,1954.090,-431.562,176.480,0.0000,0,0,0,100,0),
 (2318440,5,1954.090,-431.562,176.480,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Pterrordax Scavenger (36719) guid 8187834, The Lost Isles: flying path: 1 leg(s) that clipped the ground lifted
-DELETE FROM `waypoint_data` WHERE `id`=81878340;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(81878340,1,1869.320,1476.050,324.431,0.0000,0,0,0,100,0),
-(81878340,2,1838.550,1437.540,325.348,0.0000,0,0,0,100,0),
-(81878340,3,1785.040,1443.640,325.348,0.0000,0,0,0,100,0),
-(81878340,4,1726.490,1476.990,325.348,0.0000,0,0,0,100,0),
-(81878340,5,1708.420,1522.860,325.348,0.0000,0,0,0,100,0),
-(81878340,6,1778.210,1530.070,325.348,0.0000,0,0,0,100,0),
-(81878340,7,1797.263,1528.492,325.348,0.0000,0,0,0,100,0),
-(81878340,8,1816.315,1526.915,346.680,0.0000,0,0,0,100,0),
-(81878340,9,1835.368,1525.338,371.180,0.0000,0,0,0,100,0),
-(81878340,10,1844.894,1524.549,370.890,0.0000,0,0,0,100,0),
-(81878340,11,1849.657,1524.154,371.400,0.0000,0,0,0,100,0),
-(81878340,12,1854.420,1523.760,325.348,0.0000,0,0,0,100,0),
-(81878340,13,1861.090,1486.450,325.348,0.0000,0,0,0,100,0),
-(81878340,14,1868.240,1450.390,325.348,0.0000,0,0,0,100,0),
-(81878340,15,1892.540,1437.270,325.348,0.0000,0,0,0,100,0),
-(81878340,16,1919.600,1421.400,332.848,0.0000,0,0,0,100,0),
-(81878340,17,1924.740,1472.000,332.848,0.0000,0,0,0,100,0),
-(81878340,18,1915.820,1496.230,332.848,0.0000,0,0,0,100,0),
-(81878340,19,1882.220,1494.340,324.431,0.0000,0,0,0,100,0),
-(81878340,20,1869.320,1476.050,324.431,0.0000,0,0,0,100,0),
-(81878340,21,1838.550,1437.540,325.348,0.0000,0,0,0,100,0),
-(81878340,22,1785.040,1443.640,325.348,0.0000,0,0,0,100,0);
 
 -- generated (replace if real data turns up): Pterrordax Scavenger (36719) guid 8187952, The Lost Isles: flying path: 1 leg(s) that clipped the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=81879520;
@@ -407,9 +381,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (99215840,17,1459.110,2999.010,152.064,0.0000,0,0,0,100,0),
 (99215840,18,1513.330,2941.570,152.064,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921584, The Lost Isles: flying spawn moved 193 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=1567.550,`position_y`=2884.130,`position_z`=152.064 WHERE `guid`=9921584;
-
 -- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921585, The Lost Isles: flying path: 2 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=99215850;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -426,9 +397,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (99215850,11,1852.770,2957.615,56.301,0.0000,0,0,0,100,0),
 (99215850,12,1784.350,3016.040,56.301,0.0000,0,0,0,100,0),
 (99215850,13,1685.510,2982.780,56.301,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921585, The Lost Isles: flying spawn moved 57 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=1619.460,`position_y`=2935.840,`position_z`=56.301 WHERE `guid`=9921585;
 
 -- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921586, The Lost Isles: flying path: 1 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=99215860;
@@ -463,9 +431,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (99215870,11,1745.160,3029.570,82.455,0.0000,0,0,0,100,0),
 (99215870,12,1829.525,3030.015,82.455,0.0000,0,0,0,100,0),
 (99215870,13,1913.890,3030.460,82.455,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921587, The Lost Isles: flying spawn moved 72 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=2028.170,`position_y`=3023.660,`position_z`=82.455 WHERE `guid`=9921587;
 
 -- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921588, The Lost Isles: flying path: 2 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=99215880;
@@ -538,9 +503,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (99215930,11,1629.530,3113.240,58.168,0.0000,0,0,0,100,0),
 (99215930,12,1724.020,3111.385,58.168,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921593, The Lost Isles: flying spawn moved 102 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=1818.510,`position_y`=3109.530,`position_z`=58.168 WHERE `guid`=9921593;
-
 -- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921594, The Lost Isles: flying path: 3 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=99215940;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -560,9 +522,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (99215940,14,1590.800,2921.880,65.143,0.0000,0,0,0,100,0),
 (99215940,15,1696.670,2958.150,65.143,0.0000,0,0,0,100,0),
 (99215940,16,1753.840,3006.700,65.143,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921594, The Lost Isles: flying spawn moved 94 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=1811.010,`position_y`=3055.250,`position_z`=65.143 WHERE `guid`=9921594;
 
 -- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921595, The Lost Isles: flying path: 3 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=99215950;
@@ -617,3 +576,60 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (99215970,11,1715.680,2931.030,159.927,0.0000,0,0,0,100,0),
 (99215970,12,1675.520,2917.110,159.927,0.0000,0,0,0,100,0),
 (99215970,13,1561.340,2876.150,159.927,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Fungal Moth (49847) guid 9565676, Deepholm: flying path: 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=95656760;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(95656760,1,1206.730,1875.150,308.159,0.0000,0,0,0,100,0),
+(95656760,2,1205.870,1875.660,308.159,0.0000,0,0,0,100,0),
+(95656760,3,1211.920,1872.140,309.330,0.0000,0,0,0,100,0),
+(95656760,4,1214.800,1870.460,309.705,0.0000,0,0,0,100,0),
+(95656760,5,1214.800,1870.460,309.705,0.0000,0,0,0,100,0),
+(95656760,6,1210.765,1872.805,316.620,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Jumping Monkey (36383) guid 9565749, The Lost Isles: flying path: 2 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=95657490;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(95657490,1,734.149,2863.320,111.350,0.0000,0,0,0,100,0),
+(95657490,2,735.149,2863.350,111.350,0.0000,0,0,0,100,0),
+(95657490,3,724.141,2875.168,118.530,0.0000,0,0,0,100,0),
+(95657490,4,713.134,2886.986,113.876,0.0000,0,0,0,100,0),
+(95657490,5,702.126,2898.804,115.139,0.0000,0,0,0,100,0),
+(95657490,6,691.119,2910.622,122.910,0.0000,0,0,0,100,0),
+(95657490,7,680.111,2922.440,117.665,0.0000,0,0,0,100,0),
+(95657490,8,680.111,2922.440,117.665,0.0000,0,0,0,100,0),
+(95657490,9,690.919,2910.616,123.220,0.0000,0,0,0,100,0),
+(95657490,10,701.726,2898.792,115.139,0.0000,0,0,0,100,0),
+(95657490,11,712.534,2886.968,128.150,0.0000,0,0,0,100,0),
+(95657490,12,723.341,2875.144,118.850,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Jumping Monkey (36383) guid 9565751, The Lost Isles: flying path: 2 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=95657510;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(95657510,1,1100.310,3115.030,143.443,0.0000,0,0,0,100,0),
+(95657510,2,1101.090,3114.400,143.443,0.0000,0,0,0,100,0),
+(95657510,3,1086.660,3104.213,152.372,0.0000,0,0,0,100,0),
+(95657510,4,1072.230,3094.025,161.300,0.0000,0,0,0,100,0),
+(95657510,5,1057.800,3083.838,170.228,0.0000,0,0,0,100,0),
+(95657510,6,1050.585,3078.744,187.040,0.0000,0,0,0,100,0),
+(95657510,7,1043.370,3073.650,179.157,0.0000,0,0,0,100,0),
+(95657510,8,1043.370,3073.650,179.157,0.0000,0,0,0,100,0),
+(95657510,9,1050.487,3078.823,187.090,0.0000,0,0,0,100,0),
+(95657510,10,1057.605,3083.995,170.228,0.0000,0,0,0,100,0),
+(95657510,11,1071.840,3094.340,161.300,0.0000,0,0,0,100,0),
+(95657510,12,1086.075,3104.685,152.372,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921584, The Lost Isles: flying spawn moved 193 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=1567.550,`position_y`=2884.130,`position_z`=152.064 WHERE `guid`=9921584;
+
+-- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921585, The Lost Isles: flying spawn moved 57 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=1619.460,`position_y`=2935.840,`position_z`=56.301 WHERE `guid`=9921585;
+
+-- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921587, The Lost Isles: flying spawn moved 72 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=2028.170,`position_y`=3023.660,`position_z`=82.455 WHERE `guid`=9921587;
+
+-- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921593, The Lost Isles: flying spawn moved 102 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=1818.510,`position_y`=3109.530,`position_z`=58.168 WHERE `guid`=9921593;
+
+-- generated (replace if real data turns up): Gnomeregan Stealth Fighter (39039) guid 9921594, The Lost Isles: flying spawn moved 94 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=1811.010,`position_y`=3055.250,`position_z`=65.143 WHERE `guid`=9921594;

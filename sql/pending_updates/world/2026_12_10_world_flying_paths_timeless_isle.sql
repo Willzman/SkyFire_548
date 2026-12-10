@@ -1,7 +1,7 @@
 -- Flying creature paths: timeless isle
 -- From reports/path-audit.csv (tools/pathaudit). "from <source>" rows come from TrinityCore TDB 4.4.2 / 12.1
 -- or LoA world data at the same spot and passed the navmesh checks; "generated" rows were built by
--- tools/pathaudit/flyfix.py on our navmesh and can be replaced when real data turns up.
+-- tools/pathaudit/flyfix.py and flyvmap.py (navmesh, terrain, vmaps) and can be replaced when real data turns up.
 -- Path ids are spawn guid * 10 (+1..9 when taken). Safe to run twice.
 
 -- generated (replace if real data turns up): Moori (73023) guid 8183939, Timeless Isle: flying path: 2 leg(s) that clipped the ground lifted; 1 leg(s) that clipped the ground lifted

@@ -1,7 +1,7 @@
 -- Flying creature paths: isle of thunder
 -- From reports/path-audit.csv (tools/pathaudit). "from <source>" rows come from TrinityCore TDB 4.4.2 / 12.1
 -- or LoA world data at the same spot and passed the navmesh checks; "generated" rows were built by
--- tools/pathaudit/flyfix.py on our navmesh and can be replaced when real data turns up.
+-- tools/pathaudit/flyfix.py and flyvmap.py (navmesh, terrain, vmaps) and can be replaced when real data turns up.
 -- Path ids are spawn guid * 10 (+1..9 when taken). Safe to run twice.
 
 -- generated (replace if real data turns up): Zandalari Skyscreamer (69772) guid 8206913, Isle of Thunder: flying path: 1 long leg(s) split
@@ -16,9 +16,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (82069130,7,6732.010,6716.450,30.858,0.0000,0,0,0,100,0),
 (82069130,8,6669.130,6682.300,30.708,0.0000,0,0,0,100,0),
 (82069130,9,6606.250,6648.150,30.559,3.7174,0,0,0,100,0);
-
--- generated (replace if real data turns up): Zandalari Skyscreamer (69772) guid 8206914, Isle of Thunder: flying spawn moved 105 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=6732.160,`position_y`=6472.610,`position_z`=26.284 WHERE `guid`=8206914;
 
 -- generated (replace if real data turns up): Zandalari Skyscreamer (69772) guid 8206915, Isle of Thunder: flying path: 1 leg(s) that clipped the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=82069150;
@@ -89,9 +86,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (82069180,25,7029.688,5973.027,43.711,0.0000,0,0,0,100,0),
 (82069180,26,7037.379,5949.523,48.765,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Zandalari Skyscreamer (69772) guid 8206918, Isle of Thunder: flying spawn moved 47 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=7045.070,`position_y`=5926.020,`position_z`=53.818 WHERE `guid`=8206918;
-
 -- generated (replace if real data turns up): Zandalari Skyscreamer (69772) guid 8206919, Isle of Thunder: flying path: 1 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=82069190;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -127,6 +121,31 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (82069210,14,7364.283,6334.547,11.095,0.0000,0,0,0,100,0),
 (82069210,15,7386.096,6339.808,10.866,0.0000,0,0,0,100,0),
 (82069210,16,7407.908,6345.069,11.130,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Zandalari Skyscreamer (69772) guid 8206916, Isle of Thunder: flying path: 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=82069160;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(82069160,1,7011.980,6349.550,69.965,6.0392,0,1,0,100,0),
+(82069160,2,7033.990,6345.090,68.433,6.0516,0,1,0,100,0),
+(82069160,3,7064.950,6338.490,60.486,6.0682,0,1,0,100,0),
+(82069160,4,7095.110,6330.760,48.288,6.0184,0,1,0,100,0),
+(82069160,5,7121.960,6323.990,44.728,5.9645,0,1,0,100,0),
+(82069160,6,7194.940,6297.380,12.471,5.9148,120000,1,0,100,0),
+(82069160,7,7176.644,6302.597,19.620,0.0000,0,1,0,100,0),
+(82069160,8,7158.348,6307.814,38.260,0.0000,0,1,0,100,0),
+(82069160,9,7140.052,6313.031,38.450,0.0000,0,1,0,100,0),
+(82069160,10,7121.756,6318.248,35.469,0.0000,0,1,0,100,0),
+(82069160,11,7103.460,6323.465,41.218,0.0000,0,1,0,100,0),
+(82069160,12,7085.164,6328.682,46.967,0.0000,0,1,0,100,0),
+(82069160,13,7066.868,6333.899,52.717,0.0000,0,1,0,100,0),
+(82069160,14,7048.572,6339.116,58.466,0.0000,0,1,0,100,0),
+(82069160,15,7030.276,6344.333,64.216,0.0000,0,1,0,100,0);
+
+-- generated (replace if real data turns up): Zandalari Skyscreamer (69772) guid 8206914, Isle of Thunder: flying spawn moved 105 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=6732.160,`position_y`=6472.610,`position_z`=26.284 WHERE `guid`=8206914;
+
+-- generated (replace if real data turns up): Zandalari Skyscreamer (69772) guid 8206918, Isle of Thunder: flying spawn moved 47 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=7045.070,`position_y`=5926.020,`position_z`=53.818 WHERE `guid`=8206918;
 
 -- generated (replace if real data turns up): Zandalari Skyscreamer (69772) guid 8206921, Isle of Thunder: flying spawn moved 140 yd onto its own path (point 1)
 UPDATE `creature` SET `position_x`=7429.720,`position_y`=6350.330,`position_z`=10.407 WHERE `guid`=8206921;

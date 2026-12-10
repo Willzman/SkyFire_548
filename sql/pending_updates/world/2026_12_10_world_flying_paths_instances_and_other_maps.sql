@@ -1,27 +1,8 @@
 -- Flying creature paths: instances and other maps
 -- From reports/path-audit.csv (tools/pathaudit). "from <source>" rows come from TrinityCore TDB 4.4.2 / 12.1
 -- or LoA world data at the same spot and passed the navmesh checks; "generated" rows were built by
--- tools/pathaudit/flyfix.py on our navmesh and can be replaced when real data turns up.
+-- tools/pathaudit/flyfix.py and flyvmap.py (navmesh, terrain, vmaps) and can be replaced when real data turns up.
 -- Path ids are spawn guid * 10 (+1..9 when taken). Safe to run twice.
-
--- generated (replace if real data turns up): Fallenroot Shadowstalker (4798) guid 26140, Blackfathom Deeps: flying path: 1 point(s) under the ground lifted; 2 leg(s) that clipped the ground lifted
-DELETE FROM `waypoint_data` WHERE `id`=261400;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(261400,1,-620.188,198.421,-52.231,0.0000,0,0,0,100,0),
-(261400,2,-620.477,197.463,-52.231,0.0000,0,0,0,100,0),
-(261400,3,-622.062,190.729,-52.446,0.0000,0,0,0,100,0),
-(261400,4,-623.486,184.677,-44.950,0.0000,0,0,0,100,0),
-(261400,5,-624.911,178.625,-49.680,0.0000,0,0,0,100,0),
-(261400,6,-626.043,173.815,-45.840,0.0000,0,0,0,100,0),
-(261400,7,-627.176,169.004,-55.787,0.0000,0,0,0,100,0),
-(261400,8,-630.408,160.317,-56.874,0.0000,0,0,0,100,0),
-(261400,9,-632.041,152.222,-57.650,0.0000,0,0,0,100,0),
-(261400,10,-632.974,147.597,-58.181,0.0000,0,0,0,100,0),
-(261400,11,-633.675,144.120,-58.260,0.0000,0,0,0,100,0),
-(261400,12,-634.593,139.572,-58.121,0.0000,0,0,0,100,0),
-(261400,13,-635.307,136.031,-58.172,0.0000,0,0,0,100,0),
-(261400,14,-636.804,128.613,-58.014,0.0000,0,0,0,100,0),
-(261400,15,-636.804,128.613,-58.014,0.0000,0,0,0,100,0);
 
 -- generated (replace if real data turns up): Rotgrip (13596) guid 89002, Maraudon: flying path: 2 leg(s) that clipped the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=890020;
@@ -38,23 +19,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (890020,10,22.529,-187.356,-200.780,0.0000,0,0,0,100,0),
 (890020,11,30.318,-164.623,-201.900,0.0000,0,0,0,100,0),
 (890020,12,38.108,-141.889,-203.184,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Proto-Drake Rider (24849) guid 125922, Utgarde Keep: flying path: 2 leg(s) that clipped the ground lifted
-DELETE FROM `waypoint_data` WHERE `id`=1259220;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(1259220,1,149.420,-247.696,194.145,4.1708,6000,0,0,100,0),
-(1259220,2,162.291,-226.299,234.600,0.0000,0,0,0,100,0),
-(1259220,3,175.163,-204.901,216.906,0.0000,0,0,0,100,0),
-(1259220,4,188.034,-183.504,230.600,0.0000,0,0,0,100,0),
-(1259220,5,200.906,-162.106,239.667,0.0000,0,0,0,100,0),
-(1259220,6,213.777,-140.709,251.048,1.0292,3000,0,0,100,0),
-(1259220,7,200.906,-162.106,239.667,0.0000,0,0,0,100,0),
-(1259220,8,188.034,-183.504,230.600,0.0000,0,0,0,100,0),
-(1259220,9,175.163,-204.901,216.906,0.0000,0,0,0,100,0),
-(1259220,10,162.291,-226.299,234.600,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Stonespine Gargoyle (36896) guid 201822, Pit of Saron: flying spawn moved 342 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=871.295,`position_y`=252.976,`position_z`=561.881 WHERE `guid`=201822;
 
 -- generated (replace if real data turns up): Scourgelord Tyrannus (36794) guid 201951, Pit of Saron: flying path: 1 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=2019510;
@@ -83,23 +47,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (2019510,22,641.856,89.276,583.111,0.0000,0,0,0,100,0),
 (2019510,23,718.012,102.481,583.111,0.0000,0,0,0,100,0),
 (2019510,24,794.167,115.686,583.111,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Sharptalon Eagle (44261) guid 221431, Lost City of the Tol'vir: flying path: 1 point(s) under the ground lifted; 2 leg(s) that clipped the ground lifted
-DELETE FROM `waypoint_data` WHERE `id`=2214310;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(2214310,1,-10919.400,-1492.600,22.502,0.0000,0,0,0,100,0),
-(2214310,2,-10905.600,-1486.010,22.502,0.0000,0,0,0,100,0),
-(2214310,3,-10891.200,-1491.120,22.502,0.0000,0,0,0,100,0),
-(2214310,4,-10884.600,-1504.940,22.502,0.0000,0,0,0,100,0),
-(2214310,5,-10887.150,-1512.155,40.610,0.0000,0,0,0,100,0),
-(2214310,6,-10889.700,-1519.370,37.610,0.0000,0,0,0,100,0),
-(2214310,7,-10896.600,-1522.665,40.610,0.0000,0,0,0,100,0),
-(2214310,8,-10903.500,-1525.960,22.502,0.0000,0,0,0,100,0),
-(2214310,9,-10917.900,-1520.850,22.502,0.0000,0,0,0,100,0),
-(2214310,10,-10924.500,-1507.030,22.502,0.0000,0,0,0,100,0),
-(2214310,11,-10919.400,-1492.600,22.502,0.0000,0,0,0,100,0),
-(2214310,12,-10905.600,-1486.010,22.502,0.0000,0,0,0,100,0),
-(2214310,13,-10891.200,-1491.120,22.502,0.0000,0,0,0,100,0);
 
 -- generated (replace if real data turns up): Battered Red Drake (48523) guid 221633, Grim Batol: flying path: 1 leg(s) that clipped the ground lifted; 3 leg(s) that clipped the ground lifted; 3 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=2216330;
@@ -252,41 +199,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (2221570,25,-249.255,-527.284,330.295,0.0000,0,0,0,100,0),
 (2221570,26,-169.929,-525.833,330.295,0.0000,0,0,0,100,0),
 (2221570,27,-169.929,-525.833,330.295,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Battered Red Drake (48523) guid 222188, Grim Batol: flying path: 2 long leg(s) split
-DELETE FROM `waypoint_data` WHERE `id`=2221880;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(2221880,1,-704.273,-436.359,297.467,0.0000,0,0,0,100,0),
-(2221880,2,-704.714,-437.257,297.467,0.0000,0,0,0,100,0),
-(2221880,3,-723.177,-495.375,312.555,0.0000,0,0,0,100,0),
-(2221880,4,-708.260,-608.922,321.917,0.0000,0,0,0,100,0),
-(2221880,5,-622.182,-699.378,333.861,0.0000,0,0,0,100,0),
-(2221880,6,-565.125,-732.795,311.639,0.0000,0,0,0,100,0),
-(2221880,7,-461.155,-705.825,329.972,0.0000,0,0,0,100,0),
-(2221880,8,-388.828,-658.719,327.278,0.0000,0,0,0,100,0),
-(2221880,9,-344.899,-538.361,327.278,0.0000,0,0,0,100,0),
-(2221880,10,-269.219,-535.766,327.278,0.0000,0,0,0,100,0),
-(2221880,11,-193.539,-533.170,327.278,0.0000,0,0,0,100,0),
-(2221880,12,-117.859,-530.575,327.278,0.0000,0,0,0,100,0),
-(2221880,13,-117.859,-530.575,327.278,0.0000,0,0,0,100,0),
-(2221880,14,-215.595,-514.872,322.310,0.0000,0,0,0,100,0),
-(2221880,15,-313.330,-499.170,317.341,0.0000,0,0,0,100,0),
-(2221880,16,-411.066,-483.467,312.373,0.0000,0,0,0,100,0),
-(2221880,17,-508.802,-467.764,307.404,0.0000,0,0,0,100,0),
-(2221880,18,-606.537,-452.062,302.435,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Alurmi (57864) guid 9250157, End Time: flying path: 1 leg(s) that clipped the ground lifted
-DELETE FROM `waypoint_data` WHERE `id`=9250157;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(9250157,1,4228.560,-465.705,121.050,0.0000,0,0,0,100,0),
-(9250157,2,4227.940,-464.917,121.050,0.0000,0,0,0,100,0),
-(9250157,3,4222.780,-460.731,127.435,0.0000,0,0,0,100,0),
-(9250157,4,4218.430,-456.859,130.075,0.0000,0,0,0,100,0),
-(9250157,5,4207.110,-449.522,135.610,0.0000,0,0,0,100,0),
-(9250157,6,4195.790,-442.184,128.216,0.0000,0,0,0,100,0),
-(9250157,7,4169.390,-432.550,124.682,0.0000,0,0,0,100,0),
-(9250157,8,4141.330,-424.573,122.594,0.0000,0,0,0,100,0),
-(9250157,9,4141.330,-424.573,122.594,0.0000,0,0,0,100,0);
 
 -- generated (replace if real data turns up): Sandstorm (54945) guid 9250322, End Time: flying path: 3 point(s) under the ground lifted; 2 leg(s) that clipped the ground lifted; 4 leg(s) that clipped the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=9250322;
@@ -632,34 +544,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (9250585,13,4453.280,106.985,104.086,0.0000,0,0,0,100,0),
 (9250585,14,4468.180,108.801,97.863,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Dragonbone Condor (26483) guid 9250597, Hour of Twilight: flying path: 1 point(s) under the ground lifted; 4 leg(s) that clipped the ground lifted; 2 leg(s) that clipped the ground lifted; 1 leg(s) that clipped the ground lifted
-DELETE FROM `waypoint_data` WHERE `id`=9250597;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(9250597,1,4043.290,563.735,57.040,0.0000,0,0,0,100,0),
-(9250597,2,4042.390,564.181,51.991,0.0000,0,0,0,100,0),
-(9250597,3,4040.835,557.729,59.690,0.0000,0,0,0,100,0),
-(9250597,4,4039.280,551.277,61.705,0.0000,0,0,0,100,0),
-(9250597,5,4029.710,536.837,61.705,0.0000,0,0,0,100,0),
-(9250597,6,4022.620,530.422,61.705,0.0000,0,0,0,100,0),
-(9250597,7,4014.660,516.165,61.705,0.0000,0,0,0,100,0),
-(9250597,8,4026.730,516.442,61.705,0.0000,0,0,0,100,0),
-(9250597,9,4044.330,522.363,61.705,0.0000,0,0,0,100,0),
-(9250597,10,4055.460,534.437,61.705,0.0000,0,0,0,100,0),
-(9250597,11,4059.550,543.086,61.705,0.0000,0,0,0,100,0),
-(9250597,12,4061.628,546.639,79.800,0.0000,0,0,0,100,0),
-(9250597,13,4063.705,550.191,79.640,0.0000,0,0,0,100,0),
-(9250597,14,4065.783,553.744,79.570,0.0000,0,0,0,100,0),
-(9250597,15,4066.302,554.632,79.530,0.0000,0,0,0,100,0),
-(9250597,16,4066.821,555.520,70.638,0.0000,0,0,0,100,0),
-(9250597,17,4067.860,557.296,61.705,0.0000,0,0,0,100,0),
-(9250597,18,4073.430,569.278,61.705,0.0000,0,0,0,100,0),
-(9250597,19,4066.220,575.092,79.260,0.0000,0,0,0,100,0),
-(9250597,20,4059.010,580.907,61.705,0.0000,0,0,0,100,0),
-(9250597,21,4048.690,568.216,61.705,0.0000,0,0,0,100,0),
-(9250597,22,4039.280,551.277,61.705,0.0000,0,0,0,100,0),
-(9250597,23,4029.710,536.837,61.705,0.0000,0,0,0,100,0),
-(9250597,24,4036.500,550.286,59.440,0.0000,0,0,0,100,0);
-
 -- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9250811, Hour of Twilight: flying path: 2 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=9250811;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -826,21 +710,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (95658230,14,681.097,2.599,485.489,0.0000,0,0,0,100,0),
 (95658230,15,701.740,-37.929,485.489,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Stonespine Gargoyle (36896) guid 9565827, Pit of Saron: flying path: 1 long leg(s) split
-DELETE FROM `waypoint_data` WHERE `id`=95658270;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(95658270,1,610.256,-211.021,613.990,0.0000,0,0,0,100,0),
-(95658270,2,610.439,-210.038,613.990,0.0000,0,0,0,100,0),
-(95658270,3,646.465,-160.958,618.654,0.0000,0,0,0,100,0),
-(95658270,4,653.781,-79.832,604.626,0.0000,0,0,0,100,0),
-(95658270,5,641.010,7.455,601.071,0.0000,0,0,0,100,0),
-(95658270,6,651.566,47.306,596.599,0.0000,0,0,0,100,0),
-(95658270,7,714.410,110.528,571.404,0.0000,0,0,0,100,0),
-(95658270,8,714.410,110.528,571.404,0.0000,0,0,0,100,0),
-(95658270,9,688.371,30.141,582.051,0.0000,0,0,0,100,0),
-(95658270,10,662.333,-50.246,592.697,0.0000,0,0,0,100,0),
-(95658270,11,636.294,-130.634,603.343,0.0000,0,0,0,100,0);
-
 -- generated (replace if real data turns up): Stonespine Gargoyle (36896) guid 9565829, Pit of Saron: flying path: 1 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=95658290;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -882,12 +751,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (95658310,11,709.248,176.056,572.555,0.0000,0,0,0,100,0),
 (95658310,12,658.620,260.459,576.574,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680006, Dragon Soul: flying spawn moved 44 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1607.390,`position_y`=-2383.950,`position_z`=165.790 WHERE `guid`=9680006;
-
--- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680262, Dragon Soul: flying spawn moved 65 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1756.180,`position_y`=-2672.920,`position_z`=156.355 WHERE `guid`=9680262;
-
 -- generated (replace if real data turns up): Arcane Warden (56141) guid 9680263, Dragon Soul: flying path: 2 leg(s) that clipped the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=96802630;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -926,9 +789,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96802630,33,-1862.878,-2386.347,212.200,0.0000,0,0,0,100,0),
 (96802630,34,-1855.600,-2365.810,187.679,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680265, Dragon Soul: flying spawn moved 44 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1875.330,`position_y`=-2696.630,`position_z`=232.440 WHERE `guid`=9680265;
-
 -- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680268, Dragon Soul: flying path: 2 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=96802680;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -938,9 +798,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96802680,4,-1918.720,-2225.520,126.252,0.0000,0,0,0,100,0),
 (96802680,5,-1918.720,-2225.520,126.252,0.0000,0,0,0,100,0),
 (96802680,6,-1958.920,-2147.600,129.106,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680268, Dragon Soul: flying spawn moved 68 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1999.120,`position_y`=-2069.680,`position_z`=131.960 WHERE `guid`=9680268;
 
 -- generated (replace if real data turns up): Life Warden (56139) guid 9680275, Dragon Soul: flying path: 2 leg(s) that clipped the ground lifted; 1 leg(s) that clipped the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=96802750;
@@ -1088,9 +945,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96802950,4,-1608.390,-2383.970,165.790,0.0000,0,0,0,100,0),
 (96802950,5,-1608.390,-2383.970,165.790,0.0000,0,0,0,100,0),
 (96802950,6,-1518.540,-2382.540,158.709,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680295, Dragon Soul: flying spawn moved 74 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1428.690,`position_y`=-2381.110,`position_z`=151.627 WHERE `guid`=9680295;
 
 -- generated (replace if real data turns up): Champion of the Emerald Dream (55914) guid 9680331, Dragon Soul: flying path: 2 leg(s) that clipped the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=96803310;
@@ -1379,9 +1233,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96803960,21,-1801.638,-1940.323,155.000,0.0000,0,0,0,100,0),
 (96803960,22,-1780.109,-1928.417,119.382,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Dream Warden (57475) guid 9680396, Dragon Soul: flying spawn moved 124 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1758.580,`position_y`=-1916.510,`position_z`=122.721 WHERE `guid`=9680396;
-
 -- generated (replace if real data turns up): Dream Warden (57475) guid 9680398, Dragon Soul: flying path: 1 leg(s) that clipped the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=96803980;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -1503,9 +1354,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96804670,26,-1790.746,-2325.462,58.650,0.0000,0,0,0,100,0),
 (96804670,27,-1792.643,-2349.576,58.050,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Dream Warden (57475) guid 9680467, Dragon Soul: flying spawn moved 200 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1794.540,`position_y`=-2373.690,`position_z`=49.863 WHERE `guid`=9680467;
-
 -- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680516, Dragon Soul: flying path: 2 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=96805160;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -1515,12 +1363,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96805160,4,-1618.560,-2246.430,171.066,0.0000,0,0,0,100,0),
 (96805160,5,-1618.560,-2246.430,171.066,0.0000,0,0,0,100,0),
 (96805160,6,-1569.500,-2184.225,173.657,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680516, Dragon Soul: flying spawn moved 76 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1520.440,`position_y`=-2122.020,`position_z`=176.248 WHERE `guid`=9680516;
-
--- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680518, Dragon Soul: flying spawn moved 32 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1792.140,`position_y`=-2083.240,`position_z`=158.103 WHERE `guid`=9680518;
 
 -- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680521, Dragon Soul: flying path: 2 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=96805210;
@@ -1541,12 +1383,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96805380,4,-1918.720,-2225.520,126.252,0.0000,0,0,0,100,0),
 (96805380,5,-1918.720,-2225.520,126.252,0.0000,0,0,0,100,0),
 (96805380,6,-1958.920,-2147.600,129.106,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680538, Dragon Soul: flying spawn moved 54 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1999.120,`position_y`=-2069.680,`position_z`=131.960 WHERE `guid`=9680538;
-
--- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680546, Dragon Soul: flying spawn moved 89 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1792.140,`position_y`=-2083.240,`position_z`=158.103 WHERE `guid`=9680546;
 
 -- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680547, Dragon Soul: flying path: 2 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=96805470;
@@ -1606,9 +1442,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96805980,33,-1775.225,-2485.649,61.759,0.0000,0,0,0,100,0),
 (96805980,34,-1775.400,-2461.546,58.530,0.0000,0,0,0,100,0),
 (96805980,35,-1775.575,-2437.443,65.540,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Time Warden (57474) guid 9680598, Dragon Soul: flying spawn moved 115 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1775.750,`position_y`=-2413.340,`position_z`=49.863 WHERE `guid`=9680598;
 
 -- generated (replace if real data turns up): Time Warden (57474) guid 9680603, Dragon Soul: flying path: 1 leg(s) that clipped the ground lifted; 1 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=96806030;
@@ -1688,9 +1521,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96806060,34,-1775.400,-2461.546,58.530,0.0000,0,0,0,100,0),
 (96806060,35,-1775.575,-2437.443,65.540,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Time Warden (57474) guid 9680606, Dragon Soul: flying spawn moved 545 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1775.750,`position_y`=-2413.340,`position_z`=49.863 WHERE `guid`=9680606;
-
 -- generated (replace if real data turns up): Time Warden (57474) guid 9680607, Dragon Soul: flying path: 1 leg(s) that clipped the ground lifted; 1 long leg(s) split
 DELETE FROM `waypoint_data` WHERE `id`=96806070;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -1729,18 +1559,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96806070,33,-1775.225,-2485.649,61.759,0.0000,0,0,0,100,0),
 (96806070,34,-1775.400,-2461.546,58.530,0.0000,0,0,0,100,0),
 (96806070,35,-1775.575,-2437.443,65.540,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Time Warden (57474) guid 9680607, Dragon Soul: flying spawn moved 512 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1775.750,`position_y`=-2413.340,`position_z`=49.863 WHERE `guid`=9680607;
-
--- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680632, Dragon Soul: flying spawn moved 39 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1756.180,`position_y`=-2672.920,`position_z`=156.355 WHERE `guid`=9680632;
-
--- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680633, Dragon Soul: flying spawn moved 56 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1559.150,`position_y`=-2655.520,`position_z`=148.394 WHERE `guid`=9680633;
-
--- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680634, Dragon Soul: flying spawn moved 37 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1875.330,`position_y`=-2696.630,`position_z`=232.440 WHERE `guid`=9680634;
 
 -- generated (replace if real data turns up): Champion of the Emerald Dream (55914) guid 9680639, Dragon Soul: flying path: 2 leg(s) that clipped the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=96806390;
@@ -1841,9 +1659,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (96806550,31,-1864.015,-2433.737,195.870,0.0000,0,0,0,100,0),
 (96806550,32,-1852.090,-2433.580,190.163,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680690, Dragon Soul: flying spawn moved 67 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=-1792.140,`position_y`=-2083.240,`position_z`=158.103 WHERE `guid`=9680690;
-
 -- generated (replace if real data turns up): Champion of the Emerald Dream (55914) guid 9784961, Hour of Twilight: flying path: 3 point(s) under the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=97849610;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -1872,11 +1687,351 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (97849800,11,3986.382,243.596,188.298,0.0000,0,0,0,100,0),
 (97849800,12,4069.086,243.312,191.543,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9784980, Hour of Twilight: flying spawn moved 60 yd onto its own path (point 1)
-UPDATE `creature` SET `position_x`=4151.790,`position_y`=243.028,`position_z`=194.788 WHERE `guid`=9784980;
-
 -- generated (replace if real data turns up): Lava (61601) guid 9786404, Ragefire Chasm: flying path: 1 point(s) under the ground lifted
 DELETE FROM `waypoint_data` WHERE `id`=97864040;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
 (97864040,1,-276.397,11.521,-45.292,0.0000,7282,0,0,100,0),
 (97864040,2,-276.397,11.521,-44.710,0.0000,4481,0,0,100,0);
+
+-- generated (replace if real data turns up): Proto-Drake Rider (24849) guid 125914, Utgarde Keep: flying path: 2 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=1259140;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(1259140,1,295.597,-181.162,207.374,5.7127,3000,0,0,100,0),
+(1259140,2,278.963,-170.488,217.119,0.0000,0,0,0,100,0),
+(1259140,3,274.805,-167.820,249.340,0.0000,0,0,0,100,0),
+(1259140,4,270.647,-165.151,249.330,0.0000,0,0,0,100,0),
+(1259140,5,262.330,-159.814,249.310,0.0000,0,0,0,100,0),
+(1259140,6,245.696,-149.141,249.250,0.0000,0,0,0,100,0),
+(1259140,7,229.063,-138.467,246.356,0.0000,0,0,0,100,0),
+(1259140,8,212.429,-127.793,256.101,2.5711,3000,0,0,100,0),
+(1259140,9,229.063,-138.467,246.356,0.0000,0,0,0,100,0),
+(1259140,10,245.696,-149.141,249.250,0.0000,0,0,0,100,0),
+(1259140,11,262.330,-159.814,249.310,0.0000,0,0,0,100,0),
+(1259140,12,270.647,-165.151,249.330,0.0000,0,0,0,100,0),
+(1259140,13,274.805,-167.820,249.340,0.0000,0,0,0,100,0),
+(1259140,14,278.963,-170.488,217.119,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Proto-Drake Rider (24849) guid 125915, Utgarde Keep: flying path: 2 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=1259150;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(1259150,1,265.478,-199.246,186.812,5.2666,3000,0,0,100,0),
+(1259150,2,256.541,-184.805,199.375,0.0000,0,0,0,100,0),
+(1259150,3,247.603,-170.365,249.340,0.0000,0,0,0,100,0),
+(1259150,4,238.666,-155.924,249.250,0.0000,0,0,0,100,0),
+(1259150,5,229.729,-141.483,248.790,0.0000,0,0,0,100,0),
+(1259150,6,220.791,-127.043,249.625,0.0000,0,0,0,100,0),
+(1259150,7,211.854,-112.602,262.188,2.1250,3000,0,0,100,0),
+(1259150,8,220.791,-127.043,249.625,0.0000,0,0,0,100,0),
+(1259150,9,229.729,-141.483,248.790,0.0000,0,0,0,100,0),
+(1259150,10,238.666,-155.924,249.250,0.0000,0,0,0,100,0),
+(1259150,11,247.603,-170.365,249.340,0.0000,0,0,0,100,0),
+(1259150,12,256.541,-184.805,199.375,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Sharptalon Eagle (44261) guid 221431, Lost City of the Tol'vir: flying path: 1 point(s) under the ground lifted; 2 leg(s) that clipped the ground lifted; 2 leg(s) through a building, rock or the ground lifted; 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=2214310;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(2214310,1,-10919.400,-1492.600,22.502,0.0000,0,0,0,100,0),
+(2214310,2,-10905.600,-1486.010,22.502,0.0000,0,0,0,100,0),
+(2214310,3,-10891.200,-1491.120,22.502,0.0000,0,0,0,100,0),
+(2214310,4,-10884.600,-1504.940,22.502,0.0000,0,0,0,100,0),
+(2214310,5,-10885.250,-1506.745,45.460,0.0000,0,0,0,100,0),
+(2214310,6,-10885.900,-1508.550,46.100,0.0000,0,0,0,100,0),
+(2214310,7,-10887.200,-1512.160,40.610,0.0000,0,0,0,100,0),
+(2214310,8,-10889.700,-1519.370,37.610,0.0000,0,0,0,100,0),
+(2214310,9,-10896.600,-1522.670,40.610,0.0000,0,0,0,100,0),
+(2214310,10,-10903.500,-1525.960,22.502,0.0000,0,0,0,100,0),
+(2214310,11,-10917.900,-1520.850,22.502,0.0000,0,0,0,100,0),
+(2214310,12,-10921.200,-1513.940,36.110,0.0000,0,0,0,100,0),
+(2214310,13,-10924.500,-1507.030,22.502,0.0000,0,0,0,100,0),
+(2214310,14,-10919.400,-1492.600,22.502,0.0000,0,0,0,100,0),
+(2214310,15,-10905.600,-1486.010,22.502,0.0000,0,0,0,100,0),
+(2214310,16,-10891.200,-1491.120,22.502,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Battered Red Drake (48523) guid 221641, Grim Batol: flying path: 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=2216410;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(2216410,1,-635.117,-352.404,316.500,0.0000,0,0,0,100,0),
+(2216410,2,-636.046,-352.775,316.500,0.0000,0,0,0,100,0),
+(2216410,3,-649.080,-359.280,314.823,0.0000,0,0,0,100,0),
+(2216410,4,-698.113,-446.556,326.018,0.0000,0,0,0,100,0),
+(2216410,5,-730.313,-539.000,330.935,0.0000,0,0,0,100,0),
+(2216410,6,-723.568,-555.444,324.756,0.0000,0,0,0,100,0),
+(2216410,7,-716.823,-571.888,318.578,0.0000,0,0,0,100,0),
+(2216410,8,-710.078,-588.332,312.399,0.0000,0,0,0,100,0),
+(2216410,9,-708.392,-592.443,312.890,0.0000,0,0,0,100,0),
+(2216410,10,-706.706,-596.554,309.310,0.0000,0,0,0,100,0),
+(2216410,11,-703.334,-604.776,306.221,0.0000,0,0,0,100,0),
+(2216410,12,-696.589,-621.220,300.042,0.0000,0,0,0,100,0),
+(2216410,13,-689.844,-637.664,293.864,0.0000,0,0,0,100,0),
+(2216410,14,-683.099,-654.108,287.685,0.0000,0,0,0,100,0),
+(2216410,15,-630.623,-697.005,251.657,0.0000,0,0,0,100,0),
+(2216410,16,-539.804,-729.903,305.073,0.0000,0,0,0,100,0),
+(2216410,17,-442.149,-700.510,334.434,0.0000,0,0,0,100,0),
+(2216410,18,-379.363,-667.872,334.434,0.0000,0,0,0,100,0),
+(2216410,19,-349.894,-579.222,314.073,0.0000,0,0,0,100,0),
+(2216410,20,-308.290,-527.750,314.073,0.0000,0,0,0,100,0),
+(2216410,21,-73.812,-532.592,314.073,0.0000,0,0,0,100,0),
+(2216410,22,-73.812,-532.592,314.073,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Battered Red Drake (48523) guid 221919, Grim Batol: flying path: 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=2219190;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(2219190,1,-170.237,-542.709,270.227,0.0000,0,0,0,100,0),
+(2219190,2,-171.198,-542.984,270.227,0.0000,0,0,0,100,0),
+(2219190,3,-252.385,-519.378,300.212,0.0000,0,0,0,100,0),
+(2219190,4,-430.536,-366.464,315.507,0.0000,0,0,0,100,0),
+(2219190,5,-511.530,-329.479,342.156,0.0000,0,0,0,100,0),
+(2219190,6,-649.080,-359.280,314.823,0.0000,0,0,0,100,0),
+(2219190,7,-698.113,-446.556,326.018,0.0000,0,0,0,100,0),
+(2219190,8,-730.313,-539.000,330.935,0.0000,0,0,0,100,0),
+(2219190,9,-723.568,-555.444,324.756,0.0000,0,0,0,100,0),
+(2219190,10,-716.823,-571.888,318.578,0.0000,0,0,0,100,0),
+(2219190,11,-710.078,-588.332,312.399,0.0000,0,0,0,100,0),
+(2219190,12,-708.392,-592.443,312.890,0.0000,0,0,0,100,0),
+(2219190,13,-706.706,-596.554,309.310,0.0000,0,0,0,100,0),
+(2219190,14,-703.334,-604.776,306.221,0.0000,0,0,0,100,0),
+(2219190,15,-696.589,-621.220,300.042,0.0000,0,0,0,100,0),
+(2219190,16,-689.844,-637.664,293.864,0.0000,0,0,0,100,0),
+(2219190,17,-683.099,-654.108,287.685,0.0000,0,0,0,100,0),
+(2219190,18,-630.623,-697.005,251.657,0.0000,0,0,0,100,0),
+(2219190,19,-539.804,-729.903,305.073,0.0000,0,0,0,100,0),
+(2219190,20,-442.149,-700.510,334.434,0.0000,0,0,0,100,0),
+(2219190,21,-379.363,-667.872,334.434,0.0000,0,0,0,100,0),
+(2219190,22,-349.894,-579.222,314.073,0.0000,0,0,0,100,0),
+(2219190,23,-308.290,-527.750,314.073,0.0000,0,0,0,100,0),
+(2219190,24,-73.812,-532.592,314.073,0.0000,0,0,0,100,0),
+(2219190,25,-73.812,-532.592,314.073,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Battered Red Drake (48523) guid 222099, Grim Batol: flying path: 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=2220990;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(2220990,1,-254.032,-517.961,300.412,0.0000,0,0,0,100,0),
+(2220990,2,-254.788,-517.306,300.412,0.0000,0,0,0,100,0),
+(2220990,3,-252.385,-519.378,300.212,0.0000,0,0,0,100,0),
+(2220990,4,-430.536,-366.464,315.507,0.0000,0,0,0,100,0),
+(2220990,5,-511.530,-329.479,342.156,0.0000,0,0,0,100,0),
+(2220990,6,-649.080,-359.280,314.823,0.0000,0,0,0,100,0),
+(2220990,7,-698.113,-446.556,326.018,0.0000,0,0,0,100,0),
+(2220990,8,-730.313,-539.000,330.935,0.0000,0,0,0,100,0),
+(2220990,9,-723.568,-555.444,324.756,0.0000,0,0,0,100,0),
+(2220990,10,-716.823,-571.888,318.578,0.0000,0,0,0,100,0),
+(2220990,11,-710.078,-588.332,312.399,0.0000,0,0,0,100,0),
+(2220990,12,-708.392,-592.443,312.890,0.0000,0,0,0,100,0),
+(2220990,13,-706.706,-596.554,309.310,0.0000,0,0,0,100,0),
+(2220990,14,-703.334,-604.776,306.221,0.0000,0,0,0,100,0),
+(2220990,15,-696.589,-621.220,300.042,0.0000,0,0,0,100,0),
+(2220990,16,-689.844,-637.664,293.864,0.0000,0,0,0,100,0),
+(2220990,17,-683.099,-654.108,287.685,0.0000,0,0,0,100,0),
+(2220990,18,-630.623,-697.005,251.657,0.0000,0,0,0,100,0),
+(2220990,19,-539.804,-729.903,305.073,0.0000,0,0,0,100,0),
+(2220990,20,-442.149,-700.510,334.434,0.0000,0,0,0,100,0),
+(2220990,21,-379.363,-667.872,334.434,0.0000,0,0,0,100,0),
+(2220990,22,-349.894,-579.222,314.073,0.0000,0,0,0,100,0),
+(2220990,23,-308.290,-527.750,314.073,0.0000,0,0,0,100,0),
+(2220990,24,-73.812,-532.592,314.073,0.0000,0,0,0,100,0),
+(2220990,25,-73.812,-532.592,314.073,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Battered Red Drake (48523) guid 222187, Grim Batol: flying path: 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=2221870;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(2221870,1,-170.237,-542.709,270.227,0.0000,0,0,0,100,0),
+(2221870,2,-171.198,-542.984,270.227,0.0000,0,0,0,100,0),
+(2221870,3,-252.385,-519.378,300.212,0.0000,0,0,0,100,0),
+(2221870,4,-430.536,-366.464,315.507,0.0000,0,0,0,100,0),
+(2221870,5,-511.530,-329.479,342.156,0.0000,0,0,0,100,0),
+(2221870,6,-649.080,-359.280,314.823,0.0000,0,0,0,100,0),
+(2221870,7,-698.113,-446.556,326.018,0.0000,0,0,0,100,0),
+(2221870,8,-730.313,-539.000,330.935,0.0000,0,0,0,100,0),
+(2221870,9,-723.568,-555.444,324.756,0.0000,0,0,0,100,0),
+(2221870,10,-716.823,-571.888,318.578,0.0000,0,0,0,100,0),
+(2221870,11,-710.078,-588.332,312.399,0.0000,0,0,0,100,0),
+(2221870,12,-708.392,-592.443,312.890,0.0000,0,0,0,100,0),
+(2221870,13,-706.706,-596.554,309.310,0.0000,0,0,0,100,0),
+(2221870,14,-703.334,-604.776,306.221,0.0000,0,0,0,100,0),
+(2221870,15,-696.589,-621.220,300.042,0.0000,0,0,0,100,0),
+(2221870,16,-689.844,-637.664,293.864,0.0000,0,0,0,100,0),
+(2221870,17,-683.099,-654.108,287.685,0.0000,0,0,0,100,0),
+(2221870,18,-630.623,-697.005,251.657,0.0000,0,0,0,100,0),
+(2221870,19,-539.804,-729.903,305.073,0.0000,0,0,0,100,0),
+(2221870,20,-442.149,-700.510,334.434,0.0000,0,0,0,100,0),
+(2221870,21,-379.363,-667.872,334.434,0.0000,0,0,0,100,0),
+(2221870,22,-349.894,-579.222,314.073,0.0000,0,0,0,100,0),
+(2221870,23,-308.290,-527.750,314.073,0.0000,0,0,0,100,0),
+(2221870,24,-73.812,-532.592,314.073,0.0000,0,0,0,100,0),
+(2221870,25,-73.812,-532.592,314.073,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Dragonmaw Sky Stalker (23030) guid 53912, Black Temple: flying path: 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=4312960;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(4312960,1,567.185,905.540,92.541,0.0000,0,1,0,100,0),
+(4312960,2,569.464,936.606,94.293,0.0000,0,1,0,100,0),
+(4312960,3,588.355,952.457,96.143,0.0000,0,1,0,100,0),
+(4312960,4,608.723,957.908,95.809,0.0000,0,1,0,100,0),
+(4312960,5,629.725,959.919,89.010,0.0000,0,1,0,100,0),
+(4312960,6,656.121,954.921,91.629,0.0000,0,1,0,100,0),
+(4312960,7,676.363,937.790,92.793,0.0000,0,1,0,100,0),
+(4312960,8,681.174,916.695,94.054,0.0000,0,1,0,100,0),
+(4312960,9,681.307,894.736,95.487,0.0000,0,1,0,100,0),
+(4312960,10,679.322,866.006,97.410,0.0000,0,1,0,100,0),
+(4312960,11,679.020,882.453,96.321,0.0000,0,1,0,100,0),
+(4312960,12,637.722,843.244,99.516,0.0000,0,1,0,100,0),
+(4312960,13,580.865,859.803,65.212,0.0000,0,1,0,100,0),
+(4312960,14,575.831,854.288,97.522,0.0000,0,1,0,100,0),
+(4312960,15,566.865,874.942,94.034,0.0000,0,1,0,100,0),
+(4312960,16,568.576,889.651,91.698,0.0000,0,1,0,100,0),
+(4312960,17,568.228,893.623,91.909,0.0000,0,1,0,100,0),
+(4312960,18,568.141,894.616,105.330,0.0000,0,1,0,100,0),
+(4312960,19,568.054,895.609,92.014,0.0000,0,1,0,100,0),
+(4312960,20,567.880,897.595,92.119,0.0000,0,1,0,100,0);
+
+-- generated (replace if real data turns up): Alurmi (57864) guid 9250157, End Time: flying path: 1 leg(s) that clipped the ground lifted; 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=9250157;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(9250157,1,4228.560,-465.705,121.050,0.0000,0,0,0,100,0),
+(9250157,2,4227.940,-464.917,121.050,0.0000,0,0,0,100,0),
+(9250157,3,4222.780,-460.731,127.435,0.0000,0,0,0,100,0),
+(9250157,4,4218.430,-456.859,130.075,0.0000,0,0,0,100,0),
+(9250157,5,4207.110,-449.522,135.610,0.0000,0,0,0,100,0),
+(9250157,6,4195.790,-442.184,128.216,0.0000,0,0,0,100,0),
+(9250157,7,4169.390,-432.550,124.682,0.0000,0,0,0,100,0),
+(9250157,8,4141.330,-424.573,122.594,0.0000,0,0,0,100,0),
+(9250157,9,4141.330,-424.573,122.594,0.0000,0,0,0,100,0),
+(9250157,10,4158.776,-432.799,127.135,0.0000,0,0,0,100,0),
+(9250157,11,4176.222,-441.026,126.854,0.0000,0,0,0,100,0),
+(9250157,12,4193.668,-449.252,127.651,0.0000,0,0,0,100,0),
+(9250157,13,4211.114,-457.479,138.422,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Sandstorm (54945) guid 9250325, End Time: flying path: 2 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=9250325;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(9250325,1,4181.560,-335.450,119.067,0.0000,0,0,0,100,0),
+(9250325,2,4181.130,-336.349,119.067,0.0000,0,0,0,100,0),
+(9250325,3,4181.170,-354.095,127.200,0.0000,0,0,0,100,0),
+(9250325,4,4181.210,-371.841,127.660,0.0000,0,0,0,100,0),
+(9250325,5,4181.250,-389.587,120.192,0.0000,0,0,0,100,0),
+(9250325,6,4181.290,-407.333,120.567,0.0000,0,0,0,100,0),
+(9250325,7,4181.330,-425.080,120.942,0.0000,0,0,0,100,0),
+(9250325,8,4181.370,-442.826,121.317,0.0000,0,0,0,100,0),
+(9250325,9,4181.410,-460.572,121.692,0.0000,0,0,0,100,0),
+(9250325,10,4181.450,-478.318,122.067,0.0000,0,0,0,100,0),
+(9250325,11,4181.450,-478.318,122.067,0.0000,0,0,0,100,0),
+(9250325,12,4181.464,-460.459,121.692,0.0000,0,0,0,100,0),
+(9250325,13,4181.477,-442.601,121.317,0.0000,0,0,0,100,0),
+(9250325,14,4181.491,-424.743,120.942,0.0000,0,0,0,100,0),
+(9250325,15,4181.505,-406.884,120.567,0.0000,0,0,0,100,0),
+(9250325,16,4181.519,-389.025,126.150,0.0000,0,0,0,100,0),
+(9250325,17,4181.533,-371.167,128.780,0.0000,0,0,0,100,0),
+(9250325,18,4181.546,-353.308,119.442,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Dragonbone Condor (26483) guid 9250597, Hour of Twilight: flying path: 1 point(s) under the ground lifted; 4 leg(s) that clipped the ground lifted; 2 leg(s) that clipped the ground lifted; 1 leg(s) that clipped the ground lifted; 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=9250597;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(9250597,1,4043.290,563.735,57.040,0.0000,0,0,0,100,0),
+(9250597,2,4042.390,564.181,51.991,0.0000,0,0,0,100,0),
+(9250597,3,4040.830,557.729,59.690,0.0000,0,0,0,100,0),
+(9250597,4,4039.280,551.277,61.705,0.0000,0,0,0,100,0),
+(9250597,5,4029.710,536.837,61.705,0.0000,0,0,0,100,0),
+(9250597,6,4022.620,530.422,61.705,0.0000,0,0,0,100,0),
+(9250597,7,4014.660,516.165,61.705,0.0000,0,0,0,100,0),
+(9250597,8,4026.730,516.442,61.705,0.0000,0,0,0,100,0),
+(9250597,9,4044.330,522.363,61.705,0.0000,0,0,0,100,0),
+(9250597,10,4055.460,534.437,61.705,0.0000,0,0,0,100,0),
+(9250597,11,4059.550,543.086,61.705,0.0000,0,0,0,100,0),
+(9250597,12,4061.630,546.639,79.800,0.0000,0,0,0,100,0),
+(9250597,13,4063.710,550.191,79.640,0.0000,0,0,0,100,0),
+(9250597,14,4065.780,553.744,79.570,0.0000,0,0,0,100,0),
+(9250597,15,4066.300,554.632,79.530,0.0000,0,0,0,100,0),
+(9250597,16,4066.820,555.520,70.638,0.0000,0,0,0,100,0),
+(9250597,17,4067.860,557.296,61.705,0.0000,0,0,0,100,0),
+(9250597,18,4073.430,569.278,61.705,0.0000,0,0,0,100,0),
+(9250597,19,4066.220,575.092,79.260,0.0000,0,0,0,100,0),
+(9250597,20,4059.010,580.907,61.705,0.0000,0,0,0,100,0),
+(9250597,21,4056.430,577.734,78.720,0.0000,0,0,0,100,0),
+(9250597,22,4053.850,574.562,78.700,0.0000,0,0,0,100,0),
+(9250597,23,4048.690,568.216,61.705,0.0000,0,0,0,100,0),
+(9250597,24,4039.280,551.277,61.705,0.0000,0,0,0,100,0),
+(9250597,25,4029.710,536.837,61.705,0.0000,0,0,0,100,0),
+(9250597,26,4036.500,550.286,59.440,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Stonespine Gargoyle (36896) guid 9565827, Pit of Saron: flying path: 1 long leg(s) split; 2 leg(s) through a building, rock or the ground lifted; 1 leg(s) through a building, rock or the ground lifted (vmaps)
+DELETE FROM `waypoint_data` WHERE `id`=95658270;
+INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
+(95658270,1,610.256,-211.021,613.990,0.0000,0,0,0,100,0),
+(95658270,2,610.439,-210.038,613.990,0.0000,0,0,0,100,0),
+(95658270,3,619.446,-197.768,633.530,0.0000,0,0,0,100,0),
+(95658270,4,628.452,-185.498,616.322,0.0000,0,0,0,100,0),
+(95658270,5,637.458,-173.228,617.488,0.0000,0,0,0,100,0),
+(95658270,6,646.465,-160.958,618.654,0.0000,0,0,0,100,0),
+(95658270,7,653.781,-79.832,604.626,0.0000,0,0,0,100,0),
+(95658270,8,641.010,7.455,601.071,0.0000,0,0,0,100,0),
+(95658270,9,651.566,47.306,596.599,0.0000,0,0,0,100,0),
+(95658270,10,714.410,110.528,571.404,0.0000,0,0,0,100,0),
+(95658270,11,714.410,110.528,571.404,0.0000,0,0,0,100,0),
+(95658270,12,688.371,30.141,582.051,0.0000,0,0,0,100,0),
+(95658270,13,662.333,-50.246,592.697,0.0000,0,0,0,100,0),
+(95658270,14,636.294,-130.634,603.343,0.0000,0,0,0,100,0),
+(95658270,15,631.086,-146.711,605.472,0.0000,0,0,0,100,0),
+(95658270,16,625.879,-162.789,607.819,0.0000,0,0,0,100,0),
+(95658270,17,620.671,-178.866,609.731,0.0000,0,0,0,100,0),
+(95658270,18,618.067,-186.905,632.290,0.0000,0,0,0,100,0),
+(95658270,19,615.464,-194.944,631.480,0.0000,0,0,0,100,0);
+
+-- generated (replace if real data turns up): Stonespine Gargoyle (36896) guid 201822, Pit of Saron: flying spawn moved 342 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=871.295,`position_y`=252.976,`position_z`=561.881 WHERE `guid`=201822;
+
+-- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680006, Dragon Soul: flying spawn moved 44 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1607.390,`position_y`=-2383.950,`position_z`=165.790 WHERE `guid`=9680006;
+
+-- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680262, Dragon Soul: flying spawn moved 65 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1756.180,`position_y`=-2672.920,`position_z`=156.355 WHERE `guid`=9680262;
+
+-- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680265, Dragon Soul: flying spawn moved 44 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1875.330,`position_y`=-2696.630,`position_z`=232.440 WHERE `guid`=9680265;
+
+-- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680268, Dragon Soul: flying spawn moved 68 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1999.120,`position_y`=-2069.680,`position_z`=131.960 WHERE `guid`=9680268;
+
+-- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680295, Dragon Soul: flying spawn moved 74 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1428.690,`position_y`=-2381.110,`position_z`=151.627 WHERE `guid`=9680295;
+
+-- generated (replace if real data turns up): Dream Warden (57475) guid 9680396, Dragon Soul: flying spawn moved 124 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1758.580,`position_y`=-1916.510,`position_z`=122.721 WHERE `guid`=9680396;
+
+-- generated (replace if real data turns up): Dream Warden (57475) guid 9680467, Dragon Soul: flying spawn moved 200 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1794.540,`position_y`=-2373.690,`position_z`=49.863 WHERE `guid`=9680467;
+
+-- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680516, Dragon Soul: flying spawn moved 76 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1520.440,`position_y`=-2122.020,`position_z`=176.248 WHERE `guid`=9680516;
+
+-- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680518, Dragon Soul: flying spawn moved 32 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1792.140,`position_y`=-2083.240,`position_z`=158.103 WHERE `guid`=9680518;
+
+-- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680538, Dragon Soul: flying spawn moved 54 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1999.120,`position_y`=-2069.680,`position_z`=131.960 WHERE `guid`=9680538;
+
+-- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680546, Dragon Soul: flying spawn moved 89 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1792.140,`position_y`=-2083.240,`position_z`=158.103 WHERE `guid`=9680546;
+
+-- generated (replace if real data turns up): Time Warden (57474) guid 9680598, Dragon Soul: flying spawn moved 115 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1775.750,`position_y`=-2413.340,`position_z`=49.863 WHERE `guid`=9680598;
+
+-- generated (replace if real data turns up): Time Warden (57474) guid 9680606, Dragon Soul: flying spawn moved 545 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1775.750,`position_y`=-2413.340,`position_z`=49.863 WHERE `guid`=9680606;
+
+-- generated (replace if real data turns up): Time Warden (57474) guid 9680607, Dragon Soul: flying spawn moved 512 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1775.750,`position_y`=-2413.340,`position_z`=49.863 WHERE `guid`=9680607;
+
+-- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680632, Dragon Soul: flying spawn moved 39 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1756.180,`position_y`=-2672.920,`position_z`=156.355 WHERE `guid`=9680632;
+
+-- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680633, Dragon Soul: flying spawn moved 56 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1559.150,`position_y`=-2655.520,`position_z`=148.394 WHERE `guid`=9680633;
+
+-- generated (replace if real data turns up): Harbinger of Destruction (55967) guid 9680634, Dragon Soul: flying spawn moved 37 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1875.330,`position_y`=-2696.630,`position_z`=232.440 WHERE `guid`=9680634;
+
+-- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9680690, Dragon Soul: flying spawn moved 67 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=-1792.140,`position_y`=-2083.240,`position_z`=158.103 WHERE `guid`=9680690;
+
+-- generated (replace if real data turns up): Harbinger of Twilight (55969) guid 9784980, Hour of Twilight: flying spawn moved 60 yd onto its own path (point 1)
+UPDATE `creature` SET `position_x`=4151.790,`position_y`=243.028,`position_z`=194.788 WHERE `guid`=9784980;

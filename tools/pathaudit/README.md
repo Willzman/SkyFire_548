@@ -89,7 +89,15 @@ compare.
    over the ground near them, points under the ground go 3 yd above it, legs over 150 yd are
    split, and a spawn 15 yd off its own path moves onto it. Writes `flyfix.tsv` (feed it to
    `mksql.py` as `fixes.tsv`). Building collision isn't read, so paths still clipping after 6
-   rounds (mostly Thundermar's gryphons among the town's buildings) are left for hand work.
+   rounds are left as they are.
+   `flyvmap.py` then checks the same paths against the vmaps (buildings, WMOs, trees and big
+   rocks) with `losck` (`losck.cpp`, linked against the core's collision library; build line at
+   its top): every leg, ends 2 yd up, needs a clear line and, outdoors, to stay over the terrain;
+   blocked legs get points every 20 yd lifted 6 yd over the vmap surface/terrain near them, up to
+   6 rounds. 2026-12-10: the two passes were combined so that no path ends up more blocked than
+   it was (a flyfix change the vmaps still find blocked went back to the original), leaving 177
+   paths (`reports/flying-paths-left.csv`: Hyjal's Falling Boulders, which drop through rock on
+   purpose, moths and wisps under tree canopies, Thundermar's gryphons among the buildings).
 5. `mksql.py`: one `paths_<zone>.sql` per zone batch; generated rows carry a
    `-- generated (replace if real data turns up)` comment, sourced ones `-- from <source>`.
 
