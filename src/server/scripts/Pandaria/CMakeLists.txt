@@ -106,6 +106,7 @@ set(scripts_STAT_SRCS
   Pandaria/pandaria_madeup_quests.cpp
   Pandaria/zone_wandering_island.cpp
   Pandaria/zone_wandering_island_loa.cpp
+  Pandaria/zone_wandering_island_spells.cpp
   Pandaria/Scenarios/IsleOfThunder/isle_of_thunder.h
   Pandaria/Scenarios/IsleOfThunder/isle_of_thunder.cpp
   Pandaria/Scenarios/IsleOfThunder/thunder_king_citadel.h
