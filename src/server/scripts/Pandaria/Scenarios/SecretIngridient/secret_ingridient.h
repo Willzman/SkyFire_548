@@ -76,6 +76,9 @@ enum Creatures
     NPC_PANDARENS_NOODLE_SOUP = 72963,
     NPC_QUEUE_CREDIT          = 73365,
     NPC_INGRIDIENT_CREDIT     = 72984,
+    NPC_NOODLE_QUEUE_CREDIT   = 73416,  // Noodle Time (33146, 33358): queue
+    NPC_NOODLE_SHIFT_CREDIT   = 73417,  // Noodle Time: shift completed
+    NPC_NOODLE_BONUS_CREDIT   = 74052,  // Noodle Time: Bonus
 };
 
 enum GameObjects
@@ -163,6 +166,8 @@ enum Worldstates
 enum Quests
 {
     QUEST_SECRET_INGRIDIENT_IS = 33027,
+    QUEST_NOODLE_TIME          = 33146,
+    QUEST_NOODLE_TIME_BONUS    = 33358,
 };
 
 const std::map<uint32, std::array<uint32, 2>> invSoupVisualType =

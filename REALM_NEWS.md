@@ -8,6 +8,8 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-09
 
+- About 30 Pandaria quests that could not be finished now work, among them the SI:7 reports, A Perfect Match, Catch!, Feeding Time, Miss Fanny, Barreling Along, Water Water Everywhere, Noodle Time, All Dead All Dead, The Ruins of Korune, Breath of Darkest Shadow, Bugging Out, Do a Barrel Roll, Trapping the Leader, Chao the Voice, Bad Yak, Pick a Yak, Evie Stormstout, Kypari Zar, Reunited, The Mariner's Revenge, Battle Axe of the Thunder King and The Crumbling Hall. They play more simply than on retail.
+
 - Hostile camps in Pandaria (mantid, yaungol, hozen, saurok and more) and quiet guard posts in older zones now have someone walking around instead of everyone standing still.
 
 - The Lion's Landing scenario (Alliance) can now be played from start to finish: join Daggin Windbeard, fight through the docks to Admiral Taylor, retake the court, help Twinbraid, gather the SI:7 reports, set up Sully's weapons and hold the keep.
