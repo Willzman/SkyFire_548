@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- Eastern Plaguelands' story plays out: Fiona's caravan travels the road to Light's Hope with its followers, the Trial of the Crypt and the Battle of Darrowshire are fought, and Gidwin's rescue ends the zone.
 - Hillsbrad Foothills' Horde quest chains play out as scripted: the Azurelode mine rescue, Brazie's farm defence, Durnholde, the Headland, Purgation Isle, the Sludge Fields and the Stormpike scenes, with their vehicles, disguises and cut-scene actors.
 - The Brawler's Guild is open: with a Brawler's Pass you can queue at Bizmo's Brawlpub (Deeprun Tram) or Brawl'gar Arena (Orgrimmar) and fight your way up the ranks against the guild's 40-odd opponents, challenge cards included.
 - About 550 creatures across Azeroth, Outland, Northrend and the older dungeons and raids now use their spells in combat instead of only meleeing.

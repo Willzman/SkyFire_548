@@ -19,7 +19,7 @@ file keeps its original copyright header; data imports name their source in the 
   world databases (3.3.5, 4.4.2 and 12.1 releases), incl. creature paths and wander radii.
 - Legends of Azeroth Pandaria 5.4.8 (GPL v2+): MoP scripts, spawns, paths, SmartAI.
 - LoA-Pandaria-Playerbots (https://github.com/1LineAtaTime/LoA-Pandaria-Playerbots, GPL v2): the
-  Hillsbrad Foothills quest scripts and their world data, among others.
+  Hillsbrad Foothills and Eastern Plaguelands quest scripts and their world data, among others.
 - alexkulya/pandaria_5.4.8 (https://github.com/alexkulya/pandaria_5.4.8, GPL v2).
 - MaNGOS Four (https://github.com/mangosfour, GPL v3): EventAI and patrol paths.
 - AzerothCore (https://github.com/azerothcore/azerothcore-wotlk, GPL v2+) and mod-playerbots.
