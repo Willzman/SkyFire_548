@@ -8,17 +8,8 @@ high,yes,6507,Isle of Thunder,8205954,69156,Zandalari Skyscreamer,1064,6064.98,6
 high,yes,6507,Isle of Thunder,8205955,69156,Zandalari Skyscreamer,1064,6213.45,6212.02,54.94,2,0.0,82059550,path far from spawn,nearest point 34 yd from spawn (path 82059550)
 high,yes,6507,Isle of Thunder,8206033,69411,Zandalari Skyscreamer,1064,6138.10,6059.57,131.89,2,0.0,82060330,path far from spawn,nearest point 87 yd from spawn (path 82060330)
 high,yes,6507,Isle of Thunder,8206175,69200,Drakkari God-Hulk,1064,6183.48,6092.60,41.40,2,5.0,82061750,path far from spawn,nearest point 31 yd from spawn (path 82061750)
-high,yes,6507,Isle of Thunder,8206913,69772,Zandalari Skyscreamer,1064,6661.46,6564.57,23.15,2,0.0,82069130,big jump between points,5->6 215 yd
-high,yes,6507,Isle of Thunder,8206914,69772,Zandalari Skyscreamer,1064,6836.52,6457.48,25.07,2,0.0,82069140,path far from spawn,nearest point 42 yd from spawn (path 82069140)
-high,yes,6507,Isle of Thunder,8206915,69772,Zandalari Skyscreamer,1064,6894.06,6009.82,56.14,2,0.0,82069150,path does not return to its start (walks straight back to point 0),last->0 199 yd
 high,yes,6507,Isle of Thunder,8206916,69772,Zandalari Skyscreamer,1064,6979.17,6356.46,66.91,2,0.0,82069160,path far from spawn,nearest point 34 yd from spawn (path 82069160)
 high,yes,6507,Isle of Thunder,8206916,69772,Zandalari Skyscreamer,1064,6979.17,6356.46,66.91,2,0.0,82069160,path does not return to its start (walks straight back to point 0),last->0 199 yd
-high,yes,6507,Isle of Thunder,8206917,69772,Zandalari Skyscreamer,1064,7021.21,6137.67,64.00,2,0.0,82069170,path does not return to its start (walks straight back to point 0),last->0 229 yd
-high,yes,6507,Isle of Thunder,8206918,69772,Zandalari Skyscreamer,1064,7048.47,5879.37,62.95,2,0.0,82069180,path far from spawn,nearest point 47 yd from spawn (path 82069180)
-high,yes,6507,Isle of Thunder,8206918,69772,Zandalari Skyscreamer,1064,7048.47,5879.37,62.95,2,0.0,82069180,path does not return to its start (walks straight back to point 0),last->0 227 yd
-high,yes,6507,Isle of Thunder,8206919,69772,Zandalari Skyscreamer,1064,7131.31,6398.97,41.92,2,0.0,82069190,path does not return to its start (walks straight back to point 0),last->0 171 yd
-high,yes,6507,Isle of Thunder,8206921,69772,Zandalari Skyscreamer,1064,7501.67,6229.93,16.05,2,0.0,82069210,path far from spawn,nearest point 140 yd from spawn (path 82069210)
-high,yes,6507,Isle of Thunder,8206921,69772,Zandalari Skyscreamer,1064,7501.67,6229.93,16.05,2,0.0,82069210,path does not return to its start (walks straight back to point 0),last->0 202 yd
 high,yes,6507,Isle of Thunder,8206969,69148,Bloodrender Devilsaur,1064,6739.20,5537.00,11.08,2,0.0,82069690,big jump between points,3->4 75 yd
 high,yes,6507,Isle of Thunder,8206969,69148,Bloodrender Devilsaur,1064,6739.20,5537.00,11.08,2,0.0,82069690,path does not return to its start (walks straight back to point 0),last->0 116 yd
 high,yes,6507,Isle of Thunder,8206970,69795,Zandalari Battlebeast,1064,6745.99,5576.84,7.83,2,0.0,82069700,path far from spawn,nearest point 40 yd from spawn (path 82069700)
@@ -52,15 +43,6 @@ high,no,5145,Abyssal Depths,9562082,44534,Naz'jar Honor Guard,0,-5862.89,5474.19
 high,no,5145,Abyssal Depths,9562083,44536,Camera Bunny Vehicle - HORDE,0,-5944.67,5437.25,-1201.72,2,0.0,95620830,path does not return to its start (walks straight back to point 0),last->0 194 yd
 high,no,4494,Ahn'kahet: The Old Kingdom,131883,30278,Ahn'kahar Spell Flinger,619,554.51,-976.06,38.02,2,0.0,1318830,big jump between points,0->1 54 yd
 high,no,4494,Ahn'kahet: The Old Kingdom,132301,30414,Forgotten One,619,482.99,-501.40,26.36,2,0.0,1323010,big jump between points,0->1 55 yd; 1->2 55 yd
-high,no,331,Ashenvale,177884,34160,Watch Wind Rider,1,2651.04,-476.64,131.30,2,0.0,1778840,big jump between points,8->9 206 yd
-high,no,331,Ashenvale,177884,34160,Watch Wind Rider,1,2651.04,-476.64,131.30,2,0.0,1778840,path does not return to its start (walks straight back to point 0),last->0 177 yd
-high,no,331,Ashenvale,177888,34160,Watch Wind Rider,1,2709.87,-324.90,145.88,2,0.0,1778880,big jump between points,2->3 154 yd; 7->8 195 yd; 8->9 164 yd
-high,no,331,Ashenvale,177888,34160,Watch Wind Rider,1,2709.87,-324.90,145.88,2,0.0,1778880,path does not return to its start (walks straight back to point 0),last->0 167 yd
-high,no,331,Ashenvale,177896,34160,Watch Wind Rider,1,2744.81,-219.49,125.45,2,0.0,1778960,path does not return to its start (walks straight back to point 0),last->0 157 yd
-high,no,331,Ashenvale,177907,34160,Watch Wind Rider,1,2818.29,-291.17,131.30,2,0.0,1779070,big jump between points,6->7 202 yd
-high,no,331,Ashenvale,177912,34160,Watch Wind Rider,1,2910.08,-318.44,131.30,2,0.0,1779120,big jump between points,8->9 206 yd
-high,no,331,Ashenvale,177912,34160,Watch Wind Rider,1,2910.08,-318.44,131.30,2,0.0,1779120,path does not return to its start (walks straight back to point 0),last->0 177 yd
-high,no,331,Ashenvale,177915,34160,Watch Wind Rider,1,3022.24,-403.48,190.81,2,0.0,1779150,big jump between points,8->9 164 yd; 10->11 172 yd; 11->12 165 yd
 high,no,331,Ashenvale,180464,43063,Cromula,1,2093.50,-1152.97,101.79,2,0.0,1804640,big jump between points,0->1 74 yd
 high,no,331,Ashenvale,9564623,51770,Astranaar Sentinel,1,2684.12,-345.98,110.70,2,0.0,95646230,path does not return to its start (walks straight back to point 0),last->0 56 yd
 high,no,3790,Auchenai Crypts,83372,18495,Auchenai Vindicator,558,239.39,-114.25,26.59,2,0.0,833720,big jump between points,0->1 61 yd
@@ -71,12 +53,6 @@ high,no,3790,Auchenai Crypts,9565263,18557,Phasing Cleric,558,243.30,-117.13,26.
 high,no,3790,Auchenai Crypts,9565267,18558,Phasing Sorcerer,558,139.03,-154.14,12.60,2,0.0,95652670,big jump between points,1->2 56 yd; 4->5 53 yd
 high,no,3790,Auchenai Crypts,9565268,18559,Phasing Stalker,558,-147.67,-333.76,26.59,2,0.0,95652680,big jump between points,0->1 55 yd
 high,no,3790,Auchenai Crypts,9565268,18559,Phasing Stalker,558,-147.67,-333.76,26.59,2,0.0,95652680,path does not return to its start (walks straight back to point 0),last->0 55 yd
-high,no,16,Azshara,163220,36665,Warsong Assault Wind Rider,1,2723.64,-4201.60,211.09,2,0.0,1632200,big jump between points,1->2 186 yd
-high,no,16,Azshara,163220,36665,Warsong Assault Wind Rider,1,2723.64,-4201.60,211.09,2,0.0,1632200,path does not return to its start (walks straight back to point 0),last->0 172 yd
-high,no,16,Azshara,9563430,36640,Sable Drake,1,4487.06,-6718.40,198.48,2,0.0,95634300,big jump between points,2->3 174 yd; 17->18 174 yd
-high,no,16,Azshara,9563430,36640,Sable Drake,1,4487.06,-6718.40,198.48,2,0.0,95634300,path does not return to its start (walks straight back to point 0),last->0 222 yd
-high,no,16,Azshara,9563433,36640,Sable Drake,1,4728.15,-6813.79,198.48,2,0.0,95634330,big jump between points,2->3 174 yd; 17->18 174 yd
-high,no,16,Azshara,9563433,36640,Sable Drake,1,4728.15,-6813.79,198.48,2,0.0,95634330,path does not return to its start (walks straight back to point 0),last->0 188 yd
 high,no,16,Azshara,9563439,36665,Warsong Assault Wind Rider,1,2666.79,-4169.09,191.92,2,0.0,95634390,big jump between points,1->2 270 yd; 6->7 54 yd; 19->20 56 yd; 25->26 64 yd; 26->27 133 yd
 high,no,16,Azshara,9563439,36665,Warsong Assault Wind Rider,1,2666.79,-4169.09,191.92,2,0.0,95634390,path does not return to its start (walks straight back to point 0),last->0 249 yd
 high,no,16,Azshara,9563439,36665,Warsong Assault Wind Rider,1,2666.79,-4169.09,191.92,2,0.0,95634390,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3,4,7,8,9,10,11,12,13"
@@ -131,7 +107,6 @@ high,no,4,Blasted Lands,9561547,42235,Darktail Bonepicker,0,-11471.10,-3769.81,3
 high,no,4,Blasted Lands,9810065,8302,Deatheye,0,-11188.50,-2705.85,10.86,2,0.0,98100650,big jump between points,10->11 54 yd
 high,no,3537,Borean Tundra,40270,26231,Saragosa,571,3981.04,7148.01,666.16,2,0.0,402700,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3,4,5"
 high,no,3537,Borean Tundra,40270,26231,Saragosa,571,3981.04,7148.01,666.16,2,0.0,402700,points floating above the ground,points 6
-high,no,3537,Borean Tundra,97983,25364,Red Guardian Drake,571,3700.30,6164.64,155.78,2,0.0,979830,big jump between points,7->8 160 yd
 high,no,3537,Borean Tundra,107200,25332,Stitched Warsong Horror,571,2433.15,6541.23,41.37,2,0.0,1072000,big jump between points,3->4 65 yd
 high,no,3537,Borean Tundra,115276,25294,Nerub'ar Web Lord,571,2522.96,6118.57,77.01,2,0.0,1152760,big jump between points,9->10 64 yd; 10->11 64 yd
 high,no,3537,Borean Tundra,117744,27364,Jimmy the Stable Boy,571,2091.61,5301.87,19.47,2,0.0,1177440,big jump between points,5->6 53 yd; 49->50 70 yd
@@ -168,7 +143,6 @@ high,no,148,Darkshore,8487001,2192,Firecaller Radison,1,4506.22,407.36,31.73,2,0
 high,no,5042,Deepholm,227913,43254,Energized Geode,646,1230.22,262.21,-53.42,2,0.0,2279130,big jump between points,2->3 73 yd; 3->4 94 yd; 5->6 65 yd; 6->7 72 yd; 9->10 95 yd
 high,no,5042,Deepholm,227913,43254,Energized Geode,646,1230.22,262.21,-53.42,2,0.0,2279130,points off the navmesh (inside walls/objects or unreachable),"points 4,7,8,13"
 high,no,5042,Deepholm,227913,43254,Energized Geode,646,1230.22,262.21,-53.42,2,0.0,2279130,points floating above the ground,"points 0,1,2,3,5,6,9,10,11,12,14,15"
-high,no,5042,Deepholm,228186,43971,Stonescale Drake,646,26.31,214.37,205.13,2,0.0,2281860,big jump between points,10->11 170 yd
 high,no,5042,Deepholm,9565569,42523,Stone Bat,646,1247.97,1200.10,60.64,2,0.0,95655690,path does not return to its start (walks straight back to point 0),last->0 57 yd
 high,no,5042,Deepholm,9565569,42523,Stone Bat,646,1247.97,1200.10,60.64,2,0.0,95655690,points off the navmesh (inside walls/objects or unreachable),"points 1,7,9"
 high,no,5042,Deepholm,9565569,42523,Stone Bat,646,1247.97,1200.10,60.64,2,0.0,95655690,points floating above the ground,"points 0,2,3,4,5,6,8,10"
@@ -205,43 +179,12 @@ high,no,2557,Dire Maul,72726,11462,Warpwood Treant,429,39.83,-343.52,-4.02,2,0.0
 high,no,2557,Dire Maul,72727,11462,Warpwood Treant,429,111.86,-366.46,-4.15,2,0.0,727270,big jump between points,1->2 53 yd
 high,no,2557,Dire Maul,8302091,11459,Ironbark Protector,429,-92.64,286.58,-4.99,2,0.0,83020910,big jump between points,13->14 70 yd; 16->17 54 yd
 high,no,2557,Dire Maul,8302093,11459,Ironbark Protector,429,101.21,330.55,-4.99,2,0.0,83020930,big jump between points,20->21 61 yd
-high,no,5892,Dragon Soul,9680006,55969,Harbinger of Twilight,967,-1627.56,-2422.95,155.41,2,0.0,96800060,path far from spawn,nearest point 43 yd from spawn (path 96800060)
-high,no,5892,Dragon Soul,9680262,55967,Harbinger of Destruction,967,-1767.38,-2608.72,173.20,2,0.0,96802620,path far from spawn,nearest point 55 yd from spawn (path 96802620)
-high,no,5892,Dragon Soul,9680265,55967,Harbinger of Destruction,967,-1864.43,-2653.87,229.57,2,0.0,96802650,path far from spawn,nearest point 43 yd from spawn (path 96802650)
-high,no,5892,Dragon Soul,9680268,55967,Harbinger of Destruction,967,-1967.94,-2130.20,129.77,2,0.0,96802680,path far from spawn,nearest point 67 yd from spawn (path 96802680)
-high,no,5892,Dragon Soul,9680268,55967,Harbinger of Destruction,967,-1967.94,-2130.20,129.77,2,0.0,96802680,big jump between points,1->2 174 yd
-high,no,5892,Dragon Soul,9680268,55967,Harbinger of Destruction,967,-1967.94,-2130.20,129.77,2,0.0,96802680,path does not return to its start (walks straight back to point 0),last->0 175 yd
-high,no,5892,Dragon Soul,9680277,55969,Harbinger of Twilight,967,-2029.91,-2678.78,218.38,2,0.0,96802770,big jump between points,1->2 195 yd
-high,no,5892,Dragon Soul,9680277,55969,Harbinger of Twilight,967,-2029.91,-2678.78,218.38,2,0.0,96802770,path does not return to its start (walks straight back to point 0),last->0 196 yd
-high,no,5892,Dragon Soul,9680295,55969,Harbinger of Twilight,967,-1502.23,-2382.25,157.37,2,0.0,96802950,path far from spawn,nearest point 73 yd from spawn (path 96802950)
-high,no,5892,Dragon Soul,9680295,55969,Harbinger of Twilight,967,-1502.23,-2382.25,157.37,2,0.0,96802950,big jump between points,1->2 179 yd
-high,no,5892,Dragon Soul,9680295,55969,Harbinger of Twilight,967,-1502.23,-2382.25,157.37,2,0.0,96802950,path does not return to its start (walks straight back to point 0),last->0 180 yd
-high,no,5892,Dragon Soul,9680332,55969,Harbinger of Twilight,967,-1523.20,-2125.58,176.13,2,0.0,96803320,big jump between points,1->2 158 yd
-high,no,5892,Dragon Soul,9680332,55969,Harbinger of Twilight,967,-1523.20,-2125.58,176.13,2,0.0,96803320,path does not return to its start (walks straight back to point 0),last->0 159 yd
-high,no,5892,Dragon Soul,9680368,55969,Harbinger of Twilight,967,-1651.26,-2094.94,231.77,2,0.0,96803680,big jump between points,1->2 271 yd
-high,no,5892,Dragon Soul,9680368,55969,Harbinger of Twilight,967,-1651.26,-2094.94,231.77,2,0.0,96803680,path does not return to its start (walks straight back to point 0),last->0 272 yd
-high,no,5892,Dragon Soul,9680381,55969,Harbinger of Twilight,967,-2030.47,-2679.46,218.57,2,0.0,96803810,big jump between points,1->2 195 yd
-high,no,5892,Dragon Soul,9680381,55969,Harbinger of Twilight,967,-2030.47,-2679.46,218.57,2,0.0,96803810,path does not return to its start (walks straight back to point 0),last->0 196 yd
-high,no,5892,Dragon Soul,9680382,55969,Harbinger of Twilight,967,-1619.63,-2390.97,61.13,2,0.0,96803820,big jump between points,1->2 286 yd
-high,no,5892,Dragon Soul,9680382,55969,Harbinger of Twilight,967,-1619.63,-2390.97,61.13,2,0.0,96803820,path does not return to its start (walks straight back to point 0),last->0 286 yd
-high,no,5892,Dragon Soul,9680383,55967,Harbinger of Destruction,967,-1998.71,-2070.59,131.96,2,0.0,96803830,big jump between points,1->2 174 yd
-high,no,5892,Dragon Soul,9680383,55967,Harbinger of Destruction,967,-1998.71,-2070.59,131.96,2,0.0,96803830,path does not return to its start (walks straight back to point 0),last->0 175 yd
-high,no,5892,Dragon Soul,9680391,57475,Dream Warden,967,-1943.41,-1995.80,95.47,2,0.0,96803910,path does not return to its start (walks straight back to point 0),last->0 223 yd
-high,no,5892,Dragon Soul,9680392,57475,Dream Warden,967,-1933.13,-1987.12,97.42,2,0.0,96803920,path does not return to its start (walks straight back to point 0),last->0 223 yd
-high,no,5892,Dragon Soul,9680394,57475,Dream Warden,967,-1914.93,-1972.38,103.03,2,0.0,96803940,path does not return to its start (walks straight back to point 0),last->0 223 yd
-high,no,5892,Dragon Soul,9680396,57475,Dream Warden,967,-1879.43,-1942.45,117.59,2,0.0,96803960,path far from spawn,nearest point 40 yd from spawn (path 96803960)
-high,no,5892,Dragon Soul,9680396,57475,Dream Warden,967,-1879.43,-1942.45,117.59,2,0.0,96803960,path does not return to its start (walks straight back to point 0),last->0 223 yd
-high,no,5892,Dragon Soul,9680398,57475,Dream Warden,967,-1818.02,-1890.66,143.30,2,0.0,96803980,path does not return to its start (walks straight back to point 0),last->0 223 yd
-high,no,5892,Dragon Soul,9680399,57475,Dream Warden,967,-1812.51,-1886.06,145.22,2,0.0,96803990,path does not return to its start (walks straight back to point 0),last->0 223 yd
 high,no,5892,Dragon Soul,9680447,57630,Halo Jump Parachute,967,-1767.46,-1921.65,-93.70,2,0.0,96804470,big jump between points,1->2 284 yd
 high,no,5892,Dragon Soul,9680447,57630,Halo Jump Parachute,967,-1767.46,-1921.65,-93.70,2,0.0,96804470,path does not return to its start (walks straight back to point 0),last->0 283 yd
 high,no,5892,Dragon Soul,9680447,57630,Halo Jump Parachute,967,-1767.46,-1921.65,-93.70,2,0.0,96804470,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3"
 high,no,5892,Dragon Soul,9680448,57630,Halo Jump Parachute,967,-1766.64,-1921.40,-72.53,2,0.0,96804480,big jump between points,1->2 284 yd
 high,no,5892,Dragon Soul,9680448,57630,Halo Jump Parachute,967,-1766.64,-1921.40,-72.53,2,0.0,96804480,path does not return to its start (walks straight back to point 0),last->0 283 yd
 high,no,5892,Dragon Soul,9680448,57630,Halo Jump Parachute,967,-1766.64,-1921.40,-72.53,2,0.0,96804480,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3"
-high,no,5892,Dragon Soul,9680467,57475,Dream Warden,967,-1780.56,-2173.71,80.35,2,0.0,96804670,path far from spawn,nearest point 92 yd from spawn (path 96804670)
-high,no,5892,Dragon Soul,9680467,57475,Dream Warden,967,-1780.56,-2173.71,80.35,2,0.0,96804670,big jump between points,3->4 356 yd
-high,no,5892,Dragon Soul,9680467,57475,Dream Warden,967,-1780.56,-2173.71,80.35,2,0.0,96804670,path does not return to its start (walks straight back to point 0),last->0 465 yd
 high,no,5892,Dragon Soul,9680493,57630,Halo Jump Parachute,967,-1763.89,-1920.58,-1.59,2,0.0,96804930,big jump between points,1->2 284 yd
 high,no,5892,Dragon Soul,9680493,57630,Halo Jump Parachute,967,-1763.89,-1920.58,-1.59,2,0.0,96804930,path does not return to its start (walks straight back to point 0),last->0 283 yd
 high,no,5892,Dragon Soul,9680493,57630,Halo Jump Parachute,967,-1763.89,-1920.58,-1.59,2,0.0,96804930,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3"
@@ -251,31 +194,6 @@ high,no,5892,Dragon Soul,9680494,57630,Halo Jump Parachute,967,-1768.21,-1921.88
 high,no,5892,Dragon Soul,9680513,57630,Halo Jump Parachute,967,-1765.77,-1921.14,-50.12,2,0.0,96805130,big jump between points,1->2 284 yd
 high,no,5892,Dragon Soul,9680513,57630,Halo Jump Parachute,967,-1765.77,-1921.14,-50.12,2,0.0,96805130,path does not return to its start (walks straight back to point 0),last->0 283 yd
 high,no,5892,Dragon Soul,9680513,57630,Halo Jump Parachute,967,-1765.77,-1921.14,-50.12,2,0.0,96805130,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3"
-high,no,5892,Dragon Soul,9680516,55969,Harbinger of Twilight,967,-1567.75,-2182.03,173.77,2,0.0,96805160,path far from spawn,nearest point 75 yd from spawn (path 96805160)
-high,no,5892,Dragon Soul,9680516,55969,Harbinger of Twilight,967,-1567.75,-2182.03,173.77,2,0.0,96805160,big jump between points,1->2 158 yd
-high,no,5892,Dragon Soul,9680516,55969,Harbinger of Twilight,967,-1567.75,-2182.03,173.77,2,0.0,96805160,path does not return to its start (walks straight back to point 0),last->0 159 yd
-high,no,5892,Dragon Soul,9680518,55969,Harbinger of Twilight,967,-1793.38,-2115.39,159.51,2,0.0,96805180,path far from spawn,nearest point 31 yd from spawn (path 96805180)
-high,no,5892,Dragon Soul,9680521,55967,Harbinger of Destruction,967,-1997.34,-2073.25,131.86,2,0.0,96805210,big jump between points,1->2 174 yd
-high,no,5892,Dragon Soul,9680521,55967,Harbinger of Destruction,967,-1997.34,-2073.25,131.86,2,0.0,96805210,path does not return to its start (walks straight back to point 0),last->0 175 yd
-high,no,5892,Dragon Soul,9680538,55967,Harbinger of Destruction,967,-1974.43,-2117.63,130.23,2,0.0,96805380,path far from spawn,nearest point 53 yd from spawn (path 96805380)
-high,no,5892,Dragon Soul,9680538,55967,Harbinger of Destruction,967,-1974.43,-2117.63,130.23,2,0.0,96805380,big jump between points,1->2 174 yd
-high,no,5892,Dragon Soul,9680538,55967,Harbinger of Destruction,967,-1974.43,-2117.63,130.23,2,0.0,96805380,path does not return to its start (walks straight back to point 0),last->0 175 yd
-high,no,5892,Dragon Soul,9680546,55969,Harbinger of Twilight,967,-1795.55,-2171.92,162.06,2,0.0,96805460,path far from spawn,nearest point 38 yd from spawn (path 96805460)
-high,no,5892,Dragon Soul,9680547,55967,Harbinger of Destruction,967,-1985.72,-2095.78,131.03,2,0.0,96805470,big jump between points,1->2 174 yd
-high,no,5892,Dragon Soul,9680547,55967,Harbinger of Destruction,967,-1985.72,-2095.78,131.03,2,0.0,96805470,path does not return to its start (walks straight back to point 0),last->0 175 yd
-high,no,5892,Dragon Soul,9680580,55967,Harbinger of Destruction,967,-1995.16,-2077.48,131.71,2,0.0,96805800,big jump between points,1->2 174 yd
-high,no,5892,Dragon Soul,9680580,55967,Harbinger of Destruction,967,-1995.16,-2077.48,131.71,2,0.0,96805800,path does not return to its start (walks straight back to point 0),last->0 175 yd
-high,no,5892,Dragon Soul,9680598,57474,Time Warden,967,-1777.56,-2528.61,63.80,2,0.0,96805980,path far from spawn,nearest point 62 yd from spawn (path 96805980)
-high,no,5892,Dragon Soul,9680598,57474,Time Warden,967,-1777.56,-2528.61,63.80,2,0.0,96805980,big jump between points,3->4 457 yd
-high,no,5892,Dragon Soul,9680598,57474,Time Warden,967,-1777.56,-2528.61,63.80,2,0.0,96805980,path does not return to its start (walks straight back to point 0),last->0 635 yd
-high,no,5892,Dragon Soul,9680603,57474,Time Warden,967,-1771.27,-3033.74,151.80,2,0.0,96806030,big jump between points,3->4 457 yd
-high,no,5892,Dragon Soul,9680603,57474,Time Warden,967,-1771.27,-3033.74,151.80,2,0.0,96806030,path does not return to its start (walks straight back to point 0),last->0 635 yd
-high,no,5892,Dragon Soul,9680606,57474,Time Warden,967,-1771.98,-2957.83,137.46,2,0.0,96806060,path far from spawn,nearest point 82 yd from spawn (path 96806060)
-high,no,5892,Dragon Soul,9680606,57474,Time Warden,967,-1771.98,-2957.83,137.46,2,0.0,96806060,big jump between points,3->4 457 yd
-high,no,5892,Dragon Soul,9680606,57474,Time Warden,967,-1771.98,-2957.83,137.46,2,0.0,96806060,path does not return to its start (walks straight back to point 0),last->0 635 yd
-high,no,5892,Dragon Soul,9680607,57474,Time Warden,967,-1772.27,-2924.92,131.19,2,0.0,96806070,path far from spawn,nearest point 115 yd from spawn (path 96806070)
-high,no,5892,Dragon Soul,9680607,57474,Time Warden,967,-1772.27,-2924.92,131.19,2,0.0,96806070,big jump between points,3->4 457 yd
-high,no,5892,Dragon Soul,9680607,57474,Time Warden,967,-1772.27,-2924.92,131.19,2,0.0,96806070,path does not return to its start (walks straight back to point 0),last->0 635 yd
 high,no,5892,Dragon Soul,9680608,57629,Halo Jump Parachute,967,-1768.01,-3036.68,23.03,2,0.0,96806080,big jump between points,1->2 280 yd
 high,no,5892,Dragon Soul,9680608,57629,Halo Jump Parachute,967,-1768.01,-3036.68,23.03,2,0.0,96806080,path does not return to its start (walks straight back to point 0),last->0 280 yd
 high,no,5892,Dragon Soul,9680608,57629,Halo Jump Parachute,967,-1768.01,-3036.68,23.03,2,0.0,96806080,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3"
@@ -312,18 +230,11 @@ high,no,5892,Dragon Soul,9680622,57629,Halo Jump Parachute,967,-1766.83,-3035.71
 high,no,5892,Dragon Soul,9680623,57629,Halo Jump Parachute,967,-1768.60,-3037.17,46.94,2,0.0,96806230,big jump between points,1->2 280 yd
 high,no,5892,Dragon Soul,9680623,57629,Halo Jump Parachute,967,-1768.60,-3037.17,46.94,2,0.0,96806230,path does not return to its start (walks straight back to point 0),last->0 280 yd
 high,no,5892,Dragon Soul,9680623,57629,Halo Jump Parachute,967,-1768.60,-3037.17,46.94,2,0.0,96806230,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3"
-high,no,5892,Dragon Soul,9680632,55967,Harbinger of Destruction,967,-1762.87,-2634.42,166.34,2,0.0,96806320,path far from spawn,nearest point 38 yd from spawn (path 96806320)
-high,no,5892,Dragon Soul,9680633,55967,Harbinger of Destruction,967,-1585.92,-2606.68,147.64,2,0.0,96806330,path far from spawn,nearest point 55 yd from spawn (path 96806330)
-high,no,5892,Dragon Soul,9680634,55967,Harbinger of Destruction,967,-1866.18,-2660.86,230.05,2,0.0,96806340,path far from spawn,nearest point 36 yd from spawn (path 96806340)
 high,no,5892,Dragon Soul,9680687,57473,Life Warden,967,-1748.90,-2390.24,53.81,2,0.0,96806870,path does not return to its start (walks straight back to point 0),last->0 299 yd
 high,no,5892,Dragon Soul,9680689,57473,Life Warden,967,-1685.76,-2311.51,97.96,2,0.0,96806890,path does not return to its start (walks straight back to point 0),last->0 299 yd
-high,no,5892,Dragon Soul,9680690,55969,Harbinger of Twilight,967,-1794.70,-2149.89,161.06,2,0.0,96806900,path far from spawn,nearest point 60 yd from spawn (path 96806900)
-high,no,65,Dragonblight,99089,27682,Azure Drake,571,3100.95,567.14,118.41,2,0.0,990890,big jump between points,10->11 154 yd
-high,no,65,Dragonblight,99108,27608,Azure Dragon,571,3542.25,134.15,169.69,2,0.0,991080,big jump between points,0->1 169 yd; 1->2 180 yd; 2->3 211 yd; 3->4 204 yd; 4->5 240 yd
 high,no,65,Dragonblight,104285,27229,Forgotten Footman,571,2826.86,-1187.90,-0.83,2,0.0,1042850,big jump between points,1->2 69 yd
 high,no,65,Dragonblight,115896,26836,Gigantaur,571,3016.04,738.74,75.66,2,0.0,1158960,big jump between points,27->28 50 yd
 high,no,65,Dragonblight,131152,27161,7th Legion Cavalier,571,3940.83,-769.90,242.44,2,0.0,1311520,big jump between points,6->7 76 yd; 13->14 76 yd
-high,no,65,Dragonblight,9565417,27682,Azure Drake,571,3040.38,545.76,223.71,2,0.0,95654170,big jump between points,1->2 157 yd; 2->3 165 yd
 high,no,1,Dun Morogh,143739,8256,Curator Thorius,0,-4649.50,-1276.17,503.38,2,0.0,1437390,big jump between points,15->16 74 yd
 high,no,1,Dun Morogh,9560240,1130,Bjarn,0,-5798.00,-938.00,393.65,2,0.0,95602400,big jump between points,6->7 64 yd; 8->9 65 yd; 10->11 66 yd; 13->14 54 yd; 15->16 79 yd
 high,no,14,Durotar,9870197,40416,Darkspear Scout,1,-845.74,-5057.60,41.93,2,0.0,98701970,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3,5"
@@ -357,22 +268,12 @@ high,no,4714,Gilneas,9890057,38363,Forsaken Invader,654,-891.91,1486.12,38.22,2,
 high,no,4714,Gilneas,9890062,38363,Forsaken Invader,654,-890.99,1496.48,38.33,2,0.0,98900620,path does not return to its start (walks straight back to point 0),last->0 60 yd
 high,no,4714,Gilneas,9890067,38363,Forsaken Invader,654,-1061.35,1682.46,44.38,2,0.0,98900670,path does not return to its start (walks straight back to point 0),last->0 52 yd
 high,no,4714,Gilneas,9890118,38363,Forsaken Invader,654,-894.18,1523.38,36.32,2,0.0,98901180,path does not return to its start (walks straight back to point 0),last->0 61 yd
-high,no,4950,Grim Batol,221633,48523,Battered Red Drake,670,-387.88,-401.94,311.03,2,0.0,2216330,big jump between points,4->5 158 yd; 11->12 171 yd; 14->15 159 yd
 high,no,4950,Grim Batol,221641,48523,Battered Red Drake,670,-347.90,-581.27,314.25,2,0.0,2216410,big jump between points,11->12 235 yd
 high,no,4950,Grim Batol,221641,48523,Battered Red Drake,670,-347.90,-581.27,314.25,2,0.0,2216410,path does not return to its start (walks straight back to point 0),last->0 590 yd
-high,no,4950,Grim Batol,221912,48523,Battered Red Drake,670,-279.57,-590.28,300.32,2,0.0,2219120,big jump between points,4->5 154 yd; 13->14 227 yd
-high,no,4950,Grim Batol,221912,48523,Battered Red Drake,670,-279.57,-590.28,300.32,2,0.0,2219120,path does not return to its start (walks straight back to point 0),last->0 174 yd
 high,no,4950,Grim Batol,221919,48523,Battered Red Drake,670,-183.63,-541.79,275.98,2,0.0,2219190,big jump between points,2->3 235 yd; 14->15 235 yd
-high,no,4950,Grim Batol,222081,48523,Battered Red Drake,670,-344.96,-540.15,307.71,2,0.0,2220810,big jump between points,4->5 154 yd; 13->14 227 yd
-high,no,4950,Grim Batol,222081,48523,Battered Red Drake,670,-344.96,-540.15,307.71,2,0.0,2220810,path does not return to its start (walks straight back to point 0),last->0 174 yd
 high,no,4950,Grim Batol,222099,48523,Battered Red Drake,670,-262.13,-512.33,301.70,2,0.0,2220990,big jump between points,2->3 235 yd; 14->15 235 yd
 high,no,4950,Grim Batol,222099,48523,Battered Red Drake,670,-262.13,-512.33,301.70,2,0.0,2220990,path does not return to its start (walks straight back to point 0),last->0 181 yd
-high,no,4950,Grim Batol,222147,48523,Battered Red Drake,670,-352.33,-527.10,308.08,2,0.0,2221470,big jump between points,4->5 154 yd; 13->14 227 yd
-high,no,4950,Grim Batol,222147,48523,Battered Red Drake,670,-352.33,-527.10,308.08,2,0.0,2221470,path does not return to its start (walks straight back to point 0),last->0 174 yd
-high,no,4950,Grim Batol,222157,48523,Battered Red Drake,670,-272.72,-538.72,273.35,2,0.0,2221570,big jump between points,4->5 158 yd; 11->12 171 yd; 14->15 159 yd
 high,no,4950,Grim Batol,222187,48523,Battered Red Drake,670,-694.43,-437.72,325.03,2,0.0,2221870,big jump between points,2->3 235 yd; 14->15 235 yd
-high,no,4950,Grim Batol,222188,48523,Battered Red Drake,670,-698.15,-424.91,293.13,2,0.0,2221880,big jump between points,8->9 227 yd
-high,no,4950,Grim Batol,222188,48523,Battered Red Drake,670,-698.15,-424.91,293.13,2,0.0,2221880,path does not return to its start (walks straight back to point 0),last->0 595 yd
 high,no,394,Grizzly Hills,100488,26417,Runed Giant,571,3740.28,-5445.48,23.46,2,0.0,1004880,big jump between points,4->5 271 yd
 high,no,394,Grizzly Hills,100493,26417,Runed Giant,571,3679.07,-5423.48,29.61,2,0.0,1004930,big jump between points,5->6 141 yd
 high,no,394,Grizzly Hills,100510,26417,Runed Giant,571,4507.63,-4724.13,62.00,2,0.0,1005100,big jump between points,0->1 238 yd
@@ -414,11 +315,6 @@ high,no,3483,Hellfire Peninsula,9564849,16591,Thrallmar Peon,530,131.53,2758.55,
 high,no,3483,Hellfire Peninsula,9565096,51903,Thrallmar Grunt,530,104.33,2746.89,94.10,2,0.0,95650960,big jump between points,13->14 51 yd
 high,no,3483,Hellfire Peninsula,9720864,16873,Bleeding Hollow Dark Shaman,530,-972.44,2014.49,66.94,2,0.0,97208640,big jump between points,6->7 52 yd
 high,no,5844,Hour of Twilight,9250543,55971,Deathwing,940,3515.42,765.88,275.95,2,0.0,9250543,path far from spawn,nearest point 159 yd from spawn (path 9250543)
-high,no,5844,Hour of Twilight,9250811,55967,Harbinger of Destruction,940,3622.07,129.21,181.79,2,0.0,9250811,big jump between points,1->2 6091 yd
-high,no,5844,Hour of Twilight,9250811,55967,Harbinger of Destruction,940,3622.07,129.21,181.79,2,0.0,9250811,path does not return to its start (walks straight back to point 0),last->0 6090 yd
-high,no,5844,Hour of Twilight,9784980,55969,Harbinger of Twilight,940,4092.28,243.20,192.42,2,0.0,97849800,path far from spawn,nearest point 60 yd from spawn (path 97849800)
-high,no,5844,Hour of Twilight,9784980,55969,Harbinger of Twilight,940,4092.28,243.20,192.42,2,0.0,97849800,big jump between points,1->2 415 yd
-high,no,5844,Hour of Twilight,9784980,55969,Harbinger of Twilight,940,4092.28,243.20,192.42,2,0.0,97849800,path does not return to its start (walks straight back to point 0),last->0 414 yd
 high,no,495,Howling Fjord,100473,5936,Orca,571,-166.06,-3737.93,-0.85,2,0.0,1004730,big jump between points,14->15 51 yd
 high,no,495,Howling Fjord,100476,5936,Orca,571,536.16,-2767.19,-2.80,2,0.0,1004760,big jump between points,13->14 50 yd; 14->15 56 yd
 high,no,495,Howling Fjord,102219,24899,"""Scoodles""",571,-360.48,-3641.00,-13.80,2,0.0,1022190,big jump between points,0->1 58 yd
@@ -430,24 +326,7 @@ high,no,210,Icecrown,120977,30216,Vile,571,8374.06,2738.74,655.21,2,0.0,1209770,
 high,no,210,Icecrown,121591,32299,Bone Sentinel,571,7763.33,2059.05,499.77,2,0.0,1215910,big jump between points,0->1 62 yd
 high,no,210,Icecrown,121592,32299,Bone Sentinel,571,7581.86,2060.58,500.30,2,0.0,1215920,big jump between points,0->1 102 yd
 high,no,210,Icecrown,121730,31039,Forgotten Depths Underking,571,6697.87,429.60,406.57,2,0.0,1217300,big jump between points,2->3 51 yd
-high,no,210,Icecrown,122760,30330,Jotunheim Proto-Drake,571,7922.47,3918.61,631.44,2,0.0,1227600,big jump between points,0->1 192 yd; 4->5 203 yd
-high,no,210,Icecrown,122768,30330,Jotunheim Proto-Drake,571,8311.41,3725.87,623.65,2,0.0,1227680,big jump between points,0->1 158 yd
-high,no,210,Icecrown,122775,30330,Jotunheim Proto-Drake,571,8458.71,3595.50,641.23,2,0.0,1227750,big jump between points,5->6 159 yd
-high,no,210,Icecrown,123129,29333,Onslaught Gryphon Rider,571,7570.11,4747.73,72.08,2,0.0,1231290,big jump between points,3->4 159 yd; 6->7 177 yd
-high,no,210,Icecrown,123152,33778,Tournament Hippogryph,571,8388.71,671.43,649.51,2,0.0,1231520,path far from spawn,nearest point 48 yd from spawn (path 1231520)
-high,no,210,Icecrown,123152,33778,Tournament Hippogryph,571,8388.71,671.43,649.51,2,0.0,1231520,path does not return to its start (walks straight back to point 0),last->0 160 yd
 high,no,210,Icecrown,123223,29338,Onslaught Raven Bishop,571,7808.11,4863.90,4.47,2,0.0,1232230,big jump between points,18->19 116 yd
-high,no,210,Icecrown,123496,31137,Frostbrood Skytalon,571,6653.01,1281.64,302.73,2,0.0,1234960,path does not return to its start (walks straight back to point 0),last->0 221 yd
-high,no,210,Icecrown,123497,31137,Frostbrood Skytalon,571,6511.50,1175.65,393.38,2,0.0,1234970,big jump between points,0->1 207 yd
-high,no,210,Icecrown,123497,31137,Frostbrood Skytalon,571,6511.50,1175.65,393.38,2,0.0,1234970,path does not return to its start (walks straight back to point 0),last->0 206 yd
-high,no,210,Icecrown,123499,31137,Frostbrood Skytalon,571,6543.65,1052.17,362.60,2,0.0,1234990,big jump between points,0->1 156 yd
-high,no,210,Icecrown,123502,31137,Frostbrood Skytalon,571,6684.31,1190.17,342.11,2,0.0,1235020,path does not return to its start (walks straight back to point 0),last->0 169 yd
-high,no,210,Icecrown,123504,31137,Frostbrood Skytalon,571,6707.54,1024.59,372.11,2,0.0,1235040,path does not return to its start (walks straight back to point 0),last->0 170 yd
-high,no,210,Icecrown,124087,32189,Skybreaker Recon Fighter,571,7506.37,2265.23,441.14,2,0.0,1240870,big jump between points,0->1 228 yd; 1->2 173 yd
-high,no,210,Icecrown,124087,32189,Skybreaker Recon Fighter,571,7506.37,2265.23,441.14,2,0.0,1240870,path does not return to its start (walks straight back to point 0),last->0 208 yd
-high,no,210,Icecrown,124088,32189,Skybreaker Recon Fighter,571,7709.64,2456.54,428.32,2,0.0,1240880,big jump between points,0->1 283 yd; 1->2 157 yd; 2->3 212 yd
-high,no,210,Icecrown,124088,32189,Skybreaker Recon Fighter,571,7709.64,2456.54,428.32,2,0.0,1240880,path does not return to its start (walks straight back to point 0),last->0 180 yd
-high,no,210,Icecrown,124090,32189,Skybreaker Recon Fighter,571,7558.69,2238.37,419.94,2,0.0,1240900,big jump between points,1->2 343 yd; 2->3 215 yd; 3->4 251 yd
 high,no,210,Icecrown,152014,32487,Putridus the Ancient,571,6726.49,2521.46,428.18,2,0.0,152734,big jump between points,0->1 50 yd; 23->24 50 yd; 32->33 50 yd; 137->138 50 yd; 146->147 50 yd
 high,no,210,Icecrown,152014,32487,Putridus the Ancient,571,6726.49,2521.46,428.18,2,0.0,152734,path does not return to its start (walks straight back to point 0),last->0 50 yd
 high,no,210,Icecrown,152015,32487,Putridus the Ancient,571,7812.44,2103.04,380.34,2,0.0,152744,big jump between points,103->104 50 yd; 112->113 50 yd; 135->136 50 yd; 136->137 50 yd; 159->160 50 yd
@@ -457,7 +336,6 @@ high,no,210,Icecrown,152018,32487,Putridus the Ancient,571,7049.17,1225.78,295.9
 high,no,210,Icecrown,207285,30189,Crusader of Virtue,571,6251.21,169.89,381.26,2,0.0,2072850,big jump between points,0->1 53 yd
 high,no,210,Icecrown,207285,30189,Crusader of Virtue,571,6251.21,169.89,381.26,2,0.0,2072850,path does not return to its start (walks straight back to point 0),last->0 53 yd
 high,no,210,Icecrown,207292,30189,Crusader of Virtue,571,6306.77,224.04,391.40,2,0.0,2072920,big jump between points,5->6 55 yd
-high,no,210,Icecrown,9565453,30330,Jotunheim Proto-Drake,571,8498.25,3308.40,611.60,2,0.0,95654530,path does not return to its start (walks straight back to point 0),last->0 172 yd
 high,no,210,Icecrown,9565456,31030,Balargarde Elite,571,7084.17,4439.40,834.69,2,0.0,95654560,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3"
 high,no,210,Icecrown,9565456,31030,Balargarde Elite,571,7084.17,4439.40,834.69,2,0.0,95654560,points floating above the ground,"points 4,5"
 high,no,210,Icecrown,9565460,31050,Safirdrang,571,7097.81,4416.59,827.76,2,0.0,95654600,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3"
@@ -486,7 +364,6 @@ high,no,210,Icecrown,9565508,35474,Vengeful Val'kyr,571,8478.48,687.41,606.23,2,
 high,no,210,Icecrown,9565508,35474,Vengeful Val'kyr,571,8478.48,687.41,606.23,2,0.0,95655080,path does not return to its start (walks straight back to point 0),last->0 131 yd
 high,no,210,Icecrown,9565508,35474,Vengeful Val'kyr,571,8478.48,687.41,606.23,2,0.0,95655080,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3,4,5,6,8,9,10,11,12"
 high,no,210,Icecrown,9565508,35474,Vengeful Val'kyr,571,8478.48,687.41,606.23,2,0.0,95655080,points floating above the ground,points 7
-high,no,210,Icecrown,9565509,35474,Vengeful Val'kyr,571,8451.32,696.05,605.73,2,0.0,95655090,path far from spawn,nearest point 31 yd from spawn (path 95655090)
 high,no,210,Icecrown,9565511,35474,Vengeful Val'kyr,571,8479.68,687.31,606.32,2,0.0,95655110,big jump between points,0->1 60 yd; 2->3 99 yd; 3->4 99 yd; 4->5 100 yd; 5->6 82 yd
 high,no,210,Icecrown,9565511,35474,Vengeful Val'kyr,571,8479.68,687.31,606.32,2,0.0,95655110,path does not return to its start (walks straight back to point 0),last->0 88 yd
 high,no,210,Icecrown,9565511,35474,Vengeful Val'kyr,571,8479.68,687.31,606.32,2,0.0,95655110,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3,4,5,6,7,9,10,11,12"
@@ -684,8 +561,6 @@ high,no,616,Mount Hyjal,8271474,40573,Twilight Stormwaker,1,4442.15,-4327.25,925
 high,no,616,Mount Hyjal,8271475,40573,Twilight Stormwaker,1,4323.15,-4352.99,920.18,2,0.0,82714750,big jump between points,2->3 78 yd; 6->7 109 yd; 7->8 53 yd; 10->11 78 yd
 high,no,616,Mount Hyjal,8271475,40573,Twilight Stormwaker,1,4323.15,-4352.99,920.18,2,0.0,82714750,path does not return to its start (walks straight back to point 0),last->0 112 yd
 high,no,616,Mount Hyjal,8271475,40573,Twilight Stormwaker,1,4323.15,-4352.99,920.18,2,0.0,82714750,points floating above the ground,"points 0,1,2,3,4,5,6,7,8,9,10,11"
-high,no,3518,Nagrand,7202,24222,Windy Cloud,530,-972.76,7128.15,38.02,2,0.0,72020,big jump between points,0->1 193 yd
-high,no,3518,Nagrand,52399,24222,Windy Cloud,530,-2670.27,8556.48,-27.71,2,0.0,523990,big jump between points,2->3 270 yd
 high,no,3518,Nagrand,63749,18037,Warmaul Warlock,530,-785.01,8851.32,184.64,2,0.0,637490,big jump between points,2->3 60 yd; 16->17 54 yd
 high,no,3518,Nagrand,63768,18037,Warmaul Warlock,530,-1036.35,8800.96,112.15,2,0.0,637680,big jump between points,3->4 56 yd; 5->6 61 yd; 8->9 66 yd; 9->10 52 yd; 22->23 55 yd
 high,no,3518,Nagrand,64052,18099,Gordawg,530,-872.61,6907.52,33.86,2,0.0,640520,big jump between points,3->4 60 yd
@@ -750,15 +625,8 @@ high,no,2367,Old Hillsbrad Foothills,48008,17814,Lordaeron Watchman,560,2639.42,
 high,no,2367,Old Hillsbrad Foothills,83477,18666,Dalaran Sorceress,560,2471.10,881.49,62.91,2,0.0,834770,big jump between points,11->12 58 yd; 13->14 57 yd; 15->16 54 yd; 16->17 98 yd; 25->26 56 yd
 high,no,1637,Orgrimmar,140436,3367,Felika,1,1933.24,-4356.13,23.73,2,0.0,1404360,big jump between points,48->49 124 yd; 49->50 114 yd
 high,no,1637,Orgrimmar,161671,3367,Felika,1,1876.83,-4502.48,23.35,2,0.0,1616710,big jump between points,48->49 124 yd; 49->50 114 yd
-high,no,4813,Pit of Saron,201822,36896,Stonespine Gargoyle,658,674.31,-26.43,512.58,2,0.0,2018220,path far from spawn,nearest point 177 yd from spawn (path 2018220)
-high,no,4813,Pit of Saron,201951,36794,Scourgelord Tyrannus,658,873.78,136.98,623.61,2,0.0,2019510,big jump between points,21->22 155 yd
-high,no,4813,Pit of Saron,9565821,36896,Stonespine Gargoyle,658,684.89,51.08,561.01,2,0.0,95658210,path does not return to its start (walks straight back to point 0),last->0 184 yd
 high,no,4813,Pit of Saron,9565822,36896,Stonespine Gargoyle,658,729.55,-37.12,552.74,2,0.0,95658220,path does not return to its start (walks straight back to point 0),last->0 283 yd
-high,no,4813,Pit of Saron,9565827,36896,Stonespine Gargoyle,658,658.33,55.65,593.87,2,0.0,95658270,path does not return to its start (walks straight back to point 0),last->0 341 yd
 high,no,4813,Pit of Saron,9565828,36896,Stonespine Gargoyle,658,739.58,-63.95,555.27,2,0.0,95658280,path does not return to its start (walks straight back to point 0),last->0 336 yd
-high,no,4813,Pit of Saron,9565829,36896,Stonespine Gargoyle,658,663.98,201.52,568.33,2,0.0,95658290,big jump between points,16->17 178 yd
-high,no,4813,Pit of Saron,9565831,36896,Stonespine Gargoyle,658,658.47,179.80,564.52,2,0.0,95658310,big jump between points,5->6 172 yd
-high,no,4813,Pit of Saron,9565831,36896,Stonespine Gargoyle,658,658.47,179.80,564.52,2,0.0,95658310,path does not return to its start (walks straight back to point 0),last->0 394 yd
 high,no,722,Razorfen Downs,42787,7334,Battle Boar Horror,129,2530.19,803.43,45.52,2,0.0,427870,big jump between points,6->7 57 yd; 7->8 57 yd
 high,no,491,Razorfen Kraul,87354,4442,Razorfen Defender,47,2137.49,1506.01,72.69,2,0.0,873540,big jump between points,0->1 59 yd
 high,no,491,Razorfen Kraul,87429,4541,Blood of Agamaggan,47,2033.69,1758.07,60.36,2,0.0,874290,big jump between points,0->1 54 yd
@@ -811,7 +679,6 @@ high,no,3520,Shadowmoon Valley,70847,19795,Eclipsion Blood Knight,530,-4329.42,1
 high,no,3520,Shadowmoon Valley,70848,19795,Eclipsion Blood Knight,530,-4326.81,1392.35,144.01,2,0.0,708480,big jump between points,2->3 63 yd; 4->5 52 yd; 22->23 68 yd; 23->24 72 yd
 high,no,3520,Shadowmoon Valley,70849,19795,Eclipsion Blood Knight,530,-4333.69,1387.70,143.70,2,0.0,708490,big jump between points,2->3 63 yd; 4->5 52 yd; 22->23 68 yd; 23->24 72 yd
 high,no,3520,Shadowmoon Valley,75414,21503,Sunfury Warlock,530,-3824.63,317.18,120.64,2,0.0,754140,big jump between points,0->1 87 yd
-high,no,3520,Shadowmoon Valley,75654,21657,Neltharaku,530,-4147.19,852.92,112.45,2,0.0,756540,big jump between points,12->13 196 yd
 high,no,3520,Shadowmoon Valley,77361,22072,Shadowsworn Drakonid,530,-3370.33,575.00,61.40,2,0.0,773610,big jump between points,0->1 63 yd; 5->6 52 yd; 8->9 70 yd; 10->11 74 yd; 11->12 239 yd
 high,no,3520,Shadowmoon Valley,77730,22134,Shadowmoon Eye of Kilrogg,530,-3468.37,574.09,28.11,2,0.0,777300,big jump between points,0->1 57 yd
 high,no,3520,Shadowmoon Valley,85392,21205,Ravenous Flayer Matriarch,530,-2662.50,1122.06,65.29,2,0.0,853920,big jump between points,6->7 67 yd; 10->11 72 yd
@@ -833,7 +700,6 @@ high,no,3520,Shadowmoon Valley,9564960,21180,Demon Hunter Initiate,530,-3718.77,
 high,no,3520,Shadowmoon Valley,9564994,21685,Oronok Torn-heart,530,-3468.08,1523.33,242.29,2,0.0,95649940,points off the navmesh (inside walls/objects or unreachable),"points 3,4,5,6,7,8,9,10,11,12,13,14"
 high,no,3520,Shadowmoon Valley,9564994,21685,Oronok Torn-heart,530,-3468.08,1523.33,242.29,2,0.0,95649940,points floating above the ground,"points 2,16,17,18,19,24,25,26,27,28"
 high,no,3520,Shadowmoon Valley,9564999,22084,Shadowmoon Chosen,530,-3331.20,384.51,120.45,2,0.0,95649990,big jump between points,2->3 77 yd; 3->4 64 yd; 4->5 62 yd; 5->6 81 yd
-high,no,3520,Shadowmoon Valley,9565001,22274,Dragonmaw Skybreaker,530,-4883.63,274.07,129.45,2,0.0,95650010,big jump between points,0->1 170 yd
 high,no,3520,Shadowmoon Valley,9723042,21743,Sunfury Blood Lord,530,-3755.41,505.56,91.02,2,0.0,97230420,big jump between points,0->1 146 yd; 1->2 67 yd; 2->3 66 yd; 3->4 241 yd; 4->5 70 yd
 high,no,3520,Shadowmoon Valley,9781867,23188,Dragonmaw Transporter,530,-4231.41,322.15,166.02,2,0.0,97818670,path far from spawn,nearest point 85 yd from spawn (path 97818670)
 high,no,3703,Shattrath City,17329,19164,Refugee Child,530,-1868.04,5162.44,-48.33,2,0.0,173290,big jump between points,8->9 58 yd
@@ -853,8 +719,6 @@ high,no,3487,Silvermoon City,9564857,17213,Broom,530,9851.15,-7415.46,13.29,2,0.
 high,no,3487,Silvermoon City,9564869,17213,Broom,530,9640.02,-7270.19,13.89,2,0.0,95648690,big jump between points,2->3 55 yd
 high,no,3487,Silvermoon City,9564876,18103,Arcane Guardian,530,9767.86,-7419.05,13.38,2,0.0,95648760,big jump between points,5->6 52 yd
 high,no,3487,Silvermoon City,9564877,18103,Arcane Guardian,530,9506.13,-7405.61,14.32,2,0.0,95648770,big jump between points,0->1 63 yd; 2->3 58 yd; 3->4 88 yd; 5->6 56 yd; 6->7 51 yd
-high,no,4709,Southern Barrens,153528,37978,Triumph War Gryphon,1,-2916.05,-2108.62,127.86,2,0.0,1535280,big jump between points,1->2 192 yd
-high,no,4709,Southern Barrens,153528,37978,Triumph War Gryphon,1,-2916.05,-2108.62,127.86,2,0.0,1535280,path does not return to its start (walks straight back to point 0),last->0 172 yd
 high,no,406,Stonetalon Mountains,9563342,34811,Rolling Rock 1,1,2144.02,1012.88,245.94,2,0.0,95633420,path does not return to its start (walks straight back to point 0),last->0 113 yd
 high,no,406,Stonetalon Mountains,9563342,34811,Rolling Rock 1,1,2144.02,1012.88,245.94,2,0.0,95633420,points floating above the ground,"points 11,12"
 high,no,406,Stonetalon Mountains,9563343,34811,Rolling Rock 1,1,2173.26,1090.58,257.21,2,0.0,95633430,path does not return to its start (walks straight back to point 0),last->0 96 yd
@@ -868,18 +732,6 @@ high,no,406,Stonetalon Mountains,9563593,42016,Gnomish Flying Machine,1,815.52,1
 high,no,406,Stonetalon Mountains,9563594,42016,Gnomish Flying Machine,1,1108.58,104.14,103.55,2,0.0,95635940,big jump between points,0->1 110 yd; 1->2 200 yd; 2->3 53 yd; 3->4 144 yd; 4->5 212 yd
 high,no,406,Stonetalon Mountains,9563594,42016,Gnomish Flying Machine,1,1108.58,104.14,103.55,2,0.0,95635940,path does not return to its start (walks straight back to point 0),last->0 301 yd
 high,no,406,Stonetalon Mountains,9563594,42016,Gnomish Flying Machine,1,1108.58,104.14,103.55,2,0.0,95635940,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3,4,5,6,7"
-high,no,406,Stonetalon Mountains,9563595,42016,Gnomish Flying Machine,1,912.32,132.08,101.63,2,0.0,95635950,big jump between points,2->3 203 yd; 3->4 163 yd; 4->5 323 yd; 11->12 203 yd
-high,no,406,Stonetalon Mountains,9563595,42016,Gnomish Flying Machine,1,912.32,132.08,101.63,2,0.0,95635950,path does not return to its start (walks straight back to point 0),last->0 219 yd
-high,no,406,Stonetalon Mountains,9563596,42016,Gnomish Flying Machine,1,956.16,186.02,103.51,2,0.0,95635960,big jump between points,2->3 151 yd; 3->4 204 yd; 5->6 211 yd; 6->7 166 yd; 8->9 151 yd
-high,no,406,Stonetalon Mountains,9563596,42016,Gnomish Flying Machine,1,956.16,186.02,103.51,2,0.0,95635960,path does not return to its start (walks straight back to point 0),last->0 168 yd
-high,no,406,Stonetalon Mountains,9563597,42016,Gnomish Flying Machine,1,1068.67,-53.13,96.13,2,0.0,95635970,big jump between points,2->3 200 yd; 5->6 212 yd; 7->8 200 yd
-high,no,406,Stonetalon Mountains,9563597,42016,Gnomish Flying Machine,1,1068.67,-53.13,96.13,2,0.0,95635970,path does not return to its start (walks straight back to point 0),last->0 208 yd
-high,no,406,Stonetalon Mountains,9563598,42016,Gnomish Flying Machine,1,956.51,185.74,103.92,2,0.0,95635980,big jump between points,2->3 151 yd; 3->4 204 yd; 5->6 211 yd; 6->7 166 yd; 8->9 151 yd
-high,no,406,Stonetalon Mountains,9563598,42016,Gnomish Flying Machine,1,956.51,185.74,103.92,2,0.0,95635980,path does not return to its start (walks straight back to point 0),last->0 168 yd
-high,no,406,Stonetalon Mountains,9563599,42016,Gnomish Flying Machine,1,1069.00,-53.41,96.33,2,0.0,95635990,big jump between points,2->3 200 yd; 5->6 212 yd; 7->8 200 yd
-high,no,406,Stonetalon Mountains,9563599,42016,Gnomish Flying Machine,1,1069.00,-53.41,96.33,2,0.0,95635990,path does not return to its start (walks straight back to point 0),last->0 208 yd
-high,no,406,Stonetalon Mountains,9563600,42016,Gnomish Flying Machine,1,912.20,131.82,101.63,2,0.0,95636000,big jump between points,2->3 203 yd; 3->4 163 yd; 4->5 323 yd; 11->12 203 yd
-high,no,406,Stonetalon Mountains,9563600,42016,Gnomish Flying Machine,1,912.20,131.82,101.63,2,0.0,95636000,path does not return to its start (walks straight back to point 0),last->0 219 yd
 high,no,406,Stonetalon Mountains,9564627,51825,Northwatch Guard,1,212.45,-259.04,93.60,2,0.0,95646270,path does not return to its start (walks straight back to point 0),last->0 66 yd
 high,no,406,Stonetalon Mountains,9564627,51825,Northwatch Guard,1,212.45,-259.04,93.60,2,0.0,95646270,points off the navmesh (inside walls/objects or unreachable),"points 9,10,11,12,13"
 high,no,406,Stonetalon Mountains,9564627,51825,Northwatch Guard,1,212.45,-259.04,93.60,2,0.0,95646270,points underground,points 8
@@ -890,7 +742,6 @@ high,no,406,Stonetalon Mountains,9712531,42016,Gnomish Flying Machine,1,1051.58,
 high,no,406,Stonetalon Mountains,9712531,42016,Gnomish Flying Machine,1,1051.58,138.50,108.90,2,0.0,97125310,big jump between points,1->2 151 yd; 2->3 204 yd; 3->4 124 yd; 4->5 211 yd; 5->6 166 yd
 high,no,406,Stonetalon Mountains,9712531,42016,Gnomish Flying Machine,1,1051.58,138.50,108.90,2,0.0,97125310,path does not return to its start (walks straight back to point 0),last->0 183 yd
 high,no,406,Stonetalon Mountains,9712531,42016,Gnomish Flying Machine,1,1051.58,138.50,108.90,2,0.0,97125310,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3,4,5,6,7,8"
-high,no,1519,Stormwind City,9562680,51348,Stormwind Gryphon Rider,0,-8733.93,621.06,145.56,2,0.0,95626800,big jump between points,9->10 181 yd
 high,no,6455,Sunstrider Isle,9564825,15371,Sunstrider Guardian,530,10346.20,-6270.43,24.62,2,0.0,95648250,big jump between points,2->3 51 yd; 8->9 59 yd
 high,no,4075,Sunwell Plateau,48373,25371,Sunblade Dawn Priest,580,1778.32,840.75,36.42,2,0.0,483730,big jump between points,0->1 68 yd; 1->2 68 yd; 2->3 67 yd
 high,no,4075,Sunwell Plateau,48373,25371,Sunblade Dawn Priest,580,1778.32,840.75,36.42,2,0.0,483730,path does not return to its start (walks straight back to point 0),last->0 67 yd
@@ -910,27 +761,6 @@ high,no,4100,The Culling of Stratholme,88552,27734,Crypt Fiend,595,2546.07,1239.
 high,no,4720,The Lost Isles,9565755,36719,Pterrordax Scavenger,648,569.91,3106.56,17.68,2,0.0,95657550,path does not return to its start (walks straight back to point 0),last->0 57 yd
 high,no,4720,The Lost Isles,9565755,36719,Pterrordax Scavenger,648,569.91,3106.56,17.68,2,0.0,95657550,points off the navmesh (inside walls/objects or unreachable),"points 0,7"
 high,no,4720,The Lost Isles,9565755,36719,Pterrordax Scavenger,648,569.91,3106.56,17.68,2,0.0,95657550,points floating above the ground,"points 1,2,3,4,5,6,8,9"
-high,no,4720,The Lost Isles,9921583,39039,Gnomeregan Stealth Fighter,648,1748.40,2968.53,105.66,2,0.0,99215830,big jump between points,3->4 155 yd
-high,no,4720,The Lost Isles,9921584,39039,Gnomeregan Stealth Fighter,648,1574.36,3077.24,152.06,2,0.0,99215840,path far from spawn,nearest point 94 yd from spawn (path 99215840)
-high,no,4720,The Lost Isles,9921584,39039,Gnomeregan Stealth Fighter,648,1574.36,3077.24,152.06,2,0.0,99215840,big jump between points,1->2 153 yd; 6->7 152 yd; 7->8 232 yd; 9->10 232 yd
-high,no,4720,The Lost Isles,9921584,39039,Gnomeregan Stealth Fighter,648,1574.36,3077.24,152.06,2,0.0,99215840,path does not return to its start (walks straight back to point 0),last->0 158 yd
-high,no,4720,The Lost Isles,9921585,39039,Gnomeregan Stealth Fighter,648,1651.34,2982.78,56.30,2,0.0,99215850,path far from spawn,nearest point 32 yd from spawn (path 99215850)
-high,no,4720,The Lost Isles,9921585,39039,Gnomeregan Stealth Fighter,648,1651.34,2982.78,56.30,2,0.0,99215850,big jump between points,7->8 152 yd; 8->9 180 yd
-high,no,4720,The Lost Isles,9921586,39039,Gnomeregan Stealth Fighter,648,1635.56,2961.81,188.78,2,0.0,99215860,big jump between points,7->8 156 yd
-high,no,4720,The Lost Isles,9921587,39039,Gnomeregan Stealth Fighter,648,1956.77,3029.93,82.45,2,0.0,99215870,path far from spawn,nearest point 43 yd from spawn (path 99215870)
-high,no,4720,The Lost Isles,9921587,39039,Gnomeregan Stealth Fighter,648,1956.77,3029.93,82.45,2,0.0,99215870,big jump between points,2->3 219 yd; 3->4 177 yd; 7->8 169 yd
-high,no,4720,The Lost Isles,9921588,39039,Gnomeregan Stealth Fighter,648,2070.90,3038.85,90.22,2,0.0,99215880,big jump between points,4->5 160 yd; 12->13 166 yd
-high,no,4720,The Lost Isles,9921590,39039,Gnomeregan Stealth Fighter,648,1580.64,2962.65,78.26,2,0.0,99215900,big jump between points,0->1 297 yd
-high,no,4720,The Lost Isles,9921592,39039,Gnomeregan Stealth Fighter,648,1754.29,2977.37,119.56,2,0.0,99215920,path does not return to its start (walks straight back to point 0),last->0 156 yd
-high,no,4720,The Lost Isles,9921593,39039,Gnomeregan Stealth Fighter,648,1716.29,3116.59,58.17,2,0.0,99215930,path far from spawn,nearest point 87 yd from spawn (path 99215930)
-high,no,4720,The Lost Isles,9921593,39039,Gnomeregan Stealth Fighter,648,1716.29,3116.59,58.17,2,0.0,99215930,big jump between points,0->1 223 yd; 2->3 159 yd
-high,no,4720,The Lost Isles,9921593,39039,Gnomeregan Stealth Fighter,648,1716.29,3116.59,58.17,2,0.0,99215930,path does not return to its start (walks straight back to point 0),last->0 189 yd
-high,no,4720,The Lost Isles,9921594,39039,Gnomeregan Stealth Fighter,648,1740.16,2993.23,65.14,2,0.0,99215940,path far from spawn,nearest point 56 yd from spawn (path 99215940)
-high,no,4720,The Lost Isles,9921594,39039,Gnomeregan Stealth Fighter,648,1740.16,2993.23,65.14,2,0.0,99215940,big jump between points,3->4 207 yd; 4->5 207 yd
-high,no,4720,The Lost Isles,9921594,39039,Gnomeregan Stealth Fighter,648,1740.16,2993.23,65.14,2,0.0,99215940,path does not return to its start (walks straight back to point 0),last->0 150 yd
-high,no,4720,The Lost Isles,9921595,39039,Gnomeregan Stealth Fighter,648,1877.14,3031.84,138.17,2,0.0,99215950,big jump between points,4->5 304 yd; 5->6 210 yd; 9->10 200 yd
-high,no,4720,The Lost Isles,9921596,39039,Gnomeregan Stealth Fighter,648,1558.87,2892.93,51.68,2,0.0,99215960,big jump between points,1->2 187 yd; 6->7 168 yd
-high,no,4720,The Lost Isles,9921597,39039,Gnomeregan Stealth Fighter,648,1513.27,2905.24,159.93,2,0.0,99215970,big jump between points,3->4 175 yd
 high,no,3849,The Mechanar,83233,19735,Tempest-Forge Destroyer,554,275.52,52.40,25.39,2,0.0,832330,big jump between points,4->5 77 yd
 high,no,4265,The Nexus,126448,26716,Azure Warder,576,307.18,-101.59,-17.04,2,5.0,1264480,big jump between points,0->1 64 yd; 1->2 57 yd; 2->3 56 yd
 high,no,4265,The Nexus,126448,26716,Azure Warder,576,307.18,-101.59,-17.04,2,5.0,1264480,path does not return to its start (walks straight back to point 0),last->0 65 yd
@@ -952,14 +782,8 @@ high,no,3715,The Steamvault,12626,17800,Coilfang Myrmidon,545,-90.86,-364.71,-7.
 high,no,3715,The Steamvault,12679,21695,Tidal Surger,545,8.45,-247.87,-23.35,2,0.0,126790,big jump between points,0->1 51 yd
 high,no,3715,The Steamvault,12679,21695,Tidal Surger,545,8.45,-247.87,-23.35,2,0.0,126790,points off the navmesh (inside walls/objects or unreachable),points 0
 high,no,67,The Storm Peaks,88169,29518,Overseer Syra,571,6832.86,-1372.32,819.19,2,0.0,881690,big jump between points,20->21 62 yd; 43->44 51 yd
-high,no,67,The Storm Peaks,98028,29460,Frigid Proto-Drake,571,7133.43,-2118.79,811.76,2,0.0,980280,big jump between points,20->21 151 yd; 21->22 167 yd
 high,no,67,The Storm Peaks,98744,29469,Ice Steppe Rhino,571,7336.48,-1382.21,910.20,2,0.0,987440,big jump between points,4->5 54 yd
 high,no,67,The Storm Peaks,98793,29469,Ice Steppe Rhino,571,7260.41,-1475.84,916.79,2,0.0,987930,big jump between points,0->1 60 yd; 14->15 50 yd
-high,no,67,The Storm Peaks,101109,29753,Stormpeak Wyrm,571,7171.79,-1623.43,1024.39,2,0.0,1011090,big jump between points,4->5 153 yd; 5->6 167 yd; 6->7 197 yd; 7->8 207 yd; 8->9 192 yd
-high,no,67,The Storm Peaks,101112,29753,Stormpeak Wyrm,571,7325.55,-1146.47,1046.35,2,0.0,1011120,big jump between points,1->2 216 yd; 2->3 194 yd; 3->4 165 yd
-high,no,67,The Storm Peaks,101123,29753,Stormpeak Wyrm,571,7505.09,-1216.21,980.81,2,0.0,1011230,big jump between points,0->1 418 yd; 1->2 246 yd; 2->3 243 yd; 5->6 155 yd
-high,no,67,The Storm Peaks,101123,29753,Stormpeak Wyrm,571,7505.09,-1216.21,980.81,2,0.0,1011230,path does not return to its start (walks straight back to point 0),last->0 228 yd
-high,no,67,The Storm Peaks,101124,29753,Stormpeak Wyrm,571,7462.04,-1145.19,1073.34,2,0.0,1011240,big jump between points,1->2 154 yd; 6->7 195 yd; 8->9 206 yd
 high,no,67,The Storm Peaks,106336,29809,Son of Hodir,571,7273.66,-2895.49,824.01,2,0.0,1063360,big jump between points,0->1 113 yd
 high,no,67,The Storm Peaks,108779,29331,Sifreldar Runekeeper,571,6824.56,-1140.90,796.84,2,0.0,1087790,big jump between points,3->4 51 yd; 4->5 51 yd
 high,no,67,The Storm Peaks,113427,29625,Hyldsmeet Proto-Drake,571,7294.96,-438.92,1829.92,2,0.0,1134270,path far from spawn,nearest point 61 yd from spawn (path 1134270)
@@ -1022,16 +846,10 @@ high,no,5389,Tol Barad Peninsula,9565928,48286,Wellson Supply Boat,732,-94.25,20
 high,no,4922,Twilight Highlands,90031,46418,Lirastrasza,0,-4465.83,-4308.97,471.47,2,0.0,11321020,path far from spawn,nearest point 51 yd from spawn (path 11321020)
 high,no,4922,Twilight Highlands,197221,46418,Lirastrasza,0,-5184.30,-4694.41,455.22,2,0.0,11321020,path far from spawn,nearest point 48 yd from spawn (path 11321020)
 high,no,4922,Twilight Highlands,1121120,43394,Dragonmaw Warlock,0,-3946.35,-6447.92,15.64,2,0.0,11211200,path does not return to its start (walks straight back to point 0),last->0 83 yd
-high,no,4922,Twilight Highlands,1136058,49683,Wildhammer Stormtalon,0,-2801.11,-6514.63,312.57,2,0.0,11360580,big jump between points,1->2 164 yd
-high,no,4922,Twilight Highlands,1136137,49683,Wildhammer Stormtalon,0,-2788.45,-6528.02,239.46,2,0.0,11361370,path does not return to its start (walks straight back to point 0),last->0 164 yd
 high,no,4922,Twilight Highlands,1136140,49683,Wildhammer Stormtalon,0,-2859.74,-6432.79,259.22,2,0.0,11361400,big jump between points,1->2 173 yd
-high,no,4922,Twilight Highlands,1136149,49683,Wildhammer Stormtalon,0,-2855.96,-6435.41,207.52,2,0.0,11361490,path does not return to its start (walks straight back to point 0),last->0 191 yd
-high,no,4922,Twilight Highlands,1136211,49683,Wildhammer Stormtalon,0,-2621.32,-6450.18,245.07,2,0.0,11362110,path does not return to its start (walks straight back to point 0),last->0 199 yd
-high,no,4922,Twilight Highlands,1136222,49683,Wildhammer Stormtalon,0,-2621.32,-6450.18,245.07,2,0.0,11362220,path does not return to its start (walks straight back to point 0),last->0 199 yd
 high,no,4922,Twilight Highlands,1136230,49683,Wildhammer Stormtalon,0,-2832.54,-6504.27,221.08,2,0.0,11362300,big jump between points,1->2 179 yd
 high,no,4922,Twilight Highlands,1136230,49683,Wildhammer Stormtalon,0,-2832.54,-6504.27,221.08,2,0.0,11362300,path does not return to its start (walks straight back to point 0),last->0 161 yd
 high,no,4922,Twilight Highlands,1136233,49683,Wildhammer Stormtalon,0,-2719.14,-6399.05,259.22,2,0.0,11362330,big jump between points,1->2 165 yd
-high,no,4922,Twilight Highlands,1136234,49683,Wildhammer Stormtalon,0,-2868.89,-6349.18,245.07,2,0.0,11362340,path does not return to its start (walks straight back to point 0),last->0 178 yd
 high,no,4922,Twilight Highlands,8247191,43941,Dragonmaw Worker,0,-3933.97,-6358.70,29.86,2,0.0,82471910,path does not return to its start (walks straight back to point 0),last->0 58 yd
 high,no,4922,Twilight Highlands,8248728,50473,Earthen Ring Gryphon,0,-2555.89,-4953.94,150.82,2,0.0,82487280,points off the navmesh (inside walls/objects or unreachable),points 4
 high,no,4922,Twilight Highlands,8248728,50473,Earthen Ring Gryphon,0,-2555.89,-4953.94,150.82,2,0.0,82487280,points floating above the ground,"points 0,1,2,3,5,6,7,8,9,10,11,12"
@@ -1254,26 +1072,12 @@ high,no,4922,Twilight Highlands,8252262,51156,Obsidian Whelp Vehicle (DND),0,-54
 high,no,4922,Twilight Highlands,8252262,51156,Obsidian Whelp Vehicle (DND),0,-5416.50,-4798.14,113.45,2,0.0,82522620,path does not return to its start (walks straight back to point 0),last->0 141 yd
 high,no,4922,Twilight Highlands,8252262,51156,Obsidian Whelp Vehicle (DND),0,-5416.50,-4798.14,113.45,2,0.0,82522620,points off the navmesh (inside walls/objects or unreachable),"points 3,4,5"
 high,no,4922,Twilight Highlands,8252262,51156,Obsidian Whelp Vehicle (DND),0,-5416.50,-4798.14,113.45,2,0.0,82522620,points floating above the ground,"points 2,6,7,8,9,10"
-high,no,4922,Twilight Highlands,8252275,46088,Victor's Point Gryphon,0,-4476.59,-4691.79,168.96,2,0.0,82522750,path does not return to its start (walks straight back to point 0),last->0 288 yd
-high,no,4922,Twilight Highlands,8252286,46088,Victor's Point Gryphon,0,-4483.72,-4691.45,171.17,2,0.0,82522860,path does not return to its start (walks straight back to point 0),last->0 316 yd
 high,no,4922,Twilight Highlands,8252507,47482,"Jora ""Nobbly"" Wildwing",0,-4180.94,-5146.90,26.50,2,0.0,82525070,points off the navmesh (inside walls/objects or unreachable),"points 0,1,2,3,4,5,6,7,8,9,10,11"
-high,no,4922,Twilight Highlands,8252528,49683,Wildhammer Stormtalon,0,-2812.73,-6421.93,312.57,2,0.0,82525280,big jump between points,1->2 164 yd
-high,no,4922,Twilight Highlands,8252532,49683,Wildhammer Stormtalon,0,-2626.76,-6396.09,239.46,2,0.0,82525320,path far from spawn,nearest point 35 yd from spawn (path 82525320)
-high,no,4922,Twilight Highlands,8252532,49683,Wildhammer Stormtalon,0,-2626.76,-6396.09,239.46,2,0.0,82525320,path does not return to its start (walks straight back to point 0),last->0 164 yd
 high,no,4922,Twilight Highlands,8252534,49683,Wildhammer Stormtalon,0,-2712.38,-6529.56,259.22,2,0.0,82525340,big jump between points,1->2 173 yd
-high,no,4922,Twilight Highlands,8252537,49683,Wildhammer Stormtalon,0,-2757.79,-6314.80,207.52,2,0.0,82525370,path far from spawn,nearest point 45 yd from spawn (path 82525370)
-high,no,4922,Twilight Highlands,8252537,49683,Wildhammer Stormtalon,0,-2757.79,-6314.80,207.52,2,0.0,82525370,path does not return to its start (walks straight back to point 0),last->0 191 yd
-high,no,4922,Twilight Highlands,8252543,49683,Wildhammer Stormtalon,0,-2824.17,-6434.48,226.41,2,0.0,82525430,path far from spawn,nearest point 34 yd from spawn (path 82525430)
-high,no,4922,Twilight Highlands,8252546,49683,Wildhammer Stormtalon,0,-2815.07,-6408.62,239.91,2,0.0,82525460,path far from spawn,nearest point 31 yd from spawn (path 82525460)
-high,no,4922,Twilight Highlands,8252551,49683,Wildhammer Stormtalon,0,-2760.58,-6297.18,245.07,2,0.0,82525510,path does not return to its start (walks straight back to point 0),last->0 199 yd
-high,no,4922,Twilight Highlands,8252562,49683,Wildhammer Stormtalon,0,-2621.42,-6448.58,245.07,2,0.0,82525620,path does not return to its start (walks straight back to point 0),last->0 199 yd
 high,no,4922,Twilight Highlands,8252565,49683,Wildhammer Stormtalon,0,-2730.16,-6399.69,217.06,2,0.0,82525650,path far from spawn,nearest point 31 yd from spawn (path 82525650)
 high,no,4922,Twilight Highlands,8252566,49683,Wildhammer Stormtalon,0,-2822.21,-6516.97,221.08,2,0.0,82525660,big jump between points,1->2 179 yd
 high,no,4922,Twilight Highlands,8252566,49683,Wildhammer Stormtalon,0,-2822.21,-6516.97,221.08,2,0.0,82525660,path does not return to its start (walks straight back to point 0),last->0 161 yd
 high,no,4922,Twilight Highlands,8252569,49683,Wildhammer Stormtalon,0,-2797.01,-6379.89,259.22,2,0.0,82525690,big jump between points,1->2 165 yd
-high,no,4922,Twilight Highlands,8252570,49683,Wildhammer Stormtalon,0,-2892.90,-6473.93,245.07,2,0.0,82525700,path far from spawn,nearest point 50 yd from spawn (path 82525700)
-high,no,4922,Twilight Highlands,8252570,49683,Wildhammer Stormtalon,0,-2892.90,-6473.93,245.07,2,0.0,82525700,path does not return to its start (walks straight back to point 0),last->0 178 yd
-high,no,4922,Twilight Highlands,8252576,49683,Wildhammer Stormtalon,0,-2808.63,-6529.34,231.35,2,0.0,82525760,path far from spawn,nearest point 31 yd from spawn (path 82525760)
 high,no,4922,Twilight Highlands,8252668,47929,Obsidia,0,-5380.96,-4818.08,120.35,2,0.0,82526680,points off the navmesh (inside walls/objects or unreachable),"points 0,1"
 high,no,4273,Ulduar,136235,34085,Forge Construct,603,612.71,296.30,360.80,2,5.0,1362350,big jump between points,0->1 70 yd
 high,no,4273,Ulduar,136237,34085,Forge Construct,603,562.55,338.36,360.81,2,5.0,1362370,big jump between points,0->1 71 yd
@@ -8165,7 +7969,7 @@ low,no,215,Mulgore,9870021,14867,Jubjub,1,-1488.14,166.09,-7.77,0,0.0,0,animal s
 low,no,215,Mulgore,9870128,14868,Hornsley,1,-1632.29,94.20,-17.95,0,0.0,0,animal standing still,idle beast; check the area before making it wander
 low,no,215,Mulgore,9870129,14869,Pygmy Cockatrice,1,-1624.15,98.86,-17.95,0,0.0,0,animal standing still,idle beast; check the area before making it wander
 low,no,215,Mulgore,9870130,14869,Pygmy Cockatrice,1,-1625.64,90.16,-17.95,0,0.0,0,animal standing still,idle beast; check the area before making it wander
-medium,no,3518,Nagrand,7202,24222,Windy Cloud,530,-972.76,7128.15,38.02,2,0.0,72020,2-point path (paces back and forth),"path 72020, 193 yd apart"
+medium,no,3518,Nagrand,7202,24222,Windy Cloud,530,-972.76,7128.15,38.02,2,0.0,72020,path reverses at the end instead of looping,"path 72020, 4 points, no pause at the turning points"
 low,no,3518,Nagrand,8096,1412,Squirrel,530,-1841.75,7164.23,-79.11,1,10.0,0,wander area mostly off the navmesh,"5 of 8 edge points, radius 10"
 low,no,3518,Nagrand,59531,17128,Windroc,530,-1315.11,6349.94,35.94,0,0.0,0,animal standing still,idle beast; check the area before making it wander
 low,no,3518,Nagrand,59532,17128,Windroc,530,-1436.87,6457.13,30.70,0,0.0,0,animal standing still,idle beast; check the area before making it wander

@@ -80,7 +80,17 @@ compare.
    `--hostile` does the same for hostile humanoid camps (5+ chained within 30 yd, one in six walks,
    2026-12-09: 176 in Pandaria); `--maps 0,1,530,571` for friendly guard posts in older zones,
    skipping any camp with a walker of its faction within 60 yd (115). `--out` names the file.
-4. `mksql.py`: one `paths_<zone>.sql` per zone batch; generated rows carry a
+4. `flyfix.py` (2026-12-10): flying paths, which the audit only measures. Ground is the terrain
+   from the map files (max of each cell's corners, terrain holes skipped) or the navmesh surface
+   near the point; a path with a point 10+ yd under the terrain is indoors (caves, Ironforge,
+   overhangs) and only the navmesh counts. Each leg, the way back to point 0 included, must stay
+   4 yd up (less near a low point, so flyers still land; legs between two low points only stay
+   above the ground; swimming samples skipped); clipping legs get points every 25 yd lifted 6 yd
+   over the ground near them, points under the ground go 3 yd above it, legs over 150 yd are
+   split, and a spawn 15 yd off its own path moves onto it. Writes `flyfix.tsv` (feed it to
+   `mksql.py` as `fixes.tsv`). Building collision isn't read, so paths still clipping after 6
+   rounds (mostly Thundermar's gryphons among the town's buildings) are left for hand work.
+5. `mksql.py`: one `paths_<zone>.sql` per zone batch; generated rows carry a
    `-- generated (replace if real data turns up)` comment, sourced ones `-- from <source>`.
 
 `reports/path-audit.csv` is the state before the fixes, `reports/path-audit-remaining.csv`
