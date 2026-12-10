@@ -66,6 +66,8 @@ public:
             ChrommagusDoorGUID = 0;
             // Chormaggus
             ChromaggusGUID = 0;
+            ChromaggusRoomDoorGUID = 0;
+            ChromaggusExitDoorGUID = 0;
             NefarianDoorGUID = 0;
             // Nefarian
             LordVictorNefariusGUID = 0;
@@ -123,23 +125,33 @@ public:
                     else
                         EggList.push_back(go->GetGUID());
                     break;
-                case 175946: // Door
+                // The raid's own portcullises (TrinityCore's blackwing_lair.h ids). The old ids here (175946, 175185,
+                // 180424, 185483, 181125) were stand-ins spawned on top of them, so the real ones never opened.
+                case GO_PORTCULLIS_RAZORGORE:
                     RazorgoreDoorGUID = go->GetGUID();
                     HandleGameObject(0, GetBossState(BOSS_RAZORGORE) == DONE, go);
                     break;
-                case 175185: // Door
+                case GO_PORTCULLIS_VAELASTRASZ:
                     VaelastraszDoorGUID = go->GetGUID();
                     HandleGameObject(0, GetBossState(BOSS_VAELASTRAZ) == DONE, go);
                     break;
-                case 180424: // Door
+                case GO_PORTCULLIS_BROODLORD:
                     BroodlordDoorGUID = go->GetGUID();
                     HandleGameObject(0, GetBossState(BOSS_BROODLORD) == DONE, go);
                     break;
-                case 185483: // Door
+                case GO_PORTCULLIS_THREEDRAGONS:
                     ChrommagusDoorGUID = go->GetGUID();
                     HandleGameObject(0, GetBossState(BOSS_FIREMAW) == DONE && GetBossState(BOSS_EBONROC) == DONE && GetBossState(BOSS_FLAMEGOR) == DONE, go);
                     break;
-                case 181125: // Door
+                case GO_CHROMAGGUS_DOOR: // opened by the lever, or once Chromaggus is dead
+                    ChromaggusRoomDoorGUID = go->GetGUID();
+                    HandleGameObject(0, GetBossState(BOSS_CHROMAGGUS) == DONE, go);
+                    break;
+                case GO_PORTCULLIS_CHROMAGGUS:
+                    ChromaggusExitDoorGUID = go->GetGUID();
+                    HandleGameObject(0, GetBossState(BOSS_CHROMAGGUS) == DONE, go);
+                    break;
+                case GO_PORTCULLIS_NEFARIAN:
                     NefarianDoorGUID = go->GetGUID();
                     HandleGameObject(0, GetBossState(BOSS_CHROMAGGUS) == DONE, go);
                     break;
@@ -181,6 +193,9 @@ public:
                     HandleGameObject(ChrommagusDoorGUID, GetBossState(BOSS_FIREMAW) == DONE && GetBossState(BOSS_EBONROC) == DONE && GetBossState(BOSS_FLAMEGOR) == DONE);
                     break;
                 case BOSS_CHROMAGGUS:
+                    if (state == DONE)
+                        HandleGameObject(ChromaggusRoomDoorGUID, true);
+                    HandleGameObject(ChromaggusExitDoorGUID, state == DONE);
                     HandleGameObject(NefarianDoorGUID, state == DONE);
                     break;
                 case BOSS_NEFARIAN:
@@ -213,6 +228,7 @@ public:
                 case DATA_EBONROC:                return EbonrocGUID;
                 case DATA_FLAMEGOR:               return FlamegorGUID;
                 case DATA_CHROMAGGUS:             return ChromaggusGUID;
+                case DATA_GO_CHROMAGGUS_DOOR:     return ChromaggusRoomDoorGUID;
                 case DATA_LORD_VICTOR_NEFARIUS:   return LordVictorNefariusGUID;
                 case DATA_NEFARIAN:               return NefarianGUID;
             }
@@ -319,6 +335,8 @@ public:
         uint64 FiremawGUID;
         uint64 EbonrocGUID;
         uint64 FlamegorGUID;
+        uint64 ChromaggusRoomDoorGUID;
+        uint64 ChromaggusExitDoorGUID;
         uint64 ChrommagusDoorGUID;
 
         // Chormaggus
