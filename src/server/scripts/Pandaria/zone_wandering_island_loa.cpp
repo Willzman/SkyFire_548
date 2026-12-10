@@ -90,15 +90,16 @@ class npc_nourished_yak : public CreatureScript
                 {
                     IntroTimer = 2500;
 
-                    // The Singing Pools -> Dai-Lo Farmstead
-                    if (me->GetAreaId() == 5826)
-                        waypointToEject = 24;
-                    // Dai-Lo Farmstead -> Temple
-                    else if (me->GetAreaId() == 5881) // Ferme Dai-Lo
-                        waypointToEject = 22;
-                    // Epave -> Temple
-                    else if (me->GetAreaId() == 5833) // New Allies quest Carraige
-                        waypointToEject = 18;
+                    // Each ride has its own yak, summoned with its cart by the cart's click spell
+                    // (107784, 108933, 114453). The last two routes were generated on the navmesh
+                    // (sql 2026_12_10_world_wandering_isle_carts.sql): drop the rider at their end.
+                    switch (me->GetEntry())
+                    {
+                        case 57207: waypointToEject = 24; break; // The Singing Pools -> Dai-Lo Farmstead
+                        case 59498: waypointToEject = 24; break; // Dai-Lo Farmstead -> Temple of Five Dawns
+                        case 57742: waypointToEject = 26; break; // Wreck of the Skyseeker -> Temple of Five Dawns
+                        default: break;
+                    }
                 }
                 else
                     IntroTimer = 0;
