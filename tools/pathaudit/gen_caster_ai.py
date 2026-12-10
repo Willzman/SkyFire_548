@@ -2,8 +2,11 @@
 """gen_caster_ai.py: SmartAI for Pandaria creatures that have spells in spell1-8 but no AI (script-audit 'spells').
 Every spell is read from the client DBCs (Spell, SpellMisc, SpellEffect, SpellCastTimes, SpellCooldowns, SpellRange,
 SpellDuration) and sorted by what it does; spells the generator can't place are skipped and listed.
-Output: TSV plan (stdout) and per-zone SQL bodies in sql_casters/<zone>.sql."""
-import csv, os, struct, collections, common as K
+Output: TSV plan (caster-plan.tsv) and per-zone SQL bodies in sql_casters/<zone>.sql.
+With --old: every other map (older continents and instances) instead of Pandaria; output caster-plan-old.tsv and
+sql_casters_old/."""
+import csv, os, struct, sys, collections, common as K
+OLD = '--old' in sys.argv
 D = K.DATA + '/dbc/'
 def fl(v): return struct.unpack('<f', struct.pack('<I', v & 0xffffffff))[0]
 sp, SS = K.dbc(D + 'Spell.dbc')
@@ -30,9 +33,19 @@ BUFF_AURA = {4, 8, 13, 15, 22, 29, 31, 69, 79, 99, 101, 133, 138, 140, 157, 189,
 BAD_WORDS = ('DND', 'DNT', 'zz', 'Test', 'TEST', 'Visual', 'Cosmetic', 'Dummy', 'Credit', 'Bunny', 'Ride', 'Summon',
              'Teleport', 'Transform', 'Blink', 'Kill', 'Quest', 'Despawn', 'Feign', 'Phase', 'Achievement', 'Trigger')
 
+# Taunts, travel forms and flavour auras: an NPC would stand around in them or taunt a player for nothing.
+SKIP_NAMES = {'Growl', 'Taunt', 'Mocking Blow', 'Levitate', 'Slow Fall', 'Swift Flight Form', 'Ghost Wolf', 'Cat Form',
+              'Bear Form', 'Invisibility', 'Read Scroll', 'Strangulating', 'Webs', 'Scarlet Illusion', 'Time Cloak',
+              'Water Bubble Head', 'Winter Wolf', "Bambina's Vengeance", 'Back In The Game', 'Might of Lordaeron',
+              'Spiritual Immunity', 'Raise Lava (Splash)', 'Worry', 'Casting Doubt', 'Losing Patience', 'Sprint', 'Dash'}
+# --old: creatures whose spells belong to a scripted scene or encounter (Hyjal Ragnaros, Dragon Soul / End Time /
+# Hour of Twilight helpers, Occu'thar's eyes, Alexstrasza, spirit guides, Pit of Saron captives).
+SKIP_ENTRIES = {40793, 41634, 56259, 58226, 54550, 57387, 52428, 56372, 61560, 49818, 45066, 45067, 37584, 37587, 37588}
+
 def classify(s):
     n = name.get(s)
     if not n: return None, 'not in client'
+    if n in SKIP_NAMES: return None, 'skipped (%s)' % n
     if any(w in n for w in BAD_WORDS): return None, 'utility (%s)' % n
     m = misc.get(s)
     if not m: return None, 'no SpellMisc'
@@ -61,7 +74,7 @@ def classify(s):
     return dict(spell=s, name=n, kind=kind, cast=c, cd=cd.get(s, 0), range=r, dur=d), None
 
 # Pandaria creatures from the audit
-rows = [r for r in csv.reader(open('script-audit.csv')) if len(r) > 9 and r[1] == 'spells' and K.PANDARIA(int(r[2]))]
+rows = [r for r in csv.reader(open('script-audit.csv')) if len(r) > 9 and r[1] == 'spells' and K.PANDARIA(int(r[2])) != OLD]
 entries = {}
 for r in rows:
     entries.setdefault(int(r[5]), r)
@@ -71,7 +84,7 @@ out = collections.defaultdict(list)
 plan = []
 for e in sorted(entries):
     t = tmpl[e]
-    if t[2] or t[3] or e in (5925, 61029, 59738, 61245, 64618, 55659, 54984): continue  # player summons
+    if t[2] or t[3] or e in (5925, 61029, 59738, 61245, 64618, 55659, 54984) or e in SKIP_ENTRIES: continue  # player summons, scenes
     zone = entries[e][4] or entries[e][3]
     spells = [int(v) for v in t[5:13] if v != '0']
     acts, skipped = [], []
@@ -121,16 +134,17 @@ for e in sorted(entries):
         sql.append("(%d, 0, %d, 0, %d, 0, 100, 0, %d, %d, %d, %d, 0, %d, %d, 0, 0, 0, 0, 0, %d, 0, 0, 0, 0, 0, 0, 0, '%s')" % (e, sid, et, p1, p2, p3, p4, act, s, tgt, comment.replace("''", "'").replace("'", "''")))
     out[zone].append((e, t[1], sql))
 
-os.makedirs('sql_casters', exist_ok=True)
+OUTDIR = 'sql_casters_old' if OLD else 'sql_casters'
+os.makedirs(OUTDIR, exist_ok=True)
 for z, items in out.items():
-    with open('sql_casters/%s.sql' % z.replace(' ', '_').replace("'", ''), 'w') as f:
+    with open(OUTDIR + '/%s.sql' % z.replace(' ', '_').replace("'", ''), 'w') as f:
         for e, n, sql in items:
             f.write('-- %d %s\n' % (e, n))
             f.write("UPDATE `creature_template` SET `AIName` = 'SmartAI' WHERE `entry` = %d AND `AIName` = '' AND `ScriptName` = '';\n" % e)
             f.write("DELETE FROM `smart_scripts` WHERE `entryorguid` = %d AND `source_type` = 0;\n" % e)
             f.write('INSERT INTO `smart_scripts` (`entryorguid`, `source_type`, `id`, `link`, `event_type`, `event_phase_mask`, `event_chance`, `event_flags`, `event_param1`, `event_param2`, `event_param3`, `event_param4`, `event_param5`, `action_type`, `action_param1`, `action_param2`, `action_param3`, `action_param4`, `action_param5`, `action_param6`, `target_type`, `target_param1`, `target_param2`, `target_param3`, `target_x`, `target_y`, `target_z`, `target_o`, `comment`) VALUES\n')
             f.write(',\n'.join(sql) + ';\n\n')
-w = csv.writer(open('caster-plan.tsv', 'w'), delimiter='\t')
+w = csv.writer(open('caster-plan-old.tsv' if OLD else 'caster-plan.tsv', 'w'), delimiter='\t')
 w.writerow(['entry', 'name', 'zone', 'actions', 'skipped'])
 for p in plan: w.writerow(p)
 print(len(plan), 'creatures;', sum(1 for p in plan if p[3]), 'get AI;', sum(len(v) for v in out.values()), 'written')

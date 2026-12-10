@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- About 550 creatures across Azeroth, Outland, Northrend and the older dungeons and raids now use their spells in combat instead of only meleeing.
 - Sunsong Ranch crops can now come up with problems (crows, bugs, weeds, dry soil and more) that you fix with a click, and sometimes come up Plump or Bursting for a bigger harvest. In The Mariner's Revenge you can sail the Mist-Hopper Jr. and harpoon Jiao, and in Do a Barrel Roll! you can roll kegs down into the Osul camp. Tear It Up's supply drops are now visible.
 
 ## 2026-12-09
