@@ -135,7 +135,10 @@ public:
 //  - Parched EZ-Gro Green Cabbage (59987): click it with the Rusty Watering Can in your bags, or use the can next
 //    to it: credit 59987 (Learn and Grow III); it is ripe a few seconds later.
 //  - Other crops ripen after CROP_GROW_TIME instead of "the next day" (plots are shared world creatures and are
-//    not saved across restarts). The daily problems (parched, infested, weeds...) are not done.
+//    not saved across restarts).
+//  - Crop problems: halfway through growing, a crop may come up Alluring (crows), Infested, Parched, Runty, Smothered,
+//    Tangled, Wiggling (worms) or Wild (weeds). It stops growing until its owner clicks it (Parched needs the Rusty
+//    Watering Can). Some ripe crops come up Plump (double harvest) or Bursting (triple). Chances are our choice.
 //  - Click a ripe crop to harvest it: 5 of the crop (1 EZ-Gro Green Cabbage) and the harvest credit
 //    (e.g. 66907 Harvest Juicycrunch Carrots Credit); the plot is untilled again for anyone.
 //  - A plot left tilled and unplanted for 10 minutes, or a ripe crop left for 2 hours, goes back to untilled.
@@ -161,7 +164,61 @@ namespace SunsongFarm
         STATE_PARCHED,
         STATE_GROWING,
         STATE_RIPE,
+        STATE_PROBLEM,
     };
+
+    enum Problems
+    {
+        PROBLEM_ALLURING, PROBLEM_INFESTED, PROBLEM_PARCHED, PROBLEM_RUNTY, PROBLEM_SMOTHERED, PROBLEM_TANGLED,
+        PROBLEM_WIGGLING, PROBLEM_WILD, MAX_PROBLEMS
+    };
+
+    uint32 const PROBLEM_CHANCE   = 35;   // % of crops that get a problem
+    uint32 const PLUMP_CHANCE     = 15;   // % of ripe crops that are Plump (x2)
+    uint32 const BURSTING_CHANCE  = 5;    // % that are Bursting (x3)
+
+    char const* const ProblemFixText[MAX_PROBLEMS] =
+    {
+        "<You shoo the crows away from the crop.>",
+        "<You pick the bugs off the leaves.>",
+        "<You water the dry soil.>",
+        "<You loosen the soil around the runty sprout.>",
+        "<You pull away the weeds smothering the crop.>",
+        "<You untangle the vines.>",
+        "<You pull the worms out of the soil.>",
+        "<You pull up the wild weeds.>",
+    };
+
+    // Per ripe crop: the problem templates (in Problems order), then Plump and Bursting (world_dev names).
+    struct CropVariants
+    {
+        uint32 Ripe;
+        uint32 Problem[MAX_PROBLEMS];
+        uint32 Plump;
+        uint32 Bursting;
+    };
+
+    CropVariants const Variants[] =
+    {
+        { 58567, { 60070, 60026, 58565, 60218, 60181, 60270, 60029, 60207 }, 60113, 63157 }, // Green Cabbage
+        { 63154, { 63147, 63145, 63144, 63150, 63148, 63151, 63146, 63149 }, 63156, 63158 }, // Juicycrunch Carrot
+        { 63165, { 63159, 63162, 63163, 63166, 63167, 63168, 63169, 63170 }, 63164, 63160 }, // Scallions
+        { 63185, { 63178, 63182, 63183, 63186, 63187, 63188, 63189, 63190 }, 63184, 63180 }, // Mogu Pumpkin
+        { 63229, { 63222, 63226, 63227, 63230, 63231, 63232, 63233, 63234 }, 63228, 63223 }, // Red Blossom Leek
+        { 63250, { 63243, 63247, 63248, 63251, 63252, 63253, 63254, 63255 }, 63249, 63245 }, // Pink Turnip
+        { 63265, { 63259, 63262, 63263, 63267, 63268, 63269, 63270, 63271 }, 63264, 63260 }, // White Turnip
+        { 66085, { 66079, 66082, 66083, 66086, 66087, 66088, 66089, 66090 }, 66084, 66080 }, // Witchberries
+        { 66113, { 66107, 66110, 66111, 66114, 66115, 66116, 66117, 66118 }, 66112, 66108 }, // Jade Squash
+        { 66129, { 66122, 66125, 66127, 66130, 66131, 66132, 66133, 66134 }, 66128, 66123 }, // Striped Melon
+    };
+
+    CropVariants const* FindVariants(uint32 ripe)
+    {
+        for (CropVariants const& v : Variants)
+            if (v.Ripe == ripe)
+                return &v;
+        return nullptr;
+    }
 
     uint32 const CROP_GROW_TIME   = 10 * MINUTE * IN_MILLISECONDS;
     uint32 const EZ_GRO_GROW_TIME = 5 * IN_MILLISECONDS;
@@ -210,7 +267,7 @@ public:
 
     struct npc_sunsong_farm_plotAI : public ScriptedAI
     {
-        npc_sunsong_farm_plotAI(Creature* creature) : ScriptedAI(creature), state(SunsongFarm::STATE_UNTILLED), ownerGuid(0), crop(nullptr), timer(0)
+        npc_sunsong_farm_plotAI(Creature* creature) : ScriptedAI(creature), state(SunsongFarm::STATE_UNTILLED), ownerGuid(0), crop(nullptr), timer(0), problem(0), halfway(false), yield(1)
         {
             SetClickable();
         }
@@ -240,7 +297,10 @@ public:
             if (crop->PlantSpell == SPELL_PLANT_EZ_GRO)
                 SetState(STATE_PARCHED, NPC_PARCHED_EZ_GRO, 0);
             else
-                SetState(STATE_GROWING, crop->Growing, CROP_GROW_TIME);
+            {
+                halfway = false;
+                SetState(STATE_GROWING, crop->Growing, CROP_GROW_TIME / 2);
+            }
         }
 
         // Rusty Watering Can used next to the plot (spell_sunsong_rusty_watering_can).
@@ -267,10 +327,22 @@ public:
                     if (player->GetGUID() == ownerGuid && player->HasItemCount(ITEM_RUSTY_WATERING_CAN))
                         Water();
                     break;
+                case STATE_PROBLEM:
+                    if (player->GetGUID() != ownerGuid || !crop)
+                        break;
+                    if (problem == PROBLEM_PARCHED && !player->HasItemCount(ITEM_RUSTY_WATERING_CAN))
+                    {
+                        me->MonsterTextEmote("<The soil is bone dry. You need your Rusty Watering Can.>", player);
+                        break;
+                    }
+                    me->MonsterTextEmote(ProblemFixText[problem], player);
+                    halfway = true;
+                    SetState(STATE_GROWING, crop->Growing, CROP_GROW_TIME / 2);
+                    break;
                 case STATE_RIPE:
                     if (player->GetGUID() == ownerGuid && crop)
                     {
-                        player->AddItem(crop->Item, crop->Count);
+                        player->AddItem(crop->Item, crop->Count * yield);
                         if (crop->HarvestCredit)
                             player->KilledMonsterCredit(crop->HarvestCredit);
                         ResetPlot();
@@ -298,10 +370,33 @@ public:
             switch (state)
             {
                 case STATE_GROWING:
-                    SetState(STATE_RIPE, crop->Ripe, RIPE_TIMEOUT);
+                {
+                    CropVariants const* variants = FindVariants(crop->Ripe);
+                    if (!halfway && crop->PlantSpell != SPELL_PLANT_EZ_GRO)
+                    {
+                        halfway = true;
+                        if (variants && urand(1, 100) <= PROBLEM_CHANCE)
+                        {
+                            problem = urand(0, MAX_PROBLEMS - 1);
+                            SetState(STATE_PROBLEM, variants->Problem[problem], RIPE_TIMEOUT);
+                        }
+                        else
+                            timer = CROP_GROW_TIME / 2;
+                        break;
+                    }
+                    uint32 roll = urand(1, 100);
+                    yield = 1;
+                    uint32 entry = crop->Ripe;
+                    if (variants && roll <= BURSTING_CHANCE)
+                        yield = 3, entry = variants->Bursting;
+                    else if (variants && roll <= BURSTING_CHANCE + PLUMP_CHANCE)
+                        yield = 2, entry = variants->Plump;
+                    SetState(STATE_RIPE, entry, RIPE_TIMEOUT);
                     break;
+                }
                 case STATE_TILLED:
                 case STATE_RIPE:
+                case STATE_PROBLEM:
                     ResetPlot();
                     break;
                 default:
@@ -314,6 +409,9 @@ public:
         uint64 ownerGuid;
         SunsongFarm::Crop const* crop;
         uint32 timer;
+        uint32 problem;
+        bool halfway;
+        uint32 yield;
 
         void Water()
         {
@@ -323,6 +421,7 @@ public:
 
             if (Player* player = ObjectAccessor::GetPlayer(*me, ownerGuid))
                 player->KilledMonsterCredit(CREDIT_EZ_GRO_WATERED);
+            halfway = true;
             SetState(STATE_GROWING, crop->Growing, EZ_GRO_GROW_TIME);
         }
 
@@ -330,6 +429,8 @@ public:
         {
             ownerGuid = 0;
             crop = nullptr;
+            yield = 1;
+            halfway = false;
             SetState(SunsongFarm::STATE_UNTILLED, SunsongFarm::NPC_UNTILLED_SOIL, 0);
         }
 

@@ -28,6 +28,8 @@
 #include "TemporarySummon.h"
 #include "MoveSplineInit.h"
 #include <iterator>
+#include <list>
+#include "Vehicle.h"
 #include <set>
 #include <vector>
 
@@ -1095,6 +1097,235 @@ public:
     }
 };
 
+// The Mariner's Revenge (31190): the Mist-Hopper Jr. (64350, at Soggy's dock) is a boat you steer, with its Harpoon
+// Cannon accessory (64235). Its Harpoon Cannon (125243, client spell) fires Harpoon (125245); a harpoon landing on Jiao
+// counts for the side it lands on. MADE UP: how the hits are counted; the boat, cannon and spells are the client's.
+class npc_madeup_mist_hopper : public CreatureScript
+{
+public:
+    npc_madeup_mist_hopper() : CreatureScript("npc_madeup_mist_hopper") { }
+
+    struct npc_madeup_mist_hopperAI : public ScriptedAI
+    {
+        npc_madeup_mist_hopperAI(Creature* creature) : ScriptedAI(creature) { }
+
+        // Back to the dock once the captain gets off.
+        void PassengerBoarded(Unit* passenger, int8 /*seatId*/, bool apply) override
+        {
+            if (!apply && passenger->GetTypeId() == TypeID::TYPEID_PLAYER)
+                me->DespawnOrUnsummon(3000);
+        }
+
+        void UpdateAI(uint32 /*diff*/) override { }
+    };
+
+    CreatureAI* GetAI(Creature* creature) const override
+    {
+        return new npc_madeup_mist_hopperAI(creature);
+    }
+};
+
+class spell_madeup_mist_hopper_harpoon : public SpellScriptLoader
+{
+public:
+    spell_madeup_mist_hopper_harpoon() : SpellScriptLoader("spell_madeup_mist_hopper_harpoon") { }
+
+    class spell_madeup_mist_hopper_harpoon_SpellScript : public SpellScript
+    {
+        PrepareSpellScript(spell_madeup_mist_hopper_harpoon_SpellScript);
+
+        void HandleDummy(SpellEffIndex /*effIndex*/)
+        {
+            WorldLocation const* dest = GetHitDest();
+            Unit* caster = GetOriginalCaster() ? GetOriginalCaster() : GetCaster();
+            if (!dest || !caster)
+                return;
+            Player* player = caster->GetCharmerOrOwnerPlayerOrPlayerItself();
+            if (!player && caster->GetVehicleKit())
+                if (Unit* driver = caster->GetVehicleKit()->GetPassenger(2))
+                    player = driver->ToPlayer();
+            Creature* jiao = caster->FindNearestCreature(63330, 200.0f);
+            if (!player || !jiao || jiao->GetExactDist2d(dest->GetPositionX(), dest->GetPositionY()) > 30.0f)
+                return;
+
+            float angle = Position::NormalizeOrientation(jiao->GetRelativeAngle(dest->GetPositionX(), dest->GetPositionY()));
+            uint32 credit = 64230;                                              // stern
+            if (angle < float(M_PI) / 4 || angle > 7 * float(M_PI) / 4)
+                credit = 64222;                                                 // bow
+            else if (angle < 3 * float(M_PI) / 4)
+                credit = 64228;                                                 // port
+            else if (angle > 5 * float(M_PI) / 4)
+                credit = 64229;                                                 // starboard
+            GiveCredit(player, 31190, credit);
+        }
+
+        void Register() override
+        {
+            OnEffectHit += SpellEffectFn(spell_madeup_mist_hopper_harpoon_SpellScript::HandleDummy, EFFECT_1, SPELL_EFFECT_DUMMY);
+        }
+    };
+
+    SpellScript* GetSpellScript() const override
+    {
+        return new spell_madeup_mist_hopper_harpoon_SpellScript();
+    }
+};
+
+// Do a Barrel Roll! (30991): take a keg from the pile by Lao-Chin (60553); you steer the Keg Bomb (60552) down the
+// hill and Ignite Keg (120842, its own spell) blows it up 3 seconds later, killing the Osul it rolls into. MADE UP:
+// the control and the blast are ours (the client's Keg Detonation is cast for the look).
+namespace MadeUp
+{
+    enum KegRoll
+    {
+        QUEST_BARREL_ROLL       = 30991,
+        NPC_KEG_BOMB            = 60552,
+        NPC_OSUL_INVADER        = 60455,
+        NPC_OSUL_TREELAUNCHER   = 60483,
+        SPELL_KEG_DETONATION    = 120843,
+        ACTION_IGNITE           = 1,
+    };
+}
+
+class npc_madeup_keg_pile : public CreatureScript
+{
+public:
+    npc_madeup_keg_pile() : CreatureScript("npc_madeup_keg_pile") { }
+
+    bool OnGossipHello(Player* player, Creature* creature) override
+    {
+        if (player->GetQuestStatus(QUEST_BARREL_ROLL) != QUEST_STATUS_INCOMPLETE || player->GetCharm() || player->GetVehicle())
+            return false;
+        player->PrepareGossipMenu(creature, creature->GetCreatureTemplate()->GossipMenuId, true);
+        player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Take a keg and roll it down the hill.", GOSSIP_SENDER_MADEUP, 1);
+        player->SendPreparedGossip(creature);
+        return true;
+    }
+
+    bool OnGossipSelect(Player* player, Creature* creature, uint32 sender, uint32 /*action*/) override
+    {
+        if (sender != GOSSIP_SENDER_MADEUP)
+            return false;
+        player->CLOSE_GOSSIP_MENU();
+        if (player->GetCharm() || player->GetVehicle())
+            return true;
+        if (TempSummon* keg = player->SummonCreature(NPC_KEG_BOMB, creature->GetPositionX() - 3.0f, creature->GetPositionY() + 3.0f, creature->GetPositionZ(),
+            creature->GetAngle(3000.0f, 2925.0f), TempSummonType::TEMPSUMMON_TIMED_DESPAWN, 90 * IN_MILLISECONDS))
+        {
+            keg->SetLevel(player->getLevel());
+            keg->setFaction(player->getFaction());
+            if (!keg->SetCharmedBy(player, CHARM_TYPE_POSSESS))
+                keg->DespawnOrUnsummon();
+            else
+                creature->MonsterTextEmote("<Roll the keg down to the Osul camp, then use Ignite Keg.>", player);
+        }
+        return true;
+    }
+};
+
+class npc_madeup_keg_bomb : public CreatureScript
+{
+public:
+    npc_madeup_keg_bomb() : CreatureScript("npc_madeup_keg_bomb") { }
+
+    struct npc_madeup_keg_bombAI : public ScriptedAI
+    {
+        npc_madeup_keg_bombAI(Creature* creature) : ScriptedAI(creature), fuse(0), wasCharmed(false), done(false) { }
+
+        uint32 fuse;
+        bool wasCharmed, done;
+
+        void Reset() override { }
+        void AttackStart(Unit* /*who*/) override { }
+        void MoveInLineOfSight(Unit* /*who*/) override { }
+
+        void OnCharmed(bool apply) override
+        {
+            if (apply)
+                wasCharmed = true;
+            else if (!done)
+            {
+                done = true;
+                me->DespawnOrUnsummon(500);
+            }
+        }
+
+        void DoAction(int32 action) override
+        {
+            if (action == ACTION_IGNITE && !fuse && !done)
+            {
+                fuse = 3000;
+                me->MonsterTextEmote("<The fuse hisses!>", me->GetCharmerOrOwnerPlayerOrPlayerItself());
+            }
+        }
+
+        void UpdateAI(uint32 diff) override
+        {
+            if (!fuse || done)
+                return;
+            if (fuse > diff)
+            {
+                fuse -= diff;
+                return;
+            }
+            fuse = 0;
+            done = true;
+
+            Player* player = me->GetCharmerOrOwnerPlayerOrPlayerItself();
+            me->CastSpell(me, SPELL_KEG_DETONATION, true);
+            if (player)
+            {
+                std::list<Creature*> targets;
+                me->GetCreatureListWithEntryInGrid(targets, NPC_OSUL_INVADER, 12.0f);
+                me->GetCreatureListWithEntryInGridAppend(targets, NPC_OSUL_TREELAUNCHER, 12.0f);
+                for (Creature* target : targets)
+                {
+                    if (!target->IsAlive())
+                        continue;
+                    target->LowerPlayerDamageReq(target->GetHealth());
+                    target->SetLootRecipient(player);
+                    me->DealDamage(target, target->GetHealth(), nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_FIRE);
+                }
+                me->RemoveCharmedBy(player);
+            }
+            me->DespawnOrUnsummon(1000);
+        }
+    };
+
+    CreatureAI* GetAI(Creature* creature) const override
+    {
+        return new npc_madeup_keg_bombAI(creature);
+    }
+};
+
+class spell_madeup_ignite_keg : public SpellScriptLoader
+{
+public:
+    spell_madeup_ignite_keg() : SpellScriptLoader("spell_madeup_ignite_keg") { }
+
+    class spell_madeup_ignite_keg_SpellScript : public SpellScript
+    {
+        PrepareSpellScript(spell_madeup_ignite_keg_SpellScript);
+
+        void HandleAfterCast()
+        {
+            if (Creature* keg = GetCaster()->ToCreature())
+                if (keg->GetEntry() == NPC_KEG_BOMB && keg->AI())
+                    keg->AI()->DoAction(ACTION_IGNITE);
+        }
+
+        void Register() override
+        {
+            AfterCast += SpellCastFn(spell_madeup_ignite_keg_SpellScript::HandleAfterCast);
+        }
+    };
+
+    SpellScript* GetSpellScript() const override
+    {
+        return new spell_madeup_ignite_keg_SpellScript();
+    }
+};
+
 void AddSC_pandaria_madeup_quests()
 {
     new npc_madeup_quest_talker();
@@ -1108,4 +1339,9 @@ void AddSC_pandaria_madeup_quests()
     new spell_madeup_throw_ball();
     new spell_madeup_feed_hatchling();
     new spell_madeup_yak_lasso();
+    new npc_madeup_mist_hopper();
+    new spell_madeup_mist_hopper_harpoon();
+    new npc_madeup_keg_pile();
+    new npc_madeup_keg_bomb();
+    new spell_madeup_ignite_keg();
 }
