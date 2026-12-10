@@ -484,6 +484,7 @@ void AddSC_moonglade();
 void AddSC_mulgore();
 void AddSC_silithus();
 void AddSC_tanaris();
+void AddSC_tanaris_rocket_rescue();
 void AddSC_uldum();
 void AddSC_deepholm();
 void AddSC_teldrassil();
@@ -1476,6 +1477,7 @@ void AddKalimdorScripts()
     AddSC_mulgore();
     AddSC_silithus();
     AddSC_tanaris();
+    AddSC_tanaris_rocket_rescue();
     AddSC_uldum();
     AddSC_deepholm();
     AddSC_teldrassil();
