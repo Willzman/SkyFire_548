@@ -263,7 +263,6 @@ DELETE FROM `spell_area` WHERE `spell` = 70661 AND `area` = 4778 AND `quest_star
 DELETE FROM `spell_area` WHERE `spell` = 70678 AND `area` = 4778 AND `quest_start` = 14031 AND `aura_spell` = 0 AND `racemask` = 0 AND `gender` = 2;
 DELETE FROM `spell_area` WHERE `spell` = 70680 AND `area` = 4778 AND `quest_start` = 14031 AND `aura_spell` = 0 AND `racemask` = 0 AND `gender` = 2;
 DELETE FROM `spell_area` WHERE `spell` = 70681 AND `area` = 4778 AND `quest_start` = 14031 AND `aura_spell` = 0 AND `racemask` = 0 AND `gender` = 2;
-DELETE FROM `spell_area` WHERE `spell` = 72002 AND `area` = 4720 AND `quest_start` = 24868 AND `aura_spell` = 0 AND `racemask` = 0 AND `gender` = 2;
 DELETE FROM `spell_area` WHERE `spell` = 73090 AND `area` = 4720 AND `quest_start` = 24958 AND `aura_spell` = 0 AND `racemask` = 0 AND `gender` = 2;
 DELETE FROM `spell_area` WHERE `spell` = 73616 AND `area` = 4720 AND `quest_start` = 25110 AND `aura_spell` = 0 AND `racemask` = 0 AND `gender` = 2;
 DELETE FROM `spell_area` WHERE `spell` = 73893 AND `area` = 4952 AND `quest_start` = 25207 AND `aura_spell` = 0 AND `racemask` = 0 AND `gender` = 2;
@@ -278,7 +277,6 @@ INSERT INTO `spell_area` (`spell`, `area`, `quest_start`, `quest_end`, `aura_spe
 (70678, 4778, 14031, 14031, 0, 0, 2, 1, 74, 11),
 (70680, 4778, 14031, 14031, 0, 0, 2, 1, 74, 11),
 (70681, 4778, 14031, 14031, 0, 0, 2, 1, 74, 11),
-(72002, 4720, 24868, 24868, 0, 0, 2, 1, 74, 11),
 (73090, 4720, 24958, 25023, 0, 0, 2, 1, 66, 1),
 (73616, 4720, 25110, 25184, 0, 0, 2, 1, 64, 9),
 (73893, 4952, 25207, 25266, 0, 0, 2, 1, 66, 11),
