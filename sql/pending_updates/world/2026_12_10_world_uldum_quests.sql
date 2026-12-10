@@ -208,6 +208,8 @@ INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`link`,`event_type
 (50409,0,1,0,0,0,100,0,3000,3500,11000,11500,0,11,93473,0,0,0,0,0,2,0,0,0,0,0,0,0,'Mysterious Camel Figurine - In Combat - Cast \'Sandstorm\''),
 (51217,0,0,0,9,0,100,0,0,8,12000,12500,0,11,86695,0,0,0,0,0,1,0,0,0,0,0,0,0,'Cavorting Pygmy - Within 0-8 Range - Cast \'Whirlwind\''),
 (51217,0,1,0,0,0,100,0,5000,5000,14500,16900,0,11,86699,0,0,0,0,0,2,0,0,0,0,0,0,0,'Cavorting Pygmy - In Combat - Cast \'Shockwave\''),
+(51217,0,2,3,8,0,100,0,93753,0,0,0,0,33,51188,0,0,0,0,0,7,0,0,0,0,0,0,0,'Cavorting Pygmy - On Spellhit Sullah''s Pygmy Pen - Quest Credit Captured Pygmy Kill Credit (Unlimited Potential; kept from our data)'),
+(51217,0,3,0,61,0,100,0,0,0,0,0,0,41,1000,0,0,0,0,0,1,0,0,0,0,0,0,0,'Cavorting Pygmy - Linked - Despawn'),
 (51401,0,0,0,13,0,100,0,12000,18000,0,0,0,11,79840,0,0,0,0,0,6,1,0,0,0,0,0,0,'Madexx - On Victim Casting - Cast \'Harden\''),
 (51401,0,1,0,2,0,100,1,0,30,0,0,0,11,79443,0,0,0,0,0,1,0,0,0,0,0,0,0,'Madexx - Between 0-30% Health - Cast \'Sand Step\' (No Repeat)'),
 (51401,0,2,0,4,0,100,1,0,0,0,0,0,11,79443,0,0,0,0,0,1,0,0,0,0,0,0,0,'Madexx - On Aggro - Cast \'Sand Step\' (No Repeat)'),
