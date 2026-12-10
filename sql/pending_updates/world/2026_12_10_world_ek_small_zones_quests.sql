@@ -1193,3 +1193,10 @@ DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` IN (7806, 
 UPDATE `gameobject_template` SET `ScriptName` = 'go_faldir_cove_cannon', `AIName` = '' WHERE `entry` = 113531;
 UPDATE `gameobject_template` SET `ScriptName` = 'transport_ship_to_vashjir', `AIName` = '' WHERE `entry` = 197195;
 UPDATE `gameobject_template` SET `ScriptName` = 'transport_ship_to_vashjir', `AIName` = '' WHERE `entry` = 203466;
+
+-- Fraggar Thundermantle, Doran Steelwing and Anchorite Traska have gossip menus (Doran's flight to Jintha'Alor among them) but
+-- had no gossip flag here; LoA has npcflag 3 (gossip, quest giver)
+UPDATE `creature_template` SET `npcflag` = `npcflag` | 1 WHERE `entry` IN (43156, 43157, 46475);
+-- Horde "Call of Duty" (25924): Erunak's SmartAI completes it with "quest event happens", which needs the exploration/event flag,
+-- as the Alliance quest (14482) and LoA-Playerbots have it
+UPDATE `quest_template` SET `SpecialFlags` = `SpecialFlags` | 2 WHERE `Id` = 25924;
