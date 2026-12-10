@@ -202,9 +202,9 @@ for c in C:
         big = [(i, dist(pts[i], pts[i + 1])) for i in range(n - 1)]
         big = [(i, d) for i, d in big if d > lim]
         if big: add(1 if not c['scripted'] else 2, c, 'big jump between points', '; '.join('%d->%d %.0f yd' % (i, i + 1, d) for i, d in big[:5]) + (' (scripted)' if c['scripted'] else ''))
-        if n > 2:
+        if n > 2:   # an out-and-back path (A B C B) walks its first leg back to A: not a shortcut
             cl = dist(pts[-1], pts[0])
-            if cl > lim: add(1 if not c['scripted'] else 3, c, 'path does not return to its start (walks straight back to point 0)', 'last->0 %.0f yd' % cl + (' (scripted: may be a one-way script path)' if c['scripted'] else ''))
+            if cl > lim and reversing(pts) is None: add(1 if not c['scripted'] else 3, c, 'path does not return to its start (walks straight back to point 0)', 'last->0 %.0f yd' % cl + (' (scripted: may be a one-way script path)' if c['scripted'] else ''))
         if c['flyer'] or c['trigger']: continue
         off, under, flo, wall, water = [], [], [], [], []
         for i in range(n):

@@ -7,6 +7,7 @@ the flagged problem and adds none the path did not already have:
   - a path that ends far from its start walks back the way it came, pausing at both ends.
 Paths with waypoint scripts or used by scripted creatures are left alone. Output: remfix.tsv (mksql.py format)."""
 import csv, collections, hashlib, json, sys, common as K
+from audit_rev import reversing as audit_rev
 RETRY = len(sys.argv) > 1 and sys.argv[1] == "retry"
 ROUTE = "route" in sys.argv
 SNAPOFF = set(int(v) for v in open("remfix_snapoff.txt").read().split()) if RETRY else set()
@@ -48,7 +49,7 @@ for pid, (c, kinds) in todo.items():
         pts = keep
         if moved: notes.append("moved %d point(s) onto the walkable surface" % moved)
         if dropped: notes.append("dropped %d point(s) with no ground near" % dropped)
-    if "back" in kinds and len(pts) >= 3:
+    if "back" in kinds and len(pts) >= 3 and audit_rev(pts) is None:   # already out-and-back: leave it
         closing = K.dist(pts[0], pts[-1]); turn = len(pts) - 1
         back = [list(p) for p in pts[-2:0:-1]]
         for p in back: p[3] = 0; p[4] = 0
