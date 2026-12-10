@@ -23,7 +23,7 @@ for x in csv.DictReader(open("remaining.csv")):
     kind = "back" if x["issue"].startswith("path does not") else "snap" if x["issue"].startswith(("points off", "points underground")) else None
     if not kind: continue
     c = byg.get(int(x["guid"]))
-    if not c or c["mt"] != 2 or not c["path"] or c["path"] not in wp or c["scripted"] or c["guid"] in K.FOLLOWERS: continue
+    if not c or c["mt"] != 2 or not c["path"] or c["path"] not in wp or c["scripted"] or c["flyer"] or c["guid"] in K.FOLLOWERS: continue   # flyers: natfix.py loops them instead
     if any(p[7] for p in wp[c["path"]]) or any(u["scripted"] for u in users[c["path"]]): continue
     todo.setdefault(c["path"], [c, set()])[1].add(kind); zid[c["guid"]] = int(x["zone_id"] or 0)
 orig = {pid: [[p[1], p[2], p[3], p[6], p[4], p[5]] for p in wp[pid]] for pid in todo}
