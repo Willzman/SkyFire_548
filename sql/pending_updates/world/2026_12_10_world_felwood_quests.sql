@@ -233,3 +233,7 @@ UPDATE `creature_template` SET `ScriptName` = 'npc_felwood_vision_foe', `AIName`
 UPDATE `creature_template` SET `ScriptName` = 'npc_felwood_vision_illidan', `AIName` = '' WHERE `entry` IN (47735, 47819);
 DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` IN (47556, 47558, 47308, 48032, 48042, 48044, 48457, 47733, 47917, 47735, 47819);
 UPDATE `gameobject_template` SET `ScriptName` = 'go_totem_of_ruumbo', `AIName` = '' WHERE `entry` = 206585;
+
+-- The formations of the spawns taken out above (leaders and members alike)
+DELETE FROM `creature_formations` WHERE `leaderGUID` IN (8328961,8328962,8328963,8328964,8328965,8328966,8328967,8328968,8328969,8328970,8328971,8328972,8328973,8328974);
+DELETE FROM `creature_formations` WHERE `memberGUID` IN (8328961,8328962,8328963,8328964,8328965,8328966,8328967,8328968,8328969,8328970,8328971,8328972,8328973,8328974);
