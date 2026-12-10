@@ -1147,3 +1147,18 @@ UPDATE `creature_template` SET `ScriptName` = 'npc_silverpine_webbed_victim', `A
 UPDATE `creature_template` SET `ScriptName` = 'npc_silverpine_worgen_sentry', `AIName` = '' WHERE `entry` IN (44987);
 DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` IN (1978, 47008, 44916, 44951, 44912, 44893, 45318, 45555, 44825, 45312, 45474, 46027, 46028, 46029, 46030, 46031, 46032, 46033, 46034, 46035, 46036, 44882, 44592, 44593, 44989, 44990, 44993, 44994, 44995, 44996, 44997, 45002, 45003, 44367, 44821, 45606, 45607, 45608, 45609, 45610, 45611, 45612, 44958, 44959, 44960, 44961, 44962, 44963, 44964, 44965, 45057, 45427, 44615, 44954, 44966, 44883, 45228, 44935, 44915, 44942, 44914, 44884, 45498, 44906, 46026, 45525, 45617, 45605, 44365, 45051, 44941, 44987);
 UPDATE `gameobject_template` SET `ScriptName` = 'go_silverpine_abandoned_outhouse', `AIName` = '' WHERE `entry` = 205143;
+
+-- Area triggers of "No Escape" (the generator carried no areatrigger_scripts)
+DELETE FROM `areatrigger_scripts` WHERE `entry` IN (6230, 6231);
+INSERT INTO `areatrigger_scripts` (`entry`, `ScriptName`) VALUES
+(6230, 'at_silverpine_no_escape'),
+(6231, 'at_silverpine_no_escape');
+-- LoA-Playerbots' flags_extra bits this core does not have (no player damage needed for credit, no movement flag update, ignore
+-- pathfinding): the core would strip them at startup with a warning
+UPDATE `creature_template` SET `flags_extra` = `flags_extra` & ~(0x00000200 | 0x00400000 | 0x20000000) WHERE `entry` IN (44367, 44793, 44906, 45270);
+-- Two area triggers the Eastern and Western Plaguelands ports (#570, #572) left unbound: the Gidwin/Fiona slaughterhouse scene
+-- at Light's Hope and Lurid's body in Andorhal
+DELETE FROM `areatrigger_scripts` WHERE `entry` IN (6235, 6300);
+INSERT INTO `areatrigger_scripts` (`entry`, `ScriptName`) VALUES
+(6235, 'at_wpl_lurids_body'),
+(6300, 'at_epl_gfr_slaughterhouse');
