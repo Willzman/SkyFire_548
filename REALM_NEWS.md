@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- Uldum's quests come to life: the Pit of Scales, the Colossal Guardians, the Neferset prison break and Addarah, Akma'hat and the escape from the Lost City.
 - The Forsaken start in Deathknell and Tirisfal Glades is scripted: Darnell guides you through The Wakening and The Shadow Grave, and the captured murlocs follow you on a leash in Ever So Lonely; Lilian Voss and Marshal Redpath act out their scenes.
 - More scripted quests: Shadra the Venom Queen and Sharpbeak in the Hinterlands, the Faldir's Cove cannon in Arathi, The Missing Diplomat in Wetlands and Stormwind, Tyrion's "The Attack!", and the Call of Duty voyage to Vashj'ir.
 - Felwood's Irontree Protector quests and Feronas Sindweller's three visions of Illidan now play out as scripted.
