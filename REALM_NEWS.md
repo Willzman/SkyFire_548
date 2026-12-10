@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- Ragefire Chasm now has its Mists of Pandaria layout: the old Cataclysm troggs and cultists are gone, the trash can be fought, the Kor'kron (Horde) and SI:7 (Alliance) scouts can be rescued for No Orc Left Behind / No Man Left Behind, and the quest givers come to the end of the dungeon after Lava Guard Gordoth.
 - Gilneas's crows take off when you walk up; Overcome by Anger works around the Sha of Anger in Kun-Lai; Durumu's Life Drain can be blocked by stepping into the beam; He Softfoot's Instant Poison does damage again; and Deadmines' door lever only works once the cannon has fired.
 - About 190 more patrolling creatures across the old world, Outland, Northrend and dungeons walk their route back instead of cutting straight across hills and walls to their start, and no longer step into rocks or under the ground.
 - Around Pandaria, Klaxxi helpers, sparring monks, friendly healers and fighters now use their abilities, and Pera Firestone sets off fireworks in the Vale. In older zones, more beasts and casters use their abilities too (prowling nightsabers, Twilight Drakes' breath, Ulduar's Ironroot Lashers and others).
