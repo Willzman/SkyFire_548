@@ -4,13 +4,10 @@
 -- tools/pathaudit/pathfix.py on our navmesh and can be replaced when real data turns up.
 -- Path ids are spawn guid * 10 (+1..9 when taken). Safe to run twice.
 
--- generated (replace if real data turns up): Energized Geode (43254) guid 227913, Deepholm: made-up patrol: a 14 yd loop around its spawn on the navmesh (its own path could not be repaired)
+-- generated (replace if real data turns up): Energized Geode (43254) guid 227913, Deepholm: its path could not be repaired and no loop fits around its spawn: stands
+UPDATE `creature` SET `MovementType`=0,`spawndist`=0.0 WHERE `guid`=227913;
+UPDATE `creature_addon` SET `path_id`=0 WHERE `guid`=227913;
 DELETE FROM `waypoint_data` WHERE `id`=2279130;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(2279130,1,1227.790,277.330,-71.190,4.1208,7000,0,0,100,0),
-(2279130,2,1216.000,259.780,-69.350,0.0000,0,0,0,100,0),
-(2279130,3,1232.650,248.420,-68.080,0.9598,7000,0,0,100,0),
-(2279130,4,1244.010,264.640,-74.150,0.0000,0,0,0,100,0);
 
 -- generated (replace if real data turns up): Lakeshire Guard (51921) guid 9562716, Eastern Kingdoms: made-up patrol: a 14 yd loop around its spawn on the navmesh (its own path could not be repaired)
 DELETE FROM `waypoint_data` WHERE `id`=95627160;
@@ -51,10 +48,7 @@ UPDATE `creature` SET `MovementType`=0,`spawndist`=0.0 WHERE `guid`=8289154;
 UPDATE `creature_addon` SET `path_id`=0 WHERE `guid`=8289154;
 DELETE FROM `waypoint_data` WHERE `id`=82891540;
 
--- generated (replace if real data turns up): Caliph Scorpidsting (7847) guid 9563107, Kalimdor: made-up patrol: a 14 yd loop around its spawn on the navmesh (its own path could not be repaired)
+-- generated (replace if real data turns up): Caliph Scorpidsting (7847) guid 9563107, Kalimdor: its path could not be repaired and no loop fits around its spawn: stands
+UPDATE `creature` SET `MovementType`=0,`spawndist`=0.0 WHERE `guid`=9563107;
+UPDATE `creature_addon` SET `path_id`=0 WHERE `guid`=9563107;
 DELETE FROM `waypoint_data` WHERE `id`=95631070;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(95631070,1,-7383.180,-4411.870,-4.600,2.0781,6000,0,0,100,0),
-(95631070,2,-7392.780,-4394.600,-4.520,0.0000,0,0,0,100,0),
-(95631070,3,-7409.920,-4404.500,-3.220,5.2362,7000,0,0,100,0),
-(95631070,4,-7400.020,-4421.640,-2.370,0.0000,0,0,0,100,0);

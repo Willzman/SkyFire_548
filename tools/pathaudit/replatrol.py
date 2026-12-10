@@ -20,7 +20,7 @@ users = collections.defaultdict(list)
 for c in C:
     if c['path']: users[c['path']].append(c)
 import re
-AIRBORNE = re.compile(r'\(DND\)|Vehicle|Parachute|Gryphon|Wyvern|Hippogryph|Drake|Dragon|Whelp|Wyrm|Firebird|Bird|Hawk|Buzzard|Vulture|Bat\b|Serpent|Spitfire|Bonepicker|Wasp|Moth|Dragonhawk|Windrider|Pterrordax|Wisp|Wing|Broodling|Hatchling|Crow|Raven|Owl|Phoenix|Eagle|Gull|Parrot|Stormwaker', re.I)
+AIRBORNE = re.compile(r'\(DND\)|Vehicle|Parachute|Gryphon|Wyvern|Hippogryph|Drake|Dragon(?!maw)|Whelp|Wyrm|Firebird|Bird|Hawk|Buzzard|Vulture|Bat\b|Serpent|Spitfire|Bonepicker|Wasp|Moth|Dragonhawk|Windrider|Pterrordax|Wisp|Wing|Broodling|Hatchling|Crow|Raven|Owl|Phoenix|Eagle|Gull|Parrot|Stormwaker', re.I)
 def H(g, lo, hi): return lo + int(hashlib.md5(str(g).encode()).hexdigest()[:8], 16) % (hi - lo + 1)
 
 todo = {}; zid = {}
@@ -46,11 +46,14 @@ for g, c in todo.items():
             a = a0 + k * math.pi / 2
             q.append((c['map'], 'P\t%d_r%dk%d\t%d\t%.2f\t%.2f\t%.2f' % (g, ri, k, c['map'], c['x'] + r * math.cos(a), c['y'] + r * math.sin(a), c['z'])))
 res = K.navcheck(q)
-def snap(key):
+def snap(key, c):
     r = res.get(key)
     if not r or r[0] != '1': return None
     if float(r[1]) > 6: return None   # the navmesh height is used, so a slope is fine
-    return [float(r[4]), float(r[5]), float(r[6])]
+    p = [float(r[4]), float(r[5]), float(r[6])]
+    # a lower or higher layer (a sea floor under a dock, a ledge over a cave) or water: not where it stands
+    if abs(p[2] - c['z']) > 8 or K.wet(c['map'], p[0], p[1], p[2]): return None
+    return p
 
 # no navmesh near the spawn at all: a gap in the navmesh data, not a broken path. The server can't pathfind there
 # either, so the creature walks its own points as before; leave it.
@@ -59,7 +62,7 @@ for g in gap: del todo[g]
 cands = {}
 for g, c in todo.items():
     for ri in range(len(RADII)):
-        pts = [snap('%d_r%dk%d' % (g, ri, k)) for k in range(4)]
+        pts = [snap('%d_r%dk%d' % (g, ri, k), c) for k in range(4)]
         if any(p is None for p in pts): continue
         cands[(g, ri)] = pts
 q = [qq for (g, ri), pts in cands.items() for qq in K.path_queries('%d_%d' % (g, ri), todo[g]['map'], pts)]
