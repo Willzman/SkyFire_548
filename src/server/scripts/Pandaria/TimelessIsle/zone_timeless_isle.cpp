@@ -4304,40 +4304,6 @@ class go_neverending_spritewood : public GameObjectScript
         }
 };
 
-class spell_timeless_isle_crane_wings : public SpellScriptLoader
-{
-    public:
-        spell_timeless_isle_crane_wings() : SpellScriptLoader("spell_timeless_isle_crane_wings") { }
-
-        class spell_timeless_isle_crane_wings_AuraScript : public AuraScript
-        {
-            PrepareAuraScript(spell_timeless_isle_crane_wings_AuraScript);
-
-            void OnApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
-            {
-                if (Unit* caster = GetCaster())
-                     caster->CastSpell(caster, 144391, true);
-            }
-
-            void OnRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
-            {
-                if (Unit* caster = GetCaster())
-                    caster->CastSpell(caster, 148162, true);
-            }
-
-            void Register() override
-            {
-                OnEffectApply += AuraEffectApplyFn(spell_timeless_isle_crane_wings_AuraScript::OnApply, EFFECT_0, SPELL_AURA_MOD_STUN, AURA_EFFECT_HANDLE_REAL);
-                OnEffectRemove += AuraEffectRemoveFn(spell_timeless_isle_crane_wings_AuraScript::OnRemove, EFFECT_0, SPELL_AURA_MOD_STUN, AURA_EFFECT_HANDLE_REAL);
-            }
-        };
-
-        AuraScript* GetAuraScript() const override
-        {
-            return new spell_timeless_isle_crane_wings_AuraScript();
-        }
-};
-
 class spell_timeless_isle_cauterize : public SpellScriptLoader
 {
     public:
@@ -5105,7 +5071,6 @@ void AddSC_timeless_isle()
     new go_timeless_chest();
     new go_neverending_spritewood();
 
-    new spell_timeless_isle_crane_wings();
     new spell_timeless_isle_cauterize();
     new spell_timeless_isle_burning_fury();
     new spell_spirit_world();

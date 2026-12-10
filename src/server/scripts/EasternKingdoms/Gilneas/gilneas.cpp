@@ -583,54 +583,6 @@ const char* const PlayerText[3] =
     "Your mother's in the basement next door. Get to her now!",
 };
 
-struct npc_gilneas_crow : public ScriptedAI
-{
-    npc_gilneas_crow(Creature* creature) : ScriptedAI(creature) { }
-
-    uint32 spawn;
-    bool flying;
-
-    void Reset() override
-    {
-        flying = false;
-        spawn = 0;
-        me->SetPosition(me->GetCreatureData()->posX, me->GetCreatureData()->posY, me->GetCreatureData()->posZ, me->GetCreatureData()->orientation);
-    }
-
-    void SpellHit(Unit* /*caster*/, const SpellInfo* spell) override
-    {
-        if (spell->Id == SPELL_PING_GILNEAN_CROW)
-        {
-            if (!flying)
-            {
-                me->SetStandState(UNIT_STAND_STATE_STAND);
-                me->SetDisableGravity(true);
-                flying = true;
-            }
-        }
-    }
-
-    void UpdateAI(uint32 diff) override
-    {
-        if (!flying)
-            return;
-
-        if (spawn <= diff)
-        {
-            me->GetMotionMaster()->MovePoint(0, (me->GetPositionX() + irand(-15, 15)), (me->GetPositionY() + irand(-15, 15)), (me->GetPositionZ() + irand(5, 15)));
-            spawn = urand (500, 1000);
-        }
-        else spawn -= diff;
-
-        if ((me->GetPositionZ() - me->GetCreatureData()->posZ) >= 20.0f)
-        {
-            me->DisappearAndDie();
-            me->RemoveCorpse(true);
-            flying = false;
-        }
-    }
-};
-
 struct npc_gilneas_city_guard_gate : public ScriptedAI
 {
     npc_gilneas_city_guard_gate(Creature* creature) : ScriptedAI(creature) { }
@@ -785,173 +737,6 @@ struct npc_prince_liam_greymane : public ScriptedAI
 
         DoMeleeAttackIfReady();
     }
-};
-
-struct npc_worgen_runt : public ScriptedAI
-{
-    npc_worgen_runt(Creature* creature) : ScriptedAI(creature)
-    {
-        Initialize();
-    }
-
-    void Initialize()
-    {
-        _worgenID = 0;
-        _wayPointCounter = 0;
-        _jumped = false;
-        _playerGuid = 0;
-    }
-
-    void EnterCombat(Unit* /*who*/) override
-    {
-        _events.SetPhase(PHASE_COMBAT);
-    }
-
-    void IsSummonedBy(Unit* summoner) override
-    {
-        me->setActive(true);
-        _events.SetPhase(PHASE_ROOF);
-        _events.ScheduleEvent(EVENT_FORCE_DESPAWN, 1min + 10s, 0, PHASE_ROOF);
-        _playerGuid = summoner->GetGUID();
-
-        if (me->GetEntry() == NPC_WORGEN_RUNT_2)
-            me->GetMotionMaster()->MoveJump(runt2SummonJumpPos, 16.0f, 4.371286f);
-
-        if (me->GetEntry() == NPC_WORGEN_ALPHA)
-        {
-            me->GetMotionMaster()->MoveJump(alphaSummonJumpPos, 14.0f, 5.395287f);
-
-            LoaCompat::AddLambdaEvent(me->m_Events, [this]()
-            {
-                me->GetMotionMaster()->MovePoint(0, -1676.767944f, 1442.418457f, 52.287319f, true);
-            }, 2500);
-        }
-
-        if (me->GetEntry() == NPC_WORGEN_ALPHA_2)
-            me->GetMotionMaster()->MoveJump(alpha2SummonJumpPos, 17.0f, 4.937166f);
-    }
-
-    void DoAction(int32 action) override
-    {
-        _worgenID = action;
-
-        switch (_worgenID)
-        {
-            case WORGEN_ID_ROOF_1:
-                _wayPointCounter = runtHousePathSize1;
-                me->GetMotionMaster()->MoveSmoothPath(runtHousePathSize1, worgenRuntHousePath1, runtHousePathSize1);
-                break;
-            case WORGEN_ID_ROOF_2:
-                _wayPointCounter = runtHousePathSize2;
-                me->GetMotionMaster()->MoveSmoothPath(runtHousePathSize2, worgenRuntHousePath2, runtHousePathSize2);
-                break;
-            case WORGEN_ID_ROOF_3:
-                _wayPointCounter = runtHousePathSize3;
-                me->GetMotionMaster()->MoveSmoothPath(runtHousePathSize3, worgenRuntHousePath3, runtHousePathSize3);
-                break;
-            case WORGEN_ID_ROOF_4:
-                _wayPointCounter = runtHousePathSize4;
-                me->GetMotionMaster()->MoveSmoothPath(runtHousePathSize4, worgenRuntHousePath4, runtHousePathSize4);
-                break;
-            case WORGEN_ID_ROOF_5:
-                _wayPointCounter = runtHousePathSize5;
-                me->GetMotionMaster()->MoveSmoothPath(runtHousePathSize5, worgenRuntHousePath5, runtHousePathSize5);
-                break;
-            case WORGEN_ID_ROOF_6:
-                _wayPointCounter = runtHousePathSize6;
-                me->GetMotionMaster()->MoveSmoothPath(runtHousePathSize6, worgenRuntHousePath6, runtHousePathSize6);
-                break;
-            case WORGEN_ID_ROOF_7:
-                _wayPointCounter = runtHousePathSize7;
-                me->GetMotionMaster()->MoveSmoothPath(runtHousePathSize7, worgenRuntHousePath7, runtHousePathSize7);
-                break;
-            case WORGEN_ID_CATHEDRAL_1:
-                _wayPointCounter = runtCathedralPathSize1;
-                me->GetMotionMaster()->MoveSmoothPath(runtCathedralPathSize1, worgenRuntCathedralPath1, runtCathedralPathSize1);
-                break;
-            case WORGEN_ID_CATHEDRAL_2:
-                _wayPointCounter = runtCathedralPathSize2;
-                me->GetMotionMaster()->MoveSmoothPath(runtCathedralPathSize2, worgenRuntCathedralPath2, runtCathedralPathSize2);
-                break;
-            case WORGEN_ID_CATHEDRAL_3:
-                _wayPointCounter = runtCathedralPathSize3;
-                me->GetMotionMaster()->MoveSmoothPath(runtCathedralPathSize3, worgenRuntCathedralPath3, runtCathedralPathSize3);
-                break;
-            case WORGEN_ID_CATHEDRAL_4:
-                _wayPointCounter = runtCathedralPathSize4;
-                me->GetMotionMaster()->MoveSmoothPath(runtCathedralPathSize4, worgenRuntCathedralPath4, runtCathedralPathSize4);
-                break;
-            case WORGEN_ID_CATHEDRAL_5:
-                _wayPointCounter = runtCathedralPathSize5;
-                me->GetMotionMaster()->MoveSmoothPath(runtCathedralPathSize5, worgenRuntCathedralPath5, runtCathedralPathSize5);
-                break;
-            case WORGEN_ID_CATHEDRAL_6:
-                _wayPointCounter = runtCathedralPathSize6;
-                me->GetMotionMaster()->MoveSmoothPath(runtCathedralPathSize6, worgenRuntCathedralPath6, runtCathedralPathSize6);
-                break;
-            case WORGEN_ID_CATHEDRAL_7:
-                _wayPointCounter = runtCathedralPathSize7;
-                me->GetMotionMaster()->MoveSmoothPath(runtCathedralPathSize7, worgenRuntCathedralPath7, runtCathedralPathSize7);
-                break;
-            case WORGEN_ID_CATHEDRAL_8:
-                _wayPointCounter = runtCathedralPathSize8;
-                me->GetMotionMaster()->MoveSmoothPath(runtCathedralPathSize8, worgenRuntCathedralPath8, runtCathedralPathSize8);
-                break;
-        }
-    }
-
-    void JustDied(Unit* /*killer*/) override
-    {
-        me->DespawnOrUnsummon(5 * IN_MILLISECONDS);
-    }
-
-    void MovementInform(uint32 type, uint32 pointId) override
-    {
-        if (type == EFFECT_MOTION_TYPE && pointId == _wayPointCounter && !_jumped)
-        {
-            _jumped = true;
-            _events.ScheduleEvent(EVENT_JUMP_TO_PRISON, 1s);
-        }
-    }
-
-    void UpdateAI(uint32 diff) override
-    {
-        if (!UpdateVictim() && !_events.IsInPhase(PHASE_ROOF))
-            return;
-
-        _events.Update(diff);
-
-        while (uint32 eventId = _events.ExecuteEvent())
-        {
-            switch(eventId)
-            {
-                case EVENT_FORCE_DESPAWN:
-                    me->DespawnOrUnsummon();
-                    break;
-                case EVENT_JUMP_TO_PRISON:
-                    me->GetMotionMaster()->MoveJump(worgenRuntJumpPos[_worgenID], 16.0f, _worgenID < WORGEN_ID_CATHEDRAL_1 ? 19.2911f : frand(3.945607f, 4.852813f));
-                    me->SetHomePosition(worgenRuntJumpPos[_worgenID]);
-                    _events.ScheduleEvent(EVENT_AGGRO_PLAYER, 2s);
-                    break;
-                case EVENT_AGGRO_PLAYER:
-                    if (Unit* player = ObjectAccessor::GetPlayer(*me, _playerGuid))
-                        if (me->IsAIEnabled && me->GetHomePosition().IsInDist(player, 100.0f))
-                            me->AI()->AttackStart(player);
-                    break;
-                default:
-                    break;
-            }
-        }
-
-        DoMeleeAttackIfReady();
-    }
-
-private:
-    uint32 _worgenID;
-    uint32 _wayPointCounter;
-    bool _jumped;
-    uint64 _playerGuid;
-    EventMap _events;
 };
 
 class spell_gen_gilneas_prison_periodic_dummy : public SpellScript
@@ -5391,55 +5176,6 @@ public:
 };
 
 
-// Quest14272 uses a separate practice-credit creature, not ordinary kill credit.
-// Preserve the ambient guard fight while leaving a living target for a rogue's
-// combo-point builder and finisher. Ordinary players can still kill it normally.
-struct npc_bloodfang_worgen : public ScriptedAI
-{
-    npc_bloodfang_worgen(Creature* creature) : ScriptedAI(creature) { }
-
-    void AttackStart(Unit* target) override
-    {
-        if (target && !target->GetCharmerOrOwnerPlayerOrPlayerItself())
-            AttackStartNoMove(target);
-        else
-            ScriptedAI::AttackStart(target);
-    }
-
-    void DamageTaken(Unit* attacker, uint32& damage) override
-    {
-        if (!attacker)
-            return;
-
-        Player* player = attacker->GetCharmerOrOwnerPlayerOrPlayerItself();
-        uint32 floor = 0;
-        if (!player)
-            floor = std::max<uint32>(1, me->GetMaxHealth() / 2);
-        else if (player->getClass() == CLASS_ROGUE &&
-            player->GetQuestStatus(14272) == QUEST_STATUS_INCOMPLETE)
-            floor = 1;
-
-        if (floor)
-            damage = std::min(damage, me->GetHealth() > floor ? me->GetHealth() - floor : 0u);
-    }
-
-    void SpellHit(Unit* caster, SpellInfo const* spell) override
-    {
-        if (!caster || !spell || spell->Id != 2098)
-            return;
-        if (Player* player = caster->ToPlayer())
-            if (player->getClass() == CLASS_ROGUE &&
-                player->GetQuestStatus(14272) == QUEST_STATUS_INCOMPLETE)
-                player->KilledMonsterCredit(44175);
-    }
-
-    void UpdateAI(uint32 /*diff*/) override
-    {
-        if (UpdateVictim())
-            DoMeleeAttackIfReady();
-    }
-};
-
 // Existing characters saved below the pillory must re-enter the same scripted
 // transition as new characters. No quest is granted/completed and no racial is
 // learned early; the repaired spell_area casts the ordinary cage sequence.
@@ -5782,11 +5518,8 @@ void AddSC_gilneas()
     new SkyfirePrisonEvent::npc_worgen_runt_c2();
     new SkyfirePrisonEvent::npc_worgen_alpha_c1();
     new SkyfirePrisonEvent::npc_worgen_alpha_c2();
-    new creature_script<npc_bloodfang_worgen>("npc_bloodfang_worgen");
-    new creature_script<npc_gilneas_crow>("npc_gilneas_crow");
     new creature_script<npc_gilneas_city_guard_gate>("npc_gilneas_city_guard_gate");
     new creature_script<npc_prince_liam_greymane>("npc_prince_liam_greymane");
-    new creature_script<npc_worgen_runt>("npc_worgen_runt");
     new spell_script<spell_gen_gilneas_prison_periodic_dummy>("spell_gen_gilneas_prison_periodic_dummy");
     new creature_script<npc_josiah_avery>("npc_josiah_avery");
     new creature_script<npc_josiah_avery_worgen_form>("npc_josiah_avery_worgen_form");
@@ -5804,7 +5537,6 @@ void AddSC_gilneas()
     new creature_script<npc_prince_liam_greymane_phase2>("npc_prince_liam_greymane_phase2");
     new creature_script<npc_duskhaven_watchman>("npc_duskhaven_watchman");
     new creature_script<npc_forsaken_invader>("npc_forsaken_invader");
-    new creature_script<npc_forsaken_invader>("npc_forsaken_footsoldier");
     new npc_gilneas_children("npc_james", SPELL_SAVE_JAMES, PLAYER_SAY_JAMES);
     new npc_gilneas_children("npc_ashley", SPELL_SAVE_ASHLEY, PLAYER_SAY_ASHLEY);
     new npc_gilneas_children("npc_cynthia", SPELL_SAVE_CYNTHIA, PLAYER_SAY_CYNTHIA);

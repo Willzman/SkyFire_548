@@ -200,6 +200,5 @@ public:
 
 void AddSC_black_temple()
 {
-    new npc_spirit_of_olum();
     new npc_wrathbone_flayer();
 }

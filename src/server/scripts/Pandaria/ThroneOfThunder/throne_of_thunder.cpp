@@ -3501,23 +3501,6 @@ class spell_leishen_call_lightning : public AuraScript
     }
 };
 
-// Waterspout back 139158
-class spell_waterspout_back : public AuraScript
-{
-    PrepareAuraScript(spell_waterspout_back);
-
-    void OnRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
-    {
-        if (Player* owner = GetOwner()->ToPlayer())
-            owner->CastSpell(owner, SPELL_WATERSPOUT_TELEPORT, true);
-    }
-
-    void Register() override
-    {
-        OnEffectRemove += AuraEffectRemoveFn(spell_waterspout_back::OnRemove, EFFECT_1, SPELL_AURA_SCREEN_EFFECT, AURA_EFFECT_HANDLE_REAL);
-    }
-};
-
 class SiphonLifePredicate 
 {
     public:
@@ -4077,7 +4060,6 @@ void AddSC_throne_of_thunder()
     new spell_script<spell_conjure_elementals>("spell_conjure_elementals");
     new spell_script<spell_summon_shadowy_minions>("spell_summon_shadowy_minions");
     new aura_script<spell_leishen_call_lightning>("spell_leishen_call_lightning");
-    new aura_script<spell_waterspout_back>("spell_waterspout_back");
     new spell_script<spell_eternal_siphon_life>("spell_eternal_siphon_life");
     new spell_script<spell_sonic_call>("spell_sonic_call");
     new spell_script<spell_luciferase>("spell_luciferase");
