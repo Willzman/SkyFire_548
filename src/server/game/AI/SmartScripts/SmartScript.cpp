@@ -3425,6 +3425,32 @@ void SmartScript::ProcessEvent(SmartScriptHolder& e, Unit* unit, uint32 var0, ui
 
             break;
         }
+        case SMART_EVENT_DISTANCE_GAMEOBJECT:
+        {
+            if (!me)
+                return;
+
+            GameObject* go = NULL;
+            if (e.event.distance.guid != 0)
+            {
+                go = FindGameObjectNear(me, e.event.distance.guid);
+                if (go && !me->IsInRange(go, 0, (float)e.event.distance.dist))
+                    go = NULL;
+            }
+            else
+            {
+                std::list<GameObject*> list;
+                me->GetGameObjectListWithEntryInGrid(list, e.event.distance.entry, (float)e.event.distance.dist);
+                if (!list.empty())
+                    go = list.front();
+            }
+
+            if (go)
+                ProcessTimedAction(e, e.event.distance.repeat, e.event.distance.repeat);
+            else
+                RecalcTimer(e, e.event.distance.repeat, e.event.distance.repeat);
+            break;
+        }
         default:
             SF_LOG_ERROR("sql.sql", "SmartScript::ProcessEvent: Unhandled Event type %u", e.GetEventType());
             break;
@@ -3445,6 +3471,7 @@ void SmartScript::InitTimer(SmartScriptHolder& e)
         case SMART_EVENT_OOC_LOS:
             RecalcTimer(e, e.event.los.cooldownMin, e.event.los.cooldownMax);
             break;
+        case SMART_EVENT_DISTANCE_GAMEOBJECT:
         case SMART_EVENT_DISTANCE_CREATURE:
             RecalcTimer(e, e.event.distance.repeat, e.event.distance.repeat);
             break;
@@ -3516,6 +3543,7 @@ void SmartScript::UpdateTimer(SmartScriptHolder& e, uint32 const diff)
             case SMART_EVENT_TARGET_BUFFED:
             case SMART_EVENT_IS_BEHIND_TARGET:
             case SMART_EVENT_FRIENDLY_HEALTH_PCT:
+            case SMART_EVENT_DISTANCE_GAMEOBJECT:
             case SMART_EVENT_DISTANCE_CREATURE:
             {
                 ProcessEvent(e);
