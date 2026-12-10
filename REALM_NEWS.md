@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- Western Plaguelands' battle for Andorhal plays out: Thassarian and Koltira lead their sides, the val'kyr and death knight training quests work, the Scourge Bone Animus keeps raising Stickbone Berserkers, and Zen'Kiki, the arachnid roundup and the other scripted quests of the zone work.
 - The goblin starting zones play out as scripted: cruising Kezan with your homies, the Fourth and Goal shredder match, the Great Bank Heist and Life Savings, then the Lost Isles from the crash landing to the volcano, the mine cart ride and Gallywix.
 - Eastern Plaguelands' story plays out: Fiona's caravan travels the road to Light's Hope with its followers, the Trial of the Crypt and the Battle of Darrowshire are fought, and Gidwin's rescue ends the zone.
 - Hillsbrad Foothills' Horde quest chains play out as scripted: the Azurelode mine rescue, Brazie's farm defence, Durnholde, the Headland, Purgation Isle, the Sludge Fields and the Stormpike scenes, with their vehicles, disguises and cut-scene actors.
