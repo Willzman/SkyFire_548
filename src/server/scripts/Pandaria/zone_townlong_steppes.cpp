@@ -1858,6 +1858,46 @@ class spell_townlong_shado_pan_spike_trap_eff : public SpellScript
 
 } // namespace
 
+// The Motives of the Mantid (30921) and Niuzao's Price (30925), Ogo the Younger's and Tai Ho's quests:
+// "Slay mantid in Kri'vess so Tai Ho can look for clues on their bodies" and "Kill the mantid of the Sra'thik
+// Incursion so that Tai Ho can search their bodies for pieces of Niuzao's statuette". Nothing gave the four
+// credits of either quest. Each mantid the player kills in that area turns up the next missing piece.
+// Creatures: the mantid spawned in AreaTable 6205 Kri'vess and 6212 Sra'thik Incursion (world_dev spawns).
+class player_townlong_mantid_search : public PlayerScript
+{
+    public:
+        player_townlong_mantid_search() : PlayerScript("player_townlong_mantid_search") { }
+
+        void OnCreatureKill(Player* player, Creature* killed) override
+        {
+            switch (killed->GetEntry())
+            {
+                case 61376: case 61377: case 62572: case 62602: // Kri'thik Boneslicer, Screamer, Aggressor, Screecher
+                    GiveNextPiece(player, 30921, { 61400, 61401, 61402, 61403 }); // Clue Credit 1-4
+                    break;
+                case 61516: case 61517: case 61518:             // Sra'thik Drone, Wound-Mender, Guard
+                    GiveNextPiece(player, 30925, { 61676, 61674, 61673, 61675 }); // Head, Body, Legs, Tail Credit
+                    break;
+                default:
+                    break;
+            }
+        }
+
+    private:
+        static void GiveNextPiece(Player* player, uint32 questId, std::initializer_list<uint32> credits)
+        {
+            if (player->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+                return;
+
+            for (uint32 credit : credits)
+                if (!player->GetReqKillOrCastCurrentCount(questId, int32(credit)))
+                {
+                    player->KilledMonsterCredit(credit);
+                    return;
+                }
+        }
+};
+
 void AddSC_townlong_steppes()
 {
     // Rare mobs
@@ -1894,4 +1934,5 @@ void AddSC_townlong_steppes()
     new aura_script<spell_protective_shell>("spell_protective_shell");
     new cond_burn_mantid_corpse();
     new spell_script<spell_townlong_shado_pan_spike_trap_eff>("spell_townlong_shado_pan_spike_trap_eff");
+    new player_townlong_mantid_search();
 }
