@@ -343,3 +343,5 @@ UPDATE `creature_template` SET `flags_extra` = `flags_extra` & ~0x00200000 WHERE
 DELETE FROM `spell_script_names` WHERE `spell_id` = 86780;
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (86780, 'spell_shadow_prison_gandling');
+-- Formations whose leaders the Western Plaguelands port (#572) took out (the server logged them as leaderless)
+DELETE FROM `creature_formations` WHERE `leaderGUID` IN (9561797, 9561801, 9561804, 9561809, 9561828);
