@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- More natural movement: Stormwind's gryphon riders and other flyers circle their routes instead of flying back and forth, and about 1,200 creatures that shuffled back and forth a few steps now stand or wander.
 - Flying creatures no longer fly through hills and the ground: about 320 flight paths across the world fixed, including ones that clipped through buildings and rock, and flyers no longer start far from their route.
 - The Wandering Isle: the yak-drawn delivery carts work again. Click a parked cart at the Singing Pools, the Dai-Lo Farmstead or the Skyseeker wreck to ride it.
 - Fewer creatures stuck or teleporting on their patrols: about 200 broken paths fixed across the world, and patrollers that walk the same route now move together as a group.

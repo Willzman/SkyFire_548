@@ -98,7 +98,17 @@ compare.
    it was (a flyfix change the vmaps still find blocked went back to the original), leaving 177
    paths (`reports/flying-paths-left.csv`: Hyjal's Falling Boulders, which drop through rock on
    purpose, moths and wisps under tree canopies, Thundermar's gryphons among the buildings).
-5. `mksql.py`: one `paths_<zone>.sql` per zone batch; generated rows carry a
+5. `natfix.py` (2026-12-10): natural movement in the open world. `pathfix.py` had made every
+   path that can't close on the ground walk back the way it came with pauses at the ends, flyers
+   included (Stormwind's gryphon riders hovered, then flew their route backwards; `pathfix.py`
+   now loops flyers), and short paths shuffled. Flyers flying out and back now loop, straight
+   back to the start, the way back checked on the vmaps and terrain and lifted if needed (if it
+   can't be cleared, the route stays without the hovering); a 2-point flight becomes an oval.
+   Anything shuffling back and forth over less than 8 yd or looping less than 5 yd across stands,
+   or wanders 3 yd if it's a beast or critter whose spawn is on the ground; a path with a stop of
+   10 s or more (a routine at a forge or anvil) stays. Scripted creatures, formation leaders and
+   paths with waypoint scripts are left alone.
+6. `mksql.py`: one `paths_<zone>.sql` per zone batch; generated rows carry a
    `-- generated (replace if real data turns up)` comment, sourced ones `-- from <source>`.
 
 `reports/path-audit.csv` is the state before the fixes, `reports/path-audit-remaining.csv`
