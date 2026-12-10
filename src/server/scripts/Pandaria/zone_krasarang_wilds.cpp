@@ -3134,6 +3134,65 @@ struct npc_lorekeeper_vaeldrin : public ScriptedAI
 
 } // namespace
 
+// Tak-Tak at Domination Point (68718): four Horde quests send the player to him "for transportation", and their
+// objective is his kite (68719, 68722, 68723, 68724). No source has the kite flights to these places (only The Bell
+// Peaks flight above has a path), so his gossip offers a ride for each quest the player has: the objective is
+// given and the player lands next to the quest ender (world_dev spawn of the ender, offset a few yards).
+// MADE UP (owner 2026-12-09: kite trips as a teleport where no path can be worked out).
+// The Ruins of Korune (32391, kite 68725) is left out: its ender, Ishi (68337), has no spawn.
+struct TakTakRide
+{
+    uint32 QuestId;
+    uint32 KiteCredit;
+    char const* Text;
+    float X, Y, Z, O;
+};
+
+static TakTakRide const TakTakRides[] =
+{
+    { 32256, 68719, "Fly me to Garrosh in the Vale of Eternal Blossoms.",  1724.74f,  893.11f, 487.01f, 0.45f }, // Rise of an Empire -> Garrosh Hellscream 67840
+    { 32376, 68722, "Fly me to Lor'themar Theron.",                        3561.13f, 1470.57f, 830.25f, 0.38f }, // To the Valley! -> Lor'themar Theron 68370
+    { 32351, 68723, "Fly me to Baine at the Shrine of Two Moons.",         3308.23f, 1083.14f, 583.64f, 0.38f }, // Echoes of Thunder -> Baine Bloodhoof 68287
+    { 32363, 68724, "Fly me to Baine for the Kun-Lai expedition.",         3308.23f, 1083.14f, 583.64f, 0.38f }, // The Kun-Lai Expedition -> Baine Bloodhoof 68287
+};
+
+class npc_tak_tak_domination_point : public CreatureScript
+{
+public:
+    npc_tak_tak_domination_point() : CreatureScript("npc_tak_tak_domination_point") { }
+
+    bool OnGossipHello(Player* player, Creature* creature) OVERRIDE
+    {
+        if (creature->IsQuestGiver())
+            player->PrepareQuestMenu(creature->GetGUID());
+
+        for (uint32 i = 0; i < sizeof(TakTakRides) / sizeof(TakTakRides[0]); ++i)
+            if (player->GetQuestStatus(TakTakRides[i].QuestId) == QUEST_STATUS_INCOMPLETE)
+                player->ADD_GOSSIP_ITEM(GOSSIP_ICON_TAXI, TakTakRides[i].Text, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + i);
+
+        player->SEND_GOSSIP_MENU(player->GetGossipTextId(creature), creature->GetGUID());
+        return true;
+    }
+
+    bool OnGossipSelect(Player* player, Creature* /*creature*/, uint32 /*sender*/, uint32 action) OVERRIDE
+    {
+        player->PlayerTalkClass->ClearMenus();
+        player->CLOSE_GOSSIP_MENU();
+
+        uint32 i = action - GOSSIP_ACTION_INFO_DEF;
+        if (i >= sizeof(TakTakRides) / sizeof(TakTakRides[0]))
+            return true;
+
+        TakTakRide const& ride = TakTakRides[i];
+        if (player->GetQuestStatus(ride.QuestId) != QUEST_STATUS_INCOMPLETE)
+            return true;
+
+        player->KilledMonsterCredit(ride.KiteCredit);
+        player->TeleportTo(870, ride.X, ride.Y, ride.Z, ride.O);
+        return true;
+    }
+};
+
 void AddSC_krasarang_wilds()
 {
     new npc_arness_the_scale();
@@ -3186,4 +3245,5 @@ void AddSC_krasarang_wilds()
     new creature_script<npc_na_lek>("npc_na_lek");
     new creature_script<npc_the_bell_peaks_start>("npc_the_bell_peaks_start");
     new creature_script<npc_lorekeeper_vaeldrin>("npc_lorekeeper_vaeldrin");
+    new npc_tak_tak_domination_point();
 }
