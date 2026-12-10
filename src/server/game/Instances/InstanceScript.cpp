@@ -384,6 +384,12 @@ void InstanceScript::DoFinishLFGDungeon(uint32 dungeonId)
 {
     Map::PlayerList const& PlayerList = instance->GetPlayers();
 
+    // Heroic Deeds (32900/32901): "Complete Heroic Scenario"; every scenario script finishes through here.
+    if (instance->IsScenario() && instance->GetDifficulty() == DIFFICULTY_SCE_HEROIC)
+        for (Map::PlayerList::const_iterator itr = PlayerList.begin(); itr != PlayerList.end(); ++itr)
+            if (Player* player = itr->GetSource())
+                player->KilledMonsterCredit(71496); // 5.3 Heroic Scenario Final Boss Proxy
+
     if (!PlayerList.isEmpty())
         if (Player* player = PlayerList.begin()->GetSource())
             if (Group* group = player->GetGroup())

@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-09
+
+- Vale of Eternal Blossoms: the A Worthy Challenge quests now complete when you finish that dungeon's Challenge Mode, Heroic Deeds completes when you finish a heroic scenario, and Proving Grounds completes when Trial Master Rotun signs you up.
+
 ## 2026-12-08
 
 - Horde, Dalaran scenario: reaching the escape point now completes One Last Grasp and takes you to Silvermoon City.
