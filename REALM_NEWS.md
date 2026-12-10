@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- Hillsbrad Foothills' Horde quest chains play out as scripted: the Azurelode mine rescue, Brazie's farm defence, Durnholde, the Headland, Purgation Isle, the Sludge Fields and the Stormpike scenes, with their vehicles, disguises and cut-scene actors.
 - The Brawler's Guild is open: with a Brawler's Pass you can queue at Bizmo's Brawlpub (Deeprun Tram) or Brawl'gar Arena (Orgrimmar) and fight your way up the ranks against the guild's 40-odd opponents, challenge cards included.
 - About 550 creatures across Azeroth, Outland, Northrend and the older dungeons and raids now use their spells in combat instead of only meleeing.
 - Sunsong Ranch crops can now come up with problems (crows, bugs, weeds, dry soil and more) that you fix with a click, and sometimes come up Plump or Bursting for a bigger harvest. In The Mariner's Revenge you can sail the Mist-Hopper Jr. and harpoon Jiao, and in Do a Barrel Roll! you can roll kegs down into the Osul camp. Tear It Up's supply drops are now visible.
