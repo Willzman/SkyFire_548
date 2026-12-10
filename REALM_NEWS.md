@@ -8,6 +8,8 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-09
 
+- Valley of the Four Winds: in Li Li's Day Off, Li Li now follows you, and taking her to the Silken Fields, New Cifera and Huangtze Falls completes the quest.
+
 - Isle of Thunder and Kun-Lai Summit: Dark Offerings, Into the Crypts (Gura now appears), Overpowered (the mana crystals now destroy the foci) and Staying Connected can now be completed.
 
 - Townlong Steppes and Dread Wastes: The Motives of the Mantid, Niuzao's Price and Infection can now be completed: each mantid you kill turns up the next clue or statuette piece, and the infected wildlife counts.
