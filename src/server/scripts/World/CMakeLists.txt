@@ -18,6 +18,7 @@ set(scripts_STAT_SRCS
   World/npc_taxi.cpp
   World/npcs_special.cpp
   World/npcs_ported.cpp
+  World/toys_and_companions.cpp
   World/BrawlersGuild/brawlers_guild.cpp
   World/BrawlersGuild/brawlers_guild.h
 )
