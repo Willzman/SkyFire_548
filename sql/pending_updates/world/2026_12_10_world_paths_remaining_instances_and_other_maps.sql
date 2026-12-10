@@ -108,26 +108,6 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (126790,1,4.590,-245.510,-22.220,0.0000,0,0,0,100,0),
 (126790,2,28.000,-200.000,-22.544,0.0000,0,0,0,100,0);
 
--- generated (replace if real data turns up): Underbat (17724) guid 54396, Coilfang: The Underbog: walks back the way it came instead of cutting 50 yd straight back
-DELETE FROM `waypoint_data` WHERE `id`=543960;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(543960,1,-35.000,-331.000,31.278,1.7099,5000,0,0,100,0),
-(543960,2,-28.000,-381.000,32.145,0.0000,0,0,0,100,0),
-(543960,3,3.000,-392.000,27.201,0.0000,0,0,0,100,0),
-(543960,4,-28.000,-381.000,32.145,2.8006,4000,0,0,100,0),
-(543960,5,3.000,-392.000,27.201,0.0000,0,0,0,100,0),
-(543960,6,-28.000,-381.000,32.145,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Underbat (17724) guid 54401, Coilfang: The Underbog: walks back the way it came instead of cutting 50 yd straight back
-DELETE FROM `waypoint_data` WHERE `id`=544010;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(544010,1,-29.000,-331.000,31.278,1.7099,8000,0,0,100,0),
-(544010,2,-22.000,-381.000,32.145,0.0000,0,0,0,100,0),
-(544010,3,9.000,-392.000,27.201,0.0000,0,0,0,100,0),
-(544010,4,-22.000,-381.000,32.145,2.8006,6000,0,0,100,0),
-(544010,5,9.000,-392.000,27.201,0.0000,0,0,0,100,0),
-(544010,6,-22.000,-381.000,32.145,0.0000,0,0,0,100,0);
-
 -- generated (replace if real data turns up): Kresh (3653) guid 27368, Wailing Caverns: moved 8 point(s) onto the walkable surface
 DELETE FROM `waypoint_data` WHERE `id`=273680;
 INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
@@ -609,27 +589,3 @@ INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`
 (95070160,112,-12232.000,-1819.200,127.987,0.0000,0,0,0,100,0),
 (95070160,113,-12234.000,-1819.220,128.639,0.0000,0,0,0,100,0),
 (95070160,114,-12237.000,-1819.240,129.389,0.0000,0,0,0,100,0);
-
--- generated (replace if real data turns up): Fire Hawk (53245) guid 8411554, Molten Front: walks back the way it came instead of cutting 170 yd straight back
-DELETE FROM `waypoint_data` WHERE `id`=84115540;
-INSERT INTO `waypoint_data` (`id`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`delay`,`move_flag`,`action`,`action_chance`,`wpguid`) VALUES
-(84115540,1,1466.800,591.257,109.278,0.4974,4000,0,0,100,0),
-(84115540,2,1386.080,547.433,109.278,0.0000,0,0,0,100,0),
-(84115540,3,1298.020,573.518,109.278,0.0000,0,0,0,100,0),
-(84115540,4,1254.200,654.232,109.278,0.0000,0,0,0,100,0),
-(84115540,5,1280.280,742.294,109.278,0.0000,0,0,0,100,0),
-(84115540,6,1361.000,786.118,109.278,0.0000,0,0,0,100,0),
-(84115540,7,1449.060,760.033,109.278,0.0000,0,0,0,100,0),
-(84115540,8,1492.880,679.319,109.278,0.0000,0,0,0,100,0),
-(84115540,9,1466.800,591.257,109.278,0.0000,0,0,0,100,0),
-(84115540,10,1386.080,547.433,109.278,0.0000,0,0,0,100,0),
-(84115540,11,1298.020,573.518,109.278,2.8536,8000,0,0,100,0),
-(84115540,12,1386.080,547.433,109.278,0.0000,0,0,0,100,0),
-(84115540,13,1466.800,591.257,109.278,0.0000,0,0,0,100,0),
-(84115540,14,1492.880,679.319,109.278,0.0000,0,0,0,100,0),
-(84115540,15,1449.060,760.033,109.278,0.0000,0,0,0,100,0),
-(84115540,16,1361.000,786.118,109.278,0.0000,0,0,0,100,0),
-(84115540,17,1280.280,742.294,109.278,0.0000,0,0,0,100,0),
-(84115540,18,1254.200,654.232,109.278,0.0000,0,0,0,100,0),
-(84115540,19,1298.020,573.518,109.278,0.0000,0,0,0,100,0),
-(84115540,20,1386.080,547.433,109.278,0.0000,0,0,0,100,0);
