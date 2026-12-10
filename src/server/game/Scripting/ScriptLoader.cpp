@@ -299,6 +299,7 @@ void AddSC_ghostlands();
 void AddSC_gilneas();
 void AddSC_hinterlands();
 void AddSC_stormwind_city();
+void AddSC_tirisfal_glades();
 void AddSC_vashjir();
 void AddSC_wetlands();
 void AddSC_hillsbrad_azurelode();
@@ -1327,6 +1328,7 @@ void AddEasternKingdomsScripts()
     AddSC_gilneas();
     AddSC_hinterlands();
     AddSC_stormwind_city();
+    AddSC_tirisfal_glades();
     AddSC_vashjir();
     AddSC_wetlands();
     AddSC_hillsbrad_azurelode();

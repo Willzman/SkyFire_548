@@ -2115,14 +2115,14 @@ class npc_thassarian_quest : public CreatureScript
 
 void AddSC_eastern_kingdoms_ported()
 {
-    new creature_script<tirisfal::npc_aradne>("npc_aradne");
-    new creature_script<tirisfal::npc_deathknell_grave_target>("npc_deathknell_grave_target");
-    new creature_script<tirisfal::npc_mindless_zombie>("npc_mindless_zombie");
-    new creature_script<tirisfal::npc_risen_dead>("npc_risen_dead");
-    new creature_script<tirisfal::npc_sedrick_calston>("npc_sedrick_calston");
-    new creature_script<tirisfal::npc_undertaker_mordo>("npc_undertaker_mordo");
-    new creature_script<tirisfal::npc_vile_fin_minor_oracle>("npc_vile_fin_minor_oracle");
-    new creature_script<tirisfal::npc_vile_fin_puddlejumper>("npc_vile_fin_puddlejumper");
+    // npc_aradne: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_deathknell_grave_target: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_mindless_zombie: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_risen_dead: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_sedrick_calston: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_undertaker_mordo: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_vile_fin_minor_oracle: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_vile_fin_puddlejumper: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
     // npc_koroth_the_hillbreaker: LoA-Playerbots' newer version in Gilneas/gilneas.cpp
     // npc_duskhaven_watchman: LoA-Playerbots' newer version in Gilneas/gilneas.cpp
     new gilneas_pan::npc_forsaken_catapult();
