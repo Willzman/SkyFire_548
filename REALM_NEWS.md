@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- Tanaris "Rocket Rescue": the Steamwheedle balloon now flies you over the sunken port so you can drop life rockets to the survivors.
 - Alliance: King Varian now summons Aysa and Jojo for "The Alliance Way"; Hogger's minions join his fight; "Extinguishing Hope" gives you the fire extinguisher.
 - Horde: Garrosh and Ji Firepaw walk you through Orgrimmar in "The Horde Way", and "Hellscream's Gift" pits you against three challengers in the Ring of Valor.
 - Uldum's quests come to life: the Pit of Scales, the Colossal Guardians, the Neferset prison break and Addarah, Akma'hat and the escape from the Lost City.
