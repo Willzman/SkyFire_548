@@ -1769,6 +1769,7 @@ void WorldSession::HandleCompleteCinematic(WorldPacket& /*recvData*/)
 void WorldSession::HandleCompleteMovie(WorldPacket& /*recvData*/)
 {
     SF_LOG_DEBUG("network", "WORLD: Received CMSG_COMPLETE_MOVIE");
+    GetPlayer()->SetMovie(0);
     if (InstanceScript* instance = GetPlayer()->GetInstanceScript())
         instance->OnMovieEnded(GetPlayer());
 }
