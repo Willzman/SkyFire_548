@@ -259,6 +259,7 @@ set(scripts_STAT_SRCS
   EasternKingdoms/zone_eastern_plaguelands_chapel.cpp
   EasternKingdoms/zone_eastern_plaguelands_darrowshire.cpp
   EasternKingdoms/zone_eastern_plaguelands_finale.cpp
+  EasternKingdoms/zone_western_plaguelands.cpp
   EasternKingdoms/zone_elwynn_forest.cpp
   EasternKingdoms/zone_eversong_woods.cpp
   EasternKingdoms/zone_ghostlands.cpp

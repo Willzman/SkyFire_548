@@ -292,6 +292,7 @@ void AddSC_eastern_plaguelands_caravan();
 void AddSC_eastern_plaguelands_chapel();
 void AddSC_eastern_plaguelands_darrowshire();
 void AddSC_eastern_plaguelands_finale();
+void AddSC_western_plaguelands();
 void AddSC_elwynn_forest();
 void AddSC_eversong_woods();
 void AddSC_ghostlands();
@@ -1318,6 +1319,7 @@ void AddEasternKingdomsScripts()
     AddSC_eastern_plaguelands_chapel();
     AddSC_eastern_plaguelands_darrowshire();
     AddSC_eastern_plaguelands_finale();
+    AddSC_western_plaguelands();
     AddSC_eversong_woods();
     AddSC_ghostlands();
     AddSC_gilneas();
