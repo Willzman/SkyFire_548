@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -3331,7 +3331,7 @@ struct npc_brawlers_guild_lepregnomes : public brawlers_guild_encounter_typeAI
         }
         else if (Creature* queazy = me->FindNearestCreature(NPC_QUEAZY, 100.0f, true))
         {
-            targetGUID.Set(queazy->AI()->GetGUID());
+            targetGUID = queazy->AI()->GetGUID();
             summonerGUID = targetGUID;
         }
     }
@@ -4904,7 +4904,7 @@ class spell_brawlers_guild_illusionist : public SpellScript
     }
 };
 
-// Rain Dance 124860
+// Rain Dance 124860 (script on its triggered 124864)
 class spell_brawlers_guild_rain_dance : public SpellScript
 {
     PrepareSpellScript(spell_brawlers_guild_rain_dance);
@@ -4916,9 +4916,9 @@ class spell_brawlers_guild_rain_dance : public SpellScript
 
     void Register() override
     {
+        // Bound to 124864 (the spell Rain Dance 124860 triggers every second), whose effect 0 picks a random spot
+        // near the caster; 124860's own effects only target the caster, so LoA's hooks on them never ran.
         OnDestinationTargetSelect += SpellDestinationTargetSelectFn(spell_brawlers_guild_rain_dance::SelectTargets, EFFECT_0, TARGET_DEST_CASTER_RANDOM);
-        OnDestinationTargetSelect += SpellDestinationTargetSelectFn(spell_brawlers_guild_rain_dance::SelectTargets, EFFECT_2, TARGET_DEST_CASTER_RANDOM);
-        OnDestinationTargetSelect += SpellDestinationTargetSelectFn(spell_brawlers_guild_rain_dance::SelectTargets, EFFECT_3, TARGET_DEST_CASTER_RANDOM);
     }
 };
 
@@ -5211,14 +5211,17 @@ class spell_brawlers_guild_summon_ghost : public SpellScript
 {
     PrepareSpellScript(spell_brawlers_guild_summon_ghost);
 
-    void SelectTargets(SpellDestination& dest)
+    // Client data: effect 0 summons at target 106 (channel caster), which takes no destination hook, so the
+    // summon point is moved when the effect hits instead (LoA hooked target 86, which never ran).
+    void HandleSummon(SpellEffIndex /*effIndex*/)
     {
-        dest.Relocate(GetCaster()->GetMap()->GetId() == 1043 ? HordeArenaGeodata() : AlianceArenaGeodata());
+        if (WorldLocation* dest = GetHitDest())
+            dest->Relocate(GetCaster()->GetMap()->GetId() == 1043 ? HordeArenaGeodata() : AlianceArenaGeodata());
     }
 
     void Register() override
     {
-        OnDestinationTargetSelect += SpellDestinationTargetSelectFn(spell_brawlers_guild_summon_ghost::SelectTargets, EFFECT_0, TARGET_DEST_DEST_RANDOM);
+        OnEffectHit += SpellEffectFn(spell_brawlers_guild_summon_ghost::HandleSummon, EFFECT_0, SPELL_EFFECT_SUMMON);
     }
 };
 

@@ -387,7 +387,7 @@ INSERT INTO `creature_text` (`entry`,`groupid`,`id`,`text`,`type`,`language`,`pr
 -- spell_script_names
 DELETE FROM `spell_script_names` WHERE `ScriptName` IN ('spell_brawlers_guild_angry_enthusiast_selector','spell_brawlers_guild_better_stronger_faster','spell_brawlers_guild_bottled','spell_brawlers_guild_chain_lightning_visual','spell_brawlers_guild_conjure_unstable_mines','spell_brawlers_guild_dark_barrage','spell_brawlers_guild_devastating_thrust','spell_brawlers_guild_emergency_teleport','spell_brawlers_guild_energy_shielding','spell_brawlers_guild_fallen_kin','spell_brawlers_guild_fire_line','spell_brawlers_guild_flamewall','spell_brawlers_guild_goblin_land_mines','spell_brawlers_guild_goblin_rocket_barrage','spell_brawlers_guild_illusionist','spell_brawlers_guild_join_to_arena','spell_brawlers_guild_luckydo_nt_launcher','spell_brawlers_guild_lumbering_charge','spell_brawlers_guild_overcharged','spell_brawlers_guild_overcharged_aura','spell_brawlers_guild_overcharging_tesla_coil','spell_brawlers_guild_protected_by_unstable_mines','spell_brawlers_guild_rageful_spirit','spell_brawlers_guild_rain_dance','spell_brawlers_guild_ring_of_valor_teleport_in','spell_brawlers_guild_summon_ghost','spell_brawlers_guild_twister_aura');
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
-(124860, 'spell_brawlers_guild_rain_dance'),
+(124864, 'spell_brawlers_guild_rain_dance'),
 (132629, 'spell_brawlers_guild_ring_of_valor_teleport_in'),
 (132633, 'spell_brawlers_guild_join_to_arena'),
 (132666, 'spell_brawlers_guild_flamewall'),
