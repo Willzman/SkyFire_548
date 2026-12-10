@@ -1,5 +1,5 @@
 -- C++ scripts that were registered but bound to nothing (gap list step 6: 23 "does not have a script name
--- assigned" lines at startup). Six are bound here; the 17 superseded by working SmartAI or another bound script
+-- assigned" lines at startup). Five are bound here, one is left unbound on purpose (Glubtok); the 17 superseded by working SmartAI or another bound script
 -- are removed from the core in the same PR. Safe to run twice.
 
 -- Deadmines: the Door Lever stays shut until the cannon has fired (its SmartAI still opens the door afterwards)
@@ -17,11 +17,10 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (133798, 'spell_durumu_life_drain_eff'),
 (133798, 'spell_durumu_life_drain_eff_aura');
 
--- Glubtok's Fire and Frost Blossom (Deadmines): no blossom adds on normal difficulty (upstream SkyFire's binding)
+-- Glubtok's Fire and Frost Blossom (Deadmines): spell_glubtok_blossom (upstream SkyFire) stays unbound. The add summon
+-- is effect 1, which only the heroic SpellEffect rows have; this core doesn't give it to the normal-difficulty spell,
+-- so normal never summons the adds and the script's hook can't attach (it logs a mismatch at startup if bound).
 DELETE FROM `spell_script_names` WHERE `spell_id` IN (88129, 88169) AND `ScriptName` = 'spell_glubtok_blossom';
-INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
-(88129, 'spell_glubtok_blossom'),
-(88169, 'spell_glubtok_blossom');
 
 -- He Softfoot's Instant Poison (Siege of Orgrimmar, Fallen Protectors): the core zeroes the trigger spell, so the
 -- poison only hurt through this aura script's proc; spell_he_instant_poison (Noxious removal) stays as well
