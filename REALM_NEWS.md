@@ -8,6 +8,8 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-09
 
+- The Jade Forest: Sacred Waters (the four bowls in the Den of Sorrow) and Just a Flesh Wound (bandaging the Injured Hatchlings on Windward Isle) can now be completed.
+
 - Vale of Eternal Blossoms: the A Worthy Challenge quests now complete when you finish that dungeon's Challenge Mode, Heroic Deeds completes when you finish a heroic scenario, and Proving Grounds completes when Trial Master Rotun signs you up.
 
 ## 2026-12-08
