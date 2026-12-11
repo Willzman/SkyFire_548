@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-10
+
+- Sunsong Ranch crops can now come up with problems (crows, bugs, weeds, dry soil and more) that you fix with a click, and sometimes come up Plump or Bursting for a bigger harvest. In The Mariner's Revenge you can sail the Mist-Hopper Jr. and harpoon Jiao, and in Do a Barrel Roll! you can roll kegs down into the Osul camp. Tear It Up's supply drops are now visible.
+
 ## 2026-12-09
 
 - A few more Pandaria enemies now use their abilities: Ba-Bam in Unga Ingoo, Akkalou in the Jade Forest and the Jade Sentinels in Kun-Lai. The Dusklight Rangers of Townlong Steppes fire burning arrows.
