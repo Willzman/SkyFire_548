@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- Felwood's Irontree Protector quests and Feronas Sindweller's three visions of Illidan now play out as scripted.
 - The worgen starting zone in Gilneas plays out in full, from the prison break and the bite through Duskhaven, the stagecoach escape and the glaive throwers to the Battle for Gilneas City and the voyage out.
 - Silverpine Forest's Forsaken campaign plays out as scripted, from Garrosh's arrival to Fenris Isle, the Great Escape and Cities in Dust, and the Horde wagons drive the road between Tirisfal and the Forsaken Front again; Fiona's caravan in the Eastern Plaguelands now has its harness and riders.
 - Western Plaguelands' battle for Andorhal plays out: Thassarian and Koltira lead their sides, the val'kyr and death knight training quests work, the Scourge Bone Animus keeps raising Stickbone Berserkers, and Zen'Kiki, the arachnid roundup and the other scripted quests of the zone work.
