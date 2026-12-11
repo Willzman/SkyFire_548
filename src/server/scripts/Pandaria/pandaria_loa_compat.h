@@ -668,6 +668,20 @@ namespace LoaCompat
         return summon;
     }
 
+    // LoA-Playerbots WorldObject::FindNearestCreatures(entries, range): every living creature of those entries within range
+    inline std::list<Creature*> FindNearestCreatures(WorldObject* source, std::list<uint32> const& entries, float range)
+    {
+        std::list<Creature*> all;
+        for (uint32 entry : entries)
+        {
+            std::list<Creature*> some;
+            source->GetCreatureListWithEntryInGrid(some, entry, range);
+            for (Creature* creature : some)
+                if (creature->IsAlive())
+                    all.push_back(creature);
+        }
+        return all;
+    }
 } // namespace LoaCompat
 
 // LoA-Playerbots QuestScript, bound there by quest_template_addon.ScriptName: here a PlayerScript given its quests, which

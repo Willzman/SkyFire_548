@@ -268,6 +268,7 @@ set(scripts_STAT_SRCS
   EasternKingdoms/zone_ghostlands.cpp
   EasternKingdoms/zone_hinterlands.cpp
   EasternKingdoms/zone_stormwind_city.cpp
+  EasternKingdoms/zone_tirisfal_glades.cpp
   EasternKingdoms/zone_vashjir.cpp
   EasternKingdoms/zone_wetlands.cpp
   EasternKingdoms/zone_hillsbrad_azurelode.cpp
