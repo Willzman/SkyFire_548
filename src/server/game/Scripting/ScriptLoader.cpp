@@ -80,6 +80,7 @@ void AddSC_item_scripts();
 void AddSC_npc_professions();
 void AddSC_npc_innkeeper();
 void AddSC_npcs_special();
+void AddSC_toys_and_companions();
 void AddSC_npcs_ported();
 void AddSC_brawlers_guild();
 void AddSC_npc_taxi();
@@ -1107,6 +1108,7 @@ void AddWorldScripts()
     AddSC_npc_professions();
     AddSC_npc_innkeeper();
     AddSC_npcs_special();
+    AddSC_toys_and_companions();
     AddSC_npcs_ported();
     AddSC_brawlers_guild();
     AddSC_npc_taxi();
