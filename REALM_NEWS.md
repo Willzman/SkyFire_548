@@ -8,6 +8,8 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-09
 
+- Pandaria: Tear It Up, Sprite Plight, Bloodlines and Carp Diem can now be completed: the Alliance Supply Drops, Slateskin Troublemakers, Korune Wardens and Chief Gukgut are back in the world.
+
 - Valley of the Four Winds: in Li Li's Day Off, Li Li now follows you, and taking her to the Silken Fields, New Cifera and Huangtze Falls completes the quest.
 
 - Isle of Thunder and Kun-Lai Summit: Dark Offerings, Into the Crypts (Gura now appears), Overpowered (the mana crystals now destroy the foci) and Staying Connected can now be completed.
