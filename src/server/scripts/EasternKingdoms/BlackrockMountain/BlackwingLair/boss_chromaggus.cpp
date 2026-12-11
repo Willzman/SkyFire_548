@@ -6,6 +6,9 @@
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
 #include "Player.h"
+#include "GameObject.h"
+#include "ObjectAccessor.h"
+#include "InstanceScript.h"
 #include "blackwing_lair.h"
 
 enum Emotes
@@ -277,7 +280,40 @@ public:
     }
 };
 
+// The lever by Chromaggus's room (ported from TrinityCore's go_chromaggus_lever): opens the room's portcullis
+// and sends Chromaggus at whoever pulled it. The three drakes must be dead first, as for Chromaggus himself.
+class go_chromaggus_lever : public GameObjectScript
+{
+public:
+    go_chromaggus_lever() : GameObjectScript("go_chromaggus_lever") { }
+
+    bool OnGossipHello(Player* player, GameObject* go) OVERRIDE
+    {
+        InstanceScript* instance = go->GetInstanceScript();
+        if (!instance)
+            return true;
+
+        if (instance->GetBossState(BOSS_FLAMEGOR) != DONE)
+            return true;
+
+        if (instance->GetBossState(BOSS_CHROMAGGUS) != DONE && instance->GetBossState(BOSS_CHROMAGGUS) != IN_PROGRESS)
+        {
+            if (GameObject* door = ObjectAccessor::GetGameObject(*go, instance->GetData64(DATA_GO_CHROMAGGUS_DOOR)))
+                door->SetGoState(GOState::GO_STATE_ACTIVE);
+
+            if (Creature* chromaggus = Unit::GetCreature(*go, instance->GetData64(DATA_CHROMAGGUS)))
+                if (chromaggus->IsAlive() && chromaggus->IsAIEnabled)
+                    chromaggus->AI()->AttackStart(player);
+        }
+
+        go->SetFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE | GO_FLAG_IN_USE);
+        go->SetGoState(GOState::GO_STATE_ACTIVE);
+        return true;
+    }
+};
+
 void AddSC_boss_chromaggus()
 {
     new boss_chromaggus();
+    new go_chromaggus_lever();
 }
