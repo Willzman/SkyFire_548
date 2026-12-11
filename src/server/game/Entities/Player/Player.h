@@ -3020,6 +3020,9 @@ public:
     void UpdateCinematicVisibility();
 
     void SendMovieStart(uint32 MovieId);
+    // The movie the client is playing (0 when none): set by SendMovieStart, cleared by CMSG_COMPLETE_MOVIE
+    uint32 GetMovie() const { return m_activeMovie; }
+    void SetMovie(uint32 movieId) { m_activeMovie = movieId; }
 
     /*********************************************************/
     /***                 INSTANCE SYSTEM                   ***/
@@ -3584,6 +3587,7 @@ protected:
     time_t m_lastDailyQuestTime;
 
     uint32 m_drunkTimer;
+    uint32 m_activeMovie = 0;
     uint32 m_weaponChangeTimer;
     uint32 _readyCheckTimer;
 

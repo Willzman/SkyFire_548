@@ -113,7 +113,8 @@ public:
     }
 };
 
-void AddSC_kezan()
+// Registered from AddSC_kezan in zone_kezan.cpp (LoA-Playerbots' Kezan scripts).
+void AddSC_kezan_defiant_troll()
 {
     new npc_defiant_troll();
 }
