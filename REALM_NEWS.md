@@ -8,6 +8,8 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-09
 
+- The Lion's Landing scenario (Alliance) can now be played from start to finish: join Daggin Windbeard, fight through the docks to Admiral Taylor, retake the court, help Twinbraid, gather the SI:7 reports, set up Sully's weapons and hold the keep.
+
 - The Domination Point scenario (Horde) can now be played from start to finish: join Kromthar, fight through to Nazgrim, retake the court, help Bloodhilt, gather reports, set up Rivett's weapons and hold the line.
 
 - Kun-Lai Summit, Townlong Steppes, Dread Wastes and the Vale: 67 kinds of enemies that only meleed now fight with their own spells.

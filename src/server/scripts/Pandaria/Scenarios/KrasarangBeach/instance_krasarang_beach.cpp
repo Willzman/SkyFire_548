@@ -372,6 +372,17 @@ public:
     }
 };
 
+class instance_lions_landing_scenario : public InstanceMapScript
+{
+public:
+    instance_lions_landing_scenario() : InstanceMapScript("instance_lions_landing_scenario", 1103) { }
+
+    InstanceScript* GetInstanceScript(InstanceMap* map) const override
+    {
+        return new instance_krasarang_beach_InstanceScript(map, LionsLanding);
+    }
+};
+
 // Flight masters, report givers and Rivett's or Sully's weapon spots in both scenarios. Outside the two scenario maps
 // (Daggin Windbeard and others also stand in Krasarang) the normal gossip is used.
 class npc_krasarang_beach_helper : public CreatureScript
@@ -399,5 +410,6 @@ public:
 void AddSC_instance_krasarang_beach()
 {
     new instance_domination_point_scenario();
+    new instance_lions_landing_scenario();
     new npc_krasarang_beach_helper();
 }
