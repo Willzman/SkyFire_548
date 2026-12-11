@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- Silverpine Forest's Forsaken campaign plays out as scripted, from Garrosh's arrival to Fenris Isle, the Great Escape and Cities in Dust, and the Horde wagons drive the road between Tirisfal and the Forsaken Front again; Fiona's caravan in the Eastern Plaguelands now has its harness and riders.
 - Western Plaguelands' battle for Andorhal plays out: Thassarian and Koltira lead their sides, the val'kyr and death knight training quests work, the Scourge Bone Animus keeps raising Stickbone Berserkers, and Zen'Kiki, the arachnid roundup and the other scripted quests of the zone work.
 - The goblin starting zones play out as scripted: cruising Kezan with your homies, the Fourth and Goal shredder match, the Great Bank Heist and Life Savings, then the Lost Isles from the crash landing to the volcano, the mine cart ride and Gallywix.
 - Eastern Plaguelands' story plays out: Fiona's caravan travels the road to Light's Hope with its followers, the Trial of the Crypt and the Battle of Darrowshire are fought, and Gidwin's rescue ends the zone.
