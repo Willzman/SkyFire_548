@@ -116,6 +116,7 @@ set(scripts_STAT_SRCS
   Pandaria/Scenarios/IsleOfThunder/pursuing_the_black_harvest.h
   Pandaria/Scenarios/IsleOfThunder/pursuing_the_black_harvest.cpp
   Pandaria/Scenarios/IsleOfThunder/instance_pursuing_the_black_harvest.cpp
+  Pandaria/Scenarios/KrasarangBeach/instance_krasarang_beach.cpp
   Pandaria/Scenarios/BrewingStorm/brewing_storm.h
   Pandaria/Scenarios/BrewingStorm/brewing_storm.cpp
   Pandaria/Scenarios/BrewingStorm/instance_brewing_storm.cpp
