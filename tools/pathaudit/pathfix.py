@@ -97,6 +97,7 @@ for pid, c in todo.items():
     n = len(pts)
     rev = is_reversing([p[:3] for p in pts]) if n >= 4 else None
     mode = 'turn' if (n == 2 or rev is not None) else ('open' if (K.dist(pts[0], pts[-1]) > 50 or NORETURN in iss) else 'loop')
+    if free(c) and mode == 'open': mode = 'loop'   # a flyer flies straight back to its start, never back along its route (natfix.py)
     state[pid] = dict(pts=pts, mode=mode, notes=[], orig=[p[:3] for p in pts])
 
 def legs(st):
