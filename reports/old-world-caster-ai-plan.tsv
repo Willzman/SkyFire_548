@@ -1,0 +1,729 @@
+entry	name	zone	actions	skipped
+118	Prowler	Elwynn Forest		24604 target [56] effects [6]
+469	Lieutenant Doren	Northern Stranglethorn	enemy:6253 Backhand;charge:22911 Charge;enemy:19134 Frightening Shout;aoe:23600 Piercing Howl	
+675	Venture Co. Foreman	Stranglethorn Vale	buff:8258 Devotion Aura	
+822	Young Forest Bear	Elwynn Forest		1742 target [1] effects [6] | 2649 skipped (Growl)
+857	Donal Osgood	Dun Morogh	enemy:16856 Mortal Strike;aoe:15589 Whirlwind	13736 target [1] effects [6]
+907	Keras Wolfheart	Darnassus	aoe:15589 Whirlwind	13736 target [1] effects [6]
+1062	Nezzliok the Dire	Northern Stranglethorn	enemy:421 Chain Lightning;enemy:2610 Shock	
+1073	Ashlan Stonesmirk	Loch Modan		9002 target [17] effects [2] | 9003 target [17] effects [2] | 9004 target [17] effects [2] | 9009 script/summon/trigger only ([3])
+1074	Motley Garmason	Wetlands		9008 script/summon/trigger only ([3])
+1201	Snow Leopard	Dun Morogh		1742 target [1] effects [6] | 2649 skipped (Growl)
+1996	Strigid Screecher	Teldrassil	enemy:50541 Clench	2649 skipped (Growl)
+2033	Elder Nightsaber	Teldrassil		1742 target [1] effects [6] | 2649 skipped (Growl) | 24450 target [1] effects [6]
+2042	Nightsaber	Teldrassil	enemy:16827 Claw	1742 target [1] effects [6] | 2649 skipped (Growl)
+2043	Nightsaber Stalker	Teldrassil		1742 target [1] effects [6] | 2649 skipped (Growl)
+2519	Kin'weelay	Northern Stranglethorn		3644 script/summon/trigger only ([3]) | 3660 script/summon/trigger only ([3])
+2708	Archmage Malin	Stormwind City	enemy:133 Fireball	
+2916	Historian Karnik	Dun Morogh		4985 utility (Summon Hammertoe's Spirit)
+3047	Archmage Shymm	Thunder Bluff	enemy:133 Fireball	
+3351	Magenius	Orgrimmar	enemy:133 Fireball	
+3391	Gazlowe	Northern Barrens		3391 target [1] effects [19]
+3567	Tallonkai Swiftroot	Teldrassil		1126 target [118] effects [6]
+3589	Keina	Shadowglen	enemy:16868 Banshee Wail;aoe:3589 Deafening Screech	
+4258	Bengus Deepforge	Dun Morogh	enemy:7160 Execute	
+4968	Lady Jaina Proudmoore	Dustwallow Marsh	enemy:20692 Fireball	20681 utility (Summon Water Elementals)
+5387	High Explorer Magellas	Dun Morogh	enemy:133 Fireball;enemy:116 Frostbolt	
+5713	Gasher	The Temple of Atal'Hakkar	enemy:15580 Strike	
+5907	Kranal Fiss	Northern Barrens		8314 target [25] effects [6]
+6286	Zarrin	Teldrassil		5605 script/summon/trigger only ([28]) | 8262 script/summon/trigger only ([28])
+6466	Gamon	Orgrimmar		58561 hidden
+7389	Senegal	The Cape of Stranglethorn		52970 skipped (Levitate)
+7390	Cockatiel	The Cape of Stranglethorn		52970 skipped (Levitate)
+7505	Bloodmage Drazial	Blasted Lands	enemy:133 Fireball;enemy:116 Frostbolt	
+7553	Great Horned Owl	Darnassus		52970 skipped (Levitate)
+7555	Hawk Owl	Darnassus		52970 skipped (Levitate)
+7950	Master Mechanic Castpipe	Dun Morogh	enemy:15607 Throw;enemy:7978 Throw Dynamite	
+9023	Marshal Windsor	Blackrock Depths	buff:15167 Windsor's Frenzy	
+9118	Larion	Un'Goro Crater		22565 target [0] effects [24]
+9678	Shill Dinger	Blackrock Depths	enemy:15472 Shadow Bolt;enemy:11980 Curse of Weakness;enemy:39674 Banish;buff:22417 Shadow Shield	
+9879	Entropic Horror	Felwood		2602 target [21] effects [6]
+10058	Greth	Badlands	buff:3408 Crippling Poison;enemy:1776 Gouge	
+10218	Superior Healing Ward	Grizzly Hills		15872 passive
+10415	Ash'ari Crystal	Outland	enemy:512 Chains of Ice	
+10667	Chromie	Eastern Plaguelands		17285 script/summon/trigger only ([3])
+10742	Blackhand Dragon Handler	Blackrock Spire		16637 target [38] effects [6]
+11035	Betina Bigglezink	Eastern Plaguelands		18367 target [25] effects [24]
+11055	Shadow Priestess Vandis	Tirisfal Glades		23947 target [25] effects [6] | 23948 target [25] effects [6]
+11671	Core Hound	Molten Core	enemy:19771 Serrated Bite	
+11789	Deep Borer	Maraudon		3391 target [1] effects [19]
+11872	Myranda the Hag	Western Plaguelands		17961 skipped (Scarlet Illusion)
+12197	Glordrum Steelbeard	Dun Morogh	aoe:15589 Whirlwind	13736 target [1] effects [6]
+12432	Old Vicejaw	Silverpine Forest	enemy:13446 Strike	
+14022	Corrupted Red Whelp	Blackwing Lair	enemy:22088 Fireball	
+14023	Corrupted Green Whelp	Blackwing Lair	enemy:21667 Wrath	
+14024	Corrupted Blue Whelp	Blackwing Lair	enemy:21369 Frostbolt	
+14025	Corrupted Bronze Whelp	Blackwing Lair	enemy:22088 Fireball	
+14385	Doomguard Minion	Dire Maul	enemy:89 Cripple	
+14781	Captain Shatterskull	Northern Barrens	enemy:5246 Intimidating Shout;enemy:15496 Cleave	31737 target [1] effects [6]
+14881	Spider	Silverpine Forest	enemy:745 Web;enemy:744 Poison;enemy:6751 Weak Poison	
+14982	Lylandris	Dun Morogh	aoe:15589 Whirlwind	13736 target [1] effects [6]
+15235	Vekniss Stinger	Ahn'Qiraj Temple	charge:25190 Stinger Charge;enemy:21832 Boulder	
+15296	Arcanist Ithanas	Sunstrider Isle		24829 target [21] effects [6]
+15318	Hive'Zara Drone	Ruins of Ahn'Qiraj	enemy:25605 Poison	
+15320	Hive'Zara Soldier	Ahn'Qiraj Temple	enemy:25497 Venom Spit;buff:22857 Retaliation	
+15335	Flesh Hunter	Ruins of Ahn'Qiraj	enemy:25424 Poison Bolt	3391 target [1] effects [19]
+15336	Hive'Zara Tail Lasher	Ruins of Ahn'Qiraj	enemy:25645 Poison	
+15355	Anubisath Guardian	Ruins of Ahn'Qiraj	enemy:26141 Hamstring;enemy:18670 Knock Away	20477 utility (Summon Player)
+15461	Shrieker Scarab	Ahn'Qiraj Temple	charge:22886 Berserker Charge;aoe:26379 Piercing Shriek	
+15462	Spitting Scarab	Ruins of Ahn'Qiraj	charge:22886 Berserker Charge	24334 target [24] effects [2]
+15685	Southsea Kidnapper	Tanaris	enemy:6713 Disarm	
+15977	Poisonous Skitterer	Naxxramas	enemy:24097 Poison	
+16013	Deliana	Dun Morogh	enemy:15228 Fireball	
+16112	Crusade Commander Korfax	Eastern Plaguelands	enemy:11976 Strike	13730 target [22] effects [6]
+16116	Archmage Angela Dosantos	Eastern Plaguelands	enemy:133 Fireball;enemy:116 Frostbolt	
+16400	Toxic Tunnel	Naxxramas		28369 target [18] effects [2]
+16574	Far Seer Regulkut	Hellfire Peninsula	enemy:15234 Lightning Bolt	
+16575	Shadow Hunter Ty'jin	Hellfire Peninsula	aoe:22566 Hex;enemy:17439 Shadow Shock;enemy:15802 Shrink	
+16576	Overlord Hun Maimfist	Hellfire Peninsula	enemy:16856 Mortal Strike;charge:36833 Berserker Charge;enemy:29574 Rend;enemy:38959 Execute	
+16586	Huntsman Torf Angerhoof	Hellfire Peninsula	enemy:18802 Frost Shot	
+16792	Arcanist Calesthris Dawnstar	Hellfire Peninsula	enemy:36609 Arcane Shot	
+16799	Ikan	Hellfire Peninsula	enemy:33542 Staff Strike;enemy:26194 Earth Shock	
+16820	Lieutenant Amadi	Hellfire Peninsula	enemy:29567 Heroic Strike;enemy:35871 Spellbreaker;enemy:29583 Impale	
+16823	Humphry	Hellfire Peninsula	enemy:15708 Mortal Strike;enemy:36991 Rend	
+16824	Master Sergeant Lorin Thalmerok	Hellfire Peninsula	enemy:25788 Head Butt;charge:36606 Mighty Charge	
+16827	Honor Guard Wesilow	Hellfire Peninsula	enemy:16856 Mortal Strike;enemy:26211 Hamstring;enemy:29574 Rend;enemy:29586 Kick	
+16829	Magus Zabraxis	Hellfire Peninsula	enemy:32364 Frostbolt	
+16830	Field Commander Romus	Hellfire Peninsula	enemy:36340 Holy Shock	
+16832	Prospector Murantus	Hellfire Peninsula	enemy:31907 Strike;enemy:18670 Knock Away	
+16835	Explorers' League Archaeologist	Hellfire Peninsula	enemy:26007 Uppercut;enemy:21832 Boulder	
+16836	Escaped Dreghood	Hellfire Peninsula	enemy:33542 Staff Strike	
+16837	Foreman Biggums	Hellfire Peninsula	enemy:34618 Smash	
+16842	Honor Hold Defender	Hellfire Peninsula	enemy:26007 Uppercut;enemy:25788 Head Butt;enemy:29586 Kick;enemy:24049 Impale	
+17197	Root Thresher	Azuremyst Isle		3391 target [1] effects [19]
+17202	Infected Nightstalker Runt	Azuremyst Isle		24450 target [1] effects [6]
+17203	Nightstalker	Azuremyst Isle		1742 target [1] effects [6] | 2649 skipped (Growl)
+17249	Landro Longshot	The Cape of Stranglethorn		51495 target [25] effects [16]
+17299	Crashin' Thrashin' Robot	Crystalsong Forest	enemy:6533 Net;enemy:42372 Electrical Charge;enemy:42382 Machine Gun	
+17314	Whisper	Ghostlands	aoe:13704 Psychic Scream	
+17404	Vindicator Sedai	Hellfire Peninsula	enemy:13005 Hammer of Justice;enemy:17141 Holy Fire	
+17444	Magtor the Blind Watcher	Azuremyst Isle	enemy:25710 Heroic Strike	
+17479	Gunny	Hellfire Peninsula	enemy:29567 Heroic Strike;enemy:18106 Rend;enemy:26211 Hamstring;enemy:38959 Execute	
+17557	Lieutenant Chadwick	Hellfire Peninsula	enemy:29567 Heroic Strike;enemy:29574 Rend;enemy:38959 Execute;enemy:24049 Impale	
+17585	Quartermaster Urgronn	Hellfire Peninsula	enemy:16856 Mortal Strike;charge:36833 Berserker Charge;enemy:26211 Hamstring;enemy:16075 Throw Axe	
+17657	Logistics Officer Ulrike	Hellfire Peninsula	enemy:29567 Heroic Strike;enemy:35318 Saw Blade	
+17944	Dryad	Hyjal Summit	enemy:31772 Spear Throw	
+18066	Farseer Kurkush	Nagrand		32127 script/summon/trigger only ([3])
+18099	Gordawg	Nagrand	enemy:20276 Knockdown	
+18102	Kalandrios	Nagrand	enemy:16034 Shock;enemy:25189 Enveloping Winds	
+18138	Umbrafen Eel	Zangarmarsh		35319 passive
+18145	Watoosun's Polluted Essence	Nagrand	enemy:32139 Acidic Splash	
+18267	Battlecryer Blackeye	Hellfire Peninsula	enemy:29567 Heroic Strike;enemy:29574 Rend;enemy:20276 Knockdown;enemy:32168 Shoot	
+18299	Bleeding Hollow Orphan	Nagrand	aoe:2676 Pulverize	
+18488	Telaari Watcher	Nagrand		33423 script/summon/trigger only ([3]) | 33424 script/summon/trigger only ([3]) | 33425 script/summon/trigger only ([3])
+18625	Dark Portal Dummy	The Black Morass	enemy:33480 Black Cleave;enemy:11428 Knockdown;buff:8599 Enrage	
+18628	Trainee Sinthar	Silvermoon City	buff:32615 Stealth	
+18747	Krugosh	Hellfire Peninsula	enemy:26211 Hamstring;enemy:20276 Knockdown;enemy:29582 Throw	
+18749	Dalinna	Hellfire Peninsula	enemy:31622 Frostbolt	
+18751	Kalaen	Hellfire Peninsula	enemy:33175 Arcane Shock	
+18754	Barim Spilthoof	Hellfire Peninsula	enemy:15667 Sinister Strike;enemy:16075 Throw Axe	
+18755	Moorutu	Hellfire Peninsula	enemy:15667 Sinister Strike;enemy:29582 Throw	
+18776	Rorelien	Hellfire Peninsula	enemy:33542 Staff Strike;enemy:24685 Earth Shock	
+18779	Hurnak Grimmord	Hellfire Peninsula	enemy:16856 Mortal Strike;enemy:26211 Hamstring;charge:31733 Charge	
+18802	Alchemist Gribble	Hellfire Peninsula	enemy:38636 Scorch	
+18988	Baxter	Hellfire Peninsula	enemy:15667 Sinister Strike;enemy:34940 Gouge;enemy:37685 Backstab;enemy:29582 Throw	
+18991	Aresella	Hellfire Peninsula	enemy:15667 Sinister Strike;enemy:29582 Throw	
+18997	Fallesh Sunfallow	Hellfire Peninsula	enemy:18802 Frost Shot	
+18998	Lursa Sunfallow	Hellfire Peninsula	enemy:32379 Shadow Word: Death;enemy:22709 Void Bolt	
+19001	Talaara	Hellfire Peninsula	enemy:29567 Heroic Strike;enemy:26211 Hamstring;enemy:18670 Knock Away;enemy:35318 Saw Blade	
+19068	Garadar Wolf Rider	Nagrand		29651 passive
+19158	Garadar Guard Captain	Nagrand		29651 passive
+19253	Lieutenant General Orion	Hellfire Peninsula	enemy:24573 Mortal Strike;enemy:31610 Knockdown	
+19256	Sergeant Shatterskull	Hellfire Peninsula	enemy:16856 Mortal Strike;enemy:38959 Execute;enemy:18670 Knock Away;enemy:29582 Throw	
+19310	Forward Commander Kingston	Hellfire Peninsula		35998 target [25] effects [16]
+19315	Supply Officer Isabel	Hellfire Peninsula	enemy:36714 Shadow Bolt	
+19332	Stone Guard Ambelan	Hellfire Peninsula	enemy:29567 Heroic Strike;enemy:26211 Hamstring;enemy:36988 Shield Bash;enemy:29582 Throw	
+19444	Peasant Worker	Hellfire Peninsula	enemy:34996 Uppercut;enemy:21832 Boulder	
+19502	Lower City Healer	Terokkar Forest		34119 target [38] effects [10]
+19530	Darmend	Shadowmoon Valley	enemy:13878 Scorch;enemy:11436 Slow	9487 skipped (Read Scroll)
+19532	Dearny	Shadowmoon Valley	enemy:10578 Fireball;enemy:13878 Scorch;enemy:11436 Slow	
+19559	Mondul	Hellfire Peninsula	enemy:31907 Strike;enemy:29582 Throw	
+19560	Lukra	Hellfire Peninsula	enemy:29586 Kick;enemy:34940 Gouge	
+19561	Hagash the Blind	Hellfire Peninsula	enemy:31819 Cheap Shot;enemy:35945 Incendiary Shot	
+19757	Infernal Soul	Shadowmoon Valley	aoe:11969 Fire Nova	
+19849	Scrap Reaver X6000	Netherstorm	enemy:34618 Smash;enemy:34620 Slam;selfheal:34619 Repair	
+19918	Time Watcher	Tanaris		34698 script/summon/trigger only ([3]) | 34699 skipped (Time Cloak) | 34702 skipped (Time Cloak)
+19950	Custodian of Time	Tanaris		34883 target [25] effects [16]
+20027	Blackfang Tarantula Specimen	Tanaris		34365 passive
+20109	Lashh'an Kaliri	Blade's Edge Mountains		10709 script/summon/trigger only ([28])
+20374	Kandaar	Dun Morogh	aoe:15589 Whirlwind	13736 target [1] effects [6]
+20382	Mitia	Azuremyst Isle	enemy:15284 Cleave;enemy:19134 Frightening Shout;enemy:16856 Mortal Strike;aoe:15589 Whirlwind	
+20390	Duyash the Cruel	Silvermoon City	aoe:15589 Whirlwind	13736 target [1] effects [6]
+20459	Ethereum Overlord	Netherstorm	charge:36509 Charge	32064 target [22] effects [6] | 36510 target [1, 65] effects [6, 28]
+20480	Kirin'Var Ghost	Netherstorm		26153 passive
+20484	Area 52 Big Bruiser	Netherstorm	enemy:38661 Net	
+20485	Area 52 Bruiser	Netherstorm	enemy:38661 Net	
+20496	Kirin'Var Spectre	Netherstorm	enemy:11980 Curse of Weakness;enemy:9613 Shadow Bolt	
+20684	Lady Shav'rar	Shadowmoon Valley	enemy:13901 Arcane Bolt;enemy:38035 Freeze	
+20889	Ethereum Prisoner (Group Energy Ball)	Blade's Edge Mountains	enemy:38765 Boulder;enemy:38985 Focused Bursts;enemy:33493 Mark of Malice;enemy:14099 Mighty Blow	
+20985	Captain Saeed	Netherstorm	enemy:15496 Cleave	
+21029	Captured Water Spirit	Shadowmoon Valley	enemy:31707 Waterbolt	
+21055	Golden Dragonhawk Hatchling	Eversong Woods		52970 skipped (Levitate)
+21063	Silver Dragonhawk Hatchling	Eversong Woods		52970 skipped (Levitate)
+21064	Red Dragonhawk Hatchling	Eversong Woods		52970 skipped (Levitate)
+21109	Enraged Watery Soul	Shadowmoon Valley		35923 skipped (Water Bubble Head)
+21118	Razak Ironsides	Blade's Edge Mountains	enemy:36246 Shoot Tech Gun	
+21172	Sarinei Whitestar	Zangarmarsh	enemy:15547 Shoot	
+21175	Magister Bloodhawk	Hellfire Peninsula	enemy:33542 Staff Strike;enemy:17470 Ravenous Claw;enemy:37271 Arcane Flurry;enemy:29956 Arcane Missiles	
+21209	Dumphry	Hellfire Peninsula	enemy:15708 Mortal Strike;enemy:36991 Rend	
+21256	Vurtok Axebreaker	Hellfire Peninsula	enemy:29567 Heroic Strike;enemy:20276 Knockdown;charge:19471 Berserker Charge;enemy:16075 Throw Axe	
+21267	Mana Beast	Netherstorm		36484 target [1, 22] effects [1, 62]
+21283	Megzeg Nukklebust	Hellfire Peninsula	aoe:15588 Thunderclap;aoe:15589 Whirlwind	13736 target [1] effects [6]
+21416	Lakaan	Shadowmoon Valley	enemy:32011 Water Bolt	
+21709	Eykenen	Shadowmoon Valley	enemy:13281 Earth Shock	32734 target [21] effects [6]
+21710	Uylaru	Shadowmoon Valley	enemy:15039 Flame Shock	38581 script/summon/trigger only ([28])
+21721	Enslaved Netherwing Whelp	Shadowmoon Valley	enemy:38340 Arcane Bolt	
+21796	Wyrm from Beyond	Blade's Edge Mountains	enemy:13321 Mana Burn	36574 utility (Phase Slip)
+21858	Sha'tar Vindicator	Terokkar Forest	enemy:12024 Net	
+21860	Exarch Onaala	Shadowmoon Valley	enemy:31740 Holy Smite;enemy:29563 Holy Fire	29564 target [21] effects [10]
+21984	Rexxar	Blade's Edge Mountains	buff:39249 Frenzy	39253 utility (Summon Spirit) | 39251 utility (Summon Huffer)
+22067	Scryer Dragonhawk	Shadowmoon Valley		20712 target [24] effects [2]
+22085	Sporeggar Sporebat	Zangarmarsh	enemy:38285 Spore Splash	
+22089	Toshley Flying Machine	Blade's Edge Mountains	enemy:38083 Rocket Launcher	
+22122	Cenarion Storm Crow	Zangarmarsh	enemy:38400 Stormbolt	
+22225	Reagan Mancuso	Hellfire Peninsula	enemy:15667 Sinister Strike;enemy:29582 Throw	
+22283	Eredar Stormbringer	Blade's Edge Mountains	enemy:41281 Cripple;aoe:39082 Shadowfury;enemy:39083 Incinerate	
+22443	Death's Door Fel Cannon	Blade's Edge Mountains		39221 script/summon/trigger only ([3]) | 39222 target [24] effects [2]
+22451	Legion Fel Cannon MKII	Blade's Edge Mountains	enemy:36238 Fel Cannon Blast	
+22500	Void Hound	Blade's Edge Mountains		36406 target [1] effects [6, 64]
+22847	Ashtongue Primalist	Black Temple	enemy:41186 Wyvern Sting;enemy:41187 Multi-Shot;enemy:41188 Shoot	39584 target [18] effects [6]
+23078	Fel Imp Defender	Blade's Edge Mountains	enemy:40554 Fireball	
+23173	Felhound Defender	Blade's Edge Mountains		40671 target [1, 25] effects [6]
+23175	Tarren Mill Guardsman	Old Hillsbrad Foothills	charge:15749 Shield Charge	
+23176	Tarren Mill Guardsman	Old Hillsbrad Foothills	charge:15749 Shield Charge	
+23177	Tarren Mill Lookout	Old Hillsbrad Foothills	enemy:17174 Concussive Shot;enemy:35511 Serpent Sting;enemy:15620 Shoot;enemy:16100 Shoot	
+23178	Tarren Mill Lookout	Old Hillsbrad Foothills	enemy:17174 Concussive Shot;enemy:35511 Serpent Sting;enemy:15620 Shoot	
+23179	Tarren Mill Protector	Old Hillsbrad Foothills	enemy:32588 Concussion Blow	29380 target [21] effects [38] | 17138 target [21] effects [10] | 17843 target [21] effects [10]
+23199	Gan'arg Underling	Blade's Edge Mountains		40671 target [1, 25] effects [6]
+23212	Mo'arg Tormenter	Blade's Edge Mountains	enemy:40630 Acid Geyser	
+23228	Eye of Shartuul	Blade's Edge Mountains	enemy:40633 Fel Fireball;enemy:41936 Dark Glare	41550 target [1, 63] effects [6, 27]
+23278	Portable Fel Cannon	Blade's Edge Mountains	enemy:36238 Fel Cannon Blast	
+23385	Simon Unit	Blade's Edge Mountains	aoe:32614 Arcane Explosion;enemy:34447 Arcane Missiles;enemy:36508 Energy Surge	
+23763	Scarlet Ivy	Howling Fjord		33907 target [21] effects [6]
+23877	Amani Lynx Spirit	Zul'Aman	buff:44036 Fade	
+23878	Amani Bear Spirit	Zul'Aman	buff:44036 Fade	
+23879	Amani Dragonhawk Spirit	Zul'Aman	buff:44036 Fade	
+23880	Amani Eagle Spirit	Zul'Aman	buff:44036 Fade	
+23891	Overseer Irena Stonemantle	Howling Fjord	enemy:14034 Fireball	
+24172	Daggercap Hawk	Howling Fjord	enemy:43187 Dive	
+24209	Longrunner Skycloud	Howling Fjord	enemy:31975 Serpent Sting;enemy:6660 Shoot	
+24227	Engineer Feknut	Howling Fjord	enemy:32191 Heavy Dynamite	
+24253	Dragonflayer Prisoner	Howling Fjord		32064 target [22] effects [6] | 37548 skipped (Taunt)
+24254	Dragonflayer Prisoner	Howling Fjord	aoe:11831 Frost Nova;enemy:9672 Frostbolt	
+24255	Dragonflayer Prisoner	Howling Fjord	enemy:9734 Holy Smite	43516 target [21] effects [10]
+24320	Fire Nova Totem	The Slave Pens	aoe:43464 Fire Nova	
+24804	Attracted Reef Bull	Howling Fjord		36553 script/summon/trigger only ([77])
+24895	Madrigosa	Sunwell Plateau	enemy:44843 Frostbolt	44872 target [38] effects [6] | 45065 target [24] effects [2, 6]
+24996	Mariner Bladewhisper	Transport: Rut'theran to Auberdine	enemy:12024 Net	
+24997	Mariner Swiftstar	Transport: Rut'theran to Auberdine	enemy:12024 Net	
+25007	Mariner Evenmist	Transport: Rut'theran to Auberdine	enemy:12024 Net	
+25013	Sentinel Brightgrass	Transport: Menethil to Auberdine	enemy:12024 Net;enemy:23337 Shoot	
+25014	Sentinel Winterdew	Transport: Menethil to Auberdine	enemy:12024 Net;enemy:23337 Shoot	
+25021	Mariner Moonblade	Transport: Feathermoon Ferry	enemy:12024 Net	
+25022	Mariner Stillwake	Transport: Feathermoon Ferry	enemy:12024 Net	
+25023	Mariner Everwatch	Transport: Feathermoon Ferry	enemy:12024 Net	
+25024	Mariner Softsong	Transport: Feathermoon Ferry	enemy:12024 Net	
+25053	Mariner Farseeker	The Veiled Sea	enemy:12024 Net	
+25054	Mariner Keenstar	The Veiled Sea	enemy:12024 Net	
+25055	Mariner Frostnight	The Veiled Sea	enemy:12024 Net	
+25056	Mariner Stillglider	Transport: Exodar to Auberdine	enemy:12024 Net	
+25160	Madrigosa	Isle of Quel'Danas		45201 target [38] effects [6] | 45203 target [38] effects [6]
+25339	Spirit Talker Snarlfang	Borean Tundra		45608 target [38] effects [61]
+25440	Scout Tungok	Borean Tundra	buff:8599 Enrage	
+26075	Paymaster	Silvermoon City		46642 script/summon/trigger only ([77])
+26307	Beastmaster	Silvermoon City		46720 target [25] effects [153] | 46725 target [25] effects [153] | 46726 target [25] effects [153] | 46716 target [25] effects [153]
+26619	Fizzcrank Paratrooper	Borean Tundra		47219 utility (Cleared for Teleport)
+26725	Wind Tamer Oril	Borean Tundra		45528 skipped (Ghost Wolf)
+26760	Fight Promoter	Silvermoon City		17608 script/summon/trigger only ([140]) | 44089 script/summon/trigger only ([140]) | 17609 script/summon/trigger only ([140]) | 32270 script/summon/trigger only ([140])
+26768	Snow Tracker Haloke	Borean Tundra	enemy:18802 Frost Shot;enemy:6660 Shoot	
+26837	Sarendryana	Dragonblight	enemy:12548 Frost Shock	
+27073	Bor'gorok Battleguard	Borean Tundra	buff:8599 Enrage	
+27461	Bambina	Grizzly Hills		48869 skipped (Bambina's Vengeance)
+27926	Thorvald	Howling Fjord	enemy:52719 Concussion Blow;enemy:11971 Sunder Armor	
+28111	Sparktouched Warrior	Sholazar Basin	buff:18501 Enrage;enemy:54429 Lightning Whirl	52974 target [22] effects [6]
+28114	Mistcaller Soo-gan	Sholazar Basin	enemy:49816 Mist of Strangulation	
+28471	Lady Alistra	Plaguelands: The Scarlet Enclave	buff:53766 Anti-Magic Shell;enemy:53769 Death Coil	53717 script/summon/trigger only ([3]) | 53721 target [47] effects [27]
+28709	Acherus Geist	Plaguelands: The Scarlet Enclave		52206 script/summon/trigger only ([41, 64])
+28745	Alarmed Blightguard	Zul'Drak		52060 skipped (Invisibility)
+28933	Death Knight	Plaguelands: The Scarlet Enclave	enemy:52374 Blood Strike;enemy:52372 Icy Touch;enemy:52373 Plague Strike	
+29006	Oracle Soo-nee	Sholazar Basin	enemy:54511 Earth Shock	
+29053	Knight Commander Plaguefist	Plaguelands: The Scarlet Enclave	enemy:52374 Blood Strike;enemy:52372 Icy Touch;enemy:52373 Plague Strike	
+29109	Baron Rivendare	Plaguelands: The Scarlet Enclave	enemy:15284 Cleave;enemy:15708 Mortal Strike;enemy:17393 Shadow Bolt;enemy:17434 Shadow Bolt	
+29195	Lady Alistra	Eastern Plaguelands	buff:53766 Anti-Magic Shell;enemy:53769 Death Coil	53717 script/summon/trigger only ([3]) | 53721 target [47] effects [27]
+29405	Uzo Deathcaller	Icecrown		10727 target [38] effects [6]
+29476	Dagna Flintlock	Crystalsong Forest		61353 script/summon/trigger only ([3])
+30253	Felindel Sunhammer	Crystalsong Forest	enemy:6660 Shoot	
+30272	Njorndar Proto-Drake	Icecrown	buff:57493 Burst of Speed	7769 script/summon/trigger only ([3])
+30307	Sarhule the Risen	Icecrown	buff:12544 Frost Armor	
+30344	High Captain Justin Bartlett	Transport: The Skybreaker (IC Dungeon)	enemy:42724 Cleave	
+30345	Chief Engineer Boltwrench	Transport: The Skybreaker		59651 target [25] effects [6, 77]
+30352	Skybreaker Marine	Transport: The Skybreaker	enemy:12024 Net;enemy:23337 Shoot	
+30443	The Lich King	Icecrown	enemy:56925 Tendrils of Frost	
+30579	Marga Bearbrawn	Dun Morogh	aoe:15589 Whirlwind	13736 target [1] effects [6]
+30580	Nivara Bladedancer	Darnassus	aoe:15589 Whirlwind	13736 target [1] effects [6]
+30581	Buhurda	Azuremyst Isle	enemy:15284 Cleave;enemy:19134 Frightening Shout;enemy:16856 Mortal Strike;aoe:15589 Whirlwind	
+30590	Godo Cloudcleaver	Thunder Bluff	enemy:15284 Cleave;enemy:19134 Frightening Shout;enemy:16856 Mortal Strike;aoe:15589 Whirlwind	
+30595	Highlord Tirion Fordring	Icecrown	aoe:57546 Greater Turn Evil	
+30755	Kor'kron Reaver	Transport: Orgrim's Hammer (IC Dungeon)	enemy:12024 Net;enemy:23337 Shoot	
+30824	Sky-Reaver Korm Blackscar	Transport: Orgrim's Hammer (IC Dungeon)	enemy:42724 Cleave	
+30825	Chief Engineer Copperclaw	Transport: Orgrim's Hammer		59651 target [25] effects [6, 77]
+30833	Vindicator Maraad	Transport: The Skybreaker	enemy:17281 Crusader Strike;enemy:17284 Holy Strike	29427 target [21] effects [10]
+30851	Melt	Icecrown		47468 script/summon/trigger only ([3])
+30866	Orgrim's Hammer Shadow-Warder	Transport: Orgrim's Hammer	enemy:9613 Shadow Bolt	
+31081	Officer Van Rossem	Crystalsong Forest		58349 utility (Flight - To Icecrown Airship (A) - Force Cast - Summon Vehicle)
+31085	Sky-Reaver Klum	Crystalsong Forest		58352 utility (Flight - To Icecrown Airship (H) - Force Cast - Summon Vehicle)
+31108	Siege Master Stouthandle	Wintergrasp	enemy:15708 Mortal Strike	
+31109	Senior Demolitionist Legoso	Wintergrasp	enemy:15708 Mortal Strike	
+31726	Grunt Gritch	Transport: Orgrimmar to Warsong Hold	enemy:12024 Net	
+31727	Grunt Grikee	Transport: Orgrimmar to Warsong Hold	enemy:12024 Net;enemy:23337 Shoot	
+31808	Ground Commander Koup	Icecrown	enemy:15547 Shoot	
+32321	Green Warrior	Crystalsong Forest	enemy:6713 Disarm;enemy:19134 Frightening Shout;enemy:9080 Hamstring	9128 target [20] effects [6]
+32322	Gold Warrior	Crystalsong Forest	enemy:6713 Disarm;enemy:19134 Frightening Shout;enemy:9080 Hamstring	9128 target [20] effects [6]
+32324	Green Mage	Crystalsong Forest	aoe:15532 Frost Nova	14514 utility (Blink) | 44178 utility (Blizzard) | 12611 target [24] effects [2, 6]
+32325	Gold Priest	Crystalsong Forest	enemy:44415 Blackout	15090 target [25] effects [38] | 17843 target [21] effects [10] | 11974 target [21] effects [6]
+32331	Past You	Dragonblight	enemy:47071 Earth Shock;enemy:37369 Hammer of Justice;enemy:45897 Hemorrhage;enemy:58843 Plague Strike	
+32340	Gold Shaman	Crystalsong Forest	aoe:12470 Fire Nova;enemy:21401 Frost Shock	15786 script/summon/trigger only ([28]) | 49309 target [21] effects [10]
+32341	Gold Mage	Crystalsong Forest	aoe:15532 Frost Nova	14514 utility (Blink) | 44178 utility (Blizzard) | 12611 target [24] effects [2, 6]
+32342	Green Paladin	Crystalsong Forest	enemy:13005 Hammer of Justice;enemy:29386 Judgment of Command;buff:29385 Seal of Command	
+32343	Green Priest	Crystalsong Forest	enemy:44415 Blackout	15090 target [25] effects [38] | 17843 target [21] effects [10] | 11974 target [21] effects [6]
+33265	Varas	Ashenvale	enemy:32015 Knockdown;enemy:15572 Sunder Armor	
+33354	Corrupted Servitor	Ulduar	enemy:63169 Petrify Joints;enemy:63549 Petrify Joints;enemy:63149 Violent Earth	
+33355	Misguided Nymph	Ulduar	enemy:63111 Frost Spear;enemy:63562 Frost Spear	63082 target [21] effects [6] | 63559 target [21] effects [6]
+33381	Tomarrek	Ashenvale	enemy:32015 Knockdown;enemy:15572 Sunder Armor	
+33430	Guardian Lasher	Ulduar	enemy:63047 Guardian's Lash;enemy:63550 Guardian's Lash	63044 target [1] effects [6] | 63007 target [1] effects [6]
+33525	Mangrove Ent	Ulduar	selfheal:63241 Tranquility	63272 target [28] effects [27] | 63242 target [21] effects [10] | 63556 target [21] effects [10]
+33526	Ironroot Lasher	Ulduar		63240 target [21] effects [6] | 63553 target [21] effects [6]
+33527	Nature's Blade	Ulduar		63247 target [24, 47] effects [2, 3, 6] | 63568 target [24, 47] effects [2, 3, 6]
+33528	Guardian of Life	Ulduar	enemy:63226 Poison Breath;enemy:63551 Poison Breath	
+33870	Stabled Argent Warhorse	Icecrown	enemy:62544 Thrust;charge:63010 Charge	62575 script/summon/trigger only ([77]) | 62552 target [1, 27] effects [6, 77] | 64077 target [94] effects [136] | 62863 script/summon/trigger only ([77])
+33884	Corrupted Duskrat	Darkshore		63939 target [1] effects [6]
+34085	Forge Construct	Ulduar	charge:64719 Charge	64720 target [24] effects [2] | 64721 target [24] effects [2]
+34133	Champion of Hodir	Ulduar	enemy:64639 Stomp;enemy:64652 Stomp	
+34134	Winter Revenant	Ulduar	buff:64644 Shield of the Winter Revenant;aoe:64643 Whirling Strike	64642 utility (Blizzard) | 64653 utility (Blizzard)
+34135	Winter Rumbler	Ulduar	enemy:64647 Snow Blindness;enemy:64654 Snow Blindness	64645 target [24] effects [2, 6] | 64655 target [24] effects [2, 6]
+34273	XB-488 Disposalbot	Ulduar	enemy:65080 Cut Scrap Metal;enemy:65104 Cut Scrap Metal	65084 target [1] effects [1, 6]
+34634	Gorgal Angerscar	Northern Barrens	enemy:16856 Mortal Strike;aoe:15578 Whirlwind	65804 script/summon/trigger only ([76]) | 26281 skipped (Taunt)
+34749	Tony Two-Tusk	Northern Barrens	enemy:75361 Swashbuckling Slice	
+34866	Webbed Rabbit	Stonetalon Mountains		51322 skipped (Webs)
+34986	Liedel the Just	Azuremyst Isle	enemy:15284 Cleave;enemy:19134 Frightening Shout;enemy:16856 Mortal Strike;aoe:15589 Whirlwind	
+34987	Hunara	The Veiled Sea	enemy:15284 Cleave;enemy:19134 Frightening Shout;enemy:16856 Mortal Strike;aoe:15589 Whirlwind	
+35001	Saeld Brightflare	Shattrath City	buff:12544 Frost Armor	
+35027	Erutor	Azuremyst Isle	enemy:15284 Cleave;enemy:19134 Frightening Shout;enemy:16856 Mortal Strike;aoe:15589 Whirlwind	
+35088	Custer Clubnik	Azshara		67597 utility (Quest Complete)
+35162	Azshara Sapling	Azshara		66822 utility (Summon Sniper)
+35552	Lord Darius Crowley	Gilneas City	enemy:67825 Left Hook;enemy:67827 Snap Kick	61044 target [22] effects [6]
+35647	Nazargen	Desolace		7741 utility (Summoned Demon)
+35786	Maxx Avalanche	The Lost Isles	buff:78273 Flametongue Weapon;buff:12550 Lightning Shield	78222 script/summon/trigger only ([28])
+36120	Malithus Brightblade	Icecrown	buff:66004 Seal of Command	
+36140	Prince Liam Greymane	Gilneas	enemy:6660 Shoot;enemy:68552 Throw Bottle	
+36397	Captain Anson	Gilneas	enemy:75363 Rusty Rapier	
+36451	Prince Liam Greymane	Gilneas	enemy:6660 Shoot;enemy:68552 Throw Bottle	
+36512	Fox	Gilneas	buff:75529 Agile Focus	
+36521	Maxx Avalanche	The Lost Isles	buff:78273 Flametongue Weapon;buff:12550 Lightning Shield	78222 script/summon/trigger only ([28])
+36552	Airborne Goblin Priest	Azshara		12438 skipped (Slow Fall)
+36596	Andorel Sunsworn	Azshara		69074 utility (Teleport)
+36599	Arcane Construct	Azshara		68998 script/summon/trigger only ([3])
+36690	Duskhaven Watchman	Gilneas	enemy:15496 Cleave;enemy:6660 Shoot	
+36882	Swamp Crocolisk	Gilneas	enemy:3604 Tendon Rip	
+36918	Lorekeeper's Summoning Stone	Azshara		69590 utility (Force Player to Summon Andorel)
+36990	Lady Sylvanas Windrunner	Pit of Saron		70513 target [104] effects [58] | 70512 target [24] effects [2]
+37024	Una Wildmane	Mulgore		1126 target [118] effects [6]
+37028	Kor'kron Stalker	Icecrown Citadel	aoe:69921 Fan of Knives;enemy:69920 Sinister Strike	
+37045	Rygna	Gilneas	enemy:17253 Bite;enemy:69964 Poison	2649 skipped (Growl) | 83381 utility (Kill Command)
+37065	Prince Liam Greymane	Gilneas	enemy:6660 Shoot;selfheal:68578 Strength of Rye;enemy:68552 Throw Bottle	
+37492	Blackwald Fox	Gilneas	enemy:17253 Bite;buff:75533 Wily Wits	2649 skipped (Growl) | 83381 utility (Kill Command)
+37701	Forsaken Slavedriver	Gilneas	enemy:3551 Skull Crack	
+37716	Tempest's Reach Watchman	Gilneas	enemy:75356 Fisticuffs	
+37784	Gilnean Militia	Gilneas	enemy:15496 Cleave;enemy:6660 Shoot	
+37785	Wild Horse	Gilneas	charge:75534 Overrun	
+37802	Brothogg the Slavemaster	Gilneas	enemy:59395 Abomination Hook	
+37808	Koroth the Hillbreaker	Gilneas	enemy:16044 Cleave	16244 target [22] effects [6]
+37812	Mahka	Southern Barrens		71612 utility (Summon Vision of Charlga)
+37847	Mankrik	Southern Barrens	aoe:78827 Bladestorm;enemy:79878 Bloodthirst	32064 target [22] effects [6] | 78828 target [1] effects [6]
+37884	Disturbed Spirit	Gilneas	enemy:75528 Tortured Soul	
+37885	Restless Ancestor	Gilneas	enemy:75527 Haunted Touch	
+37908	Calder Gray	Southern Barrens		71711 utility (Summon Gray's Abomination)
+37914	Towering Ancient	Gilneas	enemy:70716 Smash	
+37928	Argent Champion	Icecrown Citadel	enemy:53625 Heroic Leap	
+37996	Ebon Champion	Icecrown Citadel	enemy:66019 Death Coil;enemy:66047 Frost Strike	
+38143	Magda Whitewall	Gilneas	enemy:15657 Backstab	
+38218	Prince Liam Greymane	Gilneas	enemy:31942 Multi-Shot;enemy:6660 Shoot;buff:72069 Soldier of the Battle for Gilneas City	
+38221	Gilnean Militia	Gilneas	enemy:47168 Improved Wing Clip;enemy:6660 Shoot;enemy:15572 Sunder Armor	
+38263	Ithis Moonwarden	Un'Goro Crater		72244 target [25] effects [5]
+38415	Lord Darius Crowley	Gilneas City	charge:58769 Intercept;buff:6434 Slice and Dice	71921 script/summon/trigger only ([42]) | 37548 skipped (Taunt)
+38426	Lorna Crowley	Gilneas	enemy:15657 Backstab;enemy:50092 Shoot	
+38464	Dark Ranger Elite	Gilneas City	enemy:6660 Shoot	68683 target [24] effects [98]
+38465	Myriam Spellwaker	Gilneas	enemy:20795 Fire Blast;enemy:20792 Frostbolt	13326 target [21] effects [6] | 33418 utility (Blizzard)
+38467	Huntsman Blake	Gilneas	enemy:23601 Scatter Shot;enemy:59146 Shoot	
+38468	Gilnean Mastiff	Gilneas City	enemy:68687 Leap	15971 target [22] effects [6] | 26281 skipped (Taunt)
+38469	Lady Sylvanas Windrunner	Gilneas City	enemy:20463 Shoot	72114 script/summon/trigger only ([3])
+38513	Evol Fingers	The Lost Isles	buff:13787 Demon Armor	73291 utility (Summon Voidwalker)
+38515	Maxx Avalanche	The Lost Isles	buff:78273 Flametongue Weapon;buff:12550 Lightning Shield	78222 script/summon/trigger only ([28])
+38518	Warrior-Matic NX-01	The Lost Isles	buff:7165 Battle Stance;aoe:69304 Thunder Clap	6673 target [1, 56] effects [6, 64]
+38553	Krennan Aranas	Gilneas		72328 script/summon/trigger only ([77])
+38804	Tolliver Houndstooth	Southern Barrens		72932 target [25] effects [6, 10] | 72922 script/summon/trigger only ([3])
+38881	Fox	Gilneas	buff:75529 Agile Focus	
+38927	Mazoga	Tanaris		75941 utility (Blood Guzzle)
+38968	Mazoga	Tanaris	enemy:57846 Heroic Strike;enemy:11658 Sul'thraze;buff:35205 Vanish	41056 script/summon/trigger only ([64])
+39065	Aggra	The Lost Isles	buff:324 Lightning Shield	3599 script/summon/trigger only ([28])
+39196	Deathguard Swallon	Tirisfal Glades	enemy:95826 Shoot	
+39365	The Kodo	Durotar		73868 target [18] effects [6]
+39390	Twilight Drake	Grim Batol		76817 target [24] effects [2]
+39582	Trade Prince Gallywix	The Lost Isles	enemy:74003 Downsizing;enemy:74005 Revenue Stream;enemy:74000 Unload Toxic Assets	81000 target [22] effects [124]
+39594	Thrall	The Lost Isles	enemy:74019 Chain Lightning;enemy:74020 Lava Burst;aoe:74021 Thunder	74023 script/summon/trigger only ([28])
+39852	Raging Fire Elemental	Desolace	enemy:9053 Fireball	
+39874	Derth Firesinger	Vashj'ir	enemy:67529 Chain Lightning;enemy:67534 Hex of Mending	67530 target [21] effects [6]
+39877	Toshe Chaosrender	Vashj'ir	enemy:15096 Flame Shock	
+39882	The Great Sambino	Shimmering Expanse		82998 target [38] effects [6]
+39895	Kanati Greycloud	Thousand Needles		32064 target [22] effects [6] | 13730 target [22] effects [6]
+40011	Spot	Blackrock Caverns	enemy:76665 Little Big Flame Breath	76628 target [47, 87] effects [3, 27]
+40015	Runty	Blackrock Caverns	enemy:76665 Little Big Flame Breath	76628 target [47, 87] effects [3, 27]
+40023	Defiled Earth Rager	Blackrock Caverns	enemy:76716 Bludgeoning Strike;enemy:76717 Meteor	
+40036	Karonas	Feralas		74991 utility (Force Player to Summon Ancient)
+40096	Scout Larandia	Mount Hyjal	enemy:22127 Entangling Roots;enemy:23380 Moonfire;enemy:9739 Wrath	
+40192	Vanira	Durotar		75370 target [45] effects [10] | 75366 target [21] effects [10] | 75368 script/summon/trigger only ([28]) | 75367 target [0, 21] effects [0, 6, 10]
+40227	Felice	Shimmering Expanse		82998 target [38] effects [6]
+40241	Darkspear Warrior	Durotar	enemy:75314 Flaming Spear;enemy:8242 Shield Slam;enemy:75168 Throw Spear	
+40310	Blistering Scarab	Halls of Origination	aoe:74122 Corrosive Spray;enemy:74542 Serrated Slash	
+40311	Dustbone Tormentor	Halls of Origination	enemy:77357 Curse of Exhaustion;enemy:77570 Shadow Bolt	
+40716	Seedling Pod	Halls of Origination	buff:75624 Energizing Growth	
+40785	Gnomeregan Stealth Fighter Machine Gun	The Lost Isles	enemy:73486 Machine Gun;enemy:73485 Machine Gun	
+40803	Cenarius	Mount Hyjal	enemy:76253 Icecrown's Chill;enemy:76251 Icecrown's Chill	76395 target [1] effects [6, 35, 128]
+40804	Malfurion Stormrage	Mount Hyjal	enemy:95723 Storm's Fury	
+40805	Arch Druid Hamuul Runetotem	Mount Hyjal	enemy:95724 Earth's Rage	
+40808	Dustbone Horror	Halls of Origination	enemy:75453 Smash	
+40893	Dranosh'ar Fisherman	Durotar		63275 target [0, 1, 39] effects [6, 50, 118]
+40999	Tortolla	Mount Hyjal	enemy:80604 Crushing Bite;enemy:80605 Headbutt	
+41086	Forba Slabchisel	Wetlands	enemy:80117 Earth Spike;enemy:82738 Rock Shower	
+41117	Sira'kess Sea Witch	Shimmering Expanse		76861 target [38] effects [6]
+41139	Naz'jar Spiritmender	Throne of the Tides	enemy:76820 Hex	76813 target [21] effects [136]
+41162	Terrified Nethergarde Miner	Swamp of Sorrows	enemy:80382 Dirt Toss;enemy:6016 Pierce Armor;enemy:38557 Throw	
+41273	Horghast Flarecrazed	Wetlands		80576 target [1] effects [5]
+41278	"""Cookie"" McWeaksauce"	Stonetalon Mountains		77511 script/summon/trigger only ([3]) | 77509 script/summon/trigger only ([3]) | 77510 script/summon/trigger only ([3])
+41335	Covert Operative	Dun Morogh		77404 target [1] effects [6, 98]
+41457	Executioner Verathress	Shimmering Expanse		77654 target [38] effects [1]
+41496	Marsh Lasher	Wetlands		77603 script/summon/trigger only ([64])
+41561	Wary Mastiff	Gilneas	enemy:17253 Bite;enemy:13443 Rend	2649 skipped (Growl) | 83381 utility (Kill Command)
+41630	Arch Druid Hamuul Runetotem	Mount Hyjal	enemy:76233 Earth's Rage	
+41631	Cenarius	Mount Hyjal	enemy:77812 Icecrown's Chill;enemy:77813 Icecrown's Chill	76395 target [1] effects [6, 35, 128]
+41632	Malfurion Stormrage	Mount Hyjal	enemy:76232 Storm's Fury	
+41871	Earthwatcher Komo	Shimmering Expanse	enemy:78146 Lava Lash;enemy:78144 Stormstrike	
+42129	Moira Thaurissan	Dun Morogh	enemy:84825 Mind Blast	84822 target [21] effects [10] | 84824 target [21] effects [6]
+42131	Falstad Wildhammer	Dun Morogh	enemy:84833 Shoot;enemy:84828 Stormhammer	
+42316	Gnomeregan Infantry	New Tinkertown	enemy:95826 Shoot	
+42319	Gnomeregan Infantry	New Tinkertown	enemy:95826 Shoot	
+42527	Irestone Rumbler	Deepholm	enemy:36645 Throw Rock	
+42573	Earthcaller Yevaa	Deepholm	buff:31765 Lightning Shield	
+42594	Orgrimmar Thief	Orgrimmar		79403 target [1] effects [6]
+42730	Earthcaller Torunscar	Deepholm	enemy:79913 Chain Lightning;enemy:79886 Lava Burst;enemy:79884 Lightning Bolt	72014 target [45] effects [10]
+42731	Earthmender Norsala	Deepholm	buff:79949 Water Shield	
+42871	Gurubashi Soldier	Northern Stranglethorn	enemy:80021 Net	
+42885	Twilight Saboteur	Transport: Deepholm Gunship	enemy:31516 Mind Blast;enemy:11639 Shadow Word: Pain	
+42973	Eye of Naxxramas	Stratholme	buff:16380 Greater Invisibility	
+42975	Plague Ghoul	Stratholme	enemy:40505 Cleave;buff:8599 Enrage;enemy:16458 Ghoul Plague	
+43001	Sunwalker Reha	Thunder Bluff	buff:79962 Seal of Righteousness	
+43071	Crag Rockcrusher	Deepholm		32064 target [22] effects [6]
+43103	Bluetip Thresher	Stormwind City	enemy:69203 Vicious Bite	
+43169	Clay Mudaxle	Deepholm		15786 script/summon/trigger only ([28])
+43204	Orgus	The Cape of Stranglethorn	enemy:80746 Orgus' Belly Bomb	
+43255	Zanzil the Outcast	Northern Stranglethorn	enemy:9532 Lightning Bolt	80856 target [0, 18] effects [6, 64]
+43257	High Priestess Jeklik	Northern Stranglethorn	buff:81944 Voodoo Move	
+43319	Earthmender Deepvein	Deepholm	aoe:79822 Holy Nova	
+43356	Porecite the Silent	Deepholm	enemy:38621 Debilitating Strike	4955 target [1] effects [6]
+43358	Feldspar the Eternal	Deepholm	enemy:32076 Absorb Vitality	35235 target [1] effects [6]
+43453	Tobias Mistmantle	Duskwood		81908 utility (Worgen Transform)
+43514	Earthmender Norsala	Deepholm	enemy:79884 Lightning Bolt;buff:79949 Water Shield	
+43519	Erunak Stonespeaker	Abyssal Depths		81562 script/summon/trigger only ([3])
+43520	Legionnaire Nazgrim	Abyssal Depths	buff:59697 Enrage	83044 utility (AOE See Quest Invis 8)
+43566	Lorna Crowley	Transport: Gilneas Moving Gunship	enemy:15657 Backstab;buff:81790 For Gilneas!;enemy:31942 Multi-Shot;enemy:50092 Shoot	
+43583	Goblin Barrage Balloon	Twilight Highlands		81529 script/summon/trigger only ([3])
+43586	Opal Stonethrower	Deepholm		81632 target [38] effects [2]
+43661	Wailing Mary Smitts	The Cape of Stranglethorn	enemy:34259 Fear;enemy:13445 Rend;enemy:11976 Strike	
+43703	Gilnean Sharpshooter	Gilneas	enemy:15496 Cleave;enemy:6660 Shoot	
+43792	Therazane	Deepholm	enemy:95729 Earth Spike	
+43795	Aponi Brightmane	Thunder Bluff	buff:66004 Seal of Command	
+43809	Earthcaller Torunscar	Deepholm	buff:79949 Water Shield	
+43810	Gorsik the Tumultuous	Deepholm	aoe:11130 Knock Away;enemy:51334 Smash	
+43835	Earthcaller Torunscar	Deepholm	buff:79949 Water Shield	
+43837	High Priestess Lorthuna	Deepholm	buff:83593 Earthen Ascension;enemy:83596 Shadow Bolt	83519 target [38] effects [1] | 83597 target [46] effects [2]
+43931	Orhan Ogreblade	Feralas	aoe:82227 Bladestorm;enemy:15284 Cleave;enemy:82228 Ogreblade Smash	82226 target [1] effects [6]
+43939	Zaela	Twilight Highlands	enemy:79878 Bloodthirst;enemy:11977 Rend;enemy:79883 Shattering Throw	32064 target [22] effects [6]
+43941	Dragonmaw Worker	Twilight Highlands		11542 script/summon/trigger only ([3]) | 11543 script/summon/trigger only ([3]) | 11544 script/summon/trigger only ([3])
+43958	Dragonmaw Merchant	Twilight Highlands		11542 script/summon/trigger only ([3]) | 11543 script/summon/trigger only ([3]) | 11544 script/summon/trigger only ([3])
+44025	Therazane	Deepholm	enemy:95729 Earth Spike	
+44080	Boden the Imposing	Deepholm	aoe:81140 Thunderclap	
+44124	Opal Stonethrower	Deepholm		82547 target [38] effects [2]
+44194	Gruzz Thinxlotz	The Cape of Stranglethorn		11542 script/summon/trigger only ([3]) | 11543 script/summon/trigger only ([3]) | 11544 script/summon/trigger only ([3])
+44350	Tharm Wildfire	Deepholm		78154 target [22] effects [6]
+44351	Stormcaller Jalara	Deepholm	aoe:79797 Thunderstorm;buff:79949 Water Shield	
+44371	Yuldris Smolderfury	Deepholm		78154 target [22] effects [6]
+44372	Avalanchion	Deepholm	enemy:81147 Boulder;enemy:13728 Earth Shock;enemy:80117 Earth Spike	79872 target [0, 104] effects [2, 3, 6]
+44465	Myriam Spellwaker	Gilneas City	enemy:11538 Frostbolt	13326 target [21] effects [6] | 81165 utility (Blizzard)
+44608	Agatha	Silverpine Forest		83173 target [22] effects [6]
+44666	Earthmender Norsala	Deepholm	buff:79949 Water Shield	
+44668	Seer Galekk	Deepholm		15786 script/summon/trigger only ([28])
+44671	Tharm Wildfire	Deepholm		78154 target [22] effects [6] | 83564 target [25] effects [10] | 78770 script/summon/trigger only ([28])
+44672	Stormcaller Jalara	Deepholm	aoe:79797 Thunderstorm;buff:79949 Water Shield	83564 target [25] effects [10] | 78770 script/summon/trigger only ([28])
+44673	Stormcaller Mylra	Deepholm	aoe:79797 Thunderstorm;buff:79949 Water Shield	78770 script/summon/trigger only ([28])
+44674	Tawn Winterbluff	Deepholm	aoe:79797 Thunderstorm;buff:79949 Water Shield	83564 target [25] effects [10] | 78770 script/summon/trigger only ([28])
+44675	Hargoth Dimblaze	Deepholm		78154 target [22] effects [6] | 78770 script/summon/trigger only ([28])
+44676	Earthcaller Yevaa	Deepholm	aoe:79797 Thunderstorm;buff:79949 Water Shield	78770 script/summon/trigger only ([28])
+44677	Windspeaker Lorvarius	Deepholm	aoe:79797 Thunderstorm;buff:79949 Water Shield	78770 script/summon/trigger only ([28])
+44678	Mariahn the Soulcleanser	Deepholm		15786 script/summon/trigger only ([28])
+44769	Twilight Desecrator	Deepholm		32064 target [22] effects [6]
+44808	Twilight Striker	Stormwind City	enemy:14873 Sinister Strike	
+44814	Crazed Cultist	Stormwind City	enemy:84534 Zeal;enemy:84535 Zealotry	
+44815	Warped Cultist	Stormwind City	enemy:82800 Shield Bash	13730 target [22] effects [6]
+44816	The Black Bishop	Stormwind City	enemy:13860 Mind Blast	84018 script/summon/trigger only ([3]) | 83991 script/summon/trigger only ([3]) | 54520 target [77] effects [2]
+44818	Reliquary Jes'ca Darksun	Deepholm	buff:79849 Molten Armor	
+44823	Examiner Rowe	Deepholm	buff:79934 Demon Armor	
+44843	Koristrasza	Razorfen Downs		83664 target [38] effects [6]
+44871	Grunt Grimful	Orgrimmar	enemy:40505 Cleave;enemy:95826 Shoot	
+44872	Grunt Wabang	Orgrimmar	enemy:40505 Cleave;enemy:95826 Shoot	
+44874	Grunt Thathung	Orgrimmar	enemy:40505 Cleave;buff:8599 Enrage;enemy:95826 Shoot	18395 hidden
+44878	Grunt Karus	Orgrimmar	enemy:95826 Shoot	
+44906	Skitterweb Matriarch	Silverpine Forest	enemy:79607 Venom Splash	87084 utility (Summon Spiderlings)
+44954	Hillsbrad Refugee	Silverpine Forest		87104 skipped (Might of Lordaeron) | 83990 script/summon/trigger only ([77])
+44956	Stormcaller Mylra	Deepholm	selfheal:84036 Healing Wave;enemy:15801 Lightning Bolt	15799 target [45] effects [10] | 35199 script/summon/trigger only ([28])
+44966	Hillsbrad Refugee	Silverpine Forest		87104 skipped (Might of Lordaeron) | 83990 script/summon/trigger only ([77])
+44967	Maziel	Deepholm	enemy:30451 Arcane Blast;enemy:88084 Arcane Blast;enemy:421 Chain Lightning	
+45038	Stormcaller Jalara	Deepholm	buff:79949 Water Shield	
+45183	Ophelia	Twilight Highlands	enemy:32139 Acidic Splash;aoe:79850 Frost Nova;enemy:79858 Frostbolt;enemy:79859 Ice Lance	
+45237	Bomb	Silverpine Forest	aoe:84474 Explosion	
+45253	Genn Greymane	Stormwind City	enemy:51467 Intimidating Roar;enemy:84815 Jump Attack;enemy:84817 Shattering Throw	84813 target [18] effects [6]
+45280	Forsaken Vanguard	Ruins of Gilneas	enemy:9080 Hamstring;enemy:32736 Mortal Strike	
+45286	KTC Train-a-Tron Deluxe	The Lost Isles	buff:7165 Battle Stance	
+45292	Worgen Rebel	Ruins of Gilneas	enemy:79878 Bloodthirst;enemy:79881 Slam	
+45332	Earthcaller Torunscar	Twilight Highlands	buff:79949 Water Shield	
+45362	Earthcaller Yevaa	Twilight Highlands	buff:79949 Water Shield	
+45375	Worgen Rusher	Ruins of Gilneas	enemy:75002 Leaping Rush	
+45376	Forsaken Sharpshooter	Ruins of Gilneas	enemy:80012 Chimera Shot;enemy:79721 Explosive Shot;enemy:6660 Shoot	
+45386	Earthcaller Yevaa	Twilight Highlands	buff:79949 Water Shield	
+45390	Toshe Chaosrender	Twilight Highlands	enemy:15096 Flame Shock	
+45392	Hargoth Dimblaze	Twilight Highlands		78154 target [22] effects [6]
+45393	Tawn Winterbluff	Twilight Highlands	enemy:79913 Chain Lightning;enemy:79886 Lava Burst;enemy:79884 Lightning Bolt;aoe:79797 Thunderstorm	
+45394	Tentacle of Iso'rath	Twilight Highlands	enemy:89918 Thwomp	
+45424	Tharm Wildfire	Twilight Highlands		78154 target [22] effects [6]
+45426	Earthen Ring Channeler	Twilight Highlands		90736 target [1] effects [128]
+45429	Tarenar Sunstrike	Eastern Plaguelands	buff:79972 Seal of Truth	79977 target [21] effects [6]
+45431	Gidwin Goldbraids	Eastern Plaguelands		79968 target [21] effects [6]
+45432	Initiate Goldmine	Twilight Highlands	buff:79892 Water Shield	78222 script/summon/trigger only ([28])
+45535	Worgen Rusher	Ruins of Gilneas	enemy:75002 Leaping Rush	
+45729	Tarenar Sunstrike	Eastern Plaguelands	buff:79972 Seal of Truth	79977 target [21] effects [6]
+45730	Gidwin Goldbraids	Eastern Plaguelands		79968 target [21] effects [6]
+45740	Watcher Eva	Duskwood	enemy:57846 Heroic Strike;aoe:34322 Psychic Scream;enemy:81764 Throw Lantern	
+45775	Daschla	Silverpine Forest		85411 target [22] effects [6]
+45822	Off-Duty Bruiser	Orgrimmar	enemy:82669 Shoot	
+45996	Worgen Warbringer	Silverpine Forest	buff:63227 Enrage;enemy:79881 Slam	
+46049	Archmage Ataeric	Silverpine Forest	enemy:79855 Fire Blast;enemy:79854 Fireball;enemy:79856 Flamestrike;buff:79849 Molten Armor	
+46057	Orc Sea Dog	Silverpine Forest	enemy:60195 Sinister Strike	
+46060	Bartolo Ginsetti	Silverpine Forest	enemy:80182 Uppercut	
+46142	Forsaken Delegation Deathguard	Orgrimmar	enemy:95826 Shoot	
+46242	Earthcaller Yevaa	Twilight Highlands	buff:31765 Lightning Shield	
+46694	Dustbelcher Initiate	Badlands	enemy:9053 Fireball	87527 script/summon/trigger only ([3])
+46718	Moraka	Orgrimmar	buff:79849 Molten Armor	
+46890	Shattered Hand Assassin	The Deadmines	buff:86603 Stealth	
+46906	Slinky Sharpshiv	The Deadmines	buff:86603 Stealth	
+47160	Commander Schnottz	Uldum		87967 target [87] effects [27]
+47248	Gija	Orgrimmar	buff:79849 Molten Armor	
+47346	Elynara	Silvermoon City	buff:79934 Demon Armor	
+47347	Mitch Yostpaddle	Swamp of Sorrows		88323 skipped (Back In The Game)
+47392	Emerald Bearkin	Felwood		32720 skipped (Sprint)
+47549	Imprisoned Imp	Tol Barad	enemy:36227 Firebolt	
+47571	Belloc Brightblade	Orgrimmar	enemy:60195 Sinister Strike	66060 skipped (Sprint)
+47663	Scout Obrok	Orgrimmar	enemy:95826 Shoot	
+47676	Baradin Fox	Tol Barad Peninsula	enemy:17253 Bite;buff:79853 Evasion	61684 skipped (Dash)
+47680	Rustberg Gull	Tol Barad Peninsula	enemy:16827 Claw;enemy:91644 Snatch	2649 skipped (Growl) | 83381 utility (Kill Command)
+47687	Winna's Kitten	Felwood	enemy:16827 Claw;enemy:31289 Claw	2649 skipped (Growl) | 24450 target [1] effects [6]
+47688	Officer Connelly	Stormwind City	enemy:14030 Hooked Net;enemy:6660 Shoot	
+47733	Arthas	Felwood	enemy:79903 Death Coil;enemy:79896 Howling Blast	
+47735	Illidan Stormrage	Felwood	enemy:85625 Cleave	21008 skipped (Mocking Blow)
+47802	Infernal	Felwood		12743 target [1] effects [6]
+47819	Illidan Stormrage	Felwood		21008 skipped (Mocking Blow)
+47917	Tichondrius	Felwood	enemy:13860 Mind Blast	37624 target [24] effects [2]
+47997	Windspeaker Lorvarius	Twilight Highlands	aoe:79797 Thunderstorm;buff:79949 Water Shield	78770 script/summon/trigger only ([28])
+47998	Seer Galekk	Twilight Highlands		15786 script/summon/trigger only ([28])
+47999	Initiate Goldmine	Twilight Highlands	buff:79892 Water Shield	78222 script/summon/trigger only ([28])
+48129	Helcular	Hillsbrad Foothills		4950 utility (Summon Helcular's Puppets)
+48420	Defias Digger	The Deadmines		90994 target [1] effects [5]
+48630	Baradin Fox Kit	Tol Barad	enemy:32919 Snarl	
+48659	Quel'dorei Spirit	Winterspring		89399 script/summon/trigger only ([3])
+48764	Telarius Voidstrider	Darkshore	enemy:79937 Immolate;buff:36298 Metamorphosis;enemy:35871 Spellbreaker	
+49671	Vanessa VanCleef	The Deadmines		92604 target [22] effects [6]
+49760	Zalna Wefhellt	Westfall	buff:79849 Molten Armor	
+49793	Faldoc Stonefaith	Loch Modan	buff:79972 Seal of Truth	79977 target [21] effects [6]
+49808	Grenhild Darktalon	Loch Modan	buff:19514 Lightning Shield	
+49896	Fizz Lighter	Azshara	buff:79849 Molten Armor	
+49900	Maxx Avalanche	Azshara	buff:78273 Flametongue Weapon	78222 script/summon/trigger only ([28])
+49909	Stinky Sharpshiv	Azshara	buff:80264 Stealth	
+49927	Lanla Bowleaf	Darkshore	enemy:6660 Shoot	
+49957	Delemm	Bloodmyst Isle	buff:79972 Seal of Truth	
+49959	Lennah	Bloodmyst Isle	buff:79865 Frost Armor	
+49968	Lareth Beld	Darkshore	buff:79849 Molten Armor	
+50012	Blood Knight Argaron	Shattrath City	buff:79972 Seal of Truth	
+50022	Brulla	Northern Barrens	buff:79892 Water Shield	
+50023	Ordo	Shattrath City	buff:79972 Seal of Truth	
+50027	Dargad	Northern Barrens	enemy:60195 Sinister Strike	
+50028	Chintoka	Northern Barrens		11939 utility (Summon Imp)
+50029	Egnom	Northern Barrens	buff:79849 Molten Armor	
+50032	Tarmod	Northern Barrens	enemy:6660 Shoot	
+50034	Musu Gentlemoon	Northern Barrens		79833 target [21] effects [6]
+50035	Sunwalker Lonaki	Northern Barrens	buff:79972 Seal of Truth	79977 target [21] effects [6] | 79976 target [1] effects [35]
+50043	Trade Prince Donais	Azshara	aoe:84766 Coin Toss;enemy:84767 Discombobulator Ray;enemy:84763 Rocket Barrage	
+50148	Matron Ossela	Crystalsong Forest	buff:48168 Inner Fire	
+50150	Nelur Lightsown	Crystalsong Forest	buff:79962 Seal of Righteousness	
+50153	Murgha the Tempered	Crystalsong Forest	buff:79892 Water Shield	
+50160	Rulen Lightsreap	Crystalsong Forest	buff:79962 Seal of Righteousness	
+50163	Matron Alesso	Crystalsong Forest	buff:48168 Inner Fire	
+50174	Farseer Lopaa	Crystalsong Forest	buff:79892 Water Shield	
+50365	Stormcaller Mylra	Twilight Highlands	buff:79949 Water Shield	
+50716	Pyromancer Scorchbrew	Dun Morogh	buff:79849 Molten Armor	
+50717	Flarna Flametongue	Dun Morogh	buff:79849 Molten Armor	
+51071	Captain Florence	Shimmering Expanse	enemy:60850 Mutilate;enemy:60195 Sinister Strike	66060 skipped (Sprint)
+51079	Captain Foulwind	Vashj'ir	enemy:60850 Mutilate;enemy:60195 Sinister Strike	66060 skipped (Sprint)
+51143	Sunwalker Jo'hsu	Thunder Bluff	buff:79972 Seal of Truth	79977 target [21] effects [6]
+51323	Tirisfal Deathguard	Tirisfal Glades	enemy:95826 Shoot	
+51348	Stormwind Gryphon Rider	Stormwind City	enemy:95826 Shoot;enemy:6660 Shoot	18395 hidden
+51371	Darnassus Hippogryph Rider	Darnassus	enemy:95826 Shoot	18395 hidden
+51372	Thunder Bluff Wind Rider	Thunder Bluff	enemy:95826 Shoot	18395 hidden
+51383	Ironforge Gryphon Rider	Dun Morogh	enemy:95826 Shoot	18395 hidden
+51384	Forsaken Bat	Tirisfal Glades	enemy:18396 Dismounting Blast	
+51476	Stormwind Seal	Kelp'thar Forest	enemy:40505 Cleave;enemy:95826 Shoot	
+51515	Mulgore Protector	Mulgore	enemy:95826 Shoot	
+51676	Marsh Serpent	Uldum	enemy:3583 Deadly Poison	
+51787	Den Grunt	Valley of Trials	enemy:95826 Shoot	
+51788	Darkspear Watcher	Echo Isles	enemy:95826 Shoot	
+51839	Nijel's Point Guard	Desolace	enemy:12170 Revenge;buff:12169 Shield Block;enemy:95826 Shoot	
+51898	Sylvanaar Sentinel	Blade's Edge Mountains	enemy:95826 Shoot	
+51905	Azuremyst Peacekeeper	Azuremyst Isle	enemy:95826 Shoot	
+51911	Razor Hill Grunt	Durotar	enemy:40505 Cleave;enemy:95826 Shoot	
+51913	Sen'jin Guardian	Durotar	enemy:95826 Shoot	
+51925	Teldrassil Sentinel	Teldrassil	enemy:95826 Shoot	
+52055	Zanzili Zombie	Zul'Gurub		96332 target [1] effects [6]
+52122	Druid of the Flame	Molten Front	enemy:17273 Pyroblast;buff:97903 Rage of Ragnaros	97684 script/summon/trigger only ([28]) | 61394 target [1] effects [6]
+52176	Spirit of Malorne	Mount Hyjal		96498 target [25] effects [6]
+52399	Galenges	Mount Hyjal	enemy:82615 Focused Strike;enemy:82616 Focused Strikes	61394 target [1] effects [6]
+52401	Spirit of Malorne	Mount Hyjal	charge:96960 Antlers of Malorne	
+52410	Lieutenant Doren	Northern Stranglethorn	enemy:40505 Cleave;enemy:95826 Shoot	
+52425	Tooga	Mount Hyjal		96919 target [48] effects [27]
+52435	Gurubashi Villager	Zul'Gurub	enemy:6253 Backhand;enemy:80382 Dirt Toss	
+52437	Gurubashi Refugee	Zul'Gurub	enemy:6253 Backhand;enemy:80382 Dirt Toss	
+52444	Thisalee Crow	Molten Front		98169 target [1, 25] effects [6]
+52661	Druid of the Flame	Molten Front	enemy:18543 Flame Lash;enemy:31279 Swipe	61394 target [1] effects [6]
+52838	Arch Druid Hamuul Runetotem	Mount Hyjal	charge:79870 Feral Charge;enemy:45334 Immobilized	100913 skipped (Bear Form) | 33907 target [21] effects [6]
+52843	Skylord Omnuron	Mount Hyjal	enemy:32415 Moonfire;enemy:98993 Starfire;enemy:98995 Starsurge;enemy:43619 Wrath	
+52844	Captain Saynna Stormrunner	Mount Hyjal	aoe:97667 Fan of Knives;enemy:97676 Shadow Strike	97668 target [1] effects [29]
+52863	Leyara	Mount Hyjal	aoe:97721 Fire Nova;aoe:11970 Fire Nova;enemy:35377 Scorch	97723 skipped (Swift Flight Form)
+52903	Tholo Whitehoof	Mount Hyjal	enemy:83017 Insect Swarm;enemy:15798 Moonfire;enemy:78907 Starfire;enemy:9739 Wrath	
+52904	Anren Shadowseeker	Mount Hyjal	enemy:83017 Insect Swarm;enemy:15798 Moonfire;enemy:78907 Starfire;enemy:9739 Wrath	
+52906	Elderlimb	Mount Hyjal	enemy:97951 Cleave	
+52907	Thisalee Crow	Mount Hyjal	enemy:32415 Moonfire;enemy:101031 Stab;enemy:98993 Starfire	
+52935	Marin Bladewing	Molten Front	selfheal:97689 Drink Healing Potion;aoe:97667 Fan of Knives;enemy:97676 Shadow Strike	97668 target [1] effects [29]
+52953	Deldren Ravenelm	Molten Front	enemy:33844 Entangling Roots;enemy:98100 Wrath	79833 target [21] effects [6] | 98099 target [21] effects [6, 10]
+52954	Shalis Darkhunter	Molten Front	selfheal:97689 Drink Healing Potion;aoe:97667 Fan of Knives;enemy:97676 Shadow Strike	97668 target [1] effects [29]
+52955	Sira Moonwarden	Molten Front	selfheal:97689 Drink Healing Potion;aoe:97667 Fan of Knives;enemy:97676 Shadow Strike	97668 target [1] effects [29]
+52964	Turak Runetotem	Molten Front	enemy:33844 Entangling Roots;enemy:9739 Wrath	79833 target [21] effects [6] | 97426 target [21] effects [6, 10]
+52965	Keeper Taldros	Molten Front	enemy:33844 Entangling Roots;enemy:98100 Wrath	79833 target [21] effects [6] | 98099 target [21] effects [6, 10]
+52996	Commander Aggro'gosh	Northern Stranglethorn	enemy:6253 Backhand;enemy:19134 Frightening Shout;enemy:29544 Frightening Shout;aoe:23600 Piercing Howl	
+53014	Leyara	Mount Hyjal	enemy:98064 Smoldering Roots	98972 target [92] effects [5] | 98078 target [18] effects [6] | 97723 skipped (Swift Flight Form)
+53094	Patriarch Fire Turtle	Firelands	enemy:55095 Frost Fever;buff:100842 Shell Shield;enemy:31589 Slow	100418 target [1] effects [6]
+53095	Matriarch Fire Turtle	Firelands	enemy:31589 Slow	100263 target [1] effects [6]
+53119	Flamewaker Forward Guard	Firelands	enemy:78660 Devastate;enemy:76622 Sunder Armor	61394 target [1] effects [6] | 99610 target [0, 104] effects [2, 3, 6]
+53120	Flamewaker Pathfinder	Firelands	enemy:99800 Ensnare;enemy:99695 Flaming Spear	61394 target [1] effects [6]
+53121	Flamewaker Cauterizer	Firelands	enemy:99625 Conflagration	99618 target [21] effects [136] | 61394 target [1] effects [6]
+53128	Giant Fire Scorpion	Firelands	buff:99812 Flame Pincers;buff:99821 Too Hot To Handle	61394 target [1] effects [6]
+53141	Molten Surger	Firelands	charge:100012 Surge	
+53167	Unbound Pyrelord	Firelands	enemy:101166 Ignite	61394 target [1] effects [6] | 99916 target [21] effects [6]
+53185	Flamewaker Overseer	Firelands	buff:100457 Disciplinary Action	100431 target [24] effects [2]
+53187	Flamewaker Animator	Firelands	buff:100742 Defensive Casting	
+53188	Flamewaker Subjugator	Firelands	enemy:100526 Blistering Wound;buff:100527 Furious	100423 target [25] effects [6]
+53206	Hell Hound	Firelands	enemy:100057 Rend Flesh	61394 target [1] effects [6]
+53217	Windcaller Voramus	Molten Front	enemy:6950 Faerie Fire;enemy:96427 Wrath	98566 target [1] effects [6]
+53222	Flamewaker Centurion	Firelands	enemy:16856 Mortal Strike	61394 target [1] effects [6]
+53223	Flamewaker Beast Handler	Firelands	enemy:99695 Flaming Spear	61394 target [1] effects [6]
+53224	Flamewaker Taskmaster	Firelands	buff:100743 Aura of Indomitability;buff:100779 Aura of Indomitability;enemy:16856 Mortal Strike	
+53244	Flamewaker Trainee	Firelands	enemy:78660 Devastate;enemy:99800 Ensnare;enemy:99695 Flaming Spear;enemy:76622 Sunder Armor	
+53355	Windcaller Nordrala	Molten Front	enemy:6950 Faerie Fire;enemy:96427 Wrath	98566 target [1] effects [6]
+53364	Malfurion Stormrage	Molten Front		100848 script/summon/trigger only ([77]) | 100818 script/summon/trigger only ([28]) | 100804 target [0, 1] effects [0, 6] | 100854 target [1] effects [6]
+53366	Leyara	Molten Front	aoe:100659 Crushing Flame;enemy:20823 Fireball	100641 target [25] effects [6] | 100658 target [38] effects [6]
+53480	Sira Moonwarden	Molten Front		97668 target [1] effects [29] | 99949 utility (Summon Shadow Gate) | 99950 utility (Summon Shadow Gate)
+53481	Thisalee Crow	Molten Front	enemy:9739 Wrath	79833 target [21] effects [6] | 97426 target [21] effects [6, 10] | 97425 target [21] effects [6]
+53516	Essence of Doubt	Uldum	charge:81574 Charge	61394 target [1] effects [6] | 93787 target [22] effects [6] | 101678 skipped (Worry)
+53530	Shadow of Doubt	Uldum	enemy:15117 Chain Lightning;enemy:101119 Flash of Doubt	101682 skipped (Casting Doubt) | 61394 target [1] effects [6]
+53545	Molten Spewer	Firelands	enemy:99613 Molten Blast;aoe:99611 Molten Volley	
+53575	Lava Wielder	Firelands	aoe:99503 Raise Lava	
+53616	Kar the Everburning	Firelands	enemy:99567 Soul Burn	99601 utility (Summon Fire Elementals) | 99575 utility (Summon Lava Spawn)
+53617	Molten Erupter	Firelands	enemy:99613 Molten Blast	99579 target [63] effects [32]
+53619	Druid of the Flame	Firelands	aoe:99705 Kneel to the Flame!;aoe:99626 Sunfire	99574 skipped (Cat Form)
+53639	Flamewaker Cauterizer	Firelands	enemy:99625 Conflagration;enemy:31589 Slow	99618 target [21] effects [136] | 99687 target [1] effects [6, 128]
+53640	Flamewaker Sentinel	Firelands	enemy:99695 Flaming Spear;enemy:55095 Frost Fever;enemy:31589 Slow	
+53642	Cinderweb Spinner	Firelands	enemy:99647 Burning Acid;enemy:55095 Frost Fever;enemy:31589 Slow	
+53646	Tides of Longing	Abyssal Depths	enemy:101683 Bubblebeam;enemy:100980 Waves of Longing	61394 target [1] effects [6] | 93782 target [22] effects [6]
+53647	Vortex of Longing	Abyssal Depths	aoe:22645 Frost Nova;enemy:101687 Seaswell;enemy:101104 Water Bolt	38540 target [22] effects [124]
+53652	Aggra	Abyssal Depths		100335 utility (Teleport to Therazane's Throne)
+53732	Unbound Smoldering Elemental	Firelands	buff:99913 Unbreakable Shell	99918 target [1] effects [6] | 61394 target [1] effects [6]
+53739	Element of Patience	Deepholm	enemy:82615 Focused Strike;enemy:82616 Focused Strikes;enemy:36645 Throw Rock	17137 target [21] effects [10]
+53805	Ystelle Oaksong	Mount Hyjal	enemy:87215 Shoot	82707 target [1] effects [138]
+53840	Gart Mistrunner	Mount Hyjal	enemy:15798 Moonfire;enemy:78907 Starfire	79823 target [18] effects [27] | 100204 skipped (Swift Flight Form)
+53841	Zen'tabra	Mount Hyjal	enemy:33844 Entangling Roots;enemy:43619 Wrath	79833 target [21] effects [6] | 16561 target [21] effects [6, 10]
+53842	Mardant Strongoak	Mount Hyjal	charge:79870 Feral Charge;enemy:45334 Immobilized;enemy:75930 Mangle	33907 target [21] effects [6]
+53844	Celestine of the Harvest	Mount Hyjal		100203 skipped (Swift Flight Form)
+53894	Corestone of Patience	Deepholm	enemy:82841 Rock Bash	61394 target [1] effects [6] | 16711 target [25] effects [6] | 101691 skipped (Losing Patience)
+53928	Seed of Fury	Molten Front	enemy:101693 Conflagration;enemy:11443 Cripple;enemy:15536 Fireball	75024 target [87] effects [27]
+53929	Flames of Fury	Molten Front	enemy:32414 Fireball;enemy:98036 Shower of Flame	61394 target [1] effects [6]
+54019	Captive Druid of the Talon	Firelands		100556 target [1] effects [6]
+54073	Flamewaker Hound Master	Firelands		61394 target [1] effects [6] | 100778 target [22] effects [6]
+54116	Dori'thur	Darnassus		101632 target [1] effects [6]
+54251	Fireball	Mount Hyjal		101073 target [18] effects [2, 144]
+54314	Alysra	Mount Hyjal	enemy:101328 Chaotic Growth;enemy:101329 Chaotic Growth;enemy:101325 Living Firebolt	101321 target [1] effects [6, 64]
+54318	Ankha	Mount Hyjal	enemy:53148 Charge;enemy:16827 Claw	90328 target [1] effects [6]
+54319	Magria	Mount Hyjal	enemy:53148 Charge;enemy:16827 Claw	90328 target [1] effects [6]
+54533	Prince Lakma	Feralas	buff:8269 Frenzy;enemy:20543 Lightning Breath;buff:20545 Lightning Shield;aoe:20542 Static Conduit	
+54606	Stone Guard Stok'ton	Hellfire Ramparts	buff:58506 Stealth	
+54607	Thrallmar Invader	The Blood Furnace	buff:58506 Stealth	
+54642	Enemy Tonk	Darkmoon Island		102227 script/summon/trigger only ([50]) | 102341 target [25] effects [6]
+54674	T'shu	The Underbog	buff:35230 Sporeskin	
+54849	Naturalist Bite	The Steamvault	buff:24907 Moonkin Aura	
+54851	Windcaller Claw	The Steamvault		102444 skipped (Bear Form)
+54891	Spy Grik'tha	Shadow Labyrinth	buff:58506 Stealth	
+54893	Lower City Operative	Shadow Labyrinth	buff:58506 Stealth	
+54895	Lower City Healer	Shadow Labyrinth	buff:58506 Stealth	
+54931	Stone Guard Stok'ton	The Shattered Halls	buff:58506 Stealth	
+55011	Shattered Sun Warrior	Magisters' Terrace	buff:58506 Stealth	
+55012	Shattered Sun Warrior	Magisters' Terrace	buff:58506 Stealth	
+55013	Shattered Sun Marksman	Magisters' Terrace	buff:58506 Stealth	
+55014	Shattered Sun Marksman	Magisters' Terrace	buff:58506 Stealth	
+55544	Maw of Shu'ma	Dragon Soul	enemy:105573 Digestive Acid	
+55564	Reclaimer A'zak	Azjol-Nerub		52087 target [1, 18] effects [6, 28]
+55835	Kaldir Ironbane	Halls of Stone	buff:58506 Stealth	
+56189	Hunting Stalkers	Well of Eternity		105399 target [25] effects [6]
+56666	Nozdormu the Timeless One	Dragon Soul		105984 target [22] effects [6]
+57206	Pure Waters	Dragon Soul		107770 target [87] effects [6, 164]
+58155	Rugok	Orgrimmar		58514 target [25] effects [6]
+59088	Captain Tellern	Dustwallow Marsh	enemy:15496 Cleave;aoe:15577 Whirlwind	114449 target [1] effects [6]
+59089	Captain Dashing	Dustwallow Marsh	enemy:15496 Cleave;aoe:114480 Dashing Smile	
+59100	Expired Test Subject	Scholomance		130260 utility (Shadow Blink)
+59155	Book Case	Scarlet Halls		113616 target [1] effects [6]
+59369	Doctor Theolen Krastinov	Scholomance	enemy:18103 Backhand;buff:8269 Frenzy;enemy:16509 Rend	
+60770	Horde Druid	The Wandering Isle	enemy:117767 Wrath	117765 target [21] effects [10]
+60834	Horde Druid	The Wandering Isle	selfheal:117882 Healing Touch	117765 target [21] effects [10]
+60877	Alliance Priest	The Wandering Isle	enemy:117935 Smite	117933 target [21] effects [10]
+61834	Alyn Black	Stormwind City	aoe:79857 Blast Wave;enemy:79855 Fire Blast;enemy:79854 Fireball;enemy:79856 Flamestrike;buff:79849 Molten Armor;enemy:79848 Molten Armor	
+61836	Moni Widdlesprock	Stormwind City	aoe:79857 Blast Wave;enemy:79855 Fire Blast;enemy:79854 Fireball;enemy:79856 Flamestrike;buff:79849 Molten Armor;enemy:79848 Molten Armor	
+61837	Leria Nightwind	Stormwind City	enemy:9734 Holy Smite	
+62194	Ukos Bloodwhisper	Orgrimmar	enemy:79862 Backstab;enemy:79866 Deadly Throw;enemy:79863 Hemorrhage	79864 target [1] effects [5]
+62198	Omakka Wolfbrother	Orgrimmar	enemy:79925 Frost Shock	15786 script/summon/trigger only ([28]) | 11986 target [21] effects [10]
+62913	Dave the Quick	Stormwind City	enemy:79964 Exorcism;enemy:79961 Holy Shock;buff:79962 Seal of Righteousness	
+64322	Ruk-Ruk's Rocket	The Wandering Isle	enemy:125612 Ruk-Ruk Rocket	125619 target [1, 18] effects [2, 182]
+64334	Fangs	Elwynn Forest		110 script/summon/trigger only ([3])
+64335	Slither	Elwynn Forest		110 script/summon/trigger only ([3])
+64560	Lady Jaina Proudmoore	Dustwallow Marsh	enemy:20678 Fireball;enemy:20692 Fireball	20681 utility (Summon Water Elementals)
+64564	Rhonin	Dustwallow Marsh	enemy:20678 Fireball;enemy:20692 Fireball	
+64565	Kalecgos	Dustwallow Marsh	enemy:20692 Fireball	
+64734	Rok'nah Hag	Dustwallow Marsh	enemy:114683 Arcane Blast;buff:36032 Arcane Charge;aoe:33860 Arcane Explosion;enemy:22273 Arcane Missiles;enemy:13323 Polymorph	47791 target [22] effects [6] | 50182 target [1] effects [6] | 21655 utility (Blink)
+65548	Marine Anderson	Dustwallow Marsh	charge:97164 Charge;enemy:15496 Cleave;enemy:845 Cleave;enemy:19130 Revenge;buff:12169 Shield Block	122719 skipped (Taunt)
+65549	Marine Halters	Dustwallow Marsh	charge:97164 Charge;enemy:15496 Cleave;enemy:845 Cleave;enemy:19130 Revenge;buff:12169 Shield Block	122719 skipped (Taunt)
+65558	Huojin Monk	The Wandering Isle	enemy:128631 Blackout Kick;charge:117312 Combat Roll;enemy:128630 Jab;aoe:117402 Spinning Crane Kick;aoe:128632 Spinning Crane Kick	128635 target [1] effects [6] | 128641 target [21] effects [136] | 128643 target [0, 72] effects [3, 179]
+65660	Clucks	Westfall		112 utility (Reflect Magic (TEST)) | 581 skipped (Winter Wolf)
+66145	Spike	Durotar		355 skipped (Taunt)
+66460	Skyfire Gyrocopter Pilot	Hillsbrad Foothills	enemy:6660 Shoot	
