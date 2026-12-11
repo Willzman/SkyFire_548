@@ -104,7 +104,10 @@ set(scripts_STAT_SRCS
   EasternKingdoms/BlackrockMountain/MoltenCore/boss_magmadar.cpp
   EasternKingdoms/BlackrockMountain/MoltenCore/boss_shazzrah.cpp
   EasternKingdoms/Gilneas/gilneas.cpp
-  EasternKingdoms/Gilneas/gilneas_extra.cpp
+  EasternKingdoms/Gilneas/GilneasCageRecovery.h
+  EasternKingdoms/Gilneas/GilneasCrowleyRoute.h
+  EasternKingdoms/Gilneas/GilneasPrisonEvent.h
+  EasternKingdoms/Gilneas/GilneasRidePath.h
   EasternKingdoms/Gnomeregan/instance_gnomeregan.cpp
   EasternKingdoms/Gnomeregan/gnomeregan.cpp
   EasternKingdoms/Gnomeregan/gnomeregan.h

@@ -2123,10 +2123,10 @@ void AddSC_eastern_kingdoms_ported()
     new creature_script<tirisfal::npc_undertaker_mordo>("npc_undertaker_mordo");
     new creature_script<tirisfal::npc_vile_fin_minor_oracle>("npc_vile_fin_minor_oracle");
     new creature_script<tirisfal::npc_vile_fin_puddlejumper>("npc_vile_fin_puddlejumper");
-    new creature_script<gilneas::npc_koroth_the_hillbreaker>("npc_koroth_the_hillbreaker");
-    new creature_script<gilneas_pan::npc_duskhaven_watchman>("npc_duskhaven_watchman");
+    // npc_koroth_the_hillbreaker: LoA-Playerbots' newer version in Gilneas/gilneas.cpp
+    // npc_duskhaven_watchman: LoA-Playerbots' newer version in Gilneas/gilneas.cpp
     new gilneas_pan::npc_forsaken_catapult();
-    new creature_script<gilneas_pan::npc_forsaken_invader>("npc_forsaken_invader");
+    // npc_forsaken_invader: LoA-Playerbots' newer version in Gilneas/gilneas.cpp
     // npc_fenwick_thatros: LoA-Playerbots' newer version in zone_silverpine_forest.cpp
     new elwynn::npc_varian_wrynn_alliance_way_quest();
     new creature_script<elwynn::npc_brother_paxton>("npc_brother_paxton");
