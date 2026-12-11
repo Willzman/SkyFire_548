@@ -614,11 +614,15 @@ void WorldSession::HandleQuestLogRemoveQuest(WorldPacket& recvData)
             if (questId == QUEST_DEATH_COMES_FROM_ON_HIGH)
                 CancelEyeOfAcherusQuest(_player);
 
+            QuestStatus const oldStatus = _player->GetQuestStatus(questId);
             _player->RemoveActiveQuest(questId);
 
             _player->RemoveTimedAchievement(ACHIEVEMENT_TIMED_TYPE_QUEST, questId);
 
             SF_LOG_INFO("network", "Player %u abandoned quest %u", _player->GetGUIDLow(), questId);
+
+            if (Quest const* quest = sObjectMgr->GetQuestTemplate(questId))
+                sScriptMgr->OnPlayerQuestStatusChange(_player, quest, oldStatus, QUEST_STATUS_NONE);
         }
 
         _player->SetQuestSlot(slot, 0);

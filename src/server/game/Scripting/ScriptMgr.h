@@ -11,6 +11,7 @@
 #include <atomic>
 
 #include "DBCStores.h"
+#include "QuestDef.h"
 #include "SharedDefines.h"
 #include "Weather.h"
 #include "World.h"
@@ -769,6 +770,9 @@ public:
     // Called when a player logs in.
     virtual void OnLogin(Player* /*player*/, bool /*firstLogin*/) { }
 
+    // Called at login right after the character is loaded, before it is added to the map (its position can still be changed).
+    virtual void OnLoadFromDB(Player* /*player*/) { }
+
     // Called when a player logs out.
     virtual void OnLogout(Player* /*player*/) { }
 
@@ -807,6 +811,10 @@ public:
 
     // Called for each item a quest reward gives, after it is stored in the player's bags.
     virtual void OnQuestRewardItem(Player* /*player*/, Item* /*item*/, Quest const* /*quest*/) { }
+
+    // Called when a quest's status changes for the player: added (INCOMPLETE), completed, failed, rewarded, or
+    // taken out of the log (NONE: abandoned or cleared by a spell). Called for every quest; check quest->GetQuestId().
+    virtual void OnQuestStatusChange(Player* /*player*/, Quest const* /*quest*/, QuestStatus /*oldStatus*/, QuestStatus /*newStatus*/) { }
 };
 
 class GuildScript : public ScriptObject
@@ -1082,6 +1090,7 @@ public: /* Initialization */
     void OnPlayerKnockback(Player* player, Unit* mover, float speedXY, float speedZ);
     void OnPlayerMovementChanged(Player* player, Unit* mover, PlayerMovementChange change);
     void OnPlayerLogin(Player* player, bool firstLogin);
+    void OnPlayerLoadFromDB(Player* player);
     void OnPlayerLogout(Player* player);
     void OnPlayerCreate(Player* player);
     void OnPlayerDelete(uint64 guid);
@@ -1091,6 +1100,7 @@ public: /* Initialization */
     void OnPlayerUpdate(Player* player, uint32 diff);
     void OnPlayerQuestAdd(Player* player, Quest const* quest);
     void OnPlayerQuestReward(Player* player, Quest const* quest, Object* questGiver);
+    void OnPlayerQuestStatusChange(Player* player, Quest const* quest, QuestStatus oldStatus, QuestStatus newStatus);
     void OnPlayerLootItem(Player* player, Item* item, uint32 count);
     void OnPlayerQuestRewardItem(Player* player, Item* item, Quest const* quest);
 

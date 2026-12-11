@@ -399,6 +399,8 @@ struct Position
     {
         return sqrt(GetExactDistSq(pos));
     }
+    float GetExactDist(Position const& pos) const { return GetExactDist(&pos); }
+    float GetExactDist2d(Position const& pos) const { return GetExactDist2d(&pos); }
 
     void GetPositionOffsetTo(Position const& endPos, Position& retOffset) const;
 

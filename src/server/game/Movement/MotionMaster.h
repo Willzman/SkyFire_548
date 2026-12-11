@@ -153,6 +153,8 @@ public:
     };
     void MoveJump(float x, float y, float z, float speedXY, float speedZ, uint32 id = EVENT_JUMP, uint32 arrivalSpellId = 0);
     void MoveCirclePath(float x, float y, float z, float radius, bool clockwise, uint8 stepCount, float velocityOrDuration = 0.0f);
+    // One spline through the points (the first is replaced by the current position); MovementInform(EFFECT_MOTION_TYPE, pointId) at the end.
+    void MoveSmoothPath(uint32 pointId, Position const* pathPoints, size_t pathSize, bool walk = false, bool fly = false);
     void MoveFall(uint32 id = 0);
 
     void MoveSeekAssistance(float x, float y, float z);

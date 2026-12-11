@@ -1322,6 +1322,11 @@ void ScriptMgr::OnPlayerLogin(Player* player, bool firstLogin)
     FOREACH_SCRIPT(PlayerScript)->OnLogin(player, firstLogin);
 }
 
+void ScriptMgr::OnPlayerLoadFromDB(Player* player)
+{
+    FOREACH_SCRIPT(PlayerScript)->OnLoadFromDB(player);
+}
+
 void ScriptMgr::OnPlayerLogout(Player* player)
 {
     FOREACH_SCRIPT(PlayerScript)->OnLogout(player);
@@ -1340,6 +1345,12 @@ void ScriptMgr::OnPlayerQuestAdd(Player* player, Quest const* quest)
 void ScriptMgr::OnPlayerQuestReward(Player* player, Quest const* quest, Object* questGiver)
 {
     FOREACH_SCRIPT(PlayerScript)->OnQuestReward(player, quest, questGiver);
+}
+
+void ScriptMgr::OnPlayerQuestStatusChange(Player* player, Quest const* quest, QuestStatus oldStatus, QuestStatus newStatus)
+{
+    if (oldStatus != newStatus)
+        FOREACH_SCRIPT(PlayerScript)->OnQuestStatusChange(player, quest, oldStatus, newStatus);
 }
 
 void ScriptMgr::OnPlayerLootItem(Player* player, Item* item, uint32 count)
