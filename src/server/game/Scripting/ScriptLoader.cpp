@@ -81,6 +81,7 @@ void AddSC_npc_professions();
 void AddSC_npc_innkeeper();
 void AddSC_npcs_special();
 void AddSC_npcs_ported();
+void AddSC_brawlers_guild();
 void AddSC_npc_taxi();
 void AddSC_achievement_scripts();
 
@@ -1089,6 +1090,7 @@ void AddWorldScripts()
     AddSC_npc_innkeeper();
     AddSC_npcs_special();
     AddSC_npcs_ported();
+    AddSC_brawlers_guild();
     AddSC_npc_taxi();
     AddSC_achievement_scripts();
     AddSC_chat_log();

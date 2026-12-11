@@ -18,6 +18,8 @@ set(scripts_STAT_SRCS
   World/npc_taxi.cpp
   World/npcs_special.cpp
   World/npcs_ported.cpp
+  World/BrawlersGuild/brawlers_guild.cpp
+  World/BrawlersGuild/brawlers_guild.h
 )
 
 message("  -> Prepared: World")
