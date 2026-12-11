@@ -107,6 +107,8 @@ enum Quests
 {
     QUEST_GROW_LIKE_WEEDS       = 30143,
     QUEST_RING_ROUND_UP         = 30144,
+    QUEST_FULL_SPEED_AHEAD      = 30145,
+    NPC_WINDBLADE_COURSE        = 58444,
     QUEST_EMPTY_NESTS           = 30136,
     QUEST_SPIRITES_PLIGHT       = 29745,
     QUEST_A_STRONG_BACK         = 29628,
@@ -3392,12 +3394,22 @@ class npc_instructor_bladewind : public CreatureScript
     public:
         npc_instructor_bladewind() : CreatureScript("npc_instructor_bladewind") { }
 
+        // Flight Training: Full Speed Ahead (30145), MADE UP: a summoned Windblade flies a lap; see
+        // pandaria_madeup_quests.cpp (npc_madeup_windblade_course).
+        static void StartCourse(Player* player, Creature* creature)
+        {
+            player->SummonCreature(NPC_WINDBLADE_COURSE, creature->GetPositionX() + 3.0f, creature->GetPositionY(), creature->GetPositionZ(),
+                creature->GetOrientation(), TempSummonType::TEMPSUMMON_TIMED_DESPAWN, 5 * MINUTE * IN_MILLISECONDS);
+        }
+
         bool OnGossipSelect(Player* player, Creature* creature, uint32 /*sender*/, uint32 action) OVERRIDE
         {
             player->PlayerTalkClass->ClearMenus();
 
             if (action == GOSSIP_ACTION_INFO_DEF + 1)
                 player->GetSceneMgr().PlayScene(218);
+            else if (action == GOSSIP_ACTION_INFO_DEF + 2)
+                StartCourse(player, creature);
 
             player->CLOSE_GOSSIP_MENU();
 
@@ -3408,6 +3420,13 @@ class npc_instructor_bladewind : public CreatureScript
         {
             if (creature->IsQuestGiver())
                 player->PrepareQuestMenu(creature->GetGUID());
+
+            if (player->GetQuestStatus(QUEST_FULL_SPEED_AHEAD) == QUEST_STATUS_INCOMPLETE)
+            {
+                player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I'm ready to fly the course.", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
+                player->SEND_GOSSIP_MENU(player->GetGossipTextId(creature), creature->GetGUID());
+                return true;
+            }
 
             if (player->GetQuestStatus(QUEST_GROW_LIKE_WEEDS) != QUEST_STATUS_INCOMPLETE)
                 return false;
@@ -3420,6 +3439,12 @@ class npc_instructor_bladewind : public CreatureScript
 
         bool OnQuestAccept(Player* player, Creature* creature, Quest const* quest) OVERRIDE
         {
+            if (quest->GetQuestId() == QUEST_FULL_SPEED_AHEAD)
+            {
+                StartCourse(player, creature);
+                return false;
+            }
+
             if (player->GetQuestStatus(QUEST_RING_ROUND_UP) != QUEST_STATUS_INCOMPLETE)
                 return false;
 

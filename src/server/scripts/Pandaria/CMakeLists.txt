@@ -103,6 +103,7 @@ set(scripts_STAT_SRCS
   Pandaria/HeartOfFear/heart_of_fear.h
   Pandaria/HeartOfFear/instance_heart_of_fear.cpp
   Pandaria/zone_valley_of_the_four_winds.cpp
+  Pandaria/pandaria_madeup_quests.cpp
   Pandaria/zone_wandering_island.cpp
   Pandaria/zone_wandering_island_loa.cpp
   Pandaria/Scenarios/IsleOfThunder/isle_of_thunder.h

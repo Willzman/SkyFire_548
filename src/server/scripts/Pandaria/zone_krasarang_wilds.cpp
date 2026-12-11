@@ -3139,7 +3139,7 @@ struct npc_lorekeeper_vaeldrin : public ScriptedAI
 // Peaks flight above has a path), so his gossip offers a ride for each quest the player has: the objective is
 // given and the player lands next to the quest ender (world_dev spawn of the ender, offset a few yards).
 // MADE UP (owner 2026-12-09: kite trips as a teleport where no path can be worked out).
-// The Ruins of Korune (32391, kite 68725) is left out: its ender, Ishi (68337), has no spawn.
+// The Ruins of Korune (32391, kite 68725): Ishi (68337) had no spawn; he now stands where Questie puts him.
 struct TakTakRide
 {
     uint32 QuestId;
@@ -3154,6 +3154,7 @@ static TakTakRide const TakTakRides[] =
     { 32376, 68722, "Fly me to Lor'themar Theron.",                        3561.13f, 1470.57f, 830.25f, 0.38f }, // To the Valley! -> Lor'themar Theron 68370
     { 32351, 68723, "Fly me to Baine at the Shrine of Two Moons.",         3308.23f, 1083.14f, 583.64f, 0.38f }, // Echoes of Thunder -> Baine Bloodhoof 68287
     { 32363, 68724, "Fly me to Baine for the Kun-Lai expedition.",         3308.23f, 1083.14f, 583.64f, 0.38f }, // The Kun-Lai Expedition -> Baine Bloodhoof 68287
+    { 32391, 68725, "Fly me to Ishi at the Ruins of Korune.",              4336.50f, 2794.00f,  55.20f, 0.70f }, // The Ruins of Korune -> Ishi 68337 (made-up spawn)
 };
 
 class npc_tak_tak_domination_point : public CreatureScript

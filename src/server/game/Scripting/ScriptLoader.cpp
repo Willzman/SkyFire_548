@@ -874,6 +874,7 @@ void AddSC_heart_of_fear();
 void AddSC_instance_heart_of_fear();
 // Valley of the four Winds
 void AddSC_valley_of_the_four_winds();
+void AddSC_pandaria_madeup_quests();
 // Pandaria zones, world bosses and Timeless Isle (ported from LoA)
 void AddSC_dread_wastes();
 void AddSC_isle_of_giants();
@@ -1911,6 +1912,7 @@ void AddPandariaScripts()
     AddSC_instance_heart_of_fear();
     // Valley of the four Winds
     AddSC_valley_of_the_four_winds();
+    AddSC_pandaria_madeup_quests();
     // Pandaria zones, world bosses and Timeless Isle (ported from LoA)
     AddSC_dread_wastes();
     AddSC_isle_of_giants();

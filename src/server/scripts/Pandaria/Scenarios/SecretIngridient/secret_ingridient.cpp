@@ -604,6 +604,7 @@ class npc_secret_ing_sungshin_ironpaw_queue : public CreatureScript
                 case GOSSIP_ACTION_INFO_DEF + 1:
                 {
                     player->KilledMonsterCredit(NPC_QUEUE_CREDIT);
+                    player->KilledMonsterCredit(NPC_NOODLE_QUEUE_CREDIT);
                     lfg::LfgDungeonSet scenario = { 745 };
                     sLFGMgr->JoinLfg(player, lfg::PLAYER_ROLE_DAMAGE, scenario, "");
                     break;
@@ -629,7 +630,9 @@ class npc_secret_ing_sungshin_ironpaw_queue : public CreatureScript
             player->ADD_GOSSIP_ITEM_DB(player->GetDefaultGossipMenuForSource(creature), 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
             player->ADD_GOSSIP_ITEM_DB(player->GetDefaultGossipMenuForSource(creature), 1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
 
-            if (player->GetQuestStatus(QUEST_SECRET_INGRIDIENT_IS) == QUEST_STATUS_INCOMPLETE && !player->GetGroup() && !player->IsUsingLfg())
+            // The weekly Noodle Time quests (33146, 33358) queue for the same shift.
+            if ((player->GetQuestStatus(QUEST_SECRET_INGRIDIENT_IS) == QUEST_STATUS_INCOMPLETE || player->GetQuestStatus(QUEST_NOODLE_TIME) == QUEST_STATUS_INCOMPLETE
+                || player->GetQuestStatus(QUEST_NOODLE_TIME_BONUS) == QUEST_STATUS_INCOMPLETE) && !player->GetGroup() && !player->IsUsingLfg())
                 player->ADD_GOSSIP_ITEM_DB(player->GetDefaultGossipMenuForSource(creature), 2, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
 
             player->SEND_GOSSIP_MENU(player->GetGossipTextId(creature), creature->GetGUID());
