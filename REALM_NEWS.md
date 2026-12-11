@@ -8,6 +8,8 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-09
 
+- Valley of the Four Winds: the Sunsong Ranch farm works. Till a plot, plant seeds from Merchant Greenfield and harvest your crops, so Learn and Grow and the Tillers' crop quests can be completed. Crops ripen after 10 minutes instead of the next day.
+
 - Krasarang Wilds: Tak-Tak at Domination Point now gives the rides for Rise of an Empire, To the Valley!, Echoes of Thunder and The Kun-Lai Expedition.
 
 - Pandaria: Tear It Up, Sprite Plight, Bloodlines and Carp Diem can now be completed: the Alliance Supply Drops, Slateskin Troublemakers, Korune Wardens and Chief Gukgut are back in the world.
