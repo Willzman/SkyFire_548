@@ -990,47 +990,6 @@ class spell_primordius_mutation_aura : public SpellScriptLoader
         }
 };
 
-// 140483
-class spell_submerge_cosmetic_aura_primordius : public SpellScriptLoader
-{
-    public:
-        spell_submerge_cosmetic_aura_primordius() : SpellScriptLoader("spell_submerge_cosmetic_aura_primordius") { }
-
-        class spell_submerge_cosmetic_aura_AuraScript : public AuraScript
-        {
-            PrepareAuraScript(spell_submerge_cosmetic_aura_AuraScript);
-
-            void HandleOnApply(AuraEffect const* /*aureff*/, AuraEffectHandleModes /*mode*/)
-            {
-                if (Unit* target = GetOwner()->ToUnit())
-                {
-                    target->SetDisplayId(DISPLAYID_INVIS);
-                    target->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-                }
-            }
-
-            void HandleOnRemove(AuraEffect const* /*aureff*/, AuraEffectHandleModes /*mode*/)
-            {
-                if (Unit* target = GetOwner()->ToUnit())
-                {
-                    target->SetDisplayId(target->GetNativeDisplayId());
-                    target->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-                }
-            }
-
-            void Register() override
-            {
-                OnEffectApply += AuraEffectApplyFn(spell_submerge_cosmetic_aura_AuraScript::HandleOnApply, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
-                OnEffectRemove += AuraEffectRemoveFn(spell_submerge_cosmetic_aura_AuraScript::HandleOnRemove, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
-            }
-        };
-
-        AuraScript* GetAuraScript() const override
-        {
-            return new spell_submerge_cosmetic_aura_AuraScript();
-        }
-};
-
 // Malformed Blood 136050
 class spell_malformed_blood : public AuraScript
 {
@@ -1364,7 +1323,6 @@ void AddSC_boss_primordius()
     new spell_script<spell_evolve_primordius>("spell_evolve_primordius");
     new spell_mutation_primordius();
     new spell_primordius_mutation_aura();
-    new spell_submerge_cosmetic_aura_primordius();
     new aura_script<spell_malformed_blood>("spell_malformed_blood");
     new aura_script<spell_primordius_black_blood>("spell_primordius_black_blood");
     new spell_script<spell_erupting_pustules_selector>("spell_erupting_pustules_selector");
