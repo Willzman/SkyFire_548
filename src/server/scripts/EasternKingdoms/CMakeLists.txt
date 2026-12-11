@@ -267,6 +267,9 @@ set(scripts_STAT_SRCS
   EasternKingdoms/zone_eversong_woods.cpp
   EasternKingdoms/zone_ghostlands.cpp
   EasternKingdoms/zone_hinterlands.cpp
+  EasternKingdoms/zone_stormwind_city.cpp
+  EasternKingdoms/zone_vashjir.cpp
+  EasternKingdoms/zone_wetlands.cpp
   EasternKingdoms/zone_hillsbrad_azurelode.cpp
   EasternKingdoms/zone_hillsbrad_brazie.cpp
   EasternKingdoms/zone_hillsbrad_durnholde.cpp
