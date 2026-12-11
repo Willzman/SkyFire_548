@@ -149,6 +149,7 @@ set(scripts_STAT_SRCS
   Kalimdor/zone_durotar_horde_way.cpp
   #Kalimdor/boss_azuregos.cpp
   Kalimdor/zone_tanaris.cpp
+  Kalimdor/zone_tanaris_rocket_rescue.cpp
   Kalimdor/zone_dustwallow_marsh.cpp
   Kalimdor/zone_winterspring.cpp
   Kalimdor/zone_kalimdor_ported.cpp
