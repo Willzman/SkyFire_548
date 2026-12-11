@@ -477,6 +477,7 @@ void AddSC_azuremyst_isle();
 void AddSC_bloodmyst_isle();
 void AddSC_desolace();
 void AddSC_durotar();
+void AddSC_durotar_horde_way();
 void AddSC_dustwallow_marsh();
 void AddSC_moonglade();
 void AddSC_mulgore();
@@ -1467,6 +1468,7 @@ void AddKalimdorScripts()
     AddSC_bloodmyst_isle();
     AddSC_desolace();
     AddSC_durotar();
+    AddSC_durotar_horde_way();
     AddSC_dustwallow_marsh();
     AddSC_moonglade();
     AddSC_mulgore();
