@@ -77,6 +77,9 @@ compare.
 3. `patrolgen.py`: patrols for friendly guard posts with none (the Pandaria continent had
    26 patrolling spawns of 40,535, LoA 35): about one guard in four per camp walks from its
    post past the camp's other NPCs of its faction and back, pausing by each.
+   `--hostile` does the same for hostile humanoid camps (5+ chained within 30 yd, one in six walks,
+   2026-12-09: 176 in Pandaria); `--maps 0,1,530,571` for friendly guard posts in older zones,
+   skipping any camp with a walker of its faction within 60 yd (115). `--out` names the file.
 4. `mksql.py`: one `paths_<zone>.sql` per zone batch; generated rows carry a
    `-- generated (replace if real data turns up)` comment, sourced ones `-- from <source>`.
 
