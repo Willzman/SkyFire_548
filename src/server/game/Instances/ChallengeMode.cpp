@@ -240,6 +240,30 @@ void InstanceScript::TryCompleteChallenge()
     SaveChallengeDatasIfNeeded();
 
     DoUpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_WIN_CHALLENGE_DUNGEON, instance->GetId(), challengeMedal);
+
+    // "A Worthy Challenge: <boss>" (31519-31528, 31998-32007): "Complete the <dungeon> Challenge Mode".
+    // The objective is a credit creature per dungeon that nothing else gives (quest_objective objectId).
+    uint32 credit = 0;
+    switch (instance->GetId())
+    {
+        case 959:  credit = 66953; break; // Shado-Pan Monastery Credit
+        case 960:  credit = 66951; break; // Temple of the Jade Serpent Credit
+        case 961:  credit = 66952; break; // Stormstout Brewery Credit
+        case 962:  credit = 66954; break; // Gate of the Setting Sun Credit
+        case 994:  credit = 66959; break; // Mogu'shan Palace Credit
+        case 1001: credit = 66957; break; // Scarlet Halls Credit
+        case 1004: credit = 66956; break; // Scarlet Monastery Credit
+        case 1007: credit = 66958; break; // Scholomance Credit
+        case 1011: credit = 66955; break; // Siege of Niuzao Temple Credit
+        default: break;
+    }
+    if (credit)
+    {
+        Map::PlayerList const& players = instance->GetPlayers();
+        for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
+            if (Player* player = itr->GetSource())
+                player->KilledMonsterCredit(credit);
+    }
 }
 
 void InstanceScript::SendChallengeNewPlayerRecord()
