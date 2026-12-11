@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-10
 
+- Six quests that couldn't be finished now give credit: Into the Raptor's Den (Barrens), Rejek: First Blood (Sholazar), The Brashtide Crew and Bloodsail's End (Cape of Stranglethorn), To Catch A Spy (Brawler's Guild) and ...And Bury the Rest (Thousand Needles).
 - Blackwing Lair's portcullises open as each boss falls (they used to stay shut), the lever by Chromaggus's room works, Ahn'Qiraj's doors open after Skeram and the Twin Emperors, and Mogu'shan Palace's Trial of the King now counts as cleared.
 - Escorts that stood still now set off: the goblin start's miner, Gyrochoppa, rockets, Bastia, flying bomber and mine-cart rides on the Lost Isles, Doc Zapnozzle and Trade Prince Gallywix's fight, plus Lord Gregor Lescovar, Tapoke Jahn, Rin'ji, Tyrion's Spybot, Anchorite Truuen and Ranshalla.
 - More natural movement: Stormwind's gryphon riders and other flyers circle their routes instead of flying back and forth, and about 1,200 creatures that shuffled back and forth a few steps now stand or wander.

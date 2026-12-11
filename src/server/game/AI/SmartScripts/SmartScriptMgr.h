@@ -145,7 +145,7 @@ enum SMART_EVENT
     SMART_EVENT_FRIENDLY_HEALTH_PCT = 74,      // minHpPct, maxHpPct, repeatMin, repeatMax, radius (param5, with target 7: the lowest friendly unit within radius)
     SMART_EVENT_DISTANCE_CREATURE = 75,      // guid, entry, distance, repeat
 
-    SMART_EVENT_RESERVED_76 = 76,      // TrinityCore: distance to gameobject, not ported
+    SMART_EVENT_DISTANCE_GAMEOBJECT = 76,      // guid, entry, distance, repeat (ported from TrinityCore)
     SMART_EVENT_COUNTER_SET = 77,      // counterId, value, cooldownMin, cooldownMax
     SMART_EVENT_RESERVED_78 = 78,      // 78-81: TrinityCore scene events, not ported
     SMART_EVENT_RESERVED_79 = 79,
@@ -1307,7 +1307,7 @@ const uint32 SmartAIEventMask[SMART_EVENT_END][2] =
     {SMART_EVENT_ON_SPELLCLICK,             SMART_SCRIPT_TYPE_MASK_CREATURE },
     {SMART_EVENT_FRIENDLY_HEALTH_PCT,       SMART_SCRIPT_TYPE_MASK_CREATURE },
     {SMART_EVENT_DISTANCE_CREATURE,         SMART_SCRIPT_TYPE_MASK_CREATURE + SMART_SCRIPT_TYPE_MASK_GAMEOBJECT },
-    {SMART_EVENT_RESERVED_76,               0 },
+    {SMART_EVENT_DISTANCE_GAMEOBJECT,       SMART_SCRIPT_TYPE_MASK_CREATURE + SMART_SCRIPT_TYPE_MASK_GAMEOBJECT },
     {SMART_EVENT_COUNTER_SET,               SMART_SCRIPT_TYPE_MASK_CREATURE + SMART_SCRIPT_TYPE_MASK_GAMEOBJECT },
     {SMART_EVENT_RESERVED_78,               0 },
     {SMART_EVENT_RESERVED_79,               0 },
