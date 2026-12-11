@@ -646,6 +646,15 @@ namespace LoaCompat
         return b->CanHaveThreatList() && b->getThreatManager().getThreat(a) > 0.0f;
     }
 
+    // LoA-Playerbots Player::UpdateAreaAndZonePhase(): reapply the zone's and area's spell_area auras and send the phases again
+    // (after a quest status change that spell_area or a phase depends on).
+    inline void UpdateAreaAndZonePhase(Player* player)
+    {
+        player->UpdateZoneDependentAuras(player->GetZoneId());
+        player->UpdateAreaDependentAuras(player->GetAreaId());
+        player->UpdatePhasing();
+    }
+
     // LoA-Playerbots Map::SummonCreature(..., privateObjectOwner): a summon owned by the map (outlives the summoner) that
     // only the owner (a player or a group) sees.
     inline TempSummon* MapSummonPersonal(Map* map, uint32 entry, Position const& pos, uint32 durationMs, Unit* summoner, uint64 ownerGUID)

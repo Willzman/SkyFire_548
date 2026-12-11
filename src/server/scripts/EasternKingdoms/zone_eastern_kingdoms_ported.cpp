@@ -2133,6 +2133,5 @@ void AddSC_eastern_kingdoms_ported()
     new stranglethorn::npc_stranglethorn_priestess_hurala();
     new burning_steppes::npc_burning_steppes_chiseled_golem();
     new creature_script<eastern_plaguelands::npc_scourge_siege_engineer>("npc_scourge_siege_engineer");
-    new creature_script<western_plaguelands::npc_dark_master_gandling_quest>("npc_dark_master_gandling_quest");
-    new western_plaguelands::npc_thassarian_quest();
+    // npc_dark_master_gandling_quest and npc_thassarian_quest: LoA-Playerbots' newer versions in zone_western_plaguelands.cpp
 }
