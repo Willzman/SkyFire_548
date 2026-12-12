@@ -8,7 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-12
 
-- About 2,000 kinds of creatures now stand on the right side: many Pandaria monsters that were friendly and couldn't be attacked are hostile again, faction leaders and officers are friendly only to their own side, and critters that attacked you are harmless.
+- About 2,000 kinds of creatures now stand on the right side: many Pandaria monsters that were friendly and couldn't be attacked are hostile again, faction leaders and officers are friendly only to their own side, and critters that attacked you are harmless. Bixy Buzzsaw now stands in the Krasarang Wilds with the Horde quest Bug Off!, and the illusion a rogue's Glyph of Decoy leaves behind now looks like the rogue to enemies too.
 - Quest givers, vendors, trainers and other service NPCs stay out of fights players start next to them (Nevin Twistwrench at the gnome start no longer battles the leper gnomes all day), and about 220 creatures no longer walk or wander into their enemies' camps.
 - All over the world: about 960 extra creatures that stood on top of each other or crowded a spot are gone (Pandaria's swarms of egg-drinkers, shaghorns, swarmers and villagers above all), and 50 pairs of guards and mobs that walked the same patrol inside each other now walk side by side. Sunken Temple is back to its Cataclysm layout: the old upper-ring trolls, oozes and maggots are gone. Stormstout Brewery is less packed (about half the party hozen), with still enough of them to call out Ook-Ook.
 
