@@ -127,6 +127,8 @@ public:
     }
 
     void MoveIdle();
+    // Stand still above the base movement (waypoints, wander), which resumes when this is expired or replaced
+    void MoveStandStill();
     void MoveTargetedHome();
     void MoveRandom(float spawndist = 0.0f);
     void MoveFollow(Unit* target, float dist, float angle, MovementSlot slot = MOTION_SLOT_ACTIVE);

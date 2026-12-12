@@ -6,6 +6,13 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-11
+
+- Krasarang Wilds: the Lion's Landing soldiers no longer hang in the sky or stand under the ground before the base is built, and once you have done Lion's Landing its officers, trainers and quarry crew are there to see.
+- Twilight Highlands and Burning Steppes: no more doubled NPCs and objects, and quest-stage NPCs (the Highbank assault, Krazzworks attack, Dragonmaw revolution and others) only appear once you reach that part of the story.
+- Krasarang Wilds, the Jade Forest, Gilneas, the Wandering Isle and the Lost Isles: the land changes with the story again. Domination Point and Lion's Landing appear once you've done either base's quest, each faction sees only its own Jade Forest landing site, and the flooded Duskhaven, the turtle's wounds and the Lost Isles volcano show up at the right time, so the NPCs there no longer stand inside rock.
+- Many caster patrols and wandering creatures (2,800 or so, such as the Steamvault's Coilfang Sorceress and her guards) move again instead of freezing on the spot, and casters that hold their ground in a fight no longer walk off along their route.
+
 ## 2026-12-10
 
 - A few creatures whose patrols ran through rocks and walls (in Deepholm, Desolace, Redridge, Maraudon and elsewhere) now walk a short loop on open ground or stand at their post.
