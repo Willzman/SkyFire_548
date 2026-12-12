@@ -1379,3 +1379,44 @@ DELETE FROM `creature_addon` WHERE `guid` IN (39041, 39044, 39448, 39450, 39451,
   39823, 39824);
 DELETE FROM `creature` WHERE `id` = 8319 AND `map` = 109 AND `guid` IN (39041, 39044, 39448, 39450, 39451, 39798, 39799, 39800, 39801, 39807, 39810, 39811,
   39823, 39824);
+
+-- 6. Stormstout Brewery (map 961): pandaria and LoA have 273 spawns there, we had 422 (sniffed copies). Removed the
+--    copies beyond their count that match none of their spawns within 15 yd. 52 of the hozen that count towards
+--    Ook-Ook stay, as in both (the instance needs 40 kills). Golden Hoplings (in neither, but not crowded) stay.
+-- Habanero Brew (56731): 3
+DELETE FROM `creature_addon` WHERE `guid` IN (15941, 15942, 15945);
+DELETE FROM `creature` WHERE `id` = 56731 AND `map` = 961 AND `guid` IN (15941, 15942, 15945);
+-- Hozen Hollerer (56783): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (15935);
+DELETE FROM `creature` WHERE `id` = 56783 AND `map` = 961 AND `guid` IN (15935);
+-- Fiery Trickster (56867): 8
+DELETE FROM `creature_addon` WHERE `guid` IN (15908, 15909, 15910, 15911, 15912, 15915, 15916, 15917);
+DELETE FROM `creature` WHERE `id` = 56867 AND `map` = 961 AND `guid` IN (15908, 15909, 15910, 15911, 15912, 15915, 15916, 15917);
+-- Hozen Party Animal (56927): 33
+DELETE FROM `creature_addon` WHERE `guid` IN (15848, 15849, 15852, 15853, 15854, 15855, 15856, 15857, 15858, 15859, 15860, 15861,
+  15875, 15878, 15879, 15880, 15881, 15882, 15883, 15884, 15885, 15886, 15887, 15888,
+  15889, 15890, 15891, 15893, 15894, 15896, 15899, 15901, 15903);
+DELETE FROM `creature` WHERE `id` = 56927 AND `map` = 961 AND `guid` IN (15848, 15849, 15852, 15853, 15854, 15855, 15856, 15857, 15858, 15859, 15860, 15861,
+  15875, 15878, 15879, 15880, 15881, 15882, 15883, 15884, 15885, 15886, 15887, 15888,
+  15889, 15890, 15891, 15893, 15894, 15896, 15899, 15901, 15903);
+-- Hozen Party Animal (57097): 24
+DELETE FROM `creature_addon` WHERE `guid` IN (15823, 15824, 15825, 15826, 15827, 15828, 15829, 15830, 15831, 15832, 15833, 15834,
+  15835, 15836, 15837, 15838, 15839, 15840, 15841, 15842, 15843, 15844, 15845, 15846);
+DELETE FROM `creature` WHERE `id` = 57097 AND `map` = 961 AND `guid` IN (15823, 15824, 15825, 15826, 15827, 15828, 15829, 15830, 15831, 15832, 15833, 15834,
+  15835, 15836, 15837, 15838, 15839, 15840, 15841, 15842, 15843, 15844, 15845, 15846);
+-- Ancestral Brewmaster (59075): 27
+DELETE FROM `creature_addon` WHERE `guid` IN (15789, 15790, 15791, 15792, 15793, 15794, 15795, 15796, 15797, 15798, 15799, 15801,
+  15802, 15803, 15804, 15805, 15806, 15809, 15811, 15812, 15813, 15815, 15816, 15817,
+  15818, 15819, 15820);
+DELETE FROM `creature` WHERE `id` = 59075 AND `map` = 961 AND `guid` IN (15789, 15790, 15791, 15792, 15793, 15794, 15795, 15796, 15797, 15798, 15799, 15801,
+  15802, 15803, 15804, 15805, 15806, 15809, 15811, 15812, 15813, 15815, 15816, 15817,
+  15818, 15819, 15820);
+-- Hozen Party Animal (59684): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (15747);
+DELETE FROM `creature` WHERE `id` = 59684 AND `map` = 961 AND `guid` IN (15747);
+-- Ancestral Brewmaster (65375): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (15657);
+DELETE FROM `creature` WHERE `id` = 65375 AND `map` = 961 AND `guid` IN (15657);
+-- Ancestral Brewmaster (65376): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (15656);
+DELETE FROM `creature` WHERE `id` = 65376 AND `map` = 961 AND `guid` IN (15656);
