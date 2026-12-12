@@ -10,6 +10,7 @@ merged: what players will notice, not how it was done.
 
 - Krasarang Wilds: the Lion's Landing soldiers no longer hang in the sky or stand under the ground before the base is built, and once you have done Lion's Landing its officers, trainers and quarry crew are there to see.
 - Twilight Highlands and Burning Steppes: no more doubled NPCs and objects, and quest-stage NPCs (the Highbank assault, Krazzworks attack, Dragonmaw revolution and others) only appear once you reach that part of the story.
+- Krasarang Wilds, the Jade Forest, Gilneas, the Wandering Isle and the Lost Isles: the land changes with the story again. Domination Point and Lion's Landing appear once you've done either base's quest, each faction sees only its own Jade Forest landing site, and the flooded Duskhaven, the turtle's wounds and the Lost Isles volcano show up at the right time, so the NPCs there no longer stand inside rock.
 
 ## 2026-12-10
 
