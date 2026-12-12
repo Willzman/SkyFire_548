@@ -173,6 +173,11 @@ void MotionMaster::MoveIdle()
         Mutate(&si_idleMovement, MOTION_SLOT_IDLE);
 }
 
+void MotionMaster::MoveStandStill()
+{
+    Mutate(&si_idleMovement, MOTION_SLOT_ACTIVE);
+}
+
 void MotionMaster::MoveRandom(float spawndist)
 {
     if (_owner->GetTypeId() == TypeID::TYPEID_UNIT)
