@@ -8,7 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-12
 
-- All over the world: about 960 extra creatures that stood on top of each other or crowded a spot are gone (Pandaria's swarms of egg-drinkers, shaghorns, swarmers and villagers above all), and 50 pairs of guards and mobs that walked the same patrol inside each other now walk side by side.
+- All over the world: about 960 extra creatures that stood on top of each other or crowded a spot are gone (Pandaria's swarms of egg-drinkers, shaghorns, swarmers and villagers above all), and 50 pairs of guards and mobs that walked the same patrol inside each other now walk side by side. Sunken Temple is back to its Cataclysm layout: the old upper-ring trolls, oozes and maggots are gone.
 
 ## 2026-12-11
 

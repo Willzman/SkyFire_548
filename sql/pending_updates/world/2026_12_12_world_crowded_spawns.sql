@@ -1272,3 +1272,110 @@ INSERT INTO `creature_formations` (`leaderGUID`,`memberGUID`,`dist`,`angle`,`gro
 UPDATE `creature` SET `MovementType`=0,`spawndist`=0 WHERE `guid`=8270475;
 UPDATE `creature_addon` SET `path_id`=0 WHERE `guid`=8270475;
 DELETE FROM `waypoint_data` WHERE `id`=82704750;
+
+-- 5. Sunken Temple (map 109): trimmed to the Cataclysm layout every reference has (pandaria, LoA, TDB 4.3.4,
+--    4.4.2 and 12.1: 105-119 creatures; we had 361). Removed: creatures no reference has here (the pre-Cataclysm
+--    upper ring trash, Atal'alarion and the six troll guardians, which the instance script no longer uses), and
+--    copies beyond the references' count that match no reference spawn within 15 yd. No quest needs any of them.
+-- Not in any reference
+-- Murk Worm (5226): 12
+DELETE FROM `creature_addon` WHERE `guid` IN (33598, 33619, 33620, 33630, 33675, 33676, 33763, 33835, 34168, 34171, 34173, 34476);
+DELETE FROM `creature` WHERE `id` = 5226 AND `map` = 109 AND `guid` IN (33598, 33619, 33620, 33630, 33675, 33676, 33763, 33835, 34168, 34171, 34173, 34476);
+-- Saturated Ooze (5228): 7
+DELETE FROM `creature_addon` WHERE `guid` IN (33628, 33629, 33728, 33745, 33751, 33836, 34472);
+DELETE FROM `creature` WHERE `id` = 5228 AND `map` = 109 AND `guid` IN (33628, 33629, 33728, 33745, 33751, 33836, 34472);
+-- Atal'ai Warrior (5256): 11
+DELETE FROM `creature_addon` WHERE `guid` IN (34592, 34593, 34657, 34660, 38077, 39754, 39759, 39760, 39772, 39778, 39783);
+DELETE FROM `creature` WHERE `id` = 5256 AND `map` = 109 AND `guid` IN (34592, 34593, 34657, 34660, 38077, 39754, 39759, 39760, 39772, 39778, 39783);
+-- Atal'ai Witch Doctor (5259): 24
+DELETE FROM `creature_addon` WHERE `guid` IN (33642, 33643, 33644, 34524, 34591, 34602, 34655, 34656, 34757, 35236, 38080, 38084,
+  39751, 39752, 39755, 39756, 39761, 39764, 39768, 39773, 39774, 39779, 39784, 39792);
+DELETE FROM `creature` WHERE `id` = 5259 AND `map` = 109 AND `guid` IN (33642, 33643, 33644, 34524, 34591, 34602, 34655, 34656, 34757, 35236, 38080, 38084,
+  39751, 39752, 39755, 39756, 39761, 39764, 39768, 39773, 39774, 39779, 39784, 39792);
+-- Mummified Atal'ai (5263): 6
+DELETE FROM `creature_addon` WHERE `guid` IN (39828, 39833, 39838, 39839, 39840, 39841);
+DELETE FROM `creature` WHERE `id` = 5263 AND `map` = 109 AND `guid` IN (39828, 39833, 39838, 39839, 39840, 39841);
+-- Unliving Atal'ai (5267): 8
+DELETE FROM `creature_addon` WHERE `guid` IN (33641, 33645, 34523, 34587, 38075, 38081, 39767, 39771);
+DELETE FROM `creature` WHERE `id` = 5267 AND `map` = 109 AND `guid` IN (33641, 33645, 34523, 34587, 38075, 38081, 39767, 39771);
+-- Atal'ai Priest (5269): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (39745);
+DELETE FROM `creature` WHERE `id` = 5269 AND `map` = 109 AND `guid` IN (39745);
+-- Spawn of Hakkar (5708): 2
+DELETE FROM `creature_addon` WHERE `guid` IN (33621, 34520);
+DELETE FROM `creature` WHERE `id` = 5708 AND `map` = 109 AND `guid` IN (33621, 34520);
+-- Zolo (5712): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (39843);
+DELETE FROM `creature` WHERE `id` = 5712 AND `map` = 109 AND `guid` IN (39843);
+-- Gasher (5713): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (39844);
+DELETE FROM `creature` WHERE `id` = 5713 AND `map` = 109 AND `guid` IN (39844);
+-- Loro (5714): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (39845);
+DELETE FROM `creature` WHERE `id` = 5714 AND `map` = 109 AND `guid` IN (39845);
+-- Hukku (5715): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (39846);
+DELETE FROM `creature` WHERE `id` = 5715 AND `map` = 109 AND `guid` IN (39846);
+-- Zul'Lor (5716): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (34522);
+DELETE FROM `creature` WHERE `id` = 5716 AND `map` = 109 AND `guid` IN (34522);
+-- Mijan (5717): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (39847);
+DELETE FROM `creature` WHERE `id` = 5717 AND `map` = 109 AND `guid` IN (39847);
+-- Oozeling (8257): 2
+DELETE FROM `creature_addon` WHERE `guid` IN (33600, 33638);
+DELETE FROM `creature` WHERE `id` = 8257 AND `map` = 109 AND `guid` IN (33600, 33638);
+-- Slime Maggot (8311): 63
+DELETE FROM `creature_addon` WHERE `guid` IN (33599, 33602, 33603, 33604, 33605, 33606, 33607, 33608, 33613, 33614, 33615, 33616,
+  33617, 33618, 33623, 33624, 33625, 33626, 33627, 33632, 33633, 33634, 33635, 33636,
+  33637, 33674, 33677, 33724, 33725, 33726, 33729, 33730, 33731, 33732, 33734, 33735,
+  33736, 33739, 33742, 33743, 33746, 33747, 33748, 33749, 33837, 33838, 33996, 33997,
+  34169, 34170, 34172, 34174, 34175, 34450, 34451, 34470, 34471, 34473, 34474, 34477,
+  34478, 34479, 34518);
+DELETE FROM `creature` WHERE `id` = 8311 AND `map` = 109 AND `guid` IN (33599, 33602, 33603, 33604, 33605, 33606, 33607, 33608, 33613, 33614, 33615, 33616,
+  33617, 33618, 33623, 33624, 33625, 33626, 33627, 33632, 33633, 33634, 33635, 33636,
+  33637, 33674, 33677, 33724, 33725, 33726, 33729, 33730, 33731, 33732, 33734, 33735,
+  33736, 33739, 33742, 33743, 33746, 33747, 33748, 33749, 33837, 33838, 33996, 33997,
+  34169, 34170, 34172, 34174, 34175, 34450, 34451, 34470, 34471, 34473, 34474, 34477,
+  34478, 34479, 34518);
+-- Atal'ai Slave (8318): 41
+DELETE FROM `creature_addon` WHERE `guid` IN (33639, 33640, 34584, 34585, 34586, 34588, 34642, 34643, 34644, 34645, 34653, 34654,
+  34658, 34659, 38074, 38076, 38078, 38079, 38082, 38085, 38086, 39753, 39757, 39758,
+  39762, 39763, 39765, 39766, 39769, 39770, 39775, 39776, 39777, 39780, 39781, 39785,
+  39788, 39790, 39791, 39793, 39794);
+DELETE FROM `creature` WHERE `id` = 8318 AND `map` = 109 AND `guid` IN (33639, 33640, 34584, 34585, 34586, 34588, 34642, 34643, 34644, 34645, 34653, 34654,
+  34658, 34659, 38074, 38076, 38078, 38079, 38082, 38085, 38086, 39753, 39757, 39758,
+  39762, 39763, 39765, 39766, 39769, 39770, 39775, 39776, 39777, 39780, 39781, 39785,
+  39788, 39790, 39791, 39793, 39794);
+-- Deep Lurker (8384): 21
+DELETE FROM `creature_addon` WHERE `guid` IN (33601, 33609, 33610, 33611, 33612, 33622, 33631, 33727, 33733, 33737, 33738, 33744,
+  33750, 34165, 34166, 34167, 34452, 34453, 34469, 34475, 34519);
+DELETE FROM `creature` WHERE `id` = 8384 AND `map` = 109 AND `guid` IN (33601, 33609, 33610, 33611, 33612, 33622, 33631, 33727, 33733, 33737, 33738, 33744,
+  33750, 34165, 34166, 34167, 34452, 34453, 34469, 34475, 34519);
+-- Nightmare Suppressor (8497): 2
+DELETE FROM `creature_addon` WHERE `guid` IN (38087, 39733);
+DELETE FROM `creature` WHERE `id` = 8497 AND `map` = 109 AND `guid` IN (38087, 39733);
+-- Atal'alarion (8580): 1
+DELETE FROM `creature_addon` WHERE `guid` IN (34521);
+DELETE FROM `creature` WHERE `id` = 8580 AND `map` = 109 AND `guid` IN (34521);
+-- More than the references
+-- Atal'ai Corpse Eater (5270): 4
+DELETE FROM `creature_addon` WHERE `guid` IN (39782, 39786, 39787, 39789);
+DELETE FROM `creature` WHERE `id` = 5270 AND `map` = 109 AND `guid` IN (39782, 39786, 39787, 39789);
+-- Atal'ai Deathwalker (5271): 9
+DELETE FROM `creature_addon` WHERE `guid` IN (39748, 39749, 39750, 39829, 39830, 39831, 39832, 39835, 39836);
+DELETE FROM `creature` WHERE `id` = 5271 AND `map` = 109 AND `guid` IN (39748, 39749, 39750, 39829, 39830, 39831, 39832, 39835, 39836);
+-- Nightmare Scalebane (5277): 4
+DELETE FROM `creature_addon` WHERE `guid` IN (39795, 39802, 39808, 39826);
+DELETE FROM `creature` WHERE `id` = 5277 AND `map` = 109 AND `guid` IN (39795, 39802, 39808, 39826);
+-- Nightmare Wanderer (5283): 3
+DELETE FROM `creature_addon` WHERE `guid` IN (39736, 39812, 39825);
+DELETE FROM `creature` WHERE `id` = 5283 AND `map` = 109 AND `guid` IN (39736, 39812, 39825);
+-- Hakkari Frostwing (5291): 2
+DELETE FROM `creature_addon` WHERE `guid` IN (33647, 33650);
+DELETE FROM `creature` WHERE `id` = 5291 AND `map` = 109 AND `guid` IN (33647, 33650);
+-- Nightmare Whelp (8319): 14
+DELETE FROM `creature_addon` WHERE `guid` IN (39041, 39044, 39448, 39450, 39451, 39798, 39799, 39800, 39801, 39807, 39810, 39811,
+  39823, 39824);
+DELETE FROM `creature` WHERE `id` = 8319 AND `map` = 109 AND `guid` IN (39041, 39044, 39448, 39450, 39451, 39798, 39799, 39800, 39801, 39807, 39810, 39811,
+  39823, 39824);
