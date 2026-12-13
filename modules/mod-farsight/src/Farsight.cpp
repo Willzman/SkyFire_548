@@ -24,6 +24,13 @@
 #include "WorldSession.h"
 #include "revision.h"
 
+// mod-playerbots is optional: with it, bots' AI state goes in the feed (read-only accessor).
+#if __has_include("PlayerbotMgr.h") && __has_include("PlayerbotAI.h")
+#include "PlayerbotAI.h"
+#include "PlayerbotMgr.h"
+#define FARSIGHT_WITH_PLAYERBOTS 1
+#endif
+
 #include <algorithm>
 #include <cctype>
 #include <list>
@@ -426,6 +433,43 @@ namespace Farsight
                 for (uint16 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
                     if (uint32 questId = player->GetQuestSlotQuestId(slot))
                         p.quests.emplace_back(questId, uint8(player->GetQuestStatus(questId)));
+#ifdef FARSIGHT_WITH_PLAYERBOTS
+                if (PlayerbotAI const* ai = sPlayerbotMgr->GetBotAI(player))
+                {
+                    PlayerbotAI::StatusView const v = ai->GetStatusView();
+                    auto enabled = [](std::string const& list)
+                    {
+                        // "+name, -name, ..." -> the names with "+"
+                        std::vector<std::string> out;
+                        std::stringstream ss(list);
+                        std::string item;
+                        while (std::getline(ss, item, ','))
+                        {
+                            size_t const b = item.find_first_not_of(' ');
+                            if (b != std::string::npos && item[b] == '+')
+                                out.push_back(item.substr(b + 1));
+                        }
+                        return out;
+                    };
+                    p.ai = true;
+                    p.aiStep = v.lastStep;
+                    p.aiRole = v.role;
+                    p.aiTicks = v.ticks;
+                    p.aiStillSec = v.stillSec;
+                    p.aiCombat = enabled(v.combatStrategies);
+                    p.aiNonCombat = enabled(v.nonCombatStrategies);
+                    p.aiQuests = v.quests;
+                    p.aiGrind = v.grind;
+                    p.aiStay = v.stay;
+                    p.aiResting = v.resting;
+                    p.aiFollow = v.follow;
+                    p.aiTravel = v.travel;
+                    p.aiTravelMap = v.travelMap;
+                    p.aiTravelX = v.travelX;
+                    p.aiTravelY = v.travelY;
+                    p.aiTravelZ = v.travelZ;
+                }
+#endif
 
                 life[p.guid] = uint8(p.life);
 
