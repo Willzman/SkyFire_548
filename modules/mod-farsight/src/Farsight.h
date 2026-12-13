@@ -27,6 +27,10 @@
 
 #include <atomic>
 #include <chrono>
+#include <deque>
+#include <future>
+#include <string_view>
+#include <utility>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -80,6 +84,9 @@ namespace Farsight
 
         AccountFlags FlagsFor(Player const* player);
 
+        // GET /v1/path (io thread): a navmesh path for an online character, computed by the world thread.
+        std::pair<int, std::string> PathJson(std::string_view query);
+
         // Adds one event: {"v":1,"kind":"event","seq":..,"t":..,"realm":..,"type":..,<fields>}.
         template<class Fields>
         void Emit(char const* type, Fields&& fields)
@@ -110,6 +117,17 @@ namespace Farsight
         void StartHttp();
         void StopHttp();
         void Collect(uint32 diff);
+        void RunPathJobs();
+
+        struct PathJob
+        {
+            uint32 guid = 0;
+            bool hasSrc = false;
+            float sx = 0, sy = 0, sz = 0, x = 0, y = 0, z = 0;
+            std::promise<std::pair<int, std::string>> done;
+        };
+        std::mutex _pathLock;
+        std::deque<std::shared_ptr<PathJob>> _pathJobs;
         void EvaluateBudget();
         void ApplyLevel();
         void Disable(std::string reason);

@@ -25,6 +25,8 @@ namespace Farsight
         {
             std::function<std::string()> health;                          // GET /v1/health
             std::function<std::string(uint64_t since, size_t limit)> events; // GET /v1/events
+            // GET /v1/path: status code and body. Answered by the world thread (the io thread waits).
+            std::function<std::pair<int, std::string>(std::string_view query)> path;
         };
 
         explicit HttpServer(Callbacks callbacks);
