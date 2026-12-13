@@ -617,6 +617,12 @@ void SmartAI::AttackStart(Unit* who)
         // Do not MoveIdle() over RANDOM_MOTION_TYPE — that permanently kills SAI/DB wander.
         if (mCanCombatMove)
             me->GetMotionMaster()->MoveChase(who);
+        else
+        {
+            // A caster that holds its ground: stand still above its patrol or wander instead of walking on with it
+            me->StopMoving();
+            me->GetMotionMaster()->MoveStandStill();
+        }
 
         me->GetPosition(&mLastOOCPos);
     }
@@ -808,10 +814,14 @@ void SmartAI::SetCombatMove(bool on)
                 me->CastStop();
             }
         }
-        else
+        // Out of combat this must not touch the waypoint or random movement: many casters' SmartAI disables combat
+        // movement on an out-of-combat update, and MoveIdle() replaced their patrol or wander for good. In combat,
+        // stand still above the base movement so it resumes after evading (TrinityCore's SmartAI also only acts
+        // while the creature is engaged).
+        else if (!on && me->IsInCombat())
         {
             me->StopMoving();
-            me->GetMotionMaster()->MoveIdle();
+            me->GetMotionMaster()->MoveStandStill();
         }
     }
 }
