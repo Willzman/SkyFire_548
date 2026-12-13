@@ -445,6 +445,8 @@ public:
     // auctioneer hello
     void HandleAuctionHelloOpcode(WorldPacket& recvPacket);
     void SendAuctionHello(ObjectGuid guid, Creature* unit);
+    void SendAuctionHello(ObjectGuid guid, uint32 auctioneerFaction);
+    uint32 GetAuctioneerFaction(ObjectGuid& guid);
 
     // Battlemaster hello
     void HandleBattlemasterHelloOpcode(WorldPacket& recvData);
