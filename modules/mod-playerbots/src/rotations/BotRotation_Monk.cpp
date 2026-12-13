@@ -71,6 +71,9 @@ uint32 SelectBrewmaster(Context const& ctx)
 
     if (!HasAuraUp(bot, STANCE_STURDY_OX) && CanTryCast(bot, STANCE_STURDY_OX))
         return STANCE_STURDY_OX;
+    // Black Ox Statue (61146): Sanctuary of the Ox shields the group.
+    if (bot->IsInCombat() && !HasMyCreatureNear(bot, 61146, 40.0f) && CanTryCast(bot, 115315))
+        return 115315;
 
     // Fortifying Brew also raises the staggered share, so use it before the shared panic threshold.
     if (hpPct < 55.0f && CanTryCast(bot, FORTIFYING_BREW))
@@ -95,6 +98,10 @@ uint32 SelectBrewmaster(Context const& ctx)
 
     if (chi + 2 <= maxChi && CanTryCast(bot, KEG_SMASH))
         return KEG_SMASH;
+
+    // Leg Sweep (talent): stun a pack in melee range for 5 s.
+    if (CountEnemiesNear(bot, bot, 5.0f) >= 3 && CanTryCast(bot, 119381))
+        return 119381;
 
     if (ctx.enemies >= 3)
     {
@@ -179,6 +186,10 @@ uint32 SelectWindwalker(Context const& ctx)
     // Death Note: Touch of Death is usable on this target.
     if (HasAuraUp(bot, DEATH_NOTE) && chi >= 3 && CanTryCast(bot, TOUCH_OF_DEATH))
         return TOUCH_OF_DEATH;
+
+    // Leg Sweep (talent): stun a pack in melee range for 5 s.
+    if (CountEnemiesNear(bot, bot, 5.0f) >= 3 && CanTryCast(bot, 119381))
+        return 119381;
 
     if (ctx.enemies >= 3)
     {

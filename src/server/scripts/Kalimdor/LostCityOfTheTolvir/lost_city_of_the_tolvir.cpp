@@ -232,84 +232,107 @@ class npc_pygmy_brute_tv : public CreatureScript
         }
 };
 
-struct SlipstreamPlayer
+// The wind tunnel is upstream SkyFire's (ported there from The Cataclysm Preservation Project 4.3.4):
+// the same ride as LoA's, with the passenger crash fixed, a wider landing range and the unlock checked live.
+enum WindTunnelMisc
 {
-    uint64 uiPlayerGUID;
-    uint32 uiPersonalTimer;
+    SPELL_RIDE_VEHICLE_HARDCODED = 46598,
+
+    NPC_WIND_TUNNEL_LANDING_ZONE = 48097,
+
+    WIND_TUNNEL_RIDE_TIME       = 2000,
+    LANDING_RIDE_TIME           = 1000,
+    LANDING_ZONE_RANGE          = 130,
+    UNLOCK_CHECK_TIME           = 1000
 };
 
-class npc_wind_tunnel : public CreatureScript
+// The wind tunnels around the ruins take the party up to the platform of Siamat once the three other bosses are dead:
+// a passenger rides for two seconds, then the slipstream throws him on the landing zone
+struct npc_wind_tunnel : public ScriptedAI
 {
-    public:
-        npc_wind_tunnel() : CreatureScript("npc_wind_tunnel") { }
+    explicit npc_wind_tunnel(Creature* creature) : ScriptedAI(creature), _unlockTimer(0)
+    {
+        me->setActive(true);
+    }
 
-        struct npc_wind_tunnelAI : public ScriptedAI
+    void Reset() override
+    {
+        // The core takes the click flag off a vehicle that has no usable seat
+        me->SetFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_SPELLCLICK);
+        UpdateVisibility();
+    }
+
+    void PassengerBoarded(Unit* passenger, int8 /*seatId*/, bool apply) override
+    {
+        if (passenger->GetTypeId() != TypeID::TYPEID_PLAYER)
+            return;
+
+        _passengers.remove_if(PassengerCheck(passenger->GetGUID()));
+        if (apply)
+            _passengers.push_back(std::make_pair(passenger->GetGUID(), uint32(WIND_TUNNEL_RIDE_TIME)));
+    }
+
+    void UpdateAI(uint32 diff) override
+    {
+        if (_unlockTimer <= diff)
         {
-            npc_wind_tunnelAI(Creature* creature) : ScriptedAI(creature)
-            {
-                instance = creature->GetInstanceScript();
-                me->setActive(true);
-            }
-
-            InstanceScript* instance;
-            std::list<SlipstreamPlayer> lPlayers;
-            uint8 uiIdentifier;
-
-            void Reset() override
-            {
-                me->SetFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_SPELLCLICK);
-                if (instance->GetData(DATA_HIGH_PROPHET_BARIM) != DONE)
-                    me->SetVisible(false);
-                else
-                    me->SetVisible(true);
-            }
-
-            void PassengerBoarded(Unit* who, int8 /*seatId*/, bool apply) override
-            {
-                if (apply && who->GetTypeId() == TypeID::TYPEID_PLAYER)
-                {
-                    SlipstreamPlayer new_player;
-                    new_player.uiPlayerGUID = who->GetGUID();
-                    new_player.uiPersonalTimer = 2000;
-                    lPlayers.push_back(new_player);
-                }
-            }
-
-            void UpdateAI(uint32 diff) override
-            {
-                if (lPlayers.empty())
-                    return;
-
-                for (std::list<SlipstreamPlayer>::iterator itr = lPlayers.begin(); itr != lPlayers.end();)
-                {
-                    if ((*itr).uiPersonalTimer <= diff)
-                    {
-                        if (Player* player = Unit::GetPlayer(*me, (*itr).uiPlayerGUID))
-                            if (Creature* Landing = me->FindNearestCreature(48097, 100.0f))
-                            {
-                                player->ExitVehicle();
-                                player->CastSpell(player, SPELL_SLIPSTREAM, true);
-                                player->CastSpell(Landing, 46598, true);
-
-                                if (Aura* aura = Landing->GetAura(46598, (*itr).uiPlayerGUID))
-                                    aura->SetDuration(1000);
-                            }
-
-                        itr = lPlayers.erase(itr);
-                    }
-                    else
-                    {
-                        (*itr).uiPersonalTimer -= diff;
-                        ++itr;
-                    }
-                }
-            }
-        };
-
-        CreatureAI* GetAI(Creature* creature) const override
-        {
-            return GetInstanceAI<npc_wind_tunnelAI>(creature);
+            UpdateVisibility();
+            _unlockTimer = UNLOCK_CHECK_TIME;
         }
+        else
+            _unlockTimer -= diff;
+
+        for (std::list<std::pair<uint64, uint32> >::iterator itr = _passengers.begin(); itr != _passengers.end();)
+        {
+            if (itr->second > diff)
+            {
+                itr->second -= diff;
+                ++itr;
+                continue;
+            }
+
+            // The entry leaves the list first: ExitVehicle() calls PassengerBoarded(), which removes it from the list too
+            uint64 passengerGuid = itr->first;
+            itr = _passengers.erase(itr);
+
+            // Only a player who still sits in this tunnel is taken on, and one that finds no landing zone gets out
+            Player* player = Unit::GetPlayer(*me, passengerGuid);
+            if (player && player->GetVehicleBase() == me)
+            {
+                Creature* landing = me->FindNearestCreature(NPC_WIND_TUNNEL_LANDING_ZONE, float(LANDING_ZONE_RANGE));
+                player->ExitVehicle();
+                if (landing)
+                {
+                    player->CastSpell(player, SPELL_SLIPSTREAM, true);
+                    player->CastSpell(landing, SPELL_RIDE_VEHICLE_HARDCODED, true);
+
+                    if (Aura* aura = landing->GetAura(SPELL_RIDE_VEHICLE_HARDCODED, player->GetGUID()))
+                        aura->SetDuration(LANDING_RIDE_TIME);
+                }
+            }
+        }
+    }
+
+private:
+    void UpdateVisibility()
+    {
+        InstanceScript* instance = me->GetInstanceScript();
+        bool unlocked = instance && instance->GetBossState(DATA_GENERAL_HUSAM) == DONE && instance->GetBossState(DATA_LOCKMAW) == DONE
+            && instance->GetBossState(DATA_HIGH_PROPHET_BARIM) == DONE;
+
+        if (me->IsVisible() != unlocked)
+            me->SetVisible(unlocked);
+    }
+
+    struct PassengerCheck
+    {
+        explicit PassengerCheck(uint64 guid) : _guid(guid) { }
+        bool operator()(std::pair<uint64, uint32> const& passenger) const { return passenger.first == _guid; }
+        uint64 _guid;
+    };
+
+    std::list<std::pair<uint64, uint32> > _passengers;
+    uint32 _unlockTimer;
 };
 
 } // namespace
@@ -318,5 +341,5 @@ void AddSC_lost_city_of_the_tolvir()
 {
     new npc_enslaved_bandit_tv();
     new npc_pygmy_brute_tv();
-    new npc_wind_tunnel();
+    RegisterCreatureAI(npc_wind_tunnel);
 }

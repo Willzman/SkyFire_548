@@ -353,30 +353,8 @@ public:
 
         void HandleEffect(SpellEffIndex /*effIndex*/)
         {
-            Unit* caster = GetCaster();
-            if (GetHitUnit())
-            {
-                /*
-                SpellInfo const* spellInfo = GetSpellInfo();
-                int32 rageUsed = std::min<int32>(200 - spellInfo->CalcPowerCost(caster, SpellSchoolMask(spellInfo->SchoolMask)), caster->GetPower(POWER_RAGE));
-                int32 newRage = std::max<int32>(0, caster->GetPower(POWER_RAGE) - rageUsed);
-
-                // Sudden Death rage save
-                if (AuraEffect* aurEff = caster->GetAuraEffect(SPELL_AURA_PROC_TRIGGER_SPELL, SPELLFAMILY_GENERIC, WARRIOR_ICON_ID_SUDDEN_DEATH, EFFECT_0))
-                {
-                    int32 ragesave = aurEff->GetSpellInfo()->Effects[EFFECT_0].CalcValue() * 10;
-                    newRage = std::max(newRage, ragesave);
-                }
-
-                caster->SetPower(POWER_RAGE, uint32(newRage));
-
-                /// Formula taken from the DBC: "${10+$AP*0.437*$m1/100}"
-                int32 baseDamage = int32(10 + caster->GetTotalAttackPowerValue(WeaponAttackType::BASE_ATTACK) * 0.437f * GetEffectValue() / 100.0f);
-                /// Formula taken from the DBC: "${$ap*0.874*$m1/100-1} = 20 rage"
-                int32 moreDamage = int32(rageUsed * (caster->GetTotalAttackPowerValue(WeaponAttackType::BASE_ATTACK) * 0.874f * GetEffectValue() / 100.0f - 1) / 200);
-                SetHitDamage(baseDamage + moreDamage);
-                */
-            }
+            // 5.4.8 Execute costs a flat 30 rage and its damage comes from the spell data and
+            // spell_bonus_data, so the 4.3.4 extra-rage formula once here is gone; nothing to do.
         }
 
         void Register() OVERRIDE

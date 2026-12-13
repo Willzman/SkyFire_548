@@ -33,7 +33,8 @@ enum CreatureTextRange
     TEXT_RANGE_AREA = 1,
     TEXT_RANGE_ZONE = 2,
     TEXT_RANGE_MAP = 3,
-    TEXT_RANGE_WORLD = 4
+    TEXT_RANGE_WORLD = 4,
+    TEXT_RANGE_PERSONAL = 5     // only the given whisper target (a player) sees it, whatever the chat type
 };
 
 struct CreatureTextLocale
@@ -204,6 +205,15 @@ void CreatureTextMgr::SendChatPacket(WorldObject* source, Builder const& builder
 
     switch (range)
     {
+        case TEXT_RANGE_PERSONAL:
+        {
+            if (!whisperTarget || whisperTarget->GetTypeId() != TypeID::TYPEID_PLAYER)
+                return;
+            if (Player const* player = whisperTarget->ToPlayer())
+                if (player->GetSession())
+                    localizer(const_cast<Player*>(player));
+            return;
+        }
         case TEXT_RANGE_AREA:
         {
             uint32 areaId = source->GetAreaId();

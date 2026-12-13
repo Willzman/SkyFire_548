@@ -228,37 +228,6 @@ class npc_garr_firesworn : public CreatureScript
         }
 }; */
 
-class npc_marion_wormswing : public CreatureScript
-{
-    public:
-        npc_marion_wormswing() : CreatureScript("npc_marion_wormswing") { }
-
-        struct npc_marion_wormswingAI : public ScriptedAI
-        {
-            npc_marion_wormswingAI(Creature* creature) : ScriptedAI(creature) { }
-
-            void DamageTaken(Unit* attacker, uint32& damage) OVERRIDE
-            {
-                if (damage > me->GetHealth() || me->HealthBelowPct(50) || me->HealthBelowPctDamaged(50, damage))
-                {
-                    if (Player* owner = attacker->GetCharmerOrOwnerPlayerOrPlayerItself())
-                        if (owner->GetQuestStatus(25731) == QUEST_STATUS_INCOMPLETE)
-                        {
-                            owner->KilledMonsterCredit(41169, 0);
-                            owner->KilledMonsterCredit(41170, 0);
-                        }
-                    me->setFaction(35);
-                    me->DespawnOrUnsummon(5000);
-                }
-            }
-        };
-
-        CreatureAI* GetAI(Creature* creature) const OVERRIDE
-        {
-            return new npc_marion_wormswingAI(creature);
-        }
-};
-
 /* class go_harpy_signal_fire : public GameObjectScript
 {
     public:
@@ -1091,7 +1060,6 @@ void AddSC_mount_hyjal()
     new npc_garr();
     new npc_garr_firesworn();
     // new npc_lycanthoth();
-    new npc_marion_wormswing();
     // new go_harpy_signal_fire();
     new npc_soft_target();
     new npc_angry_little_squirrel();

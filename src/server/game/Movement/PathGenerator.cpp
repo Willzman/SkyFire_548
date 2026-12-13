@@ -75,7 +75,7 @@ bool PathGenerator::CalculatePath(float x, float y, float z, float destX, float 
     if (Creature const* creature = _sourceUnit->ToCreature())
     {
         Map const* map = _sourceUnit->GetBaseMap();
-        if (creature->CanSwim() && map->IsInWater(x, y, z) && map->IsInWater(destX, destY, destZ))
+        if (creature->CanSwim() && map->IsInWater(x, y, z, nullptr, &_sourceUnit->GetTerrainSwaps()) && map->IsInWater(destX, destY, destZ, nullptr, &_sourceUnit->GetTerrainSwaps()))
         {
             BuildShortcut();
             _type = PathType(PATHFIND_NORMAL | PATHFIND_NOT_USING_PATH);
@@ -182,7 +182,7 @@ void PathGenerator::BuildPolyPath(G3D::Vector3 const& startPos, G3D::Vector3 con
             // Check both start and end points, if they're both in water, then we can *safely* let the creature move
             for (uint32 i = 0; i < _pathPoints.size(); ++i)
             {
-                ZLiquidStatus status = _sourceUnit->GetBaseMap()->getLiquidStatus(_pathPoints[i].x, _pathPoints[i].y, _pathPoints[i].z, MAP_ALL_LIQUIDS, NULL);
+                ZLiquidStatus status = _sourceUnit->GetBaseMap()->getLiquidStatus(_pathPoints[i].x, _pathPoints[i].y, _pathPoints[i].z, MAP_ALL_LIQUIDS, NULL, &_sourceUnit->GetTerrainSwaps());
                 // One of the points is not in the water, cancel movement.
                 if (status == LIQUID_MAP_NO_WATER)
                 {
@@ -208,7 +208,7 @@ void PathGenerator::BuildPolyPath(G3D::Vector3 const& startPos, G3D::Vector3 con
             Creature* owner = (Creature*)_sourceUnit;
 
             G3D::Vector3 const& p = (distToStartPoly > 7.0f) ? startPos : endPos;
-            if (_sourceUnit->GetBaseMap()->IsUnderWater(p.x, p.y, p.z))
+            if (_sourceUnit->GetBaseMap()->IsUnderWater(p.x, p.y, p.z, &_sourceUnit->GetTerrainSwaps()))
             {
                 SF_LOG_DEBUG("maps", "++ BuildPolyPath :: underWater case\n");
                 if (owner->CanSwim())
@@ -504,7 +504,7 @@ float PathGenerator::ResolveTerrainZ(Unit const* unit, float x, float y, float z
 
     if (Creature const* creature = unit->ToCreature())
     {
-        if (creature->CanSwim() && map->IsInWater(x, y, z))
+        if (creature->CanSwim() && map->IsInWater(x, y, z, nullptr, &unit->GetTerrainSwaps()))
         {
             unit->UpdateAllowedPositionZ(x, y, z);
             return z;
@@ -512,8 +512,8 @@ float PathGenerator::ResolveTerrainZ(Unit const* unit, float x, float y, float z
     }
 
     uint32 const phase = unit->GetPhaseMask();
-    float ground = map->GetHeight(phase, x, y, z + 5.0f, true);
-    float floor = map->GetHeight(phase, x, y, z, true);
+    float ground = map->GetHeight(phase, x, y, z + 5.0f, true, DEFAULT_HEIGHT_SEARCH, &unit->GetTerrainSwaps());
+    float floor = map->GetHeight(phase, x, y, z, true, DEFAULT_HEIGHT_SEARCH, &unit->GetTerrainSwaps());
 
     if (ground > INVALID_HEIGHT && floor > INVALID_HEIGHT)
         z = fabs(ground - z) <= fabs(floor - z) ? ground : floor;
@@ -651,7 +651,7 @@ void PathGenerator::UpdateFilter()
 NavTerrain PathGenerator::GetNavTerrain(float x, float y, float z)
 {
     LiquidData data;
-    ZLiquidStatus liquidStatus = _sourceUnit->GetBaseMap()->getLiquidStatus(x, y, z, MAP_ALL_LIQUIDS, &data);
+    ZLiquidStatus liquidStatus = _sourceUnit->GetBaseMap()->getLiquidStatus(x, y, z, MAP_ALL_LIQUIDS, &data, &_sourceUnit->GetTerrainSwaps());
     if (liquidStatus == LIQUID_MAP_NO_WATER)
         return NAV_GROUND;
 

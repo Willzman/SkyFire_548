@@ -228,6 +228,22 @@ void ChatHandler::PSendSysMessage(const char* format, ...)
     SendSysMessage(str);
 }
 
+namespace
+{
+    thread_local uint32 s_commandDepth = 0;
+
+    struct CommandScope
+    {
+        CommandScope() { ++s_commandDepth; }
+        ~CommandScope() { --s_commandDepth; }
+    };
+}
+
+bool ChatHandler::IsRunningCommand()
+{
+    return s_commandDepth != 0;
+}
+
 bool ChatHandler::ExecuteCommandInTable(std::vector<ChatCommand> const& table, const char* text, std::string const& fullcmd)
 {
     char const* oldtext = text;
@@ -286,7 +302,12 @@ bool ChatHandler::ExecuteCommandInTable(std::vector<ChatCommand> const& table, c
 
         SetSentErrorMessage(false);
         // table[i].Name == "" is special case: send original command to handler
-        if ((table[i].Handler)(this, table[i].Name[0] != '\0' ? text : oldtext))
+        bool handled;
+        {
+            CommandScope scope;
+            handled = (table[i].Handler)(this, table[i].Name[0] != '\0' ? text : oldtext);
+        }
+        if (handled)
         {
             if (!m_session) // ignore console
                 return true;

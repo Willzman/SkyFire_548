@@ -42,6 +42,7 @@ namespace
         DOOM             = 603,
         MOLTEN_CORE      = 122355,
         DARK_SOUL_KNOWLEDGE = 113861,
+        GRIMOIRE_FELGUARD   = 111898, // Grimoire of Service; the core grants it to Demonology only
     };
 
     float ManaPct(Player* bot)
@@ -54,6 +55,9 @@ namespace
     {
         if (!WantsCooldowns(ctx))
             return 0;
+        // Infernal shares the Doomguard cooldown and stuns and burns a pack.
+        if (ctx.enemies >= 3 && CanTryCast(ctx.bot, 1122))
+            return 1122;
         if (CanTryCast(ctx.bot, SUMMON_DOOMGUARD))
             return SUMMON_DOOMGUARD;
         if (CanTryCast(ctx.bot, darkSoul))
@@ -83,6 +87,9 @@ uint32 SelectDestruction(Context const& ctx)
     bool const brimstone = HasAuraUp(bot, FIRE_AND_BRIMSTONE);
     if (((ctx.enemies >= 3 && embers >= 1) != brimstone) && CanTryCast(bot, FIRE_AND_BRIMSTONE))
         return FIRE_AND_BRIMSTONE;
+    // Shadowfury (talent): stun a pack for 3 s.
+    if (CountEnemiesNear(bot, target, 8.0f) >= 3 && CanTryCast(bot, 30283))
+        return 30283;
     if (ctx.enemies >= 3 && !HasGroundEffect(bot, RAIN_OF_FIRE) && CanTryCast(bot, RAIN_OF_FIRE))
         return RAIN_OF_FIRE;
 
@@ -102,6 +109,9 @@ uint32 SelectDestruction(Context const& ctx)
     if (CanTryCast(bot, CONFLAGRATE))
         return CONFLAGRATE;
 
+    // Fel Flame is the instant to cast on the move.
+    if (!bot->IsStopped() && CanTryCast(bot, 77799))
+        return 77799;
     if (CanTryCast(bot, INCINERATE))
         return INCINERATE;
     if (CanTryCast(bot, SHADOW_BOLT))
@@ -128,6 +138,9 @@ uint32 SelectDemonology(Context const& ctx)
 
     if (uint32 const cd = SelectWarlockCooldowns(ctx, DARK_SOUL_KNOWLEDGE))
         return cd;
+    // A second Felguard for 25 s, every 2 min: used with the other cooldowns.
+    if (WantsCooldowns(ctx) && CanTryCast(bot, GRIMOIRE_FELGUARD))
+        return GRIMOIRE_FELGUARD;
 
     if (meta)
     {
@@ -155,6 +168,8 @@ uint32 SelectDemonology(Context const& ctx)
 
     if ((HasAuraUp(bot, MOLTEN_CORE) || ctx.targetHealthPct <= 25.0f) && CanTryCast(bot, SOUL_FIRE))
         return SOUL_FIRE;
+    if (!bot->IsStopped() && CanTryCast(bot, 77799)) // Fel Flame on the move
+        return 77799;
 
     if (CanTryCast(bot, SHADOW_BOLT))
         return SHADOW_BOLT;

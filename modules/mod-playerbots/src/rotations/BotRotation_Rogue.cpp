@@ -30,6 +30,7 @@ namespace
         CRIMSON_TEMPEST     = 121411,
         FAN_OF_KNIVES       = 51723,
         SHADOW_BLADES       = 121471,
+        MARKED_FOR_DEATH    = 137619,
 
         // Assassination
         MUTILATE            = 1329,
@@ -52,6 +53,10 @@ namespace
         AMBUSH              = 8676,
         SHADOW_DANCE        = 51713,
         PREMEDITATION       = 14183,
+
+        // Openers from Stealth
+        CHEAP_SHOT          = 1833,
+        GARROTE             = 703,
     };
 
     bool HasLethalPoison(Player* bot)
@@ -92,6 +97,22 @@ namespace
         return !target->HasInArc(static_cast<float>(M_PI), bot);
     }
 
+    // Stealthed (Stealth, Subterfuge's lingering Stealth, Shadow Dance): open with Ambush from
+    // behind (it needs that, SpellCastingRequirements 2812), else the Cheap Shot stun, else
+    // Garrote. Everything else would waste the opener.
+    uint32 SelectStealthOpener(Player* bot, Unit* target)
+    {
+        if (!bot->HasAuraType(SPELL_AURA_MOD_STEALTH))
+            return 0;
+        if (IsBehind(bot, target) && CanTryCast(bot, AMBUSH))
+            return AMBUSH;
+        if (!IsStunImmune(target) && CanTryCast(bot, CHEAP_SHOT))
+            return CHEAP_SHOT;
+        if (CanTryCast(bot, GARROTE))
+            return GARROTE;
+        return 0;
+    }
+
     // Shared pack line: Slice and Dice, Crimson Tempest at 4+, then the spec's finisher / Fan of Knives.
     uint32 SelectRogueAoe(Context const& ctx, uint32 finisher)
     {
@@ -119,6 +140,8 @@ uint32 SelectAssassination(Context const& ctx)
 
     int8 const cp = ctx.comboPoints;
 
+    if (uint32 const opener = SelectStealthOpener(bot, target))
+        return opener;
     if (uint32 const poison = SelectPoisonBuff(bot, true))
         return poison;
 
@@ -132,6 +155,10 @@ uint32 SelectAssassination(Context const& ctx)
         if (HasMyAura(bot, target, VENDETTA) && CanTryCast(bot, SHADOW_BLADES))
             return SHADOW_BLADES;
     }
+
+    // Marked for Death (talent): five combo points at once, every minute.
+    if (cp <= 1 && CanTryCast(bot, MARKED_FOR_DEATH))
+        return MARKED_FOR_DEATH;
 
     if (ctx.enemies >= 3)
         if (uint32 const aoe = SelectRogueAoe(ctx, ENVENOM))
@@ -173,6 +200,8 @@ uint32 SelectCombat(Context const& ctx)
     int8 const cp = ctx.comboPoints;
     uint32 const energy = bot->GetPower(POWER_ENERGY);
 
+    if (uint32 const opener = SelectStealthOpener(bot, target))
+        return opener;
     if (uint32 const poison = SelectPoisonBuff(bot, false))
         return poison;
 
@@ -190,6 +219,10 @@ uint32 SelectCombat(Context const& ctx)
         if (energy < 50 && !HasAuraUp(bot, ADRENALINE_RUSH) && CanTryCast(bot, KILLING_SPREE))
             return KILLING_SPREE;
     }
+
+    // Marked for Death (talent): five combo points at once, every minute.
+    if (cp <= 1 && CanTryCast(bot, MARKED_FOR_DEATH))
+        return MARKED_FOR_DEATH;
 
     if (cp >= 1 && MyAuraRemains(bot, bot, SLICE_AND_DICE) < 2.0f && CanTryCast(bot, SLICE_AND_DICE))
         return SLICE_AND_DICE;
@@ -226,6 +259,8 @@ uint32 SelectSubtlety(Context const& ctx)
     int8 const cp = ctx.comboPoints;
     uint32 const energy = bot->GetPower(POWER_ENERGY);
 
+    if (uint32 const opener = SelectStealthOpener(bot, target))
+        return opener;
     if (uint32 const poison = SelectPoisonBuff(bot, false))
         return poison;
 

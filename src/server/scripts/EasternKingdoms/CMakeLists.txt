@@ -37,13 +37,10 @@ set(scripts_STAT_SRCS
   EasternKingdoms/GrimBatol/grim_batol.h
   EasternKingdoms/GrimBatol/instance_grim_batol.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_high_interrogator_gerstahn.cpp
-  EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_gorosh_the_dervish.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/blackrock_depths.cpp
-  EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_anubshiah.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_tomb_of_seven.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_coren_direbrew.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_general_angerforge.cpp
-  EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_grizzle.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_ambassador_flamelash.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/instance_blackrock_depths.cpp
   EasternKingdoms/BlackrockMountain/BlackrockDepths/boss_moira_bronzebeard.cpp
@@ -107,7 +104,10 @@ set(scripts_STAT_SRCS
   EasternKingdoms/BlackrockMountain/MoltenCore/boss_magmadar.cpp
   EasternKingdoms/BlackrockMountain/MoltenCore/boss_shazzrah.cpp
   EasternKingdoms/Gilneas/gilneas.cpp
-  EasternKingdoms/Gilneas/gilneas_extra.cpp
+  EasternKingdoms/Gilneas/GilneasCageRecovery.h
+  EasternKingdoms/Gilneas/GilneasCrowleyRoute.h
+  EasternKingdoms/Gilneas/GilneasPrisonEvent.h
+  EasternKingdoms/Gilneas/GilneasRidePath.h
   EasternKingdoms/Gnomeregan/instance_gnomeregan.cpp
   EasternKingdoms/Gnomeregan/gnomeregan.cpp
   EasternKingdoms/Gnomeregan/gnomeregan.h
@@ -147,10 +147,7 @@ set(scripts_STAT_SRCS
 
   EasternKingdoms/Uldaman/boss_ancient_stone_keeper.cpp
   EasternKingdoms/Uldaman/boss_archaedas.cpp
-  EasternKingdoms/Uldaman/boss_galgann_firehammer.cpp
-  EasternKingdoms/Uldaman/boss_grimlok.cpp
   EasternKingdoms/Uldaman/boss_ironaya.cpp
-  EasternKingdoms/Uldaman/boss_revelosh.cpp
   EasternKingdoms/Uldaman/instance_uldaman.cpp
   EasternKingdoms/Uldaman/uldaman.cpp
   EasternKingdoms/Uldaman/uldaman.h
@@ -224,6 +221,7 @@ set(scripts_STAT_SRCS
   EasternKingdoms/Karazhan/boss_prince_malchezaar.cpp
   EasternKingdoms/Karazhan/bosses_opera.cpp
   EasternKingdoms/Karazhan/chess_event.cpp
+  EasternKingdoms/Karazhan/chess_event_spells.cpp
   EasternKingdoms/Karazhan/boss_moroes.cpp
   EasternKingdoms/Karazhan/boss_terestian_illhoof.cpp
   EasternKingdoms/Karazhan/karazhan.h
@@ -233,21 +231,59 @@ set(scripts_STAT_SRCS
   EasternKingdoms/TheStockade/boss_randolph_moloch.cpp
   EasternKingdoms/TheStockade/instance_the_stockade.cpp
   
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_assault.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_bait.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_citadel.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_crucible.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_dailies.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_dragons.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_dunwald.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_elementium.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_grim_batol.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_gullet.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_highbank.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_horde_highbank.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_intro.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_isorath.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_kirthaven.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_krazzworks.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_obsidian.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_skullcrusher.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_traitors_bait.cpp
+  EasternKingdoms/TwilightHighlands/zone_twilight_highlands_vision.cpp
+
   EasternKingdoms/zone_arathi_highlands.cpp
   EasternKingdoms/zone_blasted_lands.cpp
   EasternKingdoms/zone_burning_steppes.cpp
   EasternKingdoms/zone_twilight_highlands.cpp
   EasternKingdoms/zone_duskwood.cpp
   EasternKingdoms/zone_eastern_plaguelands.cpp
+  EasternKingdoms/zone_eastern_plaguelands_caravan.cpp
+  EasternKingdoms/zone_eastern_plaguelands_chapel.cpp
+  EasternKingdoms/zone_eastern_plaguelands_darrowshire.cpp
+  EasternKingdoms/zone_eastern_plaguelands_finale.cpp
+  EasternKingdoms/zone_western_plaguelands.cpp
   EasternKingdoms/zone_elwynn_forest.cpp
+  EasternKingdoms/zone_elwynn_alliance_way.cpp
   EasternKingdoms/zone_eversong_woods.cpp
   EasternKingdoms/zone_ghostlands.cpp
   EasternKingdoms/zone_hinterlands.cpp
+  EasternKingdoms/zone_stormwind_city.cpp
+  EasternKingdoms/zone_tirisfal_glades.cpp
+  EasternKingdoms/zone_vashjir.cpp
+  EasternKingdoms/zone_wetlands.cpp
+  EasternKingdoms/zone_hillsbrad_azurelode.cpp
+  EasternKingdoms/zone_hillsbrad_brazie.cpp
+  EasternKingdoms/zone_hillsbrad_durnholde.cpp
+  EasternKingdoms/zone_hillsbrad_headland.cpp
+  EasternKingdoms/zone_hillsbrad_purgation.cpp
+  EasternKingdoms/zone_hillsbrad_sludge_stormpike.cpp
   EasternKingdoms/zone_isle_of_queldanas.cpp
-  EasternKingdoms/zone_redridge_mountains.cpp
   EasternKingdoms/zone_silverpine_forest.cpp
   EasternKingdoms/zone_stranglethorn_vale.cpp
   EasternKingdoms/zone_undercity.cpp
+  EasternKingdoms/zone_redridge_camp_everstill.cpp
+  EasternKingdoms/zone_redridge_mountains.cpp
   EasternKingdoms/zone_westfall.cpp
   EasternKingdoms/zone_eastern_kingdoms_ported.cpp
   EasternKingdoms/ZulGurub/boss_grilek.cpp

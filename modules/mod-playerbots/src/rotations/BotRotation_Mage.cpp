@@ -57,6 +57,8 @@ namespace
         BLIZZARD            = 10,
         FIRE_BLAST          = 2136,
         FROST_NOVA          = 122,
+        SCORCH              = 2948,
+        DEEP_FREEZE         = 44572,
     };
 
     // Best mage armor the bot actually knows. Frost Armor is 54, so a level 46
@@ -112,8 +114,22 @@ namespace
     uint32 SelectMageUtility(Context const& ctx)
     {
         Player* bot = ctx.bot;
+        enum : uint32
+        {
+            ICE_BARRIER       = 11426,  // talent: absorb shield, 25 s cooldown
+            RUNE_OF_POWER     = 116011, // talent, replaces Evocation: stand in it for +15% damage, mana regen
+            RUNE_OF_POWER_BUFF = 116014,
+        };
+        if (!HasAuraUp(bot, ICE_BARRIER) && CanTryCast(bot, ICE_BARRIER))
+            return ICE_BARRIER;
         if (WantsCooldowns(ctx) && CanTryCast(bot, MIRROR_IMAGE))
             return MIRROR_IMAGE;
+        if (bot->HasSpell(RUNE_OF_POWER))
+        {
+            if (!HasAuraUp(bot, RUNE_OF_POWER_BUFF) && bot->IsStopped() && CanTryCast(bot, RUNE_OF_POWER))
+                return RUNE_OF_POWER;
+            return 0;
+        }
         if (ManaPct(bot) < 15.0f && bot->IsStopped() && CanTryCast(bot, EVOCATION))
             return EVOCATION;
         return 0;
@@ -200,6 +216,9 @@ uint32 SelectFire(Context const& ctx)
     if (ctx.enemies >= 3 && bot->GetDistance(target) <= 10.0f && CanTryCast(bot, DRAGONS_BREATH))
         return DRAGONS_BREATH;
 
+    // Scorch casts while moving.
+    if (!bot->IsStopped() && CanTryCast(bot, SCORCH))
+        return SCORCH;
     if (CanTryCast(bot, FIREBALL))
         return FIREBALL;
     // Fireball is level 12; Fire Blast and Frostfire Bolt cover 10-11.
@@ -236,6 +255,9 @@ uint32 SelectFrostMage(Context const& ctx)
 
     // Spend Fingers of Frost before another Frostbolt. Brain Freeze (level 77)
     // is what makes Frostfire Bolt free; until then it is not the filler.
+    // Fingers of Frost counts as frozen, so it opens Deep Freeze.
+    if (fingers >= 1 && CanTryCast(bot, DEEP_FREEZE))
+        return DEEP_FREEZE;
     if (fingers >= 1 && CanTryCast(bot, ICE_LANCE))
         return ICE_LANCE;
     if (brainFreeze && CanTryCast(bot, FROSTFIRE_BOLT))

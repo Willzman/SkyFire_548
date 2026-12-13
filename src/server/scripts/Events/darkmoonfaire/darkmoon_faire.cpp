@@ -20,6 +20,8 @@
 #include <list>
 #include <vector>
 
+void AddSC_event_darkmoon_professions();
+void AddSC_event_darkmoon_concert();
 void AddSC_event_darkmoon_deathmatch();
 void AddSC_event_darkmoon_cannon();
 void AddSC_event_darkmoon_whack_a_gnoll();
@@ -94,6 +96,66 @@ public:
     void OnMapChanged(Player* player) override
     {
         TeleportPlayerIfDarkmoonFaireExpired(player);
+    }
+};
+
+class npc_darkmoon_faire_mystic_mage : public CreatureScript
+{
+public:
+    npc_darkmoon_faire_mystic_mage() : CreatureScript("npc_darkmoon_faire_mystic_mage") { }
+
+    bool OnGossipHello(Player* player, Creature* creature) override
+    {
+        uint32 menuId = DarkmoonFaire::GetMysticMageMenu(creature->GetEntry());
+        player->PrepareGossipMenu(creature, menuId);
+        if (DarkmoonFaire::CanUseMysticMage(sGameEventMgr->IsActiveEvent(DarkmoonFaire::GameEventId),
+            creature->GetEntry(), player->GetTeam() == HORDE, player->IsAlive()))
+        {
+            // Use the localized database text and native money confirmation box,
+            // with one fare calculated for this character's level.
+            GossipMenu& menu = player->PlayerTalkClass->GetGossipMenu();
+            if (GossipMenuItem const* item = menu.GetItem(0))
+            {
+                GossipMenuItem offered = *item;
+                menu.AddMenuItem(0, offered.MenuItemIcon, offered.Message, GOSSIP_SENDER_MAIN,
+                    GOSSIP_ACTION_INFO_DEF + 1, offered.BoxMessage,
+                    DarkmoonFaire::GetMysticMageFare(player->getLevel()), false);
+            }
+        }
+        else
+            player->PlayerTalkClass->GetGossipMenu().ClearMenu();
+        player->SendPreparedGossip(creature);
+        return true;
+    }
+
+    bool OnGossipSelect(Player* player, Creature* creature, uint32 sender, uint32 action) override
+    {
+        GossipMenu& menu = player->PlayerTalkClass->GetGossipMenu();
+        uint32 menuId = DarkmoonFaire::GetMysticMageMenu(creature->GetEntry());
+        GossipMenuItem const* item = menu.GetItem(0);
+        uint32 fare = DarkmoonFaire::GetMysticMageFare(player->getLevel());
+        bool offered = menuId && menu.GetMenuId() == menuId && item &&
+            item->Sender == GOSSIP_SENDER_MAIN && item->OptionType == GOSSIP_ACTION_INFO_DEF + 1 &&
+            item->BoxMoney == fare;
+        player->PlayerTalkClass->SendCloseGossip();
+        player->PlayerTalkClass->ClearMenus(); // consume the offer before teleporting; reject replayed clicks
+        if (!offered || sender != GOSSIP_SENDER_MAIN || action != GOSSIP_ACTION_INFO_DEF + 1 ||
+            !DarkmoonFaire::CanUseMysticMage(sGameEventMgr->IsActiveEvent(DarkmoonFaire::GameEventId),
+                creature->GetEntry(), player->GetTeam() == HORDE, player->IsAlive()) ||
+            player->IsInCombat() || player->IsInFlight() || player->GetVehicle())
+            return true;
+
+        if (!player->HasEnoughMoney(int64(fare)))
+        {
+            player->SendBuyFailed(BuyResult::BUY_ERR_NOT_ENOUGHT_MONEY, 0, 0);
+            return true;
+        }
+
+        DarkmoonFaire::EventReturnPosition const& destination =
+            DarkmoonFaire::GetMysticMageDestination(player->GetTeam() == HORDE);
+        if (player->TeleportTo(destination.MapId, destination.X, destination.Y, destination.Z, destination.Orientation))
+            player->ModifyMoney(-int64(fare));
+        return true; // payment is handled here, never a second time by native gossip fallback
     }
 };
 
@@ -460,12 +522,15 @@ void AddSC_event_darkmoon_faire()
     new world_darkmoon_faire();
     new player_darkmoon_faire();
     new npc_darkmoon_moonfang();
+    new npc_darkmoon_faire_mystic_mage();
     new vehicle_darkmoon_carousel_mount();
     new transport_merry_go_round();
     new spell_whee_trigger();
     new spell_darkmoon_free_your_mind();
     new spell_darkmoon_moonfang_tears();
     new spell_darkmoon_moonfang_curse();
+    AddSC_event_darkmoon_professions();
+    AddSC_event_darkmoon_concert();
     AddSC_event_darkmoon_cannon();
     AddSC_event_darkmoon_deathmatch();
     AddSC_event_darkmoon_shooting_gallery();

@@ -107,6 +107,8 @@ enum Quests
 {
     QUEST_GROW_LIKE_WEEDS       = 30143,
     QUEST_RING_ROUND_UP         = 30144,
+    QUEST_FULL_SPEED_AHEAD      = 30145,
+    NPC_WINDBLADE_COURSE        = 58444,
     QUEST_EMPTY_NESTS           = 30136,
     QUEST_SPIRITES_PLIGHT       = 29745,
     QUEST_A_STRONG_BACK         = 29628,
@@ -945,137 +947,6 @@ enum ePandriarchWindfurEvents
     //EVENT_WINDFUR_PUNCH        = 3,
 };
 
-class npc_pandriarch_windfur : public CreatureScript
-{
-    public:
-        npc_pandriarch_windfur() : CreatureScript("npc_pandriarch_windfur") { }
-
-        bool OnGossipHello(Player* player, Creature* creature) OVERRIDE
-        {
-            player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_CHOICE_1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
-            player->SEND_GOSSIP_MENU(75009, creature->GetGUID());
-
-            return true;
-        }
-
-        bool OnGossipSelect(Player* player, Creature* creature, uint32 /*sender*/, uint32 action) OVERRIDE
-        {
-            player->PlayerTalkClass->ClearMenus();
-
-            if (action == GOSSIP_ACTION_INFO_DEF + 1)
-            {
-                if (player->GetQuestStatus(29920) == QUEST_STATUS_INCOMPLETE)
-                {
-                    creature->setFaction(14);
-                    creature->SetReactState(REACT_DEFENSIVE);
-                    creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC);
-                    creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
-                    creature->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
-                    creature->AI()->Reset();
-                    creature->CombatStart(player, true);
-                }
-                player->CLOSE_GOSSIP_MENU();
-            }
-
-            return true;
-        }
-
-        struct npc_pandriarch_windfurAI : public ScriptedAI
-        {
-            npc_pandriarch_windfurAI(Creature* creature) : ScriptedAI(creature) { }
-
-            EventMap events;
-            uint64 playerGuid;
-
-            void Reset() OVERRIDE
-            {
-                events.Reset();
-
-                events.ScheduleEvent(EVENT_THUNDERING_PALM, urand (3000, 7000));
-                events.ScheduleEvent(EVENT_WIND_SWORD, urand (8000, 10000));
-                //events.ScheduleEvent(EVENT_WINDFUR_PUNCH, urand (13000, 17000));
-            }
-
-            void DamageTaken(Unit* attacker, uint32& damage) OVERRIDE
-            {
-                if (Player* player = attacker->ToPlayer())
-                {
-                    if (me->HealthBelowPctDamaged(10, damage))
-                    {
-                        damage = 0;
-                        me->CombatStop();
-                        me->GetMotionMaster()->MovePoint(0, 1996.76001f, -2216.780029f, 247.725006f);
-                        me->setFaction(35);
-                        me->SetFullHealth();
-                        me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC);
-                        me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
-                        me->SetFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
-                        player->KilledMonsterCredit(56206);
-                    }
-
-                    if (damage > me->GetHealth())
-                        damage = 0;
-                }
-            }
-
-            void EnterCombat(Unit* who) OVERRIDE
-            {
-                if (Player* player = who->ToPlayer())
-                {
-                    if (player->GetQuestStatus(29920) == QUEST_STATUS_INCOMPLETE)
-                        return;
-                    else
-                    {
-                        me->CombatStop();
-                        me->setFaction(35);
-                    }
-                }
-            }
-
-            void UpdateAI(uint32 diff) OVERRIDE
-            {
-                if (!UpdateVictim())
-                    return;
-
-                if (me->HasUnitState(UNIT_STATE_CASTING))
-                    return;
-
-                events.Update(diff);
-
-                while (uint32 eventId = events.ExecuteEvent())
-                {
-                    switch (eventId)
-                    {
-                        case EVENT_THUNDERING_PALM:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_TOPAGGRO))
-                                me->CastSpell(target, SPELL_THUNDERING_PALM, false);
-                            events.ScheduleEvent(EVENT_THUNDERING_PALM,      10000);
-                            break;
-                        case EVENT_WIND_SWORD:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_TOPAGGRO))
-                                me->CastSpell(target, SPELL_WIND_SWORD, false);
-                            events.ScheduleEvent(EVENT_WIND_SWORD,      15000);
-                            break;
-                      /*case EVENT_WINDFUR_PUNCH:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_TOPAGGRO))
-                                me->CastSpell(target, SPELL_WINDFUR_PUNCH, false);
-                            events.ScheduleEvent(EVENT_WINDFUR_PUNCH,      15000);
-                            break;*/
-                        default:
-                            break;
-                    }
-                }
-
-                DoMeleeAttackIfReady();
-            }
-        };
-
-        CreatureAI* GetAI(Creature* creature) const OVERRIDE
-        {
-            return new npc_pandriarch_windfurAI(creature);
-        }
-};
-
 enum ePandriarchBramblestaffSpells
 {
     SPELL_ROLL                   = 113512,
@@ -1094,146 +965,6 @@ enum ePandriarchBramblestaffEvents
     //EVENT_WHIRLWIND_2          = 5,
 };
 
-class npc_pandriarch_bramblestaff : public CreatureScript
-{
-    public:
-        npc_pandriarch_bramblestaff() : CreatureScript("npc_pandriarch_bramblestaff") { }
-
-        bool OnGossipHello(Player* player, Creature* creature) OVERRIDE
-        {
-            player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_CHOICE_1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
-            player->SEND_GOSSIP_MENU(75010, creature->GetGUID());
-
-            return true;
-        }
-
-        bool OnGossipSelect(Player* player, Creature* creature, uint32 /*sender*/, uint32 action) OVERRIDE
-        {
-            player->PlayerTalkClass->ClearMenus();
-
-            if (action == GOSSIP_ACTION_INFO_DEF + 1)
-            {
-                if (player->GetQuestStatus(29920) == QUEST_STATUS_INCOMPLETE)
-                {
-                    creature->setFaction(14);
-                    creature->SetReactState(REACT_DEFENSIVE);
-                    creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC);
-                    creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
-                    creature->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
-                    creature->AI()->Reset();
-                    creature->CombatStart(player, true);
-                }
-                player->CLOSE_GOSSIP_MENU();
-            }
-
-            return true;
-        }
-
-        struct npc_pandriarch_bramblestaffAI : public ScriptedAI
-        {
-            npc_pandriarch_bramblestaffAI(Creature* creature) : ScriptedAI(creature) { }
-
-            EventMap events;
-            uint64 playerGuid;
-
-            void Reset() OVERRIDE
-            {
-                events.Reset();
-
-                events.ScheduleEvent(EVENT_ROLL, urand (3000, 7000));
-                events.ScheduleEvent(EVENT_STAFF_STRIKE, urand (8000, 10000));
-                events.ScheduleEvent(EVENT_THROW_BRAMBLESTAFF, urand (13000, 17000));
-                //events.ScheduleEvent(EVENT_WHIRLWIND, urand (20000, 23000));
-                //events.ScheduleEvent(EVENT_WHIRLWIND_2, urand (24000, 27000));
-            }
-
-            void DamageTaken(Unit* attacker, uint32& damage) OVERRIDE
-            {
-                if (Player* player = attacker->ToPlayer())
-                {
-                    if (me->HealthBelowPctDamaged(10, damage) || damage > me->GetHealth())
-                    {
-                        damage = 0;
-                        me->CombatStop();
-                        me->GetMotionMaster()->MovePoint(0, 1862.300049f, -2325.060059f, 257.062012f);
-                        me->setFaction(35);
-                        me->SetFullHealth();
-                        me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC);
-                        me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
-                        me->SetFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
-                        player->KilledMonsterCredit(56209);
-                    }
-                }
-            }
-
-            void EnterCombat(Unit* who) OVERRIDE
-            {
-                if (Player* player = who->ToPlayer())
-                {
-                    if (player->GetQuestStatus(29920) == QUEST_STATUS_INCOMPLETE)
-                        return;
-                    else
-                    {
-                        me->CombatStop();
-                        me->setFaction(35);
-                    }
-                }
-            }
-
-            void UpdateAI(uint32 diff) OVERRIDE
-            {
-                if (!UpdateVictim())
-                    return;
-
-                if (me->HasUnitState(UNIT_STATE_CASTING))
-                    return;
-
-                events.Update(diff);
-
-                while (uint32 eventId = events.ExecuteEvent())
-                {
-                    switch (eventId)
-                    {
-                        case EVENT_ROLL:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_TOPAGGRO))
-                                me->CastSpell(target, SPELL_ROLL, false);
-                            events.ScheduleEvent(EVENT_ROLL,      10000);
-                            break;
-                        case EVENT_STAFF_STRIKE:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_TOPAGGRO))
-                                me->CastSpell(target, SPELL_STAFF_STRIKE, false);
-                            events.ScheduleEvent(EVENT_STAFF_STRIKE,      10000);
-                            break;
-                        case EVENT_THROW_BRAMBLESTAFF:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_TOPAGGRO))
-                                me->CastSpell(target, SPELL_THROW_BRAMBLESTAFF, false);
-                            events.ScheduleEvent(EVENT_THROW_BRAMBLESTAFF,      10000);
-                            break;
-                      /*case EVENT_WHIRLWIND:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_TOPAGGRO))
-                                me->CastSpell(target, SPELL_WHIRLWIND, false);
-                            events.ScheduleEvent(EVENT_WHIRLWIND,      10000);
-                            break;
-                        case EVENT_WHIRLWIND_2:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_TOPAGGRO))
-                                me->CastSpell(target, SPELL_WHIRLWIND_2, false);
-                            events.ScheduleEvent(EVENT_WHIRLWIND_2,      10000);
-                            break;*/
-                        default:
-                            break;
-                    }
-                }
-
-                DoMeleeAttackIfReady();
-            }
-        };
-
-        CreatureAI* GetAI(Creature* creature) const OVERRIDE
-        {
-            return new npc_pandriarch_bramblestaffAI(creature);
-        }
-};
-
 enum ePandriarchGoldendraftSpells
 {
     SPELL_EXPLOSIVE_LAGER    = 104909,
@@ -1244,128 +975,6 @@ enum ePandriarchGoldendraftEvents
 {
     EVENT_EXPLOSIVE_LAGER    = 1,
     EVENT_FIRE_ALE           = 2,
-};
-
-class npc_pandriarch_goldendraft : public CreatureScript
-{
-    public:
-        npc_pandriarch_goldendraft() : CreatureScript("npc_pandriarch_goldendraft") { }
-
-        bool OnGossipHello(Player* player, Creature* creature) OVERRIDE
-        {
-            player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_CHOICE_1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
-            player->SEND_GOSSIP_MENU(75010, creature->GetGUID());
-
-            return true;
-        }
-
-        bool OnGossipSelect(Player* player, Creature* creature, uint32 /*sender*/, uint32 action) OVERRIDE
-        {
-            player->PlayerTalkClass->ClearMenus();
-
-            if (action == GOSSIP_ACTION_INFO_DEF + 1)
-            {
-                if (player->GetQuestStatus(29920) == QUEST_STATUS_INCOMPLETE)
-                {
-                    creature->setFaction(14);
-                    creature->SetReactState(REACT_DEFENSIVE);
-                    creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC);
-                    creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
-                    creature->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
-                    creature->AI()->Reset();
-                    creature->CombatStart(player, true);
-                }
-                player->CLOSE_GOSSIP_MENU();
-            }
-
-            return true;
-        }
-
-        struct npc_pandriarch_goldendraftAI : public ScriptedAI
-        {
-            npc_pandriarch_goldendraftAI(Creature* creature) : ScriptedAI(creature) { }
-
-            EventMap events;
-            uint64 playerGuid;
-
-            void Reset() OVERRIDE
-            {
-                events.Reset();
-
-                events.ScheduleEvent(EVENT_EXPLOSIVE_LAGER, urand (3000, 7000));
-                events.ScheduleEvent(EVENT_FIRE_ALE, urand (8000, 10000));
-            }
-
-            void DamageTaken(Unit* attacker, uint32& damage) OVERRIDE
-            {
-                if (Player* player = attacker->ToPlayer())
-                {
-                    if (me->HealthBelowPctDamaged(10, damage) || damage > me->GetHealth())
-                    {
-                        damage = 0;
-                        me->CombatStop();
-                        me->GetMotionMaster()->MovePoint(0, 1942.630005f, -2290.530029f, 240.429001f);
-                        me->setFaction(35);
-                        me->SetFullHealth();
-                        me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC);
-                        me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
-                        me->SetFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
-                        player->KilledMonsterCredit(56210);
-                    }
-                }
-            }
-
-            void EnterCombat(Unit* who) OVERRIDE
-            {
-                if (Player* player = who->ToPlayer())
-                {
-                    if (player->GetQuestStatus(29920) == QUEST_STATUS_INCOMPLETE)
-                        return;
-                    else
-                    {
-                        me->CombatStop();
-                        me->setFaction(35);
-                    }
-                }
-            }
-
-            void UpdateAI(uint32 diff) OVERRIDE
-            {
-                if (!UpdateVictim())
-                    return;
-
-                if (me->HasUnitState(UNIT_STATE_CASTING))
-                    return;
-
-                events.Update(diff);
-
-                while (uint32 eventId = events.ExecuteEvent())
-                {
-                    switch (eventId)
-                    {
-                        case EVENT_EXPLOSIVE_LAGER:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_TOPAGGRO))
-                                me->CastSpell(target, SPELL_EXPLOSIVE_LAGER, false);
-                            events.ScheduleEvent(EVENT_EXPLOSIVE_LAGER,      10000);
-                            break;
-                        case EVENT_FIRE_ALE:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_TOPAGGRO))
-                                me->CastSpell(target, SPELL_FIRE_ALE, false);
-                            events.ScheduleEvent(EVENT_FIRE_ALE,      10000);
-                            break;
-                        default:
-                            break;
-                    }
-                }
-
-                DoMeleeAttackIfReady();
-            }
-        };
-
-        CreatureAI* GetAI(Creature* creature) const OVERRIDE
-        {
-            return new npc_pandriarch_goldendraftAI(creature);
-        }
 };
 
 enum eBigBaoSpells
@@ -3392,12 +3001,22 @@ class npc_instructor_bladewind : public CreatureScript
     public:
         npc_instructor_bladewind() : CreatureScript("npc_instructor_bladewind") { }
 
+        // Flight Training: Full Speed Ahead (30145), MADE UP: a summoned Windblade flies a lap; see
+        // pandaria_madeup_quests.cpp (npc_madeup_windblade_course).
+        static void StartCourse(Player* player, Creature* creature)
+        {
+            player->SummonCreature(NPC_WINDBLADE_COURSE, creature->GetPositionX() + 3.0f, creature->GetPositionY(), creature->GetPositionZ(),
+                creature->GetOrientation(), TempSummonType::TEMPSUMMON_TIMED_DESPAWN, 5 * MINUTE * IN_MILLISECONDS);
+        }
+
         bool OnGossipSelect(Player* player, Creature* creature, uint32 /*sender*/, uint32 action) OVERRIDE
         {
             player->PlayerTalkClass->ClearMenus();
 
             if (action == GOSSIP_ACTION_INFO_DEF + 1)
                 player->GetSceneMgr().PlayScene(218);
+            else if (action == GOSSIP_ACTION_INFO_DEF + 2)
+                StartCourse(player, creature);
 
             player->CLOSE_GOSSIP_MENU();
 
@@ -3408,6 +3027,13 @@ class npc_instructor_bladewind : public CreatureScript
         {
             if (creature->IsQuestGiver())
                 player->PrepareQuestMenu(creature->GetGUID());
+
+            if (player->GetQuestStatus(QUEST_FULL_SPEED_AHEAD) == QUEST_STATUS_INCOMPLETE)
+            {
+                player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I'm ready to fly the course.", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
+                player->SEND_GOSSIP_MENU(player->GetGossipTextId(creature), creature->GetGUID());
+                return true;
+            }
 
             if (player->GetQuestStatus(QUEST_GROW_LIKE_WEEDS) != QUEST_STATUS_INCOMPLETE)
                 return false;
@@ -3420,6 +3046,12 @@ class npc_instructor_bladewind : public CreatureScript
 
         bool OnQuestAccept(Player* player, Creature* creature, Quest const* quest) OVERRIDE
         {
+            if (quest->GetQuestId() == QUEST_FULL_SPEED_AHEAD)
+            {
+                StartCourse(player, creature);
+                return false;
+            }
+
             if (player->GetQuestStatus(QUEST_RING_ROUND_UP) != QUEST_STATUS_INCOMPLETE)
                 return false;
 
@@ -4869,9 +4501,6 @@ void AddSC_jade_forest()
     new npc_sha_reminant();
     new npc_hutia();
     // Standard Mobs
-    new npc_pandriarch_windfur();
-    new npc_pandriarch_bramblestaff();
-    new npc_pandriarch_goldendraft();
     new npc_big_bao();
     new creature_script<npc_silverhorn_stag>("npc_silverhorn_stag");
     new creature_script<npc_forest_huntress>("npc_forest_huntress");

@@ -12,6 +12,7 @@
 #include "Log.h"
 #include "Mail.h"
 #include "ObjectMgr.h"
+#include "ScriptMgr.h"
 #include "Opcodes.h"
 #include "Player.h"
 #include "World.h"
@@ -302,6 +303,19 @@ MailboxMailRequest ReadMailCreateTextItemRequest(WorldPacket& recvData)
 bool HasMailboxAccess(Player* player, ObjectGuid mailbox)
 {
     return player->GetGameObjectIfCanInteractWith(mailbox, GAMEOBJECT_TYPE_MAILBOX) != NULL;
+}
+
+// Remote sessions (ServerScript::OnRemoteMailbox, e.g. mod-farsight-remote) away from a mailbox may list
+// their mail (mailId 0) and mark read or take items/money from auction house mail only.
+bool HasRemoteMailAccess(WorldSession* session, Player* player, uint32 mailId)
+{
+    if (mailId)
+    {
+        Mail const* mail = player->GetMail(mailId);
+        if (!mail || mail->messageType != MAIL_AUCTION)
+            return false;
+    }
+    return sScriptMgr->OnRemoteMailbox(session);
 }
 
 bool IsDeliveredMail(Mail const* mail)
@@ -670,7 +684,7 @@ void WorldSession::HandleMailMarkAsRead(WorldPacket& recvData)
     ObjectGuid mailbox = request.mailbox;
     uint32 mailId = request.mailId;
 
-    if (!HasMailboxAccess(_player, mailbox))
+    if (!HasMailboxAccess(_player, mailbox) && !HasRemoteMailAccess(this, _player, mailId))
         return;
 
     if (Mail* mail = _player->GetMail(mailId))
@@ -763,7 +777,7 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
     uint32 mailId = request.mailId;
     uint32 itemId = request.itemId;
 
-    if (!HasMailboxAccess(_player, mailbox))
+    if (!HasMailboxAccess(_player, mailbox) && !HasRemoteMailAccess(this, _player, mailId))
         return;
 
     Player* player = _player;
@@ -865,7 +879,7 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
     uint64 money = request.money;
     uint32 mailId = request.mailId;
 
-    if (!HasMailboxAccess(_player, mailbox))
+    if (!HasMailboxAccess(_player, mailbox) && !HasRemoteMailAccess(this, _player, mailId))
         return;
 
     Player* player = _player;
@@ -899,7 +913,7 @@ void WorldSession::HandleGetMailList(WorldPacket& recvData)
     MailboxRequest request = ReadGetMailListRequest(recvData);
     ObjectGuid mailbox = request.mailbox;
 
-    if (!HasMailboxAccess(_player, mailbox))
+    if (!HasMailboxAccess(_player, mailbox) && !HasRemoteMailAccess(this, _player, 0))
         return;
 
     Player* player = _player;

@@ -1,0 +1,572 @@
+/*
+* This file is part of Project SkyFire https://www.projectskyfire.org.
+* See LICENSE.md file for Copyright information
+*/
+
+#include "Farsight.h"
+#include "FarsightSnapshot.h"
+
+#include "AccountMgr.h"
+#include "CellImpl.h"
+#include "Config.h"
+#include "Creature.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
+#include "Group.h"
+#include "Log.h"
+#include "Map.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "QuestDef.h"
+#include "Spell.h"
+#include "SpellInfo.h"
+#include "World.h"
+#include "WorldSession.h"
+#include "revision.h"
+
+#include <algorithm>
+#include <cctype>
+#include <list>
+#include <sstream>
+#include <unordered_set>
+
+namespace Farsight
+{
+    namespace
+    {
+        constexpr uint64 BudgetWindowMs = 10 * IN_MILLISECONDS;   // how often the budget is checked
+        constexpr uint32 MaxLevel = 2;                              // above this the module switches off
+
+        std::string ResolveConfigPath()
+        {
+            std::string mainConfig = sConfigMgr->GetFilename();
+            std::string::size_type slash = mainConfig.find_last_of("/\\");
+            std::string directory = (slash != std::string::npos) ? mainConfig.substr(0, slash + 1) : "";
+            return directory + "farsight.conf";
+        }
+
+        std::string Upper(std::string s)
+        {
+            std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return char(std::toupper(c)); });
+            return s;
+        }
+
+        std::vector<std::string> SplitList(std::string const& list)
+        {
+            std::vector<std::string> out;
+            std::stringstream ss(list);
+            std::string item;
+            while (std::getline(ss, item, ','))
+            {
+                item.erase(std::remove_if(item.begin(), item.end(), [](unsigned char c) { return std::isspace(c); }), item.end());
+                if (!item.empty())
+                    out.push_back(Upper(item));
+            }
+            return out;
+        }
+
+        bool StartsWith(std::string const& s, std::string const& prefix)
+        {
+            return !prefix.empty() && s.size() >= prefix.size() && s.compare(0, prefix.size(), prefix) == 0;
+        }
+
+        // Creatures (alive or dead) within range of a player, same phase.
+        struct CreatureInRange
+        {
+            WorldObject const* source;
+            float range;
+            bool operator()(Creature* c) const { return source->IsWithinDistInMap(c, range); }
+        };
+
+        LifeState LifeOf(Player const* player)
+        {
+            if (player->IsAlive())
+                return LifeState::Alive;
+            return player->HasFlag(PLAYER_FIELD_PLAYER_FLAGS, PLAYER_FLAGS_GHOST) ? LifeState::Ghost : LifeState::Dead;
+        }
+
+        uint32 CurrentSpellId(Player const* player)
+        {
+            for (CurrentSpellTypes type : { CURRENT_CHANNELED_SPELL, CURRENT_GENERIC_SPELL })
+                if (Spell* spell = player->GetCurrentSpell(type))
+                    if (spell->m_spellInfo)
+                        return spell->m_spellInfo->Id;
+            return 0;
+        }
+    }
+
+    uint64 NowMs()
+    {
+        return uint64(std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count());
+    }
+
+    Core& Core::Instance()
+    {
+        static Core instance;
+        return instance;
+    }
+
+    Core::Core() : _http(HttpServer::Callbacks{
+        [this] { return HealthJson(); },
+        [this](uint64_t since, size_t limit) { return EventsJson(since, limit); } })
+    {
+        _revision = _HASH;
+        _branch = _BRANCH;
+    }
+
+    void Core::LoadConfig(bool reload)
+    {
+        std::string const path = ResolveConfigPath();
+        if (!sConfigMgr->LoadMore(path.c_str()))
+            SF_LOG_INFO("modules", "[mod-farsight] No '%s'; using defaults (module off).", path.c_str());
+
+        Config cfg;
+        cfg.enable = sConfigMgr->GetBoolDefault("Farsight.Enable", false);
+        cfg.bindIp = sConfigMgr->GetStringDefault("Farsight.BindIP", "127.0.0.1");
+        cfg.port = uint16(std::clamp(sConfigMgr->GetIntDefault("Farsight.Port", 8095), 1, 65535));
+        cfg.token = sConfigMgr->GetStringDefault("Farsight.Token", "");
+        cfg.snapshotIntervalMs = uint32(std::clamp(sConfigMgr->GetIntDefault("Farsight.SnapshotIntervalMs", 1000), 200, 60000));
+        cfg.creatureRadius = std::clamp(sConfigMgr->GetFloatDefault("Farsight.CreatureRadius", 60.0f), 0.0f, 200.0f);
+        cfg.maxCreatures = uint32(std::clamp(sConfigMgr->GetIntDefault("Farsight.MaxCreatures", 300), 0, 5000));
+        cfg.eventBufferSize = uint32(std::clamp(sConfigMgr->GetIntDefault("Farsight.EventBufferSize", 10000), 100, 1000000));
+        cfg.budgetMsPerTick = std::clamp(sConfigMgr->GetFloatDefault("Farsight.BudgetMsPerTick", 1.0f), 0.001f, 50.0f);
+        cfg.maxClients = uint32(std::clamp(sConfigMgr->GetIntDefault("Farsight.MaxClients", 8), 1, 64));
+        cfg.spellCastEvents = sConfigMgr->GetBoolDefault("Farsight.SpellCastEvents", false);
+        cfg.botAccountPrefixes = SplitList(sConfigMgr->GetStringDefault("Farsight.BotAccountPrefixes", "RNDBOT,AHBOT"));
+        cfg.testerBotAccountPrefix = Upper(sConfigMgr->GetStringDefault("Farsight.TesterBotAccountPrefix", "RNDBOTTEST"));
+
+        bool const httpChanged = cfg.bindIp != _cfg.bindIp || cfg.port != _cfg.port || cfg.token != _cfg.token
+            || cfg.maxClients != _cfg.maxClients;
+
+        _cfg = std::move(cfg);
+        _realm = realmID;
+        _events.SetCapacity(_cfg.eventBufferSize);
+        _spellCastEvents = _cfg.spellCastEvents;
+        {
+            std::lock_guard<std::mutex> guard(_accountLock);
+            _accountFlags.clear();
+        }
+
+        // A (re)load always starts again from the normal rate: this is how a module that
+        // switched itself off for performance is turned back on.
+        _level = 0;
+        {
+            std::lock_guard<std::mutex> guard(_healthLock);
+            _health.disabledReason.clear();
+        }
+        ApplyLevel();
+
+        if (!_cfg.enable)
+        {
+            _active = false;
+            if (reload)
+                StopHttp();
+            SF_LOG_INFO("modules", "[mod-farsight] Disabled (Farsight.Enable = 0).");
+            return;
+        }
+
+        if (_cfg.token.empty())
+        {
+            _active = false;
+            StopHttp();
+            SF_LOG_ERROR("modules", "[mod-farsight] Farsight.Token is empty; the module stays off.");
+            return;
+        }
+
+        SF_LOG_INFO("modules", "[mod-farsight] Enabled: %s:%u, snapshot every %u ms, creatures within %.0f yd (max %u), budget %.3f ms/tick.",
+            _cfg.bindIp.c_str(), unsigned(_cfg.port), _cfg.snapshotIntervalMs, _cfg.creatureRadius, _cfg.maxCreatures,
+            _cfg.budgetMsPerTick);
+
+        if (reload)
+        {
+            if (httpChanged || !_http.Running())
+                StartHttp();
+            _active = _http.Running();
+        }
+    }
+
+    void Core::Startup()
+    {
+        if (!_cfg.enable || _cfg.token.empty())
+            return;
+        StartHttp();
+        _active = _http.Running();
+    }
+
+    void Core::Shutdown()
+    {
+        if (_active)
+            Emit("server_stop", [](JsonWriter&) { });
+        _active = false;
+        StopHttp();
+    }
+
+    void Core::StartHttp()
+    {
+        std::string error;
+        if (!_http.Start(_cfg.bindIp, _cfg.port, _cfg.token, _cfg.maxClients, error))
+        {
+            SF_LOG_ERROR("modules", "[mod-farsight] HTTP server not started: %s", error.c_str());
+            return;
+        }
+        SF_LOG_INFO("modules", "[mod-farsight] Listening on %s:%u (read-only).", _cfg.bindIp.c_str(), unsigned(_cfg.port));
+    }
+
+    void Core::StopHttp()
+    {
+        _http.Stop();
+    }
+
+    void Core::ApplyLevel()
+    {
+        static float const radiusFactor[MaxLevel + 1] = { 1.0f, 0.75f, 0.5f };
+        static uint32 const intervalFactor[MaxLevel + 1] = { 1, 2, 5 };
+
+        _intervalMs = _cfg.snapshotIntervalMs * intervalFactor[_level];
+        if (_level == MaxLevel)
+            _intervalMs = std::max<uint32>(_intervalMs, 5000);
+        _radius = _cfg.creatureRadius * radiusFactor[_level];
+
+        _winTicks = _winElapsedMs = _winTotalNs = _winHookNs = _winCollectNs = _winSnapshots = _winMaxTickNs = 0;
+        _hookNs = 0;
+
+        std::lock_guard<std::mutex> guard(_healthLock);
+        _health.level = _level;
+        _health.intervalMs = _intervalMs;
+        _health.radius = _radius;
+        _health.maxCreatures = _cfg.maxCreatures;
+        _health.budgetMsPerTick = _cfg.budgetMsPerTick;
+        _health.eventCapacity = _cfg.eventBufferSize;
+    }
+
+    void Core::Disable(std::string reason)
+    {
+        _active = false;
+        SF_LOG_ERROR("modules", "[mod-farsight] Switched off: %s. Turn it back on with '.reload config' or a restart.",
+            reason.c_str());
+        {
+            std::lock_guard<std::mutex> guard(_healthLock);
+            _health.disabledReason = reason;
+        }
+        // Tell the backend directly (the HTTP server keeps running for /v1/health).
+        std::string const r = reason;
+        Emit("farsight_disabled", [&r](JsonWriter& w) { w.Key("reason").Value(r); });
+    }
+
+    void Core::Update(uint32 diff)
+    {
+        if (!Active())
+            return;
+
+        uint64 const hookNs = _hookNs.exchange(0, std::memory_order_relaxed);
+        uint64 collectNs = 0;
+
+        _sinceSnapshotMs += diff;
+        if (_sinceSnapshotMs >= _intervalMs)
+        {
+            _sinceSnapshotMs = 0;
+            auto const start = std::chrono::steady_clock::now();
+            Collect(diff);
+            collectNs = uint64(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - start).count());
+            ++_winSnapshots;
+        }
+
+        uint64 const tickNs = hookNs + collectNs;
+        ++_winTicks;
+        _winElapsedMs += diff;
+        _winTotalNs += tickNs;
+        _winHookNs += hookNs;
+        _winCollectNs += collectNs;
+        _winMaxTickNs = std::max(_winMaxTickNs, tickNs);
+
+        if (_winElapsedMs >= BudgetWindowMs)
+            EvaluateBudget();
+    }
+
+    void Core::EvaluateBudget()
+    {
+        double const ticks = double(std::max<uint64>(_winTicks, 1));
+        double const avgMs = double(_winTotalNs) / 1e6 / ticks;
+
+        {
+            std::lock_guard<std::mutex> guard(_healthLock);
+            _health.avgMsPerTick = avgMs;
+            _health.hookMsPerTick = double(_winHookNs) / 1e6 / ticks;
+            _health.collectMsPerSnapshot = _winSnapshots ? double(_winCollectNs) / 1e6 / double(_winSnapshots) : 0.0;
+            _health.maxTickMs = double(_winMaxTickNs) / 1e6;
+            _health.windowTicks = _winTicks;
+        }
+
+        if (avgMs <= _cfg.budgetMsPerTick)
+        {
+            _winTicks = _winElapsedMs = _winTotalNs = _winHookNs = _winCollectNs = _winSnapshots = _winMaxTickNs = 0;
+            return;
+        }
+
+        if (_level >= MaxLevel)
+        {
+            char buf[160];
+            std::snprintf(buf, sizeof(buf), "over budget at the slowest rate: %.3f ms/tick on average (budget %.3f)",
+                avgMs, double(_cfg.budgetMsPerTick));
+            Disable(buf);
+            return;
+        }
+
+        ++_level;
+        ApplyLevel();
+        SF_LOG_WARN("modules", "[mod-farsight] Over budget (%.3f ms/tick, budget %.3f): slowing down to level %u (snapshot every %u ms, radius %.0f yd).",
+            avgMs, double(_cfg.budgetMsPerTick), _level, _intervalMs, _radius);
+        uint32 const level = _level, interval = _intervalMs;
+        float const radius = _radius;
+        Emit("farsight_throttled", [&](JsonWriter& w)
+        {
+            w.Key("level").Value(level);
+            w.Key("interval_ms").Value(interval);
+            w.Key("radius").Value(double(radius), 1);
+            w.Key("avg_ms_per_tick").Value(avgMs, 3);
+        });
+    }
+
+    AccountFlags Core::FlagsFor(Player const* player)
+    {
+        WorldSession* session = player->GetSession();
+        uint32 const accountId = session ? session->GetAccountId() : 0;
+        {
+            std::lock_guard<std::mutex> guard(_accountLock);
+            auto it = _accountFlags.find(accountId);
+            if (it != _accountFlags.end())
+                return it->second;
+        }
+
+        // First time this account is seen since start/reload: one small auth DB query.
+        AccountFlags flags;
+        std::string name;
+        if (accountId && AccountMgr::GetName(accountId, name))
+        {
+            name = Upper(name);
+            for (std::string const& prefix : _cfg.botAccountPrefixes)
+                if (StartsWith(name, prefix))
+                    flags.bot = true;
+            flags.testerBot = StartsWith(name, _cfg.testerBotAccountPrefix);
+        }
+        if (session && session->IsBot())
+            flags.bot = true;
+        if (flags.testerBot)
+            flags.bot = true;
+
+        std::lock_guard<std::mutex> guard(_accountLock);
+        _accountFlags[accountId] = flags;
+        return flags;
+    }
+
+    void Core::Collect(uint32 diff)
+    {
+        auto const start = std::chrono::steady_clock::now();
+
+        auto snap = std::make_shared<Snapshot>();
+        snap->seq = ++_snapshotSeq;
+        snap->timeMs = NowMs();
+        snap->realm = _realm;
+        snap->uptime = sWorld->GetUptime();
+        snap->worldDiffMs = diff;
+        snap->intervalMs = _intervalMs;
+        snap->radius = _radius;
+        snap->maxCreatures = _cfg.maxCreatures;
+
+        std::unordered_set<uint64> seenCreatures;
+        std::unordered_map<uint32, uint8> life;
+
+        {
+            SF_SHARED_GUARD guard(*HashMapHolder<Player>::GetLock());
+            HashMapHolder<Player>::MapType const& players = sObjectAccessor->GetPlayers();
+            snap->players.reserve(players.size());
+
+            for (auto const& entry : players)
+            {
+                Player* player = entry.second;
+                if (!player || !player->IsInWorld() || !player->GetSession())
+                    continue;
+
+                AccountFlags const flags = FlagsFor(player);
+
+                PlayerSnap p;
+                p.guid = player->GetGUIDLow();
+                p.name = player->GetName();
+                p.account = player->GetSession()->GetAccountId();
+                p.bot = flags.bot;
+                p.testerBot = flags.testerBot;
+                p.gm = player->IsGameMaster();
+                p.race = player->getRace();
+                p.cls = player->getClass();
+                p.gender = player->getGender();
+                p.level = player->getLevel();
+                p.map = player->GetMapId();
+                p.zone = player->GetZoneId();
+                p.area = player->GetAreaId();
+                p.instance = player->GetInstanceId();
+                p.x = player->GetPositionX();
+                p.y = player->GetPositionY();
+                p.z = player->GetPositionZ();
+                p.o = player->GetOrientation();
+                p.hp = player->GetHealth();
+                p.maxHp = player->GetMaxHealth();
+                Powers const powerType = player->getPowerType();
+                p.powerType = uint8(powerType);
+                p.power = player->GetPower(powerType);
+                p.maxPower = player->GetMaxPower(powerType);
+                p.life = LifeOf(player);
+                p.combat = player->IsInCombat();
+                p.target = player->GetTarget();
+                p.group = player->GetGroup() ? player->GetGroup()->GetLowGUID() : 0;
+                p.spell = CurrentSpellId(player);
+                p.vehicle = player->GetVehicle() != nullptr;
+                p.taxi = player->IsInFlight();
+                for (uint16 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+                    if (uint32 questId = player->GetQuestSlotQuestId(slot))
+                        p.quests.emplace_back(questId, uint8(player->GetQuestStatus(questId)));
+
+                life[p.guid] = uint8(p.life);
+
+                // Creatures near this player (maps are idle while OnUpdate runs).
+                if (_radius > 0.0f && !snap->creaturesTruncated && player->GetMap())
+                {
+                    std::list<Creature*> found;
+                    CellCoord pair(Skyfire::ComputeCellCoord(player->GetPositionX(), player->GetPositionY()));
+                    Cell cell(pair);
+                    cell.SetNoCreate();
+                    CreatureInRange check{ player, _radius };
+                    Skyfire::CreatureListSearcher<CreatureInRange> searcher(player, found, check);
+                    TypeContainerVisitor<Skyfire::CreatureListSearcher<CreatureInRange>, GridTypeMapContainer> visitor(searcher);
+                    cell.Visit(pair, visitor, *player->GetMap(), *player, _radius);
+
+                    for (Creature* creature : found)
+                    {
+                        if (!seenCreatures.insert(creature->GetGUID()).second)
+                            continue;
+                        if (snap->creatures.size() >= _cfg.maxCreatures)
+                        {
+                            snap->creaturesTruncated = true;
+                            break;
+                        }
+                        CreatureSnap c;
+                        c.guid = creature->GetGUIDLow();
+                        c.spawn = creature->GetDBTableGUIDLow();
+                        c.entry = creature->GetEntry();
+                        c.map = creature->GetMapId();
+                        c.instance = creature->GetInstanceId();
+                        c.x = creature->GetPositionX();
+                        c.y = creature->GetPositionY();
+                        c.z = creature->GetPositionZ();
+                        c.o = creature->GetOrientation();
+                        c.hpPct = uint8(creature->GetMaxHealth() ? (uint64(creature->GetHealth()) * 100 / creature->GetMaxHealth()) : 0);
+                        c.alive = creature->IsAlive();
+                        c.combat = creature->IsInCombat();
+                        c.target = creature->GetTarget();
+                        snap->creatures.push_back(c);
+                    }
+                }
+
+                snap->players.push_back(std::move(p));
+            }
+        }
+
+        // Deaths of any cause (falls, drowning, ...) that no hook reports: alive -> not alive.
+        for (PlayerSnap const& p : snap->players)
+        {
+            auto it = _lastLife.find(p.guid);
+            if (it != _lastLife.end() && it->second == uint8(LifeState::Alive) && p.life != LifeState::Alive)
+            {
+                Emit("death", [&p](JsonWriter& w)
+                {
+                    w.Key("guid").Value(p.guid);
+                    w.Key("name").Value(p.name);
+                    w.Key("map").Value(p.map);
+                    w.Key("zone").Value(p.zone);
+                    w.Key("pos").BeginArray().Value(double(p.x)).Value(double(p.y)).Value(double(p.z)).EndArray();
+                });
+            }
+        }
+        _lastLife = std::move(life);
+
+        snap->collectMs = double(std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - start).count()) / 1000.0;
+
+        {
+            std::lock_guard<std::mutex> guard(_healthLock);
+            _health.snapshotSeq = snap->seq;
+            _health.players = uint32(snap->players.size());
+            _health.creatures = uint32(snap->creatures.size());
+            _health.creaturesTruncated = snap->creaturesTruncated;
+            _health.uptime = snap->uptime;
+        }
+
+        _http.PublishSnapshot(std::move(snap), _revision);
+    }
+
+    std::string Core::HealthJson() const
+    {
+        Health h;
+        {
+            std::lock_guard<std::mutex> guard(_healthLock);
+            h = _health;
+        }
+        uint64 const lastSnap = _http.LastSnapshotMs();
+        uint64 const now = NowMs();
+
+        std::string out;
+        JsonWriter w(out);
+        w.BeginObject();
+        w.Key("v").Value(1);
+        w.Key("kind").Value("health");
+        w.Key("realm").Value(_realm);
+        w.Key("rev").Value(_revision);
+        w.Key("branch").Value(_branch);
+        w.Key("t").Value(now);
+        w.Key("uptime").Value(h.uptime);
+        w.Key("active").Value(Active());
+        if (h.disabledReason.empty())
+            w.Key("disabled_reason").Null();
+        else
+            w.Key("disabled_reason").Value(h.disabledReason);
+        w.Key("level").Value(h.level);
+        w.Key("interval_ms").Value(h.intervalMs);
+        w.Key("radius").Value(double(h.radius), 1);
+        w.Key("max_creatures").Value(h.maxCreatures);
+        w.Key("budget_ms_per_tick").Value(double(h.budgetMsPerTick), 3);
+        w.Key("cost").BeginObject();
+        w.Key("window_ticks").Value(h.windowTicks);
+        w.Key("avg_ms_per_tick").Value(h.avgMsPerTick, 4);
+        w.Key("hooks_ms_per_tick").Value(h.hookMsPerTick, 4);
+        w.Key("collect_ms_per_snapshot").Value(h.collectMsPerSnapshot, 3);
+        w.Key("max_tick_ms").Value(h.maxTickMs, 3);
+        w.EndObject();
+        w.Key("snapshot").BeginObject();
+        w.Key("seq").Value(h.snapshotSeq);
+        if (lastSnap)
+            w.Key("age_ms").Value(now > lastSnap ? now - lastSnap : uint64(0));
+        else
+            w.Key("age_ms").Null();
+        w.Key("players").Value(h.players);
+        w.Key("creatures").Value(h.creatures);
+        w.Key("creatures_truncated").Value(h.creaturesTruncated);
+        w.EndObject();
+        w.Key("events").BeginObject();
+        w.Key("first_seq").Value(_events.FirstSeq());
+        w.Key("last_seq").Value(_events.LastSeq());
+        w.Key("buffered").Value(uint64(_events.Size()));
+        w.Key("capacity").Value(h.eventCapacity);
+        w.Key("spell_casts").Value(SpellCastEvents());
+        w.EndObject();
+        w.Key("clients").Value(_http.ClientCount());
+        w.Key("streams").Value(_http.StreamCount());
+        w.EndObject();
+        return out;
+    }
+
+    std::string Core::EventsJson(uint64_t since, size_t limit) const
+    {
+        return _events.Since(since, limit);
+    }
+}

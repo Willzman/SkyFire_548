@@ -425,6 +425,12 @@ public:
         ScheduleEvent(eventId, uint32(time.count()), group, phase);
     }
 
+    // Schedules the event at a random time between minTime and maxTime.
+    void ScheduleEvent(uint32 eventId, Milliseconds minTime, Milliseconds maxTime, uint32 group = 0, uint8 phase = 0)
+    {
+        ScheduleEvent(eventId, urand(uint32(minTime.count()), uint32(maxTime.count())), group, phase);
+    }
+
     /**
     * @name RescheduleEvent
     * @brief Cancels the given event and reschedules it.

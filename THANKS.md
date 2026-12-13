@@ -13,6 +13,21 @@ Thanks to the ScriptDev2 team (http://www.scriptdev2.com) for scripts.
 Thanks to the WCell team (especially Ralek) for research on realm reconnect
 sequence, item scaling stats algorithm, gameobject rotation issues.
 
+Thanks to the GPL projects this fork ports scripts and world data from (each ported
+file keeps its original copyright header; data imports name their source in the SQL):
+- TrinityCore (https://github.com/TrinityCore/TrinityCore, GPL v2+): scripts and the TDB
+  world databases (3.3.5, 4.4.2 and 12.1 releases), incl. creature paths and wander radii.
+- Legends of Azeroth Pandaria 5.4.8 (GPL v2+): MoP scripts, spawns, paths, SmartAI.
+- LoA-Pandaria-Playerbots (https://github.com/1LineAtaTime/LoA-Pandaria-Playerbots, GPL v2): the
+  Elwynn Forest and Stormwind (The Alliance Way), Durotar and Orgrimmar (The Horde Way), Tanaris (Rocket Rescue), Uldum, the Wandering Isle (quest spells, delivery cart rides), toys and companions, Tirisfal Glades, Arathi Highlands, the Hinterlands, Wetlands, Stormwind, Vashj'ir, Felwood, Gilneas, Hillsbrad Foothills, Silverpine Forest, Eastern and Western Plaguelands, Kezan and Lost Isles quest scripts and
+  their world data,
+  among others.
+- alexkulya/pandaria_5.4.8 (https://github.com/alexkulya/pandaria_5.4.8, GPL v2).
+- MaNGOS Four (https://github.com/mangosfour, GPL v3): EventAI and patrol paths.
+- AzerothCore (https://github.com/azerothcore/azerothcore-wotlk, GPL v2+) and mod-playerbots.
+Used as reference only, never copied: Deadly Boss Mods (ability lists, timers and phase
+triggers for boss scripts written here) and the Questie database.
+
 Thanks go out to the following people for various patches/code (listed in the
 order they were added) (there may be duplicates or invalid names, most of them
 were extracted from commits):
@@ -732,3 +747,43 @@ were extracted from commits):
 - zthoreen 
 - zwerg 
 - zxbiohazardzx 
+
+Additional contributors since the 2017 credits update (including co-authors;
+known aliases are grouped together):
+
+- Alireza Rahimi (AlirezaAbsolut)
+- Amin.MasterkinG (MasterkinG32)
+- Andrej Dobes
+- Artamedes (sun)
+- Asuka (Angel-Asuka)
+- BrewingCoder
+- chongzhe
+- Crypticaz
+- DevPrime
+- DigiD702 (Digid702, poserbiker)
+- gbmv33
+- GMKyle
+- GrenderG
+- Keramat Jokar (Nightprince)
+- krapgras
+- Kurt Fearnley (kfear27)
+- lingxDEV
+- M'Dic
+- Michael
+- NuskyDEV
+- OMKAR MAKHARE (omimakhare)
+- Peyman Yousefi (darkloveir)
+- PlasticLunatic
+- sardi-dev
+- shaunleejx
+- Shoxxo
+- Sid
+- SimplyScary
+- tabudz
+- Tate39
+- Tecc
+- Valber (FableCraze)
+- Vox
+- wowggwp
+- Xavier RENE-CORAIL
+- 彼岸花

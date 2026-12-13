@@ -497,13 +497,28 @@ bool SmartAI::CanAIAttack(const Unit* /*who*/) const
     return true;
 }
 
+// NPCs that serve players (quest givers, vendors, trainers, flight masters, innkeepers, bankers...)
+// stay at their post instead of joining every fight a player starts next to them
+static uint32 const NPC_FLAGS_KEEP_POST = UNIT_NPC_FLAG_QUESTGIVER | UNIT_NPC_FLAG_TRAINER | UNIT_NPC_FLAG_VENDOR
+    | UNIT_NPC_FLAG_REPAIR | UNIT_NPC_FLAG_FLIGHTMASTER | UNIT_NPC_FLAG_SPIRITHEALER | UNIT_NPC_FLAG_SPIRITGUIDE
+    | UNIT_NPC_FLAG_INNKEEPER | UNIT_NPC_FLAG_BANKER | UNIT_NPC_FLAG_PETITIONER | UNIT_NPC_FLAG_TABARDDESIGNER
+    | UNIT_NPC_FLAG_BATTLEMASTER | UNIT_NPC_FLAG_AUCTIONEER | UNIT_NPC_FLAG_STABLEMASTER | UNIT_NPC_FLAG_GUILD_BANKER
+    | UNIT_NPC_FLAG_REFORGER | UNIT_NPC_FLAG_TRANSMOGRIFIER | UNIT_NPC_FLAG_VAULTKEEPER | UNIT_NPC_FLAG_BMAH;
+
 bool SmartAI::AssistPlayerInCombat(Unit* who)
 {
+    if (me->HasReactState(REACT_PASSIVE) || me->IsInEvadeMode())
+        return false;
+
     if (!who || !who->GetVictim())
         return false;
 
     //experimental (unknown) flag not present
     if (!(me->GetCreatureTemplate()->type_flags & CREATURE_TYPEFLAGS_AID_PLAYERS))
+        return false;
+
+    // guards still come to help; other NPCs that serve players keep to their post
+    if (!me->IsGuard() && me->HasFlag(UNIT_FIELD_NPC_FLAGS, NPC_FLAGS_KEEP_POST))
         return false;
 
     //not a player
@@ -514,19 +529,24 @@ bool SmartAI::AssistPlayerInCombat(Unit* who)
     if (me->IsFriendlyTo(who))
         return false;
 
+    // as TrinityCore: only for a target we may attack and can reach, never one in evade mode,
+    // and only on behalf of a victim we may help
+    if (!CanAIAttack(who) || !who->isInAccessiblePlaceFor(me))
+        return false;
+
+    if (who->GetTypeId() == TypeID::TYPEID_UNIT && who->ToCreature()->IsInEvadeMode())
+        return false;
+
+    if (!me->IsValidAssistTarget(who->GetVictim()))
+        return false;
+
     //too far away and no free sight?
     if (me->IsWithinDistInMap(who, SMART_MAX_AID_DIST) && me->IsWithinLOSInMap(who))
     {
-        //already fighting someone?
+        // already fighting: finish that fight first instead of pulling every enemy around onto us
         if (!me->GetVictim())
         {
             AttackStart(who);
-            return true;
-        }
-        else
-        {
-            who->SetInCombatWith(me);
-            me->AddThreat(who, 0.0f);
             return true;
         }
     }
@@ -617,6 +637,12 @@ void SmartAI::AttackStart(Unit* who)
         // Do not MoveIdle() over RANDOM_MOTION_TYPE — that permanently kills SAI/DB wander.
         if (mCanCombatMove)
             me->GetMotionMaster()->MoveChase(who);
+        else
+        {
+            // A caster that holds its ground: stand still above its patrol or wander instead of walking on with it
+            me->StopMoving();
+            me->GetMotionMaster()->MoveStandStill();
+        }
 
         me->GetPosition(&mLastOOCPos);
     }
@@ -808,10 +834,14 @@ void SmartAI::SetCombatMove(bool on)
                 me->CastStop();
             }
         }
-        else
+        // Out of combat this must not touch the waypoint or random movement: many casters' SmartAI disables combat
+        // movement on an out-of-combat update, and MoveIdle() replaced their patrol or wander for good. In combat,
+        // stand still above the base movement so it resumes after evading (TrinityCore's SmartAI also only acts
+        // while the creature is engaged).
+        else if (!on && me->IsInCombat())
         {
             me->StopMoving();
-            me->GetMotionMaster()->MoveIdle();
+            me->GetMotionMaster()->MoveStandStill();
         }
     }
 }

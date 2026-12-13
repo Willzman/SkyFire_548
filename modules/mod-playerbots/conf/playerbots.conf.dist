@@ -147,6 +147,31 @@ Playerbots.RandomBotJoinBG = 0
 Playerbots.RandomBotJoinBG.MaxPerTeam = 15
 
 #
+#    Playerbots.RandomBotGuilds.Count
+#        Description: Guilds random bots form per faction. A random bot without a
+#                     guild joins one of its faction's bot guilds with room, or
+#                     founds a new one while there are fewer than this. Bots also
+#                     accept a guild invitation from a player whatever this is.
+#        Default:     3
+#                     0 - (Bots form no guilds)
+
+Playerbots.RandomBotGuilds.Count = 3
+
+#
+#    Playerbots.RandomBotGuilds.Size
+#        Description: Members a bot guild takes before bots look for another.
+#        Default:     25
+
+Playerbots.RandomBotGuilds.Size = 25
+
+#
+#    Playerbots.RandomBotGuilds.MinLevel
+#        Description: Level a random bot needs to join or found a guild.
+#        Default:     10
+
+Playerbots.RandomBotGuilds.MinLevel = 10
+
+#
 #    Playerbots.RandomBotJoinArena
 #        Description: When a real player's group queues for an arena, random bots
 #                     of the same bracket form one team of that size and queue
@@ -443,6 +468,44 @@ Playerbots.Maintenance.StatRankStep = 0.05
 Playerbots.Maintenance.EnchantBudgetShare = 1.0
 
 #
+#    Playerbots.LevelUp.Maintenance
+#        Description: What a player does on reaching a new level, for random bots:
+#                     take the class's damage spec at 10 (when the bot has none),
+#                     fill each newly opened talent row, glyphs, class and trainer
+#                     spells, armor proficiency, riding and mounts, hunter pets.
+#                     Runs on every level-up and once at login, out of combat.
+#                     Enchants, gems, bags and repairs are left to play; gear see
+#                     Playerbots.LevelUp.Gear.
+#                     Alt bots (real players' characters) are never touched.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Playerbots.LevelUp.Maintenance = 1
+
+#
+#    Playerbots.LevelUp.Gear
+#        Description: With Playerbots.LevelUp.Maintenance, a random bot (not a test
+#                     bot) also gets gear of about its level at each level-up (and
+#                     at login), in the slots where it beats what the bot wears, as
+#                     AzerothCore's Playerbots.AutoUpgradeEquip. Quest rewards and
+#                     loot alone left level-30 bots in item level 10-19 gear, losing
+#                     to single mobs of their level. Replaced pieces go to the bags,
+#                     or are sold on the spot when the bags are full.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Playerbots.LevelUp.Gear = 1
+
+#
+#    Playerbots.LevelUp.GearQuality
+#        Description: Highest quality Playerbots.LevelUp.Gear hands out (1=normal,
+#                     2=uncommon, 3=rare, 4=epic); the lowest is
+#                     Playerbots.Gear.MinQuality.
+#        Default:     2 - (uncommon, what a questing player wears)
+
+Playerbots.LevelUp.GearQuality = 2
+
+#
 #    Playerbots.Loot.NeedUpgradePercent
 #        Description: Group loot rolls: a bot rolls Need only on weapons and armor it can
 #                     use, of its class's own armor type (cloth/leather/mail/plate, mail
@@ -491,10 +554,22 @@ Playerbots.AutoEquip.Interval = 60
 #    Playerbots.Rest.ManaPct
 #        Description: With nc +food, bots sit and regenerate when health or mana
 #                     falls below this percent. Enable/disable via chat: nc +food.
-#        Default:     50
+#                     Health at 65 keeps a solo bot from starting its next fight
+#                     half dead (most solo deaths began below 55% health).
+#        Default:     65 (HealthPct), 50 (ManaPct)
 
-Playerbots.Rest.HealthPct = 50
+Playerbots.Rest.HealthPct = 65
 Playerbots.Rest.ManaPct = 50
+
+#
+#    Playerbots.Rest.SoloHealthPct
+#        Description: A bot with no group rests below this health instead of
+#                     Rest.HealthPct (never lower than it). Solo bots died about
+#                     40 times an hour across 10 bots with 65: a fight started
+#                     at 66% ended near 40%, with nothing left for the next pull.
+#        Default:     80
+
+Playerbots.Rest.SoloHealthPct = 80
 
 #
 #    Playerbots.Rest.AlmostFullHealth
@@ -580,6 +655,16 @@ Playerbots.Quest.AutoPickReward = 1
 #        Default:     300
 
 Playerbots.Quest.TeleportDistance = 300
+
+#
+#    Playerbots.Quest.FlightPaths
+#        Description: A bot learns a flight point when it passes its flight master,
+#                     and for a trip longer than TeleportDistance on the same map
+#                     flies between the known flight points nearest to it and to
+#                     the destination (paying the fare) instead of teleporting.
+#                     Teleports stay the fallback (no known route, no money).
+#        Default:     1
+Playerbots.Quest.FlightPaths = 1
 
 ###################################################################################################
 # PLAY-TESTER

@@ -176,7 +176,6 @@ public:
 void AddSC_eastern_plaguelands()
 {
     new npc_ghoul_flayer();
-    new npc_augustus_the_touched();
     new npc_darrowshire_spirit();
     new npc_tirion_fordring();
 }

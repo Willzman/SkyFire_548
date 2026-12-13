@@ -321,6 +321,9 @@ uint32 SelectProtectionWarrior(Context const& ctx)
     }
     if (hpPct < 60.0f && CanTryCast(bot, DEMORALIZING_SHOUT))
         return DEMORALIZING_SHOUT;
+    // Demoralizing Banner (talent): 10% less damage taken for the group.
+    if (hpPct < 50.0f && CanTryCast(bot, 114203))
+        return 114203;
     if (uint32 const heal = SelectVictory(bot, 60.0f))
         return heal;
 

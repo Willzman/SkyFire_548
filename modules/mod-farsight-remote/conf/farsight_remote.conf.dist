@@ -1,0 +1,51 @@
+###############################################################################
+# mod-farsight-remote configuration
+#
+# Lets Farsight remote sessions (https://github.com/Willzman/Farsight) use the
+# Auction House and collect auction house mail without standing at an
+# auctioneer or a mailbox. Characters are never moved. Copy to
+# farsight_remote.conf next to worldserver.conf; one file (and secret) per realm.
+###############################################################################
+
+[worldserver]
+
+#    FarsightRemote.Enable
+#        Description: Turn the module on. It also needs FarsightRemote.Secret.
+#        Default:     0 - (Off)
+#                     1 - (On)
+
+FarsightRemote.Enable = 0
+
+#    FarsightRemote.Secret
+#        Description: Shared secret (at least 32 characters) that Farsight's headless
+#                     client proves at login. Keep this file readable only by the
+#                     server's user. Generate one with: openssl rand -hex 32
+#        Default:     "" - (module stays off)
+
+FarsightRemote.Secret = ""
+
+#    FarsightRemote.AllowedAddress
+#        Description: Only connections from this address can be remote sessions.
+#                     Loopback only (127.0.0.1 or ::1): the headless client runs on
+#                     the server itself.
+#        Default:     "127.0.0.1"
+
+FarsightRemote.AllowedAddress = "127.0.0.1"
+
+#    FarsightRemote.AuctioneerAlliance
+#    FarsightRemote.AuctioneerHorde
+#        Description: Creature spawn (creature.guid) whose auction house a remote
+#                     session of that faction uses. It must have the auctioneer
+#                     flag. Auctions created remotely are stored with this spawn.
+#        Default:     31018 (Auctioneer Fitch, Stormwind)
+#                     162041 (Auctioneer Drezmit, Orgrimmar)
+
+FarsightRemote.AuctioneerAlliance = 31018
+FarsightRemote.AuctioneerHorde = 162041
+
+#    FarsightRemote.BotAccountPrefixes
+#        Description: Accounts whose names start with one of these (comma
+#                     separated) are never remote sessions. GM accounts never are.
+#        Default:     "RNDBOT,AHBOT"
+
+FarsightRemote.BotAccountPrefixes = "RNDBOT,AHBOT"

@@ -24,6 +24,7 @@ namespace
         MAUL            = 6807,
         BERSERK_BEAR    = 50334,
         ENRAGE_BEAR     = 5229,
+        INCARNATION_URSOC = 102558,
     };
 
     enum FeralSpells : uint32
@@ -43,6 +44,8 @@ namespace
         CLEARCASTING    = 135700,
         FAERIE_FIRE     = 770,
         WEAKENED_ARMOR  = 113746,
+        RAVAGE          = 6785,   // from Prowl, behind the target
+        POUNCE          = 9005,   // from Prowl: stun
     };
 
     enum BalanceSpells : uint32
@@ -93,6 +96,8 @@ uint32 SelectGuardian(Context const& ctx)
         return ENRAGE_BEAR;
     if (WantsCooldowns(ctx) && CanTryCast(bot, BERSERK_BEAR))
         return BERSERK_BEAR;
+    if (WantsCooldowns(ctx) && !HasAuraUp(bot, BERSERK_BEAR) && CanTryCast(bot, INCARNATION_URSOC))
+        return INCARNATION_URSOC;
 
     if (CanTryCast(bot, MANGLE_BEAR))
         return MANGLE_BEAR;
@@ -134,6 +139,17 @@ uint32 SelectFeral(Context const& ctx)
 
     if (ReadyToShapeshift(bot, CAT_FORM))
         return CAT_FORM;
+
+    // Prowling: Ravage from behind, else the Pounce stun, else Rake.
+    if (bot->GetShapeshiftForm() == FORM_CAT && bot->HasAuraType(SPELL_AURA_MOD_STEALTH))
+    {
+        if (IsBehind(bot, target) && CanTryCast(bot, RAVAGE))
+            return RAVAGE;
+        if (!IsStunImmune(target) && CanTryCast(bot, POUNCE))
+            return POUNCE;
+        if (CanTryCast(bot, RAKE))
+            return RAKE;
+    }
 
     if (cp > 0 && NeedsMyAuraRefresh(bot, bot, SAVAGE_ROAR, 1.0f) && CanTryCast(bot, SAVAGE_ROAR))
         return SAVAGE_ROAR;

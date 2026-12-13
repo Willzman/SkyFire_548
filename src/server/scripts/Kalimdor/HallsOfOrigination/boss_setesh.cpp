@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -373,6 +373,12 @@ class npc_setesh_void_sentinel : public CreatureScript
             void Reset() override
             {
                 events.Reset();
+            }
+
+            // The sentinel never scheduled its abilities, so Charged Fists could not be cast
+            void EnterCombat(Unit* /*who*/) override
+            {
+                events.ScheduleEvent(EVENT_CHARGED_FISTS, urand(5000, 8000));
             }
 
             void UpdateAI(uint32 diff) override

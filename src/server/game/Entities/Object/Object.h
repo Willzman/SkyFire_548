@@ -399,6 +399,8 @@ struct Position
     {
         return sqrt(GetExactDistSq(pos));
     }
+    float GetExactDist(Position const& pos) const { return GetExactDist(&pos); }
+    float GetExactDist2d(Position const& pos) const { return GetExactDist2d(&pos); }
 
     void GetPositionOffsetTo(Position const& endPos, Position& retOffset) const;
 
@@ -650,6 +652,7 @@ public:
     void GetContactPoint(WorldObject const* obj, float& x, float& y, float& z, float distance2d = CONTACT_DISTANCE) const;
 
     float GetObjectSize() const;
+    float GetMapHeight(float x, float y, float z, bool vmap = true, float maxSearchDist = 50.0f) const;
     void UpdateGroundPositionZ(float x, float y, float& z) const;
     void UpdateAllowedPositionZ(float x, float y, float& z) const;
 
@@ -875,6 +878,7 @@ private:
     uint32 m_InstanceId;                                // in map copy with instance id
     uint32 m_phaseMask;                                 // in area phase state
     std::set<uint32> _phases;
+    std::set<uint32> _areaGrantedPhases; // phases UpdateAreaPhase gave from phase_area (or auras), to take back when no area gives them
     std::set<uint32> _terrainSwaps;
     std::set<uint32> _worldMapSwaps;
 

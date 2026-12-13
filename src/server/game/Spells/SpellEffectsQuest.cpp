@@ -143,8 +143,11 @@ void Spell::EffectQuestClear(SpellEffIndex effIndex)
         }
     }
 
+    QuestStatus const oldStatus = player->GetQuestStatus(quest_id);
     player->RemoveActiveQuest(quest_id);
     player->RemoveRewardedQuest(quest_id);
+
+    sScriptMgr->OnPlayerQuestStatusChange(player, quest, oldStatus, QUEST_STATUS_NONE);
 }
 
 void Spell::EffectKillCreditPersonal(SpellEffIndex effIndex)

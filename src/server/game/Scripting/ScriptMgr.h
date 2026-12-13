@@ -11,6 +11,7 @@
 #include <atomic>
 
 #include "DBCStores.h"
+#include "QuestDef.h"
 #include "SharedDefines.h"
 #include "Weather.h"
 #include "World.h"
@@ -221,6 +222,15 @@ public:
     // Called when an invalid (unknown opcode) packet is received by a client. The packet is a reference to the orignal
     // packet; not a copy. This allows you to actually handle unknown packets (for whatever purpose).
     virtual void OnUnknownPacketReceive(WorldSocket* /*socket*/, WorldPacket& /*packet*/) { }
+
+    // Remote sessions (e.g. mod-farsight-remote): called only when the player is not at an auctioneer.
+    // Return true and set auctioneerSpawnId to a creature spawn (DB guid) with the auctioneer flag to let
+    // this session use that auctioneer's auction house from where it stands. The player is not moved.
+    virtual bool OnRemoteAuctioneer(WorldSession* /*session*/, uint32& /*auctioneerSpawnId*/) { return false; }
+
+    // Remote sessions: called only when the player is not at a mailbox. Return true to let this session
+    // list its mail and take items/money from auction house mail (never send or return mail).
+    virtual bool OnRemoteMailbox(WorldSession* /*session*/) { return false; }
 };
 
 class WorldScript : public ScriptObject
@@ -255,6 +265,11 @@ public:
 
     // Called when the world is actually shut down.
     virtual void OnShutdown() { }
+
+    // Called when an instance boss changes encounter state (EncounterState values: NOT_STARTED,
+    // IN_PROGRESS, FAIL, DONE, SPECIAL), after the change is applied. Not called while the saved
+    // state is being loaded.
+    virtual void OnEncounterStateChange(Map* /*instanceMap*/, uint32 /*bossId*/, uint32 /*oldState*/, uint32 /*newState*/) { }
 };
 
 class FormulaScript : public ScriptObject
@@ -769,6 +784,9 @@ public:
     // Called when a player logs in.
     virtual void OnLogin(Player* /*player*/, bool /*firstLogin*/) { }
 
+    // Called at login right after the character is loaded, before it is added to the map (its position can still be changed).
+    virtual void OnLoadFromDB(Player* /*player*/) { }
+
     // Called when a player logs out.
     virtual void OnLogout(Player* /*player*/) { }
 
@@ -807,6 +825,10 @@ public:
 
     // Called for each item a quest reward gives, after it is stored in the player's bags.
     virtual void OnQuestRewardItem(Player* /*player*/, Item* /*item*/, Quest const* /*quest*/) { }
+
+    // Called when a quest's status changes for the player: added (INCOMPLETE), completed, failed, rewarded, or
+    // taken out of the log (NONE: abandoned or cleared by a spell). Called for every quest; check quest->GetQuestId().
+    virtual void OnQuestStatusChange(Player* /*player*/, Quest const* /*quest*/, QuestStatus /*oldStatus*/, QuestStatus /*newStatus*/) { }
 };
 
 class GuildScript : public ScriptObject
@@ -913,6 +935,8 @@ public: /* Initialization */
     void OnPacketReceive(WorldSocket* socket, WorldPacket packet);
     void OnPacketSend(WorldSocket* socket, WorldPacket packet);
     void OnUnknownPacketReceive(WorldSocket* socket, WorldPacket packet);
+    bool OnRemoteAuctioneer(WorldSession* session, uint32& auctioneerSpawnId);
+    bool OnRemoteMailbox(WorldSession* session);
 
     /* WorldScript */
     void OnOpenStateChange(bool open);
@@ -924,6 +948,7 @@ public: /* Initialization */
     void OnGameEvent(bool start, uint16 eventId);
     void OnStartup();
     void OnShutdown();
+    void OnEncounterStateChange(Map* map, uint32 bossId, uint32 oldState, uint32 newState);
 
     /* FormulaScript */
     void OnHonorCalculation(float& honor, uint8 level, float multiplier);
@@ -1082,6 +1107,7 @@ public: /* Initialization */
     void OnPlayerKnockback(Player* player, Unit* mover, float speedXY, float speedZ);
     void OnPlayerMovementChanged(Player* player, Unit* mover, PlayerMovementChange change);
     void OnPlayerLogin(Player* player, bool firstLogin);
+    void OnPlayerLoadFromDB(Player* player);
     void OnPlayerLogout(Player* player);
     void OnPlayerCreate(Player* player);
     void OnPlayerDelete(uint64 guid);
@@ -1091,6 +1117,7 @@ public: /* Initialization */
     void OnPlayerUpdate(Player* player, uint32 diff);
     void OnPlayerQuestAdd(Player* player, Quest const* quest);
     void OnPlayerQuestReward(Player* player, Quest const* quest, Object* questGiver);
+    void OnPlayerQuestStatusChange(Player* player, Quest const* quest, QuestStatus oldStatus, QuestStatus newStatus);
     void OnPlayerLootItem(Player* player, Item* item, uint32 count);
     void OnPlayerQuestRewardItem(Player* player, Item* item, Quest const* quest);
 

@@ -11,6 +11,7 @@
 
 #include "BotRotationLists.h"
 #include "Creature.h"
+#include "Item.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Unit.h"
@@ -55,6 +56,7 @@ uint32 SelectHolyPaladin(HealContext const& ctx)
         HOLY_SHOCK          = 20473,
         FLASH_OF_LIGHT      = 19750,
         HOLY_LIGHT          = 635,
+        DIVINE_LIGHT        = 82326, // Holy: the big single-target heal
         ETERNAL_FLAME       = 114163,
         WORD_OF_GLORY       = 85673,
         LIGHT_OF_DAWN       = 85222,
@@ -93,6 +95,8 @@ uint32 SelectHolyPaladin(HealContext const& ctx)
         return FLASH_OF_LIGHT;
     if (NeedsMaintenance(ctx) && CanTryCast(bot, HOLY_SHOCK))
         return HOLY_SHOCK;
+    if (ctx.healTargetHealthPct < 50.0f && AllowExpensiveHeal(ctx) && CanTryCast(bot, DIVINE_LIGHT))
+        return DIVINE_LIGHT;
     if (big && AllowExpensiveHeal(ctx) && CanTryCast(bot, HOLY_LIGHT))
         return HOLY_LIGHT;
     // Holy Light is level 34.
@@ -187,12 +191,19 @@ uint32 SelectHolyPriest(HealContext const& ctx)
         DIVINE_HYMN         = 64843,
         HOLY_WORD_SERENITY  = 88684,
         BINDING_HEAL        = 32546,
+        CHAKRA_SERENITY     = 81208,
+        CHAKRA_SANCTUARY    = 81206,
+        CHAKRA_CHASTISE     = 81209,
     };
 
     if (!HasAuraUp(bot, INNER_FIRE) && CanTryCast(bot, INNER_FIRE))
         return INNER_FIRE;
     if (!HasAuraUp(bot, POWER_WORD_FORT) && CanTryCast(bot, POWER_WORD_FORT))
         return POWER_WORD_FORT;
+    // A Holy priest heals in a Chakra; Serenity also turns Holy Word: Chastise into Serenity.
+    if (!HasAuraUp(bot, CHAKRA_SERENITY) && !HasAuraUp(bot, CHAKRA_SANCTUARY) && !HasAuraUp(bot, CHAKRA_CHASTISE)
+        && CanTryCast(bot, CHAKRA_SERENITY))
+        return CHAKRA_SERENITY;
 
     if (critical && CanTryCast(bot, GUARDIAN_SPIRIT))
         return GUARDIAN_SPIRIT;
@@ -251,6 +262,11 @@ uint32 SelectRestorationShaman(HealContext const& ctx)
         HEALING_STREAM_TOTEM    = 5394,
         HEALING_RAIN            = 73920,
         ASCENDANCE              = 114049,
+        ANCESTRAL_SWIFTNESS     = 16188,
+        ANCESTRAL_GUIDANCE      = 108281,
+        EARTHLIVING_WEAPON      = 51730,
+        HEALING_TIDE_TOTEM      = 108280,
+        MANA_TIDE_TOTEM         = 16190,
     };
 
     auto hasAliveTotem = [](Player* sham) -> bool
@@ -271,7 +287,19 @@ uint32 SelectRestorationShaman(HealContext const& ctx)
 
     if (!HasAuraUp(bot, WATER_SHIELD) && !urgent && CanTryCast(bot, WATER_SHIELD))
         return WATER_SHIELD;
+    Item* const mainhand = bot->GetWeaponForAttack(WeaponAttackType::BASE_ATTACK);
+    if (!urgent && mainhand && !mainhand->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT)
+        && CanTryCast(bot, EARTHLIVING_WEAPON))
+        return EARTHLIVING_WEAPON;
+    // Healing Tide Totem (3 min): the group-wide save.
+    if (ctx.injuredAllies >= 3 && ctx.lowestAllyHealthPct < 60.0f && CanTryCast(bot, HEALING_TIDE_TOTEM))
+        return HEALING_TIDE_TOTEM;
+    if (ctx.manaPct < 60.0f && CanTryCast(bot, MANA_TIDE_TOTEM))
+        return MANA_TIDE_TOTEM;
 
+    // Ancestral Swiftness (talent, off the GCD): the next heal is instant.
+    if (urgent && CanTryCast(bot, ANCESTRAL_SWIFTNESS))
+        return ANCESTRAL_SWIFTNESS;
     // Real triage heals before totems / long CDs — HST every GCD starved the line.
     if (urgent && AllowExpensiveHeal(ctx) && CanTryCast(bot, HEALING_SURGE))
         return HEALING_SURGE;
@@ -293,6 +321,9 @@ uint32 SelectRestorationShaman(HealContext const& ctx)
 
     if (ctx.injuredAllies >= 3)
     {
+        // Ancestral Guidance (talent): 10 s of healing copied from the shaman's heals.
+        if (CanTryCast(bot, ANCESTRAL_GUIDANCE))
+            return ANCESTRAL_GUIDANCE;
         if (CanTryCast(bot, HEALING_RAIN))
             return HEALING_RAIN;
         if (CanTryCast(bot, CHAIN_HEAL))
@@ -336,12 +367,20 @@ uint32 SelectRestorationDruid(HealContext const& ctx)
         SWIFTMEND           = 18562,
         NATURES_SWIFTNESS   = 132158,
         TREE_OF_LIFE        = 33891,
+        CENARION_WARD       = 102351,
+        TRANQUILITY         = 740,
+        NOURISH             = 50464,
     };
 
     if (!HasAuraUp(bot, MARK_OF_THE_WILD) && CanTryCast(bot, MARK_OF_THE_WILD))
         return MARK_OF_THE_WILD;
-    if (NeedsMaintenance(ctx) && ReadyToShapeshift(bot, TREE_OF_LIFE))
+    // Incarnation: Tree of Life is a 3 min cooldown: keep it for a group that is hurting.
+    if (ctx.injuredAllies >= 3 && ReadyToShapeshift(bot, TREE_OF_LIFE))
         return TREE_OF_LIFE;
+    // Tranquility (8 min channel): the whole group is going down.
+    if ((ctx.injuredAllies >= 4 || (ctx.injuredAllies >= 3 && ctx.lowestAllyHealthPct < 40.0f))
+        && bot->IsStopped() && CanTryCast(bot, TRANQUILITY))
+        return TRANQUILITY;
 
     if (NeedsMaintenance(ctx)
         && (!HasAuraUp(ally, LIFEBLOOM) || AuraStacks(ally, LIFEBLOOM) < 3
@@ -349,6 +388,9 @@ uint32 SelectRestorationDruid(HealContext const& ctx)
         return LIFEBLOOM;
     if (NeedsMaintenance(ctx) && !HasAuraUp(ally, REJUVENATION) && CanTryCast(bot, REJUVENATION))
         return REJUVENATION;
+    // Cenarion Ward (talent): heals the ally over time once they are hit.
+    if (NeedsMaintenance(ctx) && !HasAuraUp(ally, CENARION_WARD) && CanTryCast(bot, CENARION_WARD))
+        return CENARION_WARD;
 
     if (NeedsMaintenance(ctx)
         && (HasAuraUp(ally, REJUVENATION) || HasAuraUp(ally, REGROWTH))
@@ -367,6 +409,10 @@ uint32 SelectRestorationDruid(HealContext const& ctx)
     // Healing Touch is level 26.
     if (big && !bot->HasSpell(HEALING_TOUCH) && AllowExpensiveHeal(ctx) && CanTryCast(bot, REGROWTH))
         return REGROWTH;
+    // Nourish: the cheap filler, stronger on an ally with a HoT.
+    if (ctx.healTargetHealthPct < 85.0f && (HasAuraUp(ally, REJUVENATION) || HasAuraUp(ally, LIFEBLOOM))
+        && CanTryCast(bot, NOURISH))
+        return NOURISH;
     if (NeedsMaintenance(ctx) && !HasAuraUp(ally, REJUVENATION) && CanTryCast(bot, REJUVENATION))
         return REJUVENATION;
 
@@ -400,10 +446,16 @@ uint32 SelectMistweaver(HealContext const& ctx)
         MANA_TEA            = 115294,
         MANA_TEA_GLYPHED    = 123761,
         MANA_TEA_STACKS     = 115867,
+        JADE_SERPENT_STATUE = 115313,
+        JADE_SERPENT_NPC    = 60849,
     };
 
     if (ReadyToShapeshift(bot, STANCE_WISE_SERPENT))
         return STANCE_WISE_SERPENT;
+    // The statue copies Soothing Mist onto a second target.
+    if (bot->IsInCombat() && !HasMyCreatureNear(bot, JADE_SERPENT_NPC, 40.0f)
+        && CanTryCast(bot, JADE_SERPENT_STATUE))
+        return JADE_SERPENT_STATUE;
 
     if (IsCritical(ctx) && CanTryCast(bot, LIFE_COCOON))
         return LIFE_COCOON;

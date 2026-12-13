@@ -211,12 +211,18 @@ bool SpellScript::TargetHook::CheckEffect(SpellInfo const* spellEntry, uint8 eff
         return false;
 
     SpellImplicitTargetInfo targetInfo(targetType);
+    if (dest)
+        return (targetInfo.GetObjectType() == TARGET_OBJECT_TYPE_DEST &&
+            (targetInfo.GetSelectionCategory() == TARGET_SELECT_CATEGORY_DEFAULT || targetInfo.GetSelectionCategory() == TARGET_SELECT_CATEGORY_NEARBY)) ||
+            targetInfo.GetObjectType() == TARGET_OBJECT_TYPE_UNIT_AND_DEST;
+
     switch (targetInfo.GetSelectionCategory())
     {
         case TARGET_SELECT_CATEGORY_CHANNEL: // SINGLE
             return !area;
         case TARGET_SELECT_CATEGORY_NEARBY: // BOTH
             return true;
+        case TARGET_SELECT_CATEGORY_LINE: // AREA
         case TARGET_SELECT_CATEGORY_CONE: // AREA
         case TARGET_SELECT_CATEGORY_AREA: // AREA
             return area;
@@ -466,6 +472,16 @@ GameObject* SpellScript::GetHitGObj()
         return NULL;
     }
     return m_spell->gameObjTarget;
+}
+
+Corpse* SpellScript::GetHitCorpse()
+{
+    if (!IsInTargetHook())
+    {
+        SF_LOG_ERROR("scripts", "Script: `%s` Spell: `%u`: function SpellScript::GetHitCorpse was called outside a target hook", m_scriptName->c_str(), m_scriptSpellId);
+        return nullptr;
+    }
+    return m_spell->corpseTarget;
 }
 
 WorldLocation* SpellScript::GetHitDest()

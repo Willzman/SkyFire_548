@@ -1600,48 +1600,6 @@ class spell_arterial_cut : public AuraScript
     }
 };
 
-// Drain life dmg calculate 133798
-class spell_drain_life_damage : public SpellScriptLoader
-{
-    public:
-        spell_drain_life_damage() : SpellScriptLoader("spell_drain_life_damage") { }
-
-        class spell_drain_life_damage_SpellScript : public SpellScript
-        {
-            PrepareSpellScript(spell_drain_life_damage_SpellScript);
-
-            void CalculateDamage(SpellEffIndex /*effIndex*/)
-            { 
-                if (!GetCaster() || !GetHitUnit())
-                    return;
-
-                int32 amount = GetHitDamage();
-
-                if (GetHitUnit()->HasAura(SPELL_DRAIN_LIFE_DAMAGE))
-                    amount += (amount * 0.60)*GetHitUnit()->GetAura(SPELL_DRAIN_LIFE_DAMAGE)->GetStackAmount();
-
-                int32 bp = amount * 25;
-                std::list<Creature*> durumu;
-                GetCreatureListWithEntryInGrid(durumu, GetCaster(), 68036, 100.0f);
-
-                for (auto&& durumuTarget : durumu)
-                    durumuTarget->CastCustomSpell(durumuTarget,SPELL_DRAIN_LIFE_HEAL,&bp,NULL,NULL,true);
-
-                SetHitDamage(amount);
-            }
-
-            void Register() override
-            {
-                OnEffectHitTarget += SpellEffectFn(spell_drain_life_damage_SpellScript::CalculateDamage, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
-            }
-        };
-
-        SpellScript* GetSpellScript() const override
-        {
-            return new spell_drain_life_damage_SpellScript();
-        }
-};
-
 // force of will removing 136932
 class spell_force_of_will : public AuraScript
 {
@@ -2258,7 +2216,6 @@ void AddSC_boss_durumu()
     new creature_script<npc_durumu_eye>("npc_durumu_eye");
     new creature_script<npc_durumu_ice_wall>("npc_durumu_ice_wall");
 
-    new spell_drain_life_damage();
     new aura_script<spell_arterial_cut>("spell_arterial_cut");
     new aura_script<spell_force_of_will>("spell_force_of_will");
     new spell_script<spell_beam_aoe_dmg>("spell_beam_aoe_dmg");

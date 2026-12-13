@@ -65,7 +65,8 @@ enum BattlePetSpells
 {
     SPELL_BATTLE_PET_TRAINING_PASSIVE = 119467,
     SPELL_TRACK_PETS = 122026,
-    SPELL_REVIVE_BATTLE_PETS = 125439
+    SPELL_REVIVE_BATTLE_PETS = 125439,
+    SPELL_HEAL_BATTLE_PETS_STABLE_MASTER = 125801   // stable master gossip: heal to full + "On The Mend" credits
 };
 
 inline uint32 BattlePetTrapAbilityForLoadoutFlags(uint8 flags)

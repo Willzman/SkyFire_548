@@ -2115,24 +2115,23 @@ class npc_thassarian_quest : public CreatureScript
 
 void AddSC_eastern_kingdoms_ported()
 {
-    new creature_script<tirisfal::npc_aradne>("npc_aradne");
-    new creature_script<tirisfal::npc_deathknell_grave_target>("npc_deathknell_grave_target");
-    new creature_script<tirisfal::npc_mindless_zombie>("npc_mindless_zombie");
-    new creature_script<tirisfal::npc_risen_dead>("npc_risen_dead");
-    new creature_script<tirisfal::npc_sedrick_calston>("npc_sedrick_calston");
-    new creature_script<tirisfal::npc_undertaker_mordo>("npc_undertaker_mordo");
-    new creature_script<tirisfal::npc_vile_fin_minor_oracle>("npc_vile_fin_minor_oracle");
-    new creature_script<tirisfal::npc_vile_fin_puddlejumper>("npc_vile_fin_puddlejumper");
-    new creature_script<gilneas::npc_koroth_the_hillbreaker>("npc_koroth_the_hillbreaker");
-    new creature_script<gilneas_pan::npc_duskhaven_watchman>("npc_duskhaven_watchman");
+    // npc_aradne: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_deathknell_grave_target: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_mindless_zombie: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_risen_dead: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_sedrick_calston: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_undertaker_mordo: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_vile_fin_minor_oracle: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_vile_fin_puddlejumper: LoA-Playerbots' newer version in zone_tirisfal_glades.cpp
+    // npc_koroth_the_hillbreaker: LoA-Playerbots' newer version in Gilneas/gilneas.cpp
+    // npc_duskhaven_watchman: LoA-Playerbots' newer version in Gilneas/gilneas.cpp
     new gilneas_pan::npc_forsaken_catapult();
-    new creature_script<gilneas_pan::npc_forsaken_invader>("npc_forsaken_invader");
-    new creature_script<silverpine::npc_fenwick_thatros>("npc_fenwick_thatros");
+    // npc_forsaken_invader: LoA-Playerbots' newer version in Gilneas/gilneas.cpp
+    // npc_fenwick_thatros: LoA-Playerbots' newer version in zone_silverpine_forest.cpp
     new elwynn::npc_varian_wrynn_alliance_way_quest();
     new creature_script<elwynn::npc_brother_paxton>("npc_brother_paxton");
     new stranglethorn::npc_stranglethorn_priestess_hurala();
     new burning_steppes::npc_burning_steppes_chiseled_golem();
     new creature_script<eastern_plaguelands::npc_scourge_siege_engineer>("npc_scourge_siege_engineer");
-    new creature_script<western_plaguelands::npc_dark_master_gandling_quest>("npc_dark_master_gandling_quest");
-    new western_plaguelands::npc_thassarian_quest();
+    // npc_dark_master_gandling_quest and npc_thassarian_quest: LoA-Playerbots' newer versions in zone_western_plaguelands.cpp
 }

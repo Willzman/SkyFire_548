@@ -445,8 +445,8 @@ void Unit::UpdateSplinePosition()
         if (!creature->CanFly()
             && !HasUnitMovementFlag(MOVEMENTFLAG_HOVER | MOVEMENTFLAG_DISABLE_GRAVITY | MOVEMENTFLAG_FLYING | MOVEMENTFLAG_CAN_FLY))
         {
-            float ground = GetMap()->GetHeight(GetPhaseMask(), loc.x, loc.y, loc.z + 5.0f, true);
-            float floor = GetMap()->GetHeight(GetPhaseMask(), loc.x, loc.y, loc.z, true);
+            float ground = GetMap()->GetHeight(GetPhaseMask(), loc.x, loc.y, loc.z + 5.0f, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
+            float floor = GetMap()->GetHeight(GetPhaseMask(), loc.x, loc.y, loc.z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
             if (ground > INVALID_HEIGHT || floor > INVALID_HEIGHT)
             {
                 float const terrainZ = (ground > INVALID_HEIGHT && floor > INVALID_HEIGHT)
@@ -1669,12 +1669,12 @@ bool Unit::isInAccessiblePlaceFor(Creature const* c) const
 
 bool Unit::IsInWater() const
 {
-    return GetBaseMap()->IsInWater(GetPositionX(), GetPositionY(), GetPositionZ());
+    return GetBaseMap()->IsInWater(GetPositionX(), GetPositionY(), GetPositionZ(), nullptr, &GetTerrainSwaps());
 }
 
 bool Unit::IsUnderWater() const
 {
-    return GetBaseMap()->IsUnderWater(GetPositionX(), GetPositionY(), GetPositionZ());
+    return GetBaseMap()->IsUnderWater(GetPositionX(), GetPositionY(), GetPositionZ(), &GetTerrainSwaps());
 }
 
 void Unit::UpdateUnderwaterState(Map* m, float x, float y, float z)
@@ -1683,7 +1683,7 @@ void Unit::UpdateUnderwaterState(Map* m, float x, float y, float z)
         return;
 
     LiquidData liquid_status;
-    ZLiquidStatus res = m->getLiquidStatus(x, y, z, MAP_ALL_LIQUIDS, &liquid_status);
+    ZLiquidStatus res = m->getLiquidStatus(x, y, z, MAP_ALL_LIQUIDS, &liquid_status, &GetTerrainSwaps());
     if (!res)
     {
         if (_lastLiquid && _lastLiquid->SpellId)
@@ -4149,7 +4149,12 @@ bool Unit::_IsValidAttackTarget(Unit const* target, SpellInfo const* bySpell, Wo
 
     // can't attack own vehicle or passenger
     if (m_vehicle)
-        if (IsOnVehicle(target) || m_vehicle->GetBase()->IsOnVehicle(target))
+        // Wyrmhunter Hooks put the player in an attack-capable passenger seat on
+        // a hostile Pyrewing. The quest requires fighting that same dragon.
+        if ((IsOnVehicle(target) || m_vehicle->GetBase()->IsOnVehicle(target)) &&
+            !(GetTypeId() == TypeID::TYPEID_PLAYER && target == m_vehicle->GetBase() &&
+                target->GetEntry() == 46141 && target->HasAura(88914, GetGUID()) &&
+                ToPlayer()->GetQuestStatus(28173) == QUEST_STATUS_INCOMPLETE))
             return false;
 
     // can't attack invisible (ignore stealth for aoe spells) also if the area being looked at is from a spell use the dynamic object created instead of the casting unit.
@@ -4260,7 +4265,7 @@ bool Unit::IsValidAssistTarget(Unit const* target) const
 }
 
 // function based on function Unit::CanAssist from 13850 client
-bool Unit::_IsValidAssistTarget(Unit const* target, SpellInfo const* bySpell) const
+bool Unit::_IsValidAssistTarget(Unit const* target, SpellInfo const* bySpell, bool checkVisibility) const
 {
     ASSERT(target);
 
@@ -4279,7 +4284,7 @@ bool Unit::_IsValidAssistTarget(Unit const* target, SpellInfo const* bySpell) co
             return false;
 
     // can't assist invisible
-    if ((!bySpell || !(bySpell->AttributesEx6 & SPELL_ATTR6_CAN_TARGET_INVISIBLE)) && !CanSeeOrDetect(target, bySpell && bySpell->IsAffectingArea()))
+    if (checkVisibility && (!bySpell || !(bySpell->AttributesEx6 & SPELL_ATTR6_CAN_TARGET_INVISIBLE)) && !CanSeeOrDetect(target, bySpell && bySpell->IsAffectingArea()))
         return false;
 
     // can't assist dead
@@ -8917,7 +8922,7 @@ void Unit::_ExitVehicle(Position const* exitPosition)
     Movement::MoveSplineInit init(this);
 
     // Creatures without inhabit type air should begin falling after exiting the vehicle
-    if (GetTypeId() == TypeID::TYPEID_UNIT && !CanFly() && height > GetMap()->GetWaterOrGroundLevel(pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(), &height) + 0.1f)
+    if (GetTypeId() == TypeID::TYPEID_UNIT && !CanFly() && height > GetMap()->GetWaterOrGroundLevel(pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(), &height, false, &GetTerrainSwaps()) + 0.1f)
         init.SetFall();
 
     init.MoveTo(pos.GetPositionX(), pos.GetPositionY(), height, false);

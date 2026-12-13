@@ -87,7 +87,7 @@ enum ShaOfAngerEvents
 
 enum ShaOfAngerCreatures
 {
-    NPC_SHA_OF_ANGER                        = 56439,
+    NPC_SHA_OF_ANGER                        = 60491,
     NPC_SHA_OF_ANGER_TRIGGER                = 61523
 };
 
@@ -291,6 +291,9 @@ class boss_sha_of_anger : public CreatureScript
 
 struct npc_sha_of_anger_bunny : public ScriptedAI
 {
+    bool nearSha = false;
+    uint32 shaCheck = 0;
+
     npc_sha_of_anger_bunny(Creature* creature) : ScriptedAI(creature)
     {
         creature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_DISABLE_MOVE);
@@ -312,6 +315,14 @@ struct npc_sha_of_anger_bunny : public ScriptedAI
         if (who->GetTypeId() != TypeID::TYPEID_PLAYER)
             return;
 
+        // 35114 is a shared bunny: only the ones at a Sha of Anger spawn point (a live Sha within 60 yd) do this
+        if (!nearSha)
+        {
+            if (who->HasAura(SPELL_OVERCOME_BY_ANGER) && who->IsWithinDist(me, 50.0f))
+                who->RemoveAura(SPELL_OVERCOME_BY_ANGER);
+            return;
+        }
+
         if (!who->IsWithinDist(me, 50.0f))
             return;
 
@@ -321,8 +332,16 @@ struct npc_sha_of_anger_bunny : public ScriptedAI
             who->RemoveAura(SPELL_OVERCOME_BY_ANGER);
     }
 
-    void UpdateAI(uint32 /*diff*/) override
+    void UpdateAI(uint32 diff) override
     {
+        if (shaCheck <= diff)
+        {
+            nearSha = me->FindNearestCreature(NPC_SHA_OF_ANGER, 60.0f) != nullptr;
+            shaCheck = 5000;
+        }
+        else
+            shaCheck -= diff;
+
         if (me->AI() && !me->AI()->CanSeeEvenInPassiveMode())
             me->AI()->SetCanSeeEvenInPassiveMode(true);
 

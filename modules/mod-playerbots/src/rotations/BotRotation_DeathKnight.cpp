@@ -157,6 +157,8 @@ uint32 SelectUnholy(Context const& ctx)
 
     if (diseases && WantsCooldowns(ctx))
     {
+        if (IsBossTarget(target) && CanTryCast(bot, 42650)) // Army of the Dead (10 min)
+            return 42650;
         if (CanTryCast(bot, UNHOLY_FRENZY))
             return UNHOLY_FRENZY;
         if (CanTryCast(bot, SUMMON_GARGOYLE))
@@ -219,6 +221,8 @@ uint32 SelectFrostDK(Context const& ctx)
 
     if (CanTryCast(bot, PILLAR_OF_FROST))
         return PILLAR_OF_FROST;
+    if (WantsCooldowns(ctx) && IsBossTarget(target) && CanTryCast(bot, 42650)) // Army of the Dead
+        return 42650;
     if (WantsCooldowns(ctx) && !bot->GetPet() && CanTryCast(bot, RAISE_DEAD))
         return RAISE_DEAD;
 
@@ -238,6 +242,9 @@ uint32 SelectFrostDK(Context const& ctx)
     {
         if (uint32 const spread = SelectDiseaseSpread(bot, target))
             return spread;
+        // Remorseless Winter (talent): slows, then stuns everything within 8 yd.
+        if (CountEnemiesNear(bot, bot, 8.0f) >= 3 && CanTryCast(bot, 108200))
+            return 108200;
         if (CanTryCast(bot, DEATH_AND_DECAY))
             return DEATH_AND_DECAY;
         if (CanTryCast(bot, HOWLING_BLAST))
@@ -347,6 +354,9 @@ uint32 SelectBlood(Context const& ctx)
         if (diseases && CanTryCast(bot, BLOOD_BOIL))
             return BLOOD_BOIL;
     }
+    // Gorefiend's Grasp (talent): pull the stragglers within 20 yd into Death and Decay.
+    if (CountEnemiesNear(bot, bot, 20.0f) >= CountEnemiesNear(bot, bot, 8.0f) + 2 && CanTryCast(bot, 108199))
+        return 108199;
 
     if (CanTryCast(bot, HEART_STRIKE))
         return HEART_STRIKE;

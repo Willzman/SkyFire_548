@@ -4,6 +4,7 @@
  */
 
 #include "BotRotationLists.h"
+#include "Item.h"
 #include "Player.h"
 #include "Unit.h"
 
@@ -155,7 +156,9 @@ uint32 SelectRestorationShamanDps(Context const& ctx)
         return LAVA_BURST;
     if (CanTryCast(bot, ELEMENTAL_BLAST))
         return ELEMENTAL_BLAST;
-    if (CanTryCast(bot, UNLEASH_ELEMENTS))
+    // Unleash Elements needs a weapon imbue; without one the cast fails every GCD.
+    Item* mainhand = bot->GetWeaponForAttack(WeaponAttackType::BASE_ATTACK);
+    if (mainhand && mainhand->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT) && CanTryCast(bot, UNLEASH_ELEMENTS))
         return UNLEASH_ELEMENTS;
     if (CanTryCast(bot, EARTH_SHOCK))
         return EARTH_SHOCK;

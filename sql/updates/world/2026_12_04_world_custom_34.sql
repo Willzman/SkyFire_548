@@ -1,0 +1,2 @@
+-- Our Vortex Pinnacle scripts (LoA port) keep their own instance script, instance_the_vortex_pinnacle.
+-- UPDATE `instance_template` SET `script` = 'instance_vortex_pinnacle' WHERE `map` = 657;

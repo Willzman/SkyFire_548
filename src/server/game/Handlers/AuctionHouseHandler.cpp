@@ -4,6 +4,7 @@
 */
 
 #include "ObjectMgr.h"
+#include "ScriptMgr.h"
 #include "Player.h"
 #include "World.h"
 #include "WorldPacket.h"
@@ -27,8 +28,8 @@ void WorldSession::HandleAuctionHelloOpcode(WorldPacket& recvData)
     recvData.ReadGuidMask(guid, 1, 5, 2, 0, 3, 6, 4, 7);
     recvData.ReadGuidBytes(guid, 2, 7, 1, 3, 5, 0, 4, 6);
 
-    Creature* unit = GetPlayer()->GetNPCIfCanInteractWith(guid, UNIT_NPC_FLAG_AUCTIONEER);
-    if (!unit)
+    uint32 auctioneerFaction = GetAuctioneerFaction(guid);
+    if (!auctioneerFaction)
     {
         SF_LOG_DEBUG("network", "WORLD: HandleAuctionHelloOpcode - Unit (GUID: %u) not found or you can't interact with him.", uint32(GUID_LOPART(guid)));
         return;
@@ -38,11 +39,37 @@ void WorldSession::HandleAuctionHelloOpcode(WorldPacket& recvData)
     if (GetPlayer()->HasUnitState(UNIT_STATE_DIED))
         GetPlayer()->RemoveAurasByType(SPELL_AURA_FEIGN_DEATH);
 
-    SendAuctionHello(guid, unit);
+    SendAuctionHello(guid, auctioneerFaction);
+}
+
+// Faction template of the auctioneer this request may use: the auctioneer in reach, or, for remote
+// sessions only (ServerScript::OnRemoteAuctioneer, e.g. mod-farsight-remote), the auctioneer spawn the
+// script names; guid is then set to that spawn. 0 when the player may not use an auction house now.
+uint32 WorldSession::GetAuctioneerFaction(ObjectGuid& guid)
+{
+    if (Creature* creature = GetPlayer()->GetNPCIfCanInteractWith(guid, UNIT_NPC_FLAG_AUCTIONEER))
+        return creature->getFaction();
+
+    uint32 spawnId = 0;
+    if (!sScriptMgr->OnRemoteAuctioneer(this, spawnId))
+        return 0;
+
+    CreatureData const* data = sObjectMgr->GetCreatureData(spawnId);
+    CreatureTemplate const* info = data ? sObjectMgr->GetCreatureTemplate(data->id) : NULL;
+    if (!info || !(info->npcflag & UNIT_NPC_FLAG_AUCTIONEER))
+        return 0;
+
+    guid = MAKE_NEW_GUID(spawnId, data->id, HIGHGUID_UNIT);
+    return info->faction_A;
 }
 
 //this void causes that auction window is opened
 void WorldSession::SendAuctionHello(ObjectGuid guid, Creature* unit)
+{
+    SendAuctionHello(guid, unit->getFaction());
+}
+
+void WorldSession::SendAuctionHello(ObjectGuid guid, uint32 auctioneerFaction)
 {
     if (GetPlayer()->getLevel() < sWorld->getIntConfig(WorldIntConfigs::CONFIG_AUCTION_LEVEL_REQ))
     {
@@ -50,7 +77,7 @@ void WorldSession::SendAuctionHello(ObjectGuid guid, Creature* unit)
         return;
     }
 
-    AuctionHouseEntry const* ahEntry = AuctionHouseMgr::GetAuctionHouseEntry(unit->getFaction());
+    AuctionHouseEntry const* ahEntry = AuctionHouseMgr::GetAuctionHouseEntry(auctioneerFaction);
     if (!ahEntry)
         return;
 
@@ -271,14 +298,14 @@ void WorldSession::HandleAuctionSellItem(WorldPacket& recvData)
     recvData.ReadByteSeq(auctioneer[0]);
     recvData.ReadByteSeq(auctioneer[4]);
 
-    Creature* creature = GetPlayer()->GetNPCIfCanInteractWith(auctioneer, UNIT_NPC_FLAG_AUCTIONEER);
-    if (!creature)
+    uint32 auctioneerFaction = GetAuctioneerFaction(auctioneer);
+    if (!auctioneerFaction)
     {
         SF_LOG_DEBUG("network", "WORLD: HandleAuctionSellItem - Unit (GUID: %u) not found or you can't interact with him.", GUID_LOPART(auctioneer));
         return;
     }
 
-    AuctionHouseEntry const* auctionHouseEntry = AuctionHouseMgr::GetAuctionHouseEntry(creature->getFaction());
+    AuctionHouseEntry const* auctionHouseEntry = AuctionHouseMgr::GetAuctionHouseEntry(auctioneerFaction);
     if (!auctionHouseEntry)
     {
         SF_LOG_DEBUG("network", "WORLD: HandleAuctionSellItem - Unit (GUID: %u) has wrong faction.", GUID_LOPART(auctioneer));
@@ -346,7 +373,7 @@ void WorldSession::HandleAuctionSellItem(WorldPacket& recvData)
     Item* item = items[0];
 
     uint32 auctionTime = uint32(etime * sWorld->getRate(Rates::RATE_AUCTION_TIME));
-    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(creature->getFaction());
+    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(auctioneerFaction);
 
     uint64 deposit = sAuctionMgr->GetAuctionDeposit(auctionHouseEntry, etime, item, finalCount);
     if (!_player->HasEnoughMoney((uint64)deposit))
@@ -497,8 +524,8 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
     if (!auctionId || !price)
         return;                                             // check for cheaters
 
-    Creature* creature = GetPlayer()->GetNPCIfCanInteractWith(auctioneer, UNIT_NPC_FLAG_AUCTIONEER);
-    if (!creature)
+    uint32 auctioneerFaction = GetAuctioneerFaction(auctioneer);
+    if (!auctioneerFaction)
     {
         SF_LOG_DEBUG("network", "WORLD: HandleAuctionPlaceBid - Unit (GUID: %u) not found or you can't interact with him.", uint32(GUID_LOPART(auctioneer)));
         return;
@@ -508,7 +535,7 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
     if (GetPlayer()->HasUnitState(UNIT_STATE_DIED))
         GetPlayer()->RemoveAurasByType(SPELL_AURA_FEIGN_DEATH);
 
-    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(creature->getFaction());
+    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(auctioneerFaction);
 
     AuctionEntry* auction = auctionHouse->GetAuction(auctionId);
     Player* player = GetPlayer();
@@ -624,8 +651,8 @@ void WorldSession::HandleAuctionRemoveItem(WorldPacket& recvData)
     recvData.ReadGuidMask(auctioneer, 6, 4, 2, 3, 7, 5, 1, 0);
     recvData.ReadGuidBytes(auctioneer, 3, 2, 6, 5, 4, 7, 0, 1);
 
-    Creature* creature = GetPlayer()->GetNPCIfCanInteractWith(auctioneer, UNIT_NPC_FLAG_AUCTIONEER);
-    if (!creature)
+    uint32 auctioneerFaction = GetAuctioneerFaction(auctioneer);
+    if (!auctioneerFaction)
     {
         SF_LOG_DEBUG("network", "WORLD: HandleAuctionRemoveItem - Unit (GUID: %u) not found or you can't interact with him.", uint32(GUID_LOPART(auctioneer)));
         return;
@@ -635,7 +662,7 @@ void WorldSession::HandleAuctionRemoveItem(WorldPacket& recvData)
     if (GetPlayer()->HasUnitState(UNIT_STATE_DIED))
         GetPlayer()->RemoveAurasByType(SPELL_AURA_FEIGN_DEATH);
 
-    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(creature->getFaction());
+    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(auctioneerFaction);
 
     AuctionEntry* auction = auctionHouse->GetAuction(auctionId);
     Player* player = GetPlayer();
@@ -718,8 +745,8 @@ void WorldSession::HandleAuctionListBidderItems(WorldPacket& recvData)
         outbiddedCount = 0;
     }*/
 
-    Creature* creature = GetPlayer()->GetNPCIfCanInteractWith(auctioneer, UNIT_NPC_FLAG_AUCTIONEER);
-    if (!creature)
+    uint32 auctioneerFaction = GetAuctioneerFaction(auctioneer);
+    if (!auctioneerFaction)
     {
         SF_LOG_DEBUG("network", "WORLD: HandleAuctionListBidderItems - Unit (GUID: %u) not found or you can't interact with him.", uint32(GUID_LOPART(auctioneer)));
         recvData.rfinish();
@@ -730,7 +757,7 @@ void WorldSession::HandleAuctionListBidderItems(WorldPacket& recvData)
     if (GetPlayer()->HasUnitState(UNIT_STATE_DIED))
         GetPlayer()->RemoveAurasByType(SPELL_AURA_FEIGN_DEATH);
 
-    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(creature->getFaction());
+    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(auctioneerFaction);
 
     uint32 count = 0;
     uint32 totalcount = 0;
@@ -768,8 +795,8 @@ void WorldSession::HandleAuctionListOwnerItems(WorldPacket& recvData)
     recvData.ReadGuidMask(auctioneer, 4, 5, 2, 1, 7, 0, 3, 6);
     recvData.ReadGuidBytes(auctioneer, 5, 7, 3, 6, 4, 2, 0, 1);
 
-    Creature* creature = GetPlayer()->GetNPCIfCanInteractWith(auctioneer, UNIT_NPC_FLAG_AUCTIONEER);
-    if (!creature)
+    uint32 auctioneerFaction = GetAuctioneerFaction(auctioneer);
+    if (!auctioneerFaction)
     {
         SF_LOG_DEBUG("network", "WORLD: HandleAuctionListOwnerItems - Unit (GUID: %u) not found or you can't interact with him.", uint32(GUID_LOPART(auctioneer)));
         return;
@@ -779,7 +806,7 @@ void WorldSession::HandleAuctionListOwnerItems(WorldPacket& recvData)
     if (GetPlayer()->HasUnitState(UNIT_STATE_DIED))
         GetPlayer()->RemoveAurasByType(SPELL_AURA_FEIGN_DEATH);
 
-    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(creature->getFaction());
+    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(auctioneerFaction);
 
     uint32 count = 0;
     uint32 totalcount = 0;
@@ -829,8 +856,8 @@ void WorldSession::HandleAuctionListItems(WorldPacket& recvData)
     searchString = recvData.ReadString(searchStringLen);
     recvData.ReadGuidBytes(auctioneer, 1, 5);
 
-    Creature* creature = GetPlayer()->GetNPCIfCanInteractWith(auctioneer, UNIT_NPC_FLAG_AUCTIONEER);
-    if (!creature)
+    uint32 auctioneerFaction = GetAuctioneerFaction(auctioneer);
+    if (!auctioneerFaction)
     {
         SF_LOG_DEBUG("network", "WORLD: HandleAuctionListItems - Unit (GUID: %u) not found or you can't interact with him.", uint32(GUID_LOPART(auctioneer)));
         return;
@@ -840,7 +867,7 @@ void WorldSession::HandleAuctionListItems(WorldPacket& recvData)
     if (GetPlayer()->HasUnitState(UNIT_STATE_DIED))
         GetPlayer()->RemoveAurasByType(SPELL_AURA_FEIGN_DEATH);
 
-    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(creature->getFaction());
+    AuctionHouseObject* auctionHouse = sAuctionMgr->GetAuctionsMap(auctioneerFaction);
 
     //SF_LOG_DEBUG("misc", "Auctionhouse search (GUID: %u TypeId: %u)",, list from: %u, searchedname: %s, levelmin: %u, levelmax: %u, auctionSlotID: %u, auctionMainCategory: %u, auctionSubCategory: %u, quality: %u, usable: %u",
     //  GUID_LOPART(guid), GuidHigh2TypeId(GUID_HIPART(guid)), listfrom, searchedname.c_str(), levelmin, levelmax, auctionSlotID, auctionMainCategory, auctionSubCategory, quality, usable);
@@ -885,5 +912,51 @@ void WorldSession::HandleAuctionListPendingSales(WorldPacket& recvData)
         data << uint32(0);
         data << float(0);
     }*/
+    SendPacket(&data);
+}
+
+void WorldSession::HandleAuctionReplicateItems(WorldPacket& recvData)
+{
+    using namespace Skyfire::AuctionReplication;
+    Request request;
+    request.Read(recvData);
+    uint32 auctioneerFaction = GetAuctioneerFaction(request.Auctioneer);
+    if (!auctioneerFaction)
+        return;
+
+    if (GetPlayer()->HasUnitState(UNIT_STATE_DIED))
+        GetPlayer()->RemoveAurasByType(SPELL_AURA_FEIGN_DEATH);
+
+    AuctionHouseObject* house = sAuctionMgr->GetAuctionsMap(auctioneerFaction);
+    time_t now = time(nullptr);
+    std::vector<Row> rows;
+    Decision decision = _auctionReplication.Decide(request, now, _auctionReplicationHouse == house);
+    uint32 result = decision == Decision::Reset ? 15 : (decision == Decision::Denied ? 2 : 0);
+    // Always answer valid auctioneer requests, including throttled ones: the
+    // client's query gate is already closed while it waits for this response.
+    if (decision == Decision::Begin)
+    {
+        uint32 end = 0;
+        auto itr = house->GetAuctionsEnd();
+        if (itr != house->GetAuctionsBegin())
+            end = (--itr)->first;
+        _auctionReplication.Begin(now, end);
+        _auctionReplicationHouse = house;
+    }
+
+    if (!result)
+    {
+        house->BuildReplicationItems(rows, _auctionReplication.Cursor, _auctionReplication.End, request.Count, now);
+        // A full last batch requires one more empty response. This is how the
+        // client distinguishes end of scan from a continuation.
+        _auctionReplication.Active = rows.size() == request.Count;
+        _auctionReplication.Tombstone = _auctionReplication.Active ? _auctionReplication.End : 0;
+    }
+
+    WorldPacket data(SMSG_AUCTION_REPLICATE_RESPONSE, 24 + rows.size() * 128);
+    WriteResponse(data, result, _auctionReplication, rows);
+    SF_LOG_DEBUG("auction", "Auction replication for %s: result %u, rows %u, cursor %u, end %u, active %u",
+        GetPlayer()->GetName().c_str(), result, uint32(rows.size()), _auctionReplication.Cursor,
+        _auctionReplication.End, uint32(_auctionReplication.Active));
     SendPacket(&data);
 }

@@ -146,7 +146,13 @@ class instance_secret_ingridient : public InstanceMapScript
                             DoFinishLFGDungeon(745);
 
                             if (Player* target = ObjectAccessor::FindPlayer(GetData64(DATA_PLAYER)))
+                            {
                                 target->KilledMonsterCredit(NPC_INGRIDIENT_CREDIT);
+                                // Noodle Time (33146) and its bonus version (33358). MADE UP: no source says what the
+                                // bonus objective is, so finishing the shift gives it too.
+                                target->KilledMonsterCredit(NPC_NOODLE_SHIFT_CREDIT);
+                                target->KilledMonsterCredit(NPC_NOODLE_BONUS_CREDIT);
+                            }
                         }
                         break;
                 }

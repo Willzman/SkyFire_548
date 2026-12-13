@@ -152,6 +152,8 @@ Demonology (DPS)
 
     Buff: Dark Intent
 
+    Cooldowns: Doomguard, Dark Soul: Knowledge, Grimoire: Felguard (talent Grimoire of Service)
+
     Rotation: Corruption (keep active) > Hand of Gul'dan (build Demonic Fury) > Soul Fire (on Molten Core proc) > Shadow Bolt (filler) > Metamorphosis (activate to dump Demonic Fury using Touch of Chaos)
 
 Destruction (DPS)

@@ -3251,6 +3251,8 @@ class npc_proving_grounds_trial_master_rotun_queue : public CreatureScript
             {
                 lfg::LfgDungeonSet scenario = { 658 };
                 sLFGMgr->JoinLfg(player, lfg::PLAYER_ROLE_DAMAGE, scenario, "");
+                // Proving Grounds (33248/33249): "Speak with Trial Master Rotun to enter Proving Grounds"
+                player->KilledMonsterCredit(72319); // Proving Grounds Credit
             }
 
             player->CLOSE_GOSSIP_MENU();

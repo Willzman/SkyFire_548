@@ -5,6 +5,7 @@
 
 #include "PlayerbotMgr.h"
 #include "BotBattlegrounds.h"
+#include "BotGuilds.h"
 #include "BotFindings.h"
 #include "BotSpawnIndex.h"
 #include "BotTestMgr.h"
@@ -28,6 +29,7 @@
 #include "Item.h"
 #include "ItemPrototype.h"
 #include "LFGMgr.h"
+#include "MapManager.h"
 #include "Log.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
@@ -134,6 +136,7 @@ void PlayerbotMgr::LoadConfig()
     _joinLfgMaxBots = uint32(sConfigMgr->GetIntDefault("Playerbots.RandomBotJoinLfg.MaxBots", 10));
     _joinLfgLevelRange = uint32(sConfigMgr->GetIntDefault("Playerbots.RandomBotJoinLfg.LevelRange", 5));
     _joinBg = sConfigMgr->GetBoolDefault("Playerbots.RandomBotJoinBG", false);
+    BotGuilds::LoadConfig();
     _joinBgMaxPerTeam = uint32(std::max(1, sConfigMgr->GetIntDefault("Playerbots.RandomBotJoinBG.MaxPerTeam", 15)));
     _joinArena = sConfigMgr->GetBoolDefault("Playerbots.RandomBotJoinArena", false);
     if (_joinLfgMaxBots > 40)
@@ -175,6 +178,10 @@ void PlayerbotMgr::LoadConfig()
     _maintenanceCommand = sConfigMgr->GetBoolDefault("Playerbots.Maintenance.Command", true);
     _altMaintenanceSpells = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Spells", true);
     _altMaintenanceTalents = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Talents", true);
+    _levelUpMaintenance = sConfigMgr->GetBoolDefault("Playerbots.LevelUp.Maintenance", true);
+    _levelUpGear = sConfigMgr->GetBoolDefault("Playerbots.LevelUp.Gear", true);
+    _levelUpGearQuality = std::max(int(ITEM_QUALITY_NORMAL), std::min(int(ITEM_QUALITY_EPIC),
+        sConfigMgr->GetIntDefault("Playerbots.LevelUp.GearQuality", ITEM_QUALITY_UNCOMMON)));
     _altMaintenanceGlyphs = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Glyphs", true);
     _altMaintenanceMounts = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Mounts", true);
     _altMaintenancePet = sConfigMgr->GetBoolDefault("Playerbots.AltMaintenance.Pet", true);
@@ -193,7 +200,8 @@ void PlayerbotMgr::LoadConfig()
     BotEnchants::SetEnchantBudgetShare(sConfigMgr->GetFloatDefault("Playerbots.Maintenance.EnchantBudgetShare", 1.0f));
 
     // Optional numeric thresholds (strategies themselves are runtime co/nc only).
-    _restHealthPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.HealthPct", 50.0f));
+    _restHealthPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.HealthPct", 65.0f));
+    _soloRestHealthPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.SoloHealthPct", 80.0f));
     _restManaPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.ManaPct", 50.0f));
     _almostFullHealthPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.AlmostFullHealth", 85.0f));
     _mediumManaPct = float(sConfigMgr->GetFloatDefault("Playerbots.Rest.MediumMana", 40.0f));
@@ -206,6 +214,7 @@ void PlayerbotMgr::LoadConfig()
     _vendorHubMaxDistance = float(sConfigMgr->GetFloatDefault("Playerbots.Vendor.HubMaxDistance", 500.0f));
     _questAutoPickReward = sConfigMgr->GetBoolDefault("Playerbots.Quest.AutoPickReward", true);
     _questTeleportDistance = sConfigMgr->GetFloatDefault("Playerbots.Quest.TeleportDistance", 300.0f);
+    _useFlightPaths = sConfigMgr->GetBoolDefault("Playerbots.Quest.FlightPaths", true);
     if (_questTeleportDistance < 0.0f)
         _questTeleportDistance = 0.0f;
 
@@ -251,6 +260,7 @@ void PlayerbotMgr::LoadConfig()
         std::swap(_gearMinQuality, _gearMaxQuality);
     if (_restHealthPct < 1.0f) _restHealthPct = 1.0f;
     if (_restHealthPct > 100.0f) _restHealthPct = 100.0f;
+    _soloRestHealthPct = std::min(100.0f, std::max(_restHealthPct, _soloRestHealthPct));
     if (_restManaPct < 1.0f) _restManaPct = 1.0f;
     if (_restManaPct > 100.0f) _restManaPct = 100.0f;
     if (_almostFullHealthPct < 1.0f) _almostFullHealthPct = 1.0f;
@@ -364,6 +374,8 @@ void PlayerbotMgr::Update(uint32 diff)
 
     // Battleground and arena invitations, and the fill next to a queued real player.
     BotBattlegrounds::Update(diff);
+    // Guild invitations, and random bots joining or founding bot guilds.
+    BotGuilds::Update(diff);
 
     // Runs after map updates, so the flags apply on the next tick. Also runs
     // when the random pool is off — manually added bots need the same gate.
@@ -377,8 +389,19 @@ void PlayerbotMgr::Update(uint32 diff)
         LoadCandidates();
 
     // Trim excess random bots if the cap was lowered.
-    while (_randomBots.size() > _maxRandomBots)
-        RemoveBot(*_randomBots.begin());
+    while (RandomPoolCount() > _maxRandomBots)
+    {
+        uint64 victim = 0;
+        for (uint64 guid : _randomBots)
+            if (!_testBots.count(guid))
+            {
+                victim = guid;
+                break;
+            }
+        if (!victim)
+            break;
+        RemoveBot(victim);
+    }
 
     // Start at most one new async login per interval while under caps.
     _loginTimer += diff;
@@ -386,7 +409,7 @@ void PlayerbotMgr::Update(uint32 diff)
         return;
     _loginTimer = 0;
 
-    uint32 const onlineOrPending = uint32(_randomBots.size() + _pendingLogins.size());
+    uint32 const onlineOrPending = uint32(RandomPoolCount() + _pendingLogins.size());
     if (onlineOrPending < _maxRandomBots && _pendingLogins.size() < _maxPendingLogins)
         TrySpawnRandomBot();
 }
@@ -454,7 +477,7 @@ void PlayerbotMgr::UpdateTesterActiveBots()
     for (uint64 guid : _testerActive)
     {
         PlayerbotAI* ai = GetBotAI(guid);
-        if (ai && !ai->IsQuestTesting())
+        if (ai && !ai->IsQuestTesting() && !IsTestBot(guid))
             ++crew;
     }
 
@@ -465,7 +488,7 @@ void PlayerbotMgr::UpdateTesterActiveBots()
         if (!bot || !bot->IsInWorld() || ai->IsClientControlled() || _testerActive.count(pair.first))
             continue;
 
-        if (ai->IsQuestTesting())
+        if (ai->IsQuestTesting() || (IsTestBot(pair.first) && !bot->GetGroup()))
             _testerActive.insert(pair.first);
         else if (sBotFindings->IsEnabled() && crew < _testerActiveBots && IsRandomBot(pair.first)
             && !bot->GetGroup() && !bot->GetMap()->Instanceable())
@@ -532,6 +555,8 @@ void PlayerbotMgr::UpdateBotActivity()
             {
                 if (BotGroupedWithRealPlayer(bot))
                     next = WorldSession::BotActivity::Full;
+                else if (bot->InBattleground() && BotBattlegrounds::IsForcedBattleground(bot->GetBattleground()))
+                    next = WorldSession::BotActivity::Full;
                 else if (IsTesterActiveBot(bot->GetGUID()))
                     next = WorldSession::BotActivity::Full;
                 else
@@ -589,7 +614,8 @@ void PlayerbotMgr::LoadCandidates()
     // account is stored in the auth database, characters in the character database,
     // so the lookup is done in two steps rather than a cross-database join.
     QueryResult accounts = LoginDatabase.PQuery(
-        "SELECT id FROM account WHERE username LIKE '%s%%'", _accountPrefix.c_str());
+        "SELECT id FROM account WHERE username LIKE '%s%%' AND username NOT LIKE '%s%%'",
+        _accountPrefix.c_str(), GetTestAccountPrefix().c_str());
     if (!accounts)
     {
         SF_LOG_INFO("modules", "[mod-playerbots] No bot accounts found for prefix '%s'.", _accountPrefix.c_str());
@@ -1031,6 +1057,8 @@ void PlayerbotMgr::UpdateLfgAutoJoin(uint32 diff)
     {
         if (botsJoined >= slotsLeft)
             break;
+        if (IsTestBot(pair.first))
+            continue;
 
         Player* bot = pair.second ? pair.second->GetPlayer() : nullptr;
         if (!bot || !bot->IsInWorld() || !bot->GetSession())
@@ -1388,6 +1416,8 @@ void PlayerbotMgr::FinishSpawnBot(PendingBotLogin& pending)
     _bots[characterGuid] = botSession;
     if (isRandom)
         _randomBots.insert(characterGuid);
+    if (isRandom && IsTestAccount(botSession->GetAccountId()))
+        _testBots.insert(characterGuid);
 
     if (Player* bot = botSession->GetPlayer())
     {
@@ -1406,7 +1436,17 @@ void PlayerbotMgr::FinishSpawnBot(PendingBotLogin& pending)
         // Deferred create (InitOnCreate=0): queue gear/spells/teleport so mass
         // login stays fast (Init.PerTick paces the heavy work).
         auto deferred = _deferredInits.find(characterGuid);
-        if (deferred != _deferredInits.end())
+        auto testInit = _testBotInits.find(characterGuid);
+        if (testInit != _testBotInits.end())
+        {
+            // A test bot stays where it was made: gear, spells and spec only.
+            UpsertInitQueueJob(characterGuid, testInit->second.role, testInit->second.specId, -1, false,
+                false, false);
+            _testBotInits.erase(testInit);
+            SF_LOG_INFO("modules", "[mod-playerbots] Queued first-login init for test bot '%s' (GUID %u).",
+                bot->GetName().c_str(), GUID_LOPART(characterGuid));
+        }
+        else if (deferred != _deferredInits.end())
         {
             PendingBotInit const& d = deferred->second;
             UpsertInitQueueJob(characterGuid, d.role, d.specId, -1, false,
@@ -1688,6 +1728,7 @@ bool PlayerbotMgr::RemoveBot(uint64 characterGuid)
     WorldSession* botSession = it->second;
     _bots.erase(it);
     _randomBots.erase(characterGuid);
+    _testBots.erase(characterGuid);
     DestroyBotAI(characterGuid);
 
     // ~WorldSession logs the player out (save) if still attached and cleans up.
@@ -1717,6 +1758,7 @@ void PlayerbotMgr::LogoutAllBots()
 
     _bots.clear();
     _randomBots.clear();
+    _testBots.clear();
     _selfBots.clear();
 }
 
@@ -2726,6 +2768,48 @@ namespace
             tryLearn(fallback, fallbackCount);
     }
 
+    // Two gathering professions for a bot that has none (Herbalism, Mining, Skinning; the pair
+    // follows the character), with the skill a player gathering while levelling would have:
+    // 5 a level to 60, 10 a level after (600 at 90). Raised again at each level-up.
+    void LearnGatheringProfessions(Player* bot)
+    {
+        if (!bot || bot->getLevel() < 5 || sPlayerbotMgr->IsAltBot(bot))
+            return;
+        struct Prof { uint32 skill; uint32 ranks[8]; };
+        static Prof const profs[3] =
+        {
+            { SKILL_HERBALISM, { 2366, 2368, 3570, 11993, 28695, 50300, 74519, 110413 } },
+            { SKILL_MINING,    { 2575, 2576, 3564, 10248, 29354, 50310, 74517, 102161 } },
+            { SKILL_SKINNING,  { 8613, 8617, 8618, 10768, 32678, 50305, 74522, 102216 } },
+        };
+        bool known[3];
+        bool any = false;
+        for (uint8 i = 0; i < 3; ++i)
+        {
+            known[i] = bot->HasSkill(profs[i].skill);
+            any = any || known[i];
+        }
+        if (!any)
+        {
+            static uint8 const pairs[3][2] = { { 0, 1 }, { 1, 2 }, { 0, 2 } };
+            uint8 const pick = uint8(GUID_LOPART(bot->GetGUID()) % 3);
+            known[pairs[pick][0]] = known[pairs[pick][1]] = true;
+        }
+        uint32 const level = bot->getLevel();
+        uint32 const target = std::min<uint32>(600, level <= 60 ? level * 5 : 300 + (level - 60) * 10);
+        for (uint8 i = 0; i < 3; ++i)
+        {
+            if (!known[i])
+                continue;
+            uint32 const value = std::max<uint32>(bot->GetSkillValue(profs[i].skill), target);
+            uint8 const rank = uint8(std::min<uint32>(8, std::max<uint32>(1, (value + 74) / 75)));
+            for (uint8 r = 0; r < rank; ++r)
+                if (!bot->HasSpell(profs[i].ranks[r]))
+                    bot->learnSpell(profs[i].ranks[r], false);
+            bot->SetSkill(uint16(profs[i].skill), rank, uint16(value), uint16(rank * 75));
+        }
+    }
+
     // Riding skills + one random mount per unlocked tier (level-gated).
     // Tiers: normal ground (20), swift ground (40), normal flying (60), epic flying (70).
     void LearnRidingAndMounts(Player* bot)
@@ -3004,14 +3088,30 @@ namespace
                 continue;
             }
 
-            if (worn && !StoreWornItem(bot, slot))
-                return wornEntry;
+            // Takes the worn piece off into the bags. Bags full: a random bot sells it where
+            // it stands (it would never wear it again); a player's alt keeps it and skips
+            // the upgrade.
+            auto clearSlot = [bot](uint8 wornSlot)
+            {
+                Item* piece = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, wornSlot);
+                if (!piece || StoreWornItem(bot, wornSlot))
+                    return true;
+                if (!sPlayerbotMgr->IsRandomBot(bot->GetGUID())
+                    || bot->CanUnequipItem(uint16(INVENTORY_SLOT_BAG_0) << 8 | wornSlot, false) != EQUIP_ERR_OK)
+                    return false;
+                bot->ModifyMoney(int64(piece->GetTemplate()->SellPrice) * piece->GetCount());
+                bot->DestroyItem(INVENTORY_SLOT_BAG_0, wornSlot, true);
+                return true;
+            };
 
-            // A two-hander needs the off hand free; keep that piece too.
+            // A two-hander needs the off hand free; keep that piece too. Cleared first, so
+            // a failure leaves the bot's weapons as they were.
             ItemTemplate const* proto = sObjectMgr->GetItemTemplate(best);
             if (proto && proto->InventoryType == INVTYPE_2HWEAPON && !bot->CanTitanGrip()
-                && bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND))
-                StoreWornItem(bot, EQUIPMENT_SLOT_OFFHAND);
+                && !clearSlot(EQUIPMENT_SLOT_OFFHAND))
+                return wornEntry;
+            if (!clearSlot(slot))
+                return wornEntry;
 
             uint16 dest = 0;
             if (bot->CanEquipNewItem(slot, dest, best, false) != EQUIP_ERR_OK
@@ -3251,7 +3351,11 @@ namespace
             std::string const slot = std::string(" AND ") + slotClause;
             std::string const plateOrPrimary =
                 "class=4 AND subclass=" + std::to_string(uint32(primaryArmor)) + slot;
-            if (equipOne(plateOrPrimary, 0, equipSlot))
+            // An upgrade roll returns the worn piece when no plate beats it; below Plate
+            // Specialization (50) mail may still beat it (level-28 paladins kept ilvl 1
+            // starter plate and level-10 mail: there are no green plate pieces that low).
+            bool const tryMailToo = g_gearRoll.incremental && fallbackArmor && bot->getLevel() < 50;
+            if (equipOne(plateOrPrimary, 0, equipSlot) && !tryMailToo)
                 return;
 
             std::string const mail =
@@ -3578,11 +3682,7 @@ void PlayerbotMgr::InitializeBot(Player* bot, int roleOverride, uint32 specOverr
     {
         if (specOverride)
         {
-            if (ChrSpecializationEntry const* entry = sChrSpecializationStore.LookupEntry(specOverride))
-            {
-                if (entry->classId == bot->getClass())
-                    specId = specOverride;
-            }
+            specId = SpecForClass(specOverride, bot->getClass());
             if (!specId)
             {
                 // Unknown or wrong-class spec id; keep existing state.
@@ -3625,6 +3725,7 @@ void PlayerbotMgr::InitializeBot(Player* bot, int roleOverride, uint32 specOverr
     LearnClassTrainerSpells(bot);
     LearnLevelClassSpells(bot, specId);
     LearnRidingAndMounts(bot);
+    LearnGatheringProfessions(bot);
 
     // Gear the bot for the (possibly newly assigned) role/spec at its level.
     int const qualityCap = maxItemQuality < 0
@@ -3829,6 +3930,67 @@ void PlayerbotMgr::MaintainBot(Player* bot)
         alt ? ", alt bot" : "", bagsAdded, enchanted.enchants, enchanted.gems);
 }
 
+bool PlayerbotMgr::MaintainOnLevelUp(Player* bot)
+{
+    if (!_levelUpMaintenance || !bot || !bot->IsInWorld() || !IsRandomBot(bot->GetGUID()))
+        return false;
+
+    uint8 const level = bot->getLevel();
+    BotRole role = BOT_ROLE_DPS;
+    // A bot without a spec questing alone takes the class's damage spec.
+    uint32 const specId = CurrentSpecAndRole(bot, role);
+    bool const newSpec = specId && !bot->GetTalentSpecialization(bot->GetActiveSpec());
+    if (newSpec)
+        bot->LearnSpecialization(specId);
+
+    // ApplyRecommendedTalents clears and re-picks every row, so only when a row is open.
+    uint32 const usedBefore = bot->GetUsedTalentCount();
+    bot->InitTalentForLevel();
+    if (usedBefore < bot->CalculateTalentsPoints())
+        BotRotation::ApplyRecommendedTalents(bot);
+    BotRotation::ApplyRecommendedGlyphs(bot);
+    LearnArmorProficiencies(bot);
+    LearnClassTrainerSpells(bot);
+    LearnLevelClassSpells(bot, specId);
+    LearnRidingAndMounts(bot);
+    LearnGatheringProfessions(bot);
+    FillHunterPetSlots(bot);
+    bot->SendTalentsInfoData();
+
+    // Gear of about its level where it beats what the bot wears (AzerothCore's
+    // AutoUpgradeEquip): quest rewards and loot alone fall far behind.
+    if (_levelUpGear && !IsTestBot(bot->GetGUID()))
+        AutoGearBot(bot, _levelUpGearQuality, 0, false);
+
+    SF_LOG_DEBUG("modules", "[mod-playerbots] Level-up upkeep for '%s' (level %u %s, spec %s%s, %u talent(s)).",
+        bot->GetName().c_str(), level, SafeClassName(bot->getClass()), SpecName(specId),
+        newSpec ? ", new" : "", bot->GetUsedTalentCount());
+    return true;
+}
+
+uint32 PlayerbotMgr::SpecForClass(uint32 specId, uint8 cls)
+{
+    ChrSpecializationEntry const* entry = sChrSpecializationStore.LookupEntry(specId);
+    if (!entry)
+        return 0;
+    if (entry->classId == cls)
+        return specId;
+    static uint32 const sameName[][2] =
+    {
+        { SPEC_PRIEST_HOLY, SPEC_PALADIN_HOLY },
+        { SPEC_MAGE_FROST, SPEC_DEATH_KNIGHT_FROST },
+        { SPEC_DRUID_RESTORATION, SPEC_SHAMAN_RESTORATION },
+        { SPEC_WARRIOR_PROTECTION, SPEC_PALADIN_PROTECTION },
+    };
+    for (auto const& pair : sameName)
+        for (uint8 i = 0; i < 2; ++i)
+            if (pair[i] == specId)
+                if (ChrSpecializationEntry const* other = sChrSpecializationStore.LookupEntry(pair[1 - i]))
+                    if (other->classId == cls)
+                        return pair[1 - i];
+    return 0;
+}
+
 uint32 PlayerbotMgr::EnqueueInitializeAllBots(int roleOverride, uint32 specOverride,
     int maxItemQuality, bool relevel, bool teleport, uint64 notifyPlayerGuid)
 {
@@ -3839,12 +4001,8 @@ uint32 PlayerbotMgr::EnqueueInitializeAllBots(int roleOverride, uint32 specOverr
         Player* bot = session ? session->GetPlayer() : nullptr;
         if (!bot || !bot->IsInWorld())
             continue;
-        if (specOverride)
-        {
-            ChrSpecializationEntry const* entry = sChrSpecializationStore.LookupEntry(specOverride);
-            if (!entry || entry->classId != bot->getClass())
-                continue;
-        }
+        if (specOverride && !SpecForClass(specOverride, bot->getClass()))
+            continue;
         // Queued from `.playerbots init` — tele token is an explicit command.
         UpsertInitQueueJob(bot->GetGUID(), roleOverride, specOverride, maxItemQuality,
             relevel, teleport, teleport);
@@ -4079,13 +4237,18 @@ void PlayerbotMgr::InitCreatedBot(PendingBotInit const& pending)
     RemoveBot(pending.guid);
 }
 
-bool PlayerbotMgr::CreateOneCharacter(uint32 accountId, std::vector<PendingBotInit>* pending)
+bool PlayerbotMgr::CreateOneCharacter(uint32 accountId, std::vector<PendingBotInit>* pending,
+    BotCreateSpec const* spec, uint32* guidOut)
 {
-    bool alliance = RollPct() < _autoAlliancePct;
+    bool alliance = spec && spec->alliance >= 0 ? spec->alliance != 0 : RollPct() < _autoAlliancePct;
 
     uint32 roll = RollPct();
     BotRole role;
-    if (roll < _autoTankPct)
+    if (spec && spec->role >= 0)
+        role = BotRole(spec->role);
+    else if (spec && spec->cls)
+        role = BOT_ROLE_DPS;
+    else if (roll < _autoTankPct)
         role = BOT_ROLE_TANK;
     else if (roll < _autoTankPct + _autoHealerPct)
         role = BOT_ROLE_HEALER;
@@ -4096,7 +4259,7 @@ bool PlayerbotMgr::CreateOneCharacter(uint32 accountId, std::vector<PendingBotIn
     uint8 race = 0;
     for (int attempt = 0; attempt < 20 && !race; ++attempt)
     {
-        cls = PickClassForRole(role);
+        cls = spec && spec->cls ? spec->cls : PickClassForRole(role);
         race = PickRaceForClassFaction(cls, alliance);
     }
 
@@ -4135,6 +4298,8 @@ bool PlayerbotMgr::CreateOneCharacter(uint32 accountId, std::vector<PendingBotIn
     uint8 level = uint8(minL);
     if (maxL > minL)
         level = uint8(minL + uint32(std::rand() % int(maxL - minL + 1)));
+    if (spec && spec->level)
+        level = uint8(std::min<uint32>(spec->level, maxLevel));
 
     WorldSession* sess = new WorldSession(accountId, nullptr, AccountTypes::SEC_PLAYER, expansion,
         0, LOCALE_enUS, 0, false, false, false, false, std::string(), SessionKey{});
@@ -4160,6 +4325,8 @@ bool PlayerbotMgr::CreateOneCharacter(uint32 accountId, std::vector<PendingBotIn
 
     SF_LOG_INFO("modules", "[mod-playerbots] Created bot '%s' (GUID %u, %s, race %u, class %u, level %u) on account %u.",
         name.c_str(), guid, alliance ? "Alliance" : "Horde", race, cls, level, accountId);
+    if (guidOut)
+        *guidOut = guid;
 
     if (pending)
     {
@@ -4172,4 +4339,176 @@ bool PlayerbotMgr::CreateOneCharacter(uint32 accountId, std::vector<PendingBotIn
     }
 
     return true;
+}
+
+// ---------------------------------------------------------------------------
+// Test bots (.playerbots testbot)
+// ---------------------------------------------------------------------------
+
+bool PlayerbotMgr::IsTestAccount(uint32 accountId) const
+{
+    std::string name;
+    if (!accountId || _accountPrefix.empty() || !AccountMgr::GetName(accountId, name))
+        return false;
+    std::string const prefix = GetTestAccountPrefix();
+    if (name.size() < prefix.size())
+        return false;
+    for (size_t i = 0; i < prefix.size(); ++i)
+        if (std::toupper(static_cast<unsigned char>(name[i])) != std::toupper(static_cast<unsigned char>(prefix[i])))
+            return false;
+    return true;
+}
+
+uint32 PlayerbotMgr::RandomPoolCount() const
+{
+    uint32 count = 0;
+    for (uint64 guid : _randomBots)
+        if (!_testBots.count(guid))
+            ++count;
+    return count;
+}
+
+bool PlayerbotMgr::CreateTestBot(bool alliance, uint8 level, uint8 cls, int role, uint32 mapId,
+    float x, float y, float z, float o, std::string* report)
+{
+    auto fail = [report](std::string const& why) -> bool
+    {
+        if (report)
+            *report = why;
+        return false;
+    };
+    if (!_enabled)
+        return fail("Playerbots module is disabled (set Playerbots.Enable = 1).");
+    if (_accountPrefix.empty())
+        return fail("RandomBots.AccountPrefix is empty.");
+
+    // One account per test bot, so deleting it later takes nothing else with it.
+    std::string const prefix = GetTestAccountPrefix();
+    std::string username;
+    for (uint32 n = 1; n < 1000 && username.empty(); ++n)
+        if (!AccountMgr::GetId(prefix + std::to_string(n)))
+            username = prefix + std::to_string(n);
+    if (username.empty())
+        return fail("No free test bot account name.");
+
+    AccountOpResult res = sAccountMgr->CreateAccount(username, _autoPassword, username + "@playerbots.local");
+    uint32 const accountId = res == AccountOpResult::AOR_OK ? AccountMgr::GetId(username) : 0;
+    if (!accountId)
+        return fail("Could not create account " + username + " (error " + std::to_string(uint32(res)) + ").");
+    PreparedStatement* stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_EXPANSION);
+    stmt->setUInt8(0, uint8(sWorld->getIntConfig(WorldIntConfigs::CONFIG_EXPANSION)));
+    stmt->setUInt32(1, accountId);
+    LoginDatabase.Execute(stmt);
+
+    BotCreateSpec spec;
+    spec.alliance = alliance ? 1 : 0;
+    spec.level = level;
+    spec.cls = cls;
+    spec.role = role;
+    std::vector<PendingBotInit> pending;
+    uint32 guidLow = 0;
+    if (!CreateOneCharacter(accountId, &pending, &spec, &guidLow) || pending.empty())
+    {
+        AccountMgr::DeleteAccount(accountId);
+        return fail("Could not create the character (no race of that faction for the class?).");
+    }
+    CharacterDatabase.Wait();
+
+    // First login where the caller asked, not at the race's starting area.
+    uint32 const zoneId = sMapMgr->GetZoneId(mapId, x, y, z);
+    CharacterDatabase.DirectPExecute(
+        "UPDATE characters SET map = %u, zone = %u, position_x = %f, position_y = %f, position_z = %f, orientation = %f "
+        "WHERE guid = %u", mapId, zoneId, x, y, z, o, guidLow);
+
+    PendingBotInit const init = pending.front();
+    _testBotInits[init.guid] = init;
+    std::string error;
+    if (!BeginSpawnBot(init.guid, true, accountId, &error))
+        return fail("Created, but the login did not start: " + error);
+
+    if (report)
+    {
+        std::ostringstream ss;
+        ss << "Test bot on account " << username << " (GUID " << guidLow << ", level "
+           << uint32(level) << ") is logging in; it gets its gear and spec at login. "
+           << "See .playerbots testbot list.";
+        *report = ss.str();
+    }
+    return true;
+}
+
+bool PlayerbotMgr::LoginTestBot(std::string const& name, std::string* report)
+{
+    uint64 const guid = sObjectMgr->GetPlayerGUIDByName(name);
+    uint32 const accountId = guid ? sObjectMgr->GetPlayerAccountIdByGUID(guid) : 0;
+    if (!guid || !IsTestAccount(accountId))
+    {
+        if (report)
+            *report = "No test bot called " + name + ".";
+        return false;
+    }
+    std::string error;
+    if (!BeginSpawnBot(guid, true, accountId, &error))
+    {
+        if (report)
+            *report = error;
+        return false;
+    }
+    if (report)
+        *report = "Test bot " + name + " is logging in.";
+    return true;
+}
+
+bool PlayerbotMgr::DeleteTestBot(std::string const& name, std::string* report)
+{
+    uint64 const guid = sObjectMgr->GetPlayerGUIDByName(name);
+    uint32 const accountId = guid ? sObjectMgr->GetPlayerAccountIdByGUID(guid) : 0;
+    if (!guid || !IsTestAccount(accountId))
+    {
+        if (report)
+            *report = "No test bot called " + name + ".";
+        return false;
+    }
+    RemoveBot(guid);
+    _testBotInits.erase(guid);
+    std::string username;
+    AccountMgr::GetName(accountId, username);
+    AccountOpResult const res = AccountMgr::DeleteAccount(accountId);
+    if (report)
+        *report = res == AccountOpResult::AOR_OK
+            ? "Deleted test bot " + name + " and its account " + username + "."
+            : "Could not delete account " + username + " (error " + std::to_string(uint32(res)) + ").";
+    return res == AccountOpResult::AOR_OK;
+}
+
+void PlayerbotMgr::ListTestBots(std::vector<std::string>& lines) const
+{
+    QueryResult accounts = LoginDatabase.PQuery(
+        "SELECT id, username FROM account WHERE username LIKE '%s%%' ORDER BY id", GetTestAccountPrefix().c_str());
+    if (!accounts)
+        return;
+    do
+    {
+        uint32 const accountId = (*accounts)[0].GetUInt32();
+        std::string const username = (*accounts)[1].GetString();
+        QueryResult chars = CharacterDatabase.PQuery(
+            "SELECT guid, name, race, class, level, map, zone FROM characters WHERE account = %u", accountId);
+        if (!chars)
+        {
+            lines.push_back(username + ": no character");
+            continue;
+        }
+        do
+        {
+            Field* f = chars->Fetch();
+            uint64 const guid = MAKE_NEW_GUID(f[0].GetUInt32(), 0, HIGHGUID_PLAYER);
+            char const* race = GetRaceName(f[2].GetUInt8(), LOCALE_enUS);
+            char const* cls = GetClassName(f[3].GetUInt8(), LOCALE_enUS);
+            std::ostringstream ss;
+            ss << f[1].GetString() << " - level " << uint32(f[4].GetUInt8()) << ' ' << (race ? race : "?") << ' '
+               << (cls ? cls : "?") << ", map " << f[5].GetUInt16() << " zone " << f[6].GetUInt16() << ", "
+               << (_bots.count(guid) ? "online" : "offline") << " (" << username << ")";
+            lines.push_back(ss.str());
+        } while (chars->NextRow());
+    } while (accounts->NextRow());
 }
