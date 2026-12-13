@@ -315,7 +315,7 @@ void WorldSession::HandleCalendarAddEvent(WorldPacket& recvData)
     {
         // 5.4.8 sends the invitees (the creator included) in the bit-packed list read above, with each one's
         // status and moderation rank; nothing follows the description (the 3.3.5 trailing list is gone).
-        for (CalendarInvitePacketInfo const& info : calendarInviteList)
+        for (CalendarInvitePacketInfo& info : calendarInviteList)
         {
             CalendarInvite* invite = new CalendarInvite(sCalendarMgr->GetFreeInviteId(), calendarEvent->GetEventId(), uint64(info.Guid), guid, 946684800, CalendarInviteStatus(info.Status), CalendarModerationRank(info.ModerationRank), "");
             sCalendarMgr->AddInvite(calendarEvent, invite);
