@@ -438,6 +438,11 @@ void ScriptMgr::OnShutdownInitiate(ShutdownExitCode code, ShutdownMask mask)
     FOREACH_SCRIPT(WorldScript)->OnShutdownInitiate(code, mask);
 }
 
+void ScriptMgr::OnEncounterStateChange(Map* map, uint32 bossId, uint32 oldState, uint32 newState)
+{
+    FOREACH_SCRIPT(WorldScript)->OnEncounterStateChange(map, bossId, oldState, newState);
+}
+
 void ScriptMgr::OnShutdownCancel()
 {
     FOREACH_SCRIPT(WorldScript)->OnShutdownCancel();

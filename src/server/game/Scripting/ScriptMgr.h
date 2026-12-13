@@ -256,6 +256,11 @@ public:
 
     // Called when the world is actually shut down.
     virtual void OnShutdown() { }
+
+    // Called when an instance boss changes encounter state (EncounterState values: NOT_STARTED,
+    // IN_PROGRESS, FAIL, DONE, SPECIAL), after the change is applied. Not called while the saved
+    // state is being loaded.
+    virtual void OnEncounterStateChange(Map* /*instanceMap*/, uint32 /*bossId*/, uint32 /*oldState*/, uint32 /*newState*/) { }
 };
 
 class FormulaScript : public ScriptObject
@@ -932,6 +937,7 @@ public: /* Initialization */
     void OnGameEvent(bool start, uint16 eventId);
     void OnStartup();
     void OnShutdown();
+    void OnEncounterStateChange(Map* map, uint32 bossId, uint32 oldState, uint32 newState);
 
     /* FormulaScript */
     void OnHonorCalculation(float& honor, uint8 level, float multiplier);

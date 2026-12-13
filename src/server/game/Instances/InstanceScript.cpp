@@ -16,6 +16,7 @@
 #include "Pet.h"
 #include "Player.h"
 #include "ScenarioMgr.h"
+#include "ScriptMgr.h"
 #include "WorldSession.h"
 
 void InstanceScript::SaveToDB()
@@ -201,11 +202,14 @@ bool InstanceScript::SetBossState(uint32 id, EncounterState state)
                     if ((*i)->isWorldBoss() && (*i)->IsAlive())
                         return false;
 
+            EncounterState const oldState = bossInfo->state;
             bossInfo->state = state;
             SaveToDB();
 
             if (state == DONE)
                 OnChallengeBossDone(id);
+
+            sScriptMgr->OnEncounterStateChange(instance, id, uint32(oldState), uint32(state));
         }
 
         for (uint32 type = 0; type < MAX_DOOR_TYPES; ++type)
