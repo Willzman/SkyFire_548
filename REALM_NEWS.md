@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-12
 
+- Shamans: The Earthfury's five-piece bonus works again, so Healing Wave and Healing Surge sometimes give back mana.
 - Monks: Transcendence: Transfer works again. The spirit Transcendence leaves behind looks like you, and Transfer swaps you and the spirit.
 - About 2,000 kinds of creatures now stand on the right side: many Pandaria monsters that were friendly and couldn't be attacked are hostile again, faction leaders and officers are friendly only to their own side, and critters that attacked you are harmless. Bixy Buzzsaw now stands in the Krasarang Wilds with the Horde quest Bug Off!, and the illusion a rogue's Glyph of Decoy leaves behind now looks like the rogue to enemies too.
 - Quest givers, vendors, trainers and other service NPCs stay out of fights players start next to them (Nevin Twistwrench at the gnome start no longer battles the leper gnomes all day), and about 220 creatures no longer walk or wander into their enemies' camps.
