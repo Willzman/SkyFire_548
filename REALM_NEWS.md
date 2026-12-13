@@ -6,6 +6,11 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-13
+
+- Stable realm: the Farsight website has a new Remote page. Sign in with your own account to use the Auction House, take your mail, chat in guild chat and answer calendar invites without being in game. Your character stays where it is.
+- Calendar: events you create with invites are saved again, and the people you invite get their invites.
+
 ## 2026-12-12
 
 - Uldum: the Gobbles! ritual at Schnottz's Landing plays again, so the quest can be finished. In Black Temple, Angered Soul Fragments flicker in and out of sight and burst once when they reach you, instead of casting Anger over and over.

@@ -185,6 +185,22 @@ public:
 
     // .playerbots state: what the bot did on its last AI tick and why it may be idle.
     std::string DescribeState() const;
+
+    // Read-only summary for monitoring tools (mod-farsight's live feed). Call on the world thread.
+    struct StatusView
+    {
+        std::string lastStep;              // step of UpdateAI that ended the last tick
+        uint32 ticks = 0;
+        std::string role;                  // tank, healer, damage
+        std::string combatStrategies;      // as "co ?" lists them
+        std::string nonCombatStrategies;   // as "nc ?" lists them
+        bool quests = false, grind = false, stay = false, resting = false, follow = false;
+        bool travel = false;               // heading for a travel point
+        uint32 travelMap = 0;
+        float travelX = 0.0f, travelY = 0.0f, travelZ = 0.0f;
+        uint32 stillSec = 0;               // seconds standing in the same place
+    };
+    StatusView GetStatusView() const;
     // Units holding the bot on their threat list (who keeps it in combat): name,
     // entry, distance, whether they can reach it, their victim. "nobody" if none.
     std::string DescribeThreatHolders() const;

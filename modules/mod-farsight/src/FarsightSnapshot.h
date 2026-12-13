@@ -45,6 +45,15 @@ namespace Farsight
         bool vehicle = false;
         bool taxi = false;
         std::vector<std::pair<uint32_t, uint8_t>> quests; // quest id, status
+        // Bot AI state (mod-playerbots' read-only StatusView), when the player has a bot AI.
+        bool ai = false;
+        std::string aiStep, aiRole;
+        uint32_t aiTicks = 0, aiStillSec = 0;
+        std::vector<std::string> aiCombat, aiNonCombat; // enabled strategies
+        bool aiQuests = false, aiGrind = false, aiStay = false, aiResting = false, aiFollow = false;
+        bool aiTravel = false;
+        uint32_t aiTravelMap = 0;
+        float aiTravelX = 0, aiTravelY = 0, aiTravelZ = 0;
     };
 
     struct CreatureSnap

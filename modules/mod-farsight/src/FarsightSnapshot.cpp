@@ -82,6 +82,34 @@ namespace Farsight
             for (auto const& q : p.quests)
                 w.BeginArray().Value(q.first).Value(q.second).EndArray();
             w.EndArray();
+            if (p.ai)
+            {
+                // bot AI state (mod-playerbots): the last step of its AI tick, role, enabled strategies
+                w.Key("ai").BeginObject();
+                w.Key("step").Value(p.aiStep);
+                w.Key("role").Value(p.aiRole);
+                w.Key("ticks").Value(p.aiTicks);
+                w.Key("still_s").Value(p.aiStillSec);
+                w.Key("co").BeginArray();
+                for (std::string const& n : p.aiCombat)
+                    w.Value(n);
+                w.EndArray();
+                w.Key("nc").BeginArray();
+                for (std::string const& n : p.aiNonCombat)
+                    w.Value(n);
+                w.EndArray();
+                w.Key("quests").Value(p.aiQuests);
+                w.Key("grind").Value(p.aiGrind);
+                w.Key("stay").Value(p.aiStay);
+                w.Key("resting").Value(p.aiResting);
+                w.Key("follow").Value(p.aiFollow);
+                if (p.aiTravel)
+                    w.Key("travel").BeginArray().Value(p.aiTravelMap).Value(double(p.aiTravelX))
+                        .Value(double(p.aiTravelY)).Value(double(p.aiTravelZ)).EndArray();
+                else
+                    w.Key("travel").Null();
+                w.EndObject();
+            }
             w.EndObject();
         }
         w.EndArray();
