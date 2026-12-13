@@ -418,6 +418,26 @@ void ScriptMgr::OnUnknownPacketReceive(WorldSocket* socket, WorldPacket packet)
     FOREACH_SCRIPT(ServerScript)->OnUnknownPacketReceive(socket, packet);
 }
 
+bool ScriptMgr::OnRemoteAuctioneer(WorldSession* session, uint32& auctioneerSpawnId)
+{
+    ASSERT(session);
+
+    FOR_SCRIPTS_RET(ServerScript, itr, end, false)
+        if (itr->second->OnRemoteAuctioneer(session, auctioneerSpawnId))
+            return true;
+    return false;
+}
+
+bool ScriptMgr::OnRemoteMailbox(WorldSession* session)
+{
+    ASSERT(session);
+
+    FOR_SCRIPTS_RET(ServerScript, itr, end, false)
+        if (itr->second->OnRemoteMailbox(session))
+            return true;
+    return false;
+}
+
 void ScriptMgr::OnOpenStateChange(bool open)
 {
     FOREACH_SCRIPT(WorldScript)->OnOpenStateChange(open);

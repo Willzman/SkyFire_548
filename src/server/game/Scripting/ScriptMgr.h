@@ -222,6 +222,15 @@ public:
     // Called when an invalid (unknown opcode) packet is received by a client. The packet is a reference to the orignal
     // packet; not a copy. This allows you to actually handle unknown packets (for whatever purpose).
     virtual void OnUnknownPacketReceive(WorldSocket* /*socket*/, WorldPacket& /*packet*/) { }
+
+    // Remote sessions (e.g. mod-farsight-remote): called only when the player is not at an auctioneer.
+    // Return true and set auctioneerSpawnId to a creature spawn (DB guid) with the auctioneer flag to let
+    // this session use that auctioneer's auction house from where it stands. The player is not moved.
+    virtual bool OnRemoteAuctioneer(WorldSession* /*session*/, uint32& /*auctioneerSpawnId*/) { return false; }
+
+    // Remote sessions: called only when the player is not at a mailbox. Return true to let this session
+    // list its mail and take items/money from auction house mail (never send or return mail).
+    virtual bool OnRemoteMailbox(WorldSession* /*session*/) { return false; }
 };
 
 class WorldScript : public ScriptObject
@@ -926,6 +935,8 @@ public: /* Initialization */
     void OnPacketReceive(WorldSocket* socket, WorldPacket packet);
     void OnPacketSend(WorldSocket* socket, WorldPacket packet);
     void OnUnknownPacketReceive(WorldSocket* socket, WorldPacket packet);
+    bool OnRemoteAuctioneer(WorldSession* session, uint32& auctioneerSpawnId);
+    bool OnRemoteMailbox(WorldSession* session);
 
     /* WorldScript */
     void OnOpenStateChange(bool open);

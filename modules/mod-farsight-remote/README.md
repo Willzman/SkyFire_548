@@ -1,0 +1,41 @@
+# mod-farsight-remote
+
+Lets [Farsight](https://github.com/Willzman/Farsight) remote sessions use the Auction House and collect
+auction house mail without standing at an auctioneer or a mailbox. Characters are never moved or
+teleported, and the module writes to no database itself: the core's own AH and mail handlers do the work.
+
+## How a session becomes a remote session
+
+All of these must hold:
+- the connection comes from `FarsightRemote.AllowedAddress` (loopback only: the headless client runs on
+  the server);
+- `CMSG_AUTH_SESSION` carries HMAC-SHA1(`FarsightRemote.Secret`, auth digest ‖ account name) in the 20
+  bytes the core reads and ignores. The digest is bound to the connection's server seed and session key;
+- the account is not a bot account (`FarsightRemote.BotAccountPrefixes`) and has no GM level.
+
+The character must also be in the world, alive and out of combat.
+
+## What a remote session may do
+
+- Auction House (`ServerScript::OnRemoteAuctioneer`): every AH request uses the auction house of the
+  auctioneer spawn configured for the character's faction (`FarsightRemote.AuctioneerAlliance` /
+  `AuctioneerHorde`). Auctions created remotely are stored with that spawn, so they load normally.
+- Mail (`ServerScript::OnRemoteMailbox`): list mail, and mark read or take items/money from **auction
+  house mail only**. Sending, returning and other mail stay mailbox-only.
+
+Who may start a remote session, and on which realm, is decided by Farsight's backend (real players on
+their own accounts on Stable; test player accounts on Development).
+
+## Core changes
+
+- `ScriptMgr`: `ServerScript::OnRemoteAuctioneer` and `OnRemoteMailbox`.
+- `AuctionHouseHandler.cpp`: the auctioneer check goes through `WorldSession::GetAuctioneerFaction`,
+  which asks the hook only when no auctioneer is in reach.
+- `MailHandler.cpp`: list / mark read / take item / take money ask the hook only when no mailbox is in
+  reach (auction mail only, except the list).
+
+## Setup
+
+Copy `conf/farsight_remote.conf.dist` to `farsight_remote.conf` next to `worldserver.conf`, set
+`FarsightRemote.Enable = 1` and a secret (`openssl rand -hex 32`), make the file readable only by the
+server's user, and give Farsight the same secret.
