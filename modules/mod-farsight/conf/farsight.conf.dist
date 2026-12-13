@@ -1,0 +1,101 @@
+###############################################################################
+# mod-farsight configuration
+#
+# Read-only live world feed for the Farsight viewer
+# (https://github.com/Willzman/Farsight). Copy to farsight.conf next to
+# worldserver.conf. The module never writes to any database or game object.
+###############################################################################
+
+[worldserver]
+
+#    Farsight.Enable
+#        Description: Turn the module on. It also needs a non-empty Farsight.Token.
+#        Default:     0 - (Off)
+#                     1 - (On)
+
+Farsight.Enable = 0
+
+#    Farsight.BindIP
+#        Description: Address the HTTP/WebSocket endpoint listens on. Only loopback
+#                     addresses are accepted (the module refuses anything else).
+#        Default:     "127.0.0.1"
+
+Farsight.BindIP = "127.0.0.1"
+
+#    Farsight.Port
+#        Description: TCP port. Use a different one per realm on the same host.
+#        Default:     8095  (Development realm; the Stable realm uses 8096)
+
+Farsight.Port = 8095
+
+#    Farsight.Token
+#        Description: Bearer token every request must send
+#                     ("Authorization: Bearer <token>"). Empty = module stays off.
+#                     Keep it out of git; the Farsight backend has the same value.
+#        Default:     ""
+
+Farsight.Token = ""
+
+#    Farsight.SnapshotIntervalMs
+#        Description: Milliseconds between snapshots (200 - 60000).
+#        Default:     1000
+
+Farsight.SnapshotIntervalMs = 1000
+
+#    Farsight.CreatureRadius
+#        Description: Creatures within this many yards of any player are included
+#                     in the snapshot (0 = none, max 200).
+#        Default:     60
+
+Farsight.CreatureRadius = 60
+
+#    Farsight.MaxCreatures
+#        Description: Most creatures in one snapshot; the rest are left out and the
+#                     snapshot says "creatures_truncated": true.
+#        Default:     300
+
+Farsight.MaxCreatures = 300
+
+#    Farsight.EventBufferSize
+#        Description: Events kept in memory so a client can catch up with
+#                     GET /v1/events?since=<seq> after a short disconnect.
+#        Default:     10000
+
+Farsight.EventBufferSize = 10000
+
+#    Farsight.BudgetMsPerTick
+#        Description: Average time (ms) the module may add to each world tick,
+#                     measured over 10 s. Over budget it halves its snapshot rate
+#                     and shrinks the creature radius (twice), then switches itself
+#                     off and logs why. ".reload config" turns it back on.
+#        Default:     1.0
+
+Farsight.BudgetMsPerTick = 1.0
+
+#    Farsight.MaxClients
+#        Description: Most simultaneous HTTP/WebSocket connections.
+#        Default:     8
+
+Farsight.MaxClients = 8
+
+#    Farsight.SpellCastEvents
+#        Description: Emit a "spell_cast" event for every player spell cast.
+#                     High volume; meant for short tests only.
+#        Default:     0
+
+Farsight.SpellCastEvents = 0
+
+#    Farsight.BotAccountPrefixes
+#        Description: Comma-separated account-name prefixes whose characters are
+#                     flagged as bots (playerbots' Playerbots.RandomBots.AccountPrefix
+#                     and the AH bot account). Sessions a module marks as bots are
+#                     flagged too.
+#        Default:     "RNDBOT,AHBOT"
+
+Farsight.BotAccountPrefixes = "RNDBOT,AHBOT"
+
+#    Farsight.TesterBotAccountPrefix
+#        Description: Account-name prefix of playerbots' tester bots.
+#        Default:     "RNDBOTTEST"
+
+Farsight.TesterBotAccountPrefix = "RNDBOTTEST"
