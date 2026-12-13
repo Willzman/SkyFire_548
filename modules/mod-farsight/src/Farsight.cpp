@@ -15,6 +15,7 @@
 #include "Group.h"
 #include "Log.h"
 #include "Map.h"
+#include "PathGenerator.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "QuestDef.h"
@@ -33,6 +34,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdlib>
 #include <list>
 #include <sstream>
 #include <unordered_set>
@@ -116,7 +119,8 @@ namespace Farsight
 
     Core::Core() : _http(HttpServer::Callbacks{
         [this] { return HealthJson(); },
-        [this](uint64_t since, size_t limit) { return EventsJson(since, limit); } })
+        [this](uint64_t since, size_t limit) { return EventsJson(since, limit); },
+        [this](std::string_view query) { return PathJson(query); } })
     {
         _revision = _HASH;
         _branch = _BRANCH;
@@ -261,10 +265,118 @@ namespace Farsight
         Emit("farsight_disabled", [&r](JsonWriter& w) { w.Key("reason").Value(r); });
     }
 
+    // ------------------------------------------------------------------ path queries (read-only)
+    namespace
+    {
+        bool PathParam(std::string_view query, std::string_view name, float& out)
+        {
+            size_t pos = 0;
+            while (pos <= query.size())
+            {
+                size_t const amp = query.find('&', pos);
+                std::string_view const kv = query.substr(pos, amp == std::string_view::npos ? std::string_view::npos : amp - pos);
+                size_t const eq = kv.find('=');
+                if (eq != std::string_view::npos && kv.substr(0, eq) == name)
+                {
+                    std::string const v(kv.substr(eq + 1));
+                    char* end = nullptr;
+                    out = std::strtof(v.c_str(), &end);
+                    return !v.empty() && end && *end == '\0' && std::isfinite(out);
+                }
+                if (amp == std::string_view::npos)
+                    break;
+                pos = amp + 1;
+            }
+            return false;
+        }
+    }
+
+    std::pair<int, std::string> Core::PathJson(std::string_view query)
+    {
+        if (!Active())
+            return { 503, R"({"error":"mod-farsight is not active"})" };
+        auto job = std::make_shared<PathJob>();
+        float g = 0;
+        if (!PathParam(query, "guid", g) || g < 1 || g > 4294967295.0f
+            || !PathParam(query, "x", job->x) || !PathParam(query, "y", job->y) || !PathParam(query, "z", job->z))
+            return { 400, R"j({"error":"need guid (character low guid), x, y, z; optional sx, sy, sz (start)"})j" };
+        job->guid = uint32(g);
+        job->hasSrc = PathParam(query, "sx", job->sx) && PathParam(query, "sy", job->sy) && PathParam(query, "sz", job->sz);
+        std::future<std::pair<int, std::string>> result = job->done.get_future();
+        {
+            std::lock_guard<std::mutex> guard(_pathLock);
+            if (_pathJobs.size() >= 8)
+                return { 429, R"({"error":"too many path queries waiting"})" };
+            _pathJobs.push_back(job);
+        }
+        if (result.wait_for(std::chrono::milliseconds(1500)) != std::future_status::ready)
+            return { 504, R"({"error":"the world thread did not answer in time"})" };
+        try
+        {
+            return result.get();
+        }
+        catch (std::future_error const&)
+        {
+            return { 503, R"({"error":"shutting down"})" };
+        }
+    }
+
+    // World thread, while maps are idle: PathGenerator uses the character's own map, phase and navmesh query.
+    void Core::RunPathJobs()
+    {
+        std::deque<std::shared_ptr<PathJob>> jobs;
+        {
+            std::lock_guard<std::mutex> guard(_pathLock);
+            jobs.swap(_pathJobs);
+        }
+        for (std::shared_ptr<PathJob> const& job : jobs)
+        {
+            Player* player = ObjectAccessor::FindPlayer(MAKE_NEW_GUID(job->guid, 0, HIGHGUID_PLAYER));
+            if (!player || !player->IsInWorld())
+            {
+                job->done.set_value({ 404, R"({"error":"character not online"})" });
+                continue;
+            }
+            PathGenerator path(player);
+            bool const ok = job->hasSrc
+                ? path.CalculatePath(job->sx, job->sy, job->sz, job->x, job->y, job->z, false)
+                : path.CalculatePath(job->x, job->y, job->z, false);
+            std::string out;
+            out.reserve(1024);
+            JsonWriter w(out);
+            w.BeginObject();
+            w.Key("ok").Value(ok);
+            w.Key("map").Value(player->GetMapId());
+            uint32 const type = uint32(path.GetPathType());
+            w.Key("type").Value(type);
+            w.Key("type_names").BeginArray();
+            static char const* const names[] = { "normal", "shortcut", "incomplete", "nopath", "not_using_path", "short" };
+            for (uint32 i = 0; i < 6; ++i)
+                if (type & (1u << i))
+                    w.Value(names[i]);
+            w.EndArray();
+            float length = 0.0f;
+            Movement::PointsArray const& pts = path.GetPath();
+            w.Key("points").BeginArray();
+            for (size_t i = 0; i < pts.size(); ++i)
+            {
+                if (i)
+                    length += (pts[i] - pts[i - 1]).length();
+                w.BeginArray().Value(double(pts[i].x)).Value(double(pts[i].y)).Value(double(pts[i].z)).EndArray();
+            }
+            w.EndArray();
+            w.Key("length").Value(double(length), 1);
+            w.EndObject();
+            job->done.set_value({ 200, std::move(out) });
+        }
+    }
+
     void Core::Update(uint32 diff)
     {
         if (!Active())
             return;
+
+        RunPathJobs();
 
         uint64 const hookNs = _hookNs.exchange(0, std::memory_order_relaxed);
         uint64 collectNs = 0;
