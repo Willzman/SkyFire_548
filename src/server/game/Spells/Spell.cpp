@@ -2705,6 +2705,17 @@ void Spell::DoAllEffectOnTarget(TargetInfo* target)
 
     SpellMissInfo missInfo = target->missCondition;
 
+    // Combat log listeners (mod-farsight): misses chosen at target selection reach clients only in SMSG_SPELL_GO
+    if (missInfo != SPELL_MISS_NONE)
+    {
+        CombatLogEntry entry;
+        entry.kind = CombatLogEntry::MISS;
+        entry.spellId = m_spellInfo->Id;
+        entry.schoolMask = m_spellInfo->GetSchoolMask();
+        entry.missInfo = uint32(missInfo);
+        sScriptMgr->OnCombatLog(caster, unit, entry);
+    }
+
     // Need init unitTarget by default unit (can changed in code on reflect)
     // Or on missInfo != SPELL_MISS_NONE unitTarget undefined (but need in trigger subsystem)
     unitTarget = unit;
