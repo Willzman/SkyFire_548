@@ -9,6 +9,7 @@ merged: what players will notice, not how it was done.
 ## 2026-12-11
 
 - Krasarang Wilds: the Lion's Landing soldiers no longer hang in the sky or stand under the ground before the base is built, and once you have done Lion's Landing its officers, trainers and quarry crew are there to see.
+- Twilight Highlands and Burning Steppes: no more doubled NPCs and objects, and quest-stage NPCs (the Highbank assault, Krazzworks attack, Dragonmaw revolution and others) only appear once you reach that part of the story.
 
 ## 2026-12-10
 
