@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-12
+
+- All over the world: about 960 extra creatures that stood on top of each other or crowded a spot are gone (Pandaria's swarms of egg-drinkers, shaghorns, swarmers and villagers above all), and 50 pairs of guards and mobs that walked the same patrol inside each other now walk side by side. Sunken Temple is back to its Cataclysm layout: the old upper-ring trolls, oozes and maggots are gone. Stormstout Brewery is less packed (about half the party hozen), with still enough of them to call out Ook-Ook.
+
 ## 2026-12-11
 
 - Krasarang Wilds: the Lion's Landing soldiers no longer hang in the sky or stand under the ground before the base is built, and once you have done Lion's Landing its officers, trainers and quarry crew are there to see.
