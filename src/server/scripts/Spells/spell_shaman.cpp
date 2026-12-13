@@ -1651,18 +1651,37 @@ public:
 
         bool Validate(SpellInfo const* /*spellInfo*/) OVERRIDE
         {
-            if (!sSpellMgr->GetSpellInfo(SPELL_SHAMAN_ITEM_LIGHTNING_SHIELD_DAMAGE))
+            if (!sSpellMgr->GetSpellInfo(SPELL_SHAMAN_ITEM_MANA_SURGE))
                 return false;
             return true;
         }
 
+        // "Gain Mana equal to 35% of the base cost of the spell" (Healing Wave or Healing Surge).
+        // The old SpellInfo::CalcPowerCost() is gone, so the base mana cost is read from SpellPower.dbc.
         void OnProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
         {
             PreventDefaultAction();
-            //int32 mana = eventInfo.GetDamageInfo()->GetSpellInfo()->CalcPowerCost(GetTarget(), SpellSchoolMask(eventInfo.GetDamageInfo()->GetSchoolMask()));
-            //mana = int32(CalculatePct(mana, 35));
 
-            //GetTarget()->CastCustomSpell(SPELL_SHAMAN_ITEM_MANA_SURGE, SPELLVALUE_BASE_POINT0, mana, GetTarget(), true, NULL, aurEff);
+            SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
+            if (!spellInfo)
+                return;
+
+            Unit* shaman = GetTarget();
+            int32 baseCost = 0;
+            for (uint32 i = 0; i < sSpellPowerStore.GetNumRows(); ++i)
+            {
+                SpellPowerEntry const* spellPower = sSpellPowerStore.LookupEntry(i);
+                if (!spellPower || spellPower->spellId != spellInfo->Id || spellPower->powerType != POWER_MANA)
+                    continue;
+
+                baseCost = spellPower->manaCost ? int32(spellPower->manaCost)
+                    : int32(shaman->GetCreateMana() * spellPower->ManaCostPercentageFloat / 100.0f);
+                break;
+            }
+
+            int32 mana = CalculatePct(baseCost, 35);
+            if (mana > 0)
+                shaman->CastCustomSpell(SPELL_SHAMAN_ITEM_MANA_SURGE, SPELLVALUE_BASE_POINT0, mana, shaman, true, NULL, aurEff);
         }
 
         void Register() OVERRIDE
