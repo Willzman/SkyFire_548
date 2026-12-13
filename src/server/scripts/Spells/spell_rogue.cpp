@@ -913,6 +913,11 @@ public:
             if (!decoy || !decoy->IsSummon() || decoy->ToTempSummon()->GetSummonerGUID() != rogue->GetGUID())
                 return;
 
+            // The illusion looks like the rogue, so it takes the rogue's faction (the template's 35 is
+            // friendly to everyone and gave it away). It never fights.
+            decoy->setFaction(rogue->getFaction());
+            decoy->SetReactState(REACT_PASSIVE);
+
             rogue->CastSpell(decoy, SPELL_ROGUE_CLONE_ME, true);
             rogue->CastSpell(decoy, SPELL_ROGUE_COPY_WEAPON, true);
         }
