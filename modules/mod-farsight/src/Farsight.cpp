@@ -299,7 +299,7 @@ namespace Farsight
         float g = 0;
         if (!PathParam(query, "guid", g) || g < 1 || g > 4294967295.0f
             || !PathParam(query, "x", job->x) || !PathParam(query, "y", job->y) || !PathParam(query, "z", job->z))
-            return { 400, R"({"error":"need guid (character low guid), x, y, z; optional sx, sy, sz (start)"})" };
+            return { 400, R"j({"error":"need guid (character low guid), x, y, z; optional sx, sy, sz (start)"})j" };
         job->guid = uint32(g);
         job->hasSrc = PathParam(query, "sx", job->sx) && PathParam(query, "sy", job->sy) && PathParam(query, "sz", job->sz);
         std::future<std::pair<int, std::string>> result = job->done.get_future();
