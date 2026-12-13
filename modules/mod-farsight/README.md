@@ -31,6 +31,9 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8095/v1/health
 | `/v1/snapshot` | the latest snapshot (503 until the first one) |
 | `/v1/events?since=<seq>&limit=<n>` | events with `seq > since` (default limit 1000, max 5000); `gap: true` if some were already dropped |
 | `/v1/stream` | WebSocket: the latest snapshot on connect, then every snapshot and event as it happens |
+| `/v1/path?guid=<character low guid>&x=&y=&z=[&sx=&sy=&sz=]` | a navmesh path for an online character, from where it stands (or from `sx,sy,sz`) to `x,y,z`: `{ok, map, type, type_names, points: [[x,y,z],...], length}`. Computed by the server's `PathGenerator` on the world thread while maps are idle (the HTTP thread waits up to 1.5 s; at most 8 queries waiting). At most 74 points, about 300 yards. Read-only: nothing moves |
+
+Bots' players in the snapshot carry an `ai` object (mod-playerbots' `PlayerbotAI::GetStatusView()`, when mod-playerbots is in the build): `step`, `role`, `ticks`, `still_s`, enabled `co`/`nc` strategies, `quests`/`grind`/`stay`/`resting`/`follow`, `travel` (`[map, x, y, z]` or null).
 
 Every message has `"v": 1` and `"kind"` (`snapshot`, `event`, `health`). Events have a global
 `seq`, `t` (ms since the epoch), `realm` and `type`:
