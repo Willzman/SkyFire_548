@@ -1458,194 +1458,121 @@ class spell_monk_healing_sphere : public SpellScriptLoader
     }
 };
 */
-/*######
-## npc_transcendence_spirit -- 54569
-######*/
-/*
-enum TranscendenceSpiritSpells
+// Transcendence (ported from Legends of Azeroth Pandaria 5.4.8, GPL v2). Upstream's version used
+// a Player::GetTransSpirit() that no longer exists and was commented out, so the spirit was a bare
+// summon and Transcendence: Transfer (a dummy spell) did nothing.
+enum TranscendenceSpells
 {
-    SPELL_SPAWN_TRANS = 102141,
-    SPELL_INITIALIZE_IMAGES = 102284,
-    SPELL_CLONE_CASTER = 119051,
-    SPELL_VISUAL_SPIRIT = 119053,
-    SPELL_MEDITATE = 124416,
-    SPELL_ROOT_FOR_EVER = 31366
+    NPC_TRANSCENDENCE_SPIRIT                = 54569,
+    SPELL_TRANSCENDENCE_CLONE_TARGET        = 119051,
+    SPELL_TRANSCENDENCE_CLONE_TRIGGER       = 119052,
+    SPELL_TRANSCENDENCE_CLONE_VISUAL        = 119053,
 };
 
-enum transcendenceActions
-{
-    ACTION_TELEPORT = 1
-};
-
-class npc_transcendence_spirit : public CreatureScript
-{
-    public:
-    npc_transcendence_spirit() : CreatureScript("npc_transcendence_spirit")
-    { }
-
-    struct npc_transcendence_spiritAI : public ScriptedAI
-    {
-        npc_transcendence_spiritAI(Creature* c) : ScriptedAI(c)
-        {
-            me->SetReactState(REACT_PASSIVE);
-        }
-
-        void JustDied(Unit* who) override
-        {
-            if (me->GetOwner() && me->GetOwner()->GetTypeId() == TYPEID_PLAYER)
-                me->GetOwner()->ToPlayer()->SetTransSpirit(NULL);
-        }
-
-        void EnterCombat(Unit* /*who*) override
-        { }
-        void AttackStart(Unit* /*who*) override
-        { }
-
-        void Reset() override
-        {
-            if (!me->HasAura(SPELL_MEDITATE))
-                me->AddAura(SPELL_MEDITATE, me);
-        }
-
-        void CorpseRemoved(uint32& /*respawnDelay*) override
-        {
-            if (me->GetOwner() && me->GetOwner()->GetTypeId() == TYPEID_PLAYER)
-                me->GetOwner()->ToPlayer()->SetTransSpirit(NULL);
-        }
-
-        void IsSummonedBy(Unit* owner) override
-        {
-            if (owner && owner->GetTypeId() == TYPEID_PLAYER)
-            {
-                owner->ToPlayer()->SetTransSpirit(me);
-            }
-            else
-                me->DespawnOrUnsummon();
-        }
-    };
-
-    CreatureAI* GetAI(Creature *creature) const
-    {
-        return new npc_transcendence_spiritAI(creature);
-    }
-};
-
-// 102141 - Transcendence
+// 101643 - Transcendence
 class spell_monk_transcendence : public SpellScriptLoader
 {
     public:
-    spell_monk_transcendence() : SpellScriptLoader("spell_monk_transcendence")
-    { }
+    spell_monk_transcendence() : SpellScriptLoader("spell_monk_transcendence") { }
 
     class spell_monk_transcendence_SpellScript : public SpellScript
     {
         PrepareSpellScript(spell_monk_transcendence_SpellScript);
 
-        void Despawn()
+        // Only one spirit at a time.
+        void RemoveOldSpirit()
         {
-            if (Player* player = GetCaster()->ToPlayer())
-                if (Creature* spirit = player->GetTransSpirit())
-                    spirit->DespawnOrUnsummon();
+            std::list<TempSummon*> spirits;
+            GetCaster()->GetSummons(spirits, NPC_TRANSCENDENCE_SPIRIT);
+            for (TempSummon* spirit : spirits)
+                spirit->UnSummon();
         }
 
-        void Visualize()
+        // The triggered summon (102141) is in place by now: make it look like the monk.
+        void HandleCast()
         {
-            if (Player* player = GetCaster()->ToPlayer())
-            {
-                if (Creature* spirit = player->GetTransSpirit())
-                {
-                    player->CastSpell(spirit, SPELL_CLONE_CASTER);
-                    spirit->AddAura(SPELL_VISUAL_SPIRIT, spirit);
-                    spirit->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NON_ATTACKABLE);
-                    spirit->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_ATTACKABLE_1);
-                    spirit->CastSpell(spirit, SPELL_MEDITATE);
-                    spirit->AddAura(SPELL_ROOT_FOR_EVER, spirit);
-                }
-            }
+            Unit* caster = GetCaster();
+            std::list<TempSummon*> spirits;
+            caster->GetSummons(spirits, NPC_TRANSCENDENCE_SPIRIT);
+            if (spirits.empty())
+                return;
+
+            TempSummon* spirit = spirits.back();
+            spirit->SetUInt64Value(UNIT_FIELD_DEMON_CREATOR, caster->GetGUID());
+            spirit->SetUInt64Value(UNIT_FIELD_CREATED_BY, caster->GetGUID());
+            spirit->SetReactState(REACT_PASSIVE);
+            caster->CastSpell(spirit, SPELL_TRANSCENDENCE_CLONE_TARGET, true);
+            spirit->CastSpell(spirit, SPELL_TRANSCENDENCE_CLONE_TRIGGER, true);
+            spirit->CastSpell(spirit, SPELL_TRANSCENDENCE_CLONE_VISUAL, true);
         }
 
-        void Register()
+        void Register() OVERRIDE
         {
-            BeforeCast += SpellCastFn(spell_monk_transcendence_SpellScript::Despawn);
-            AfterCast += SpellCastFn(spell_monk_transcendence_SpellScript::Visualize);
+            BeforeCast += SpellCastFn(spell_monk_transcendence_SpellScript::RemoveOldSpirit);
+            AfterCast += SpellCastFn(spell_monk_transcendence_SpellScript::HandleCast);
         }
     };
 
-    SpellScript* GetSpellScript() const
+    SpellScript* GetSpellScript() const OVERRIDE
     {
         return new spell_monk_transcendence_SpellScript();
     }
 };
 
-// 119996 - Transcendence Transfer
+// 119996 - Transcendence: Transfer
 class spell_monk_transcendence_transfer : public SpellScriptLoader
 {
     public:
-    spell_monk_transcendence_transfer() : SpellScriptLoader("spell_monk_transcendence_transfer")
-    { }
+    spell_monk_transcendence_transfer() : SpellScriptLoader("spell_monk_transcendence_transfer") { }
 
     class spell_monk_transcendence_transfer_SpellScript : public SpellScript
     {
         PrepareSpellScript(spell_monk_transcendence_transfer_SpellScript);
 
+        TempSummon* GetSpirit()
+        {
+            std::list<TempSummon*> spirits;
+            GetCaster()->GetSummons(spirits, NPC_TRANSCENDENCE_SPIRIT);
+            return spirits.empty() ? NULL : spirits.back();
+        }
+
         SpellCastResult CheckCast()
         {
-            if (GetCaster() && GetCaster()->ToPlayer())
-            {
-                Player* player = GetCaster()->ToPlayer();
-                if (Creature* spirit = player->GetTransSpirit())
-                {
-                    float distance = 40.0f;
-
-                    if (player->GetExactDist2d(spirit->GetPositionX(), spirit->GetPositionY()) <= distance)
-                        return SpellCastResult::SPELL_CAST_OK;
-                    else if (player->GetExactDist2d(spirit->GetPositionX(), spirit->GetPositionY()) >= distance)
-                        return SPELL_FAILED_OUT_OF_RANGE;
-                }
-                else
-                    return SPELL_FAILED_NO_PET;
-            }
-
-            return SPELL_FAILED_DONT_REPORT;
+            TempSummon* spirit = GetSpirit();
+            if (!spirit)
+                return SpellCastResult::SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
+            if (GetCaster()->GetDistance(spirit) > 40.0f)
+                return SpellCastResult::SPELL_FAILED_OUT_OF_RANGE;
+            return SpellCastResult::SPELL_CAST_OK;
         }
 
-        void Cast()
+        // Body and spirit swap places.
+        void HandleCast()
         {
-            if (GetCaster() && GetCaster()->ToPlayer())
-            {
-                Player* player = GetCaster()->ToPlayer();
+            TempSummon* spirit = GetSpirit();
+            if (!spirit)
+                return;
 
-                if (Creature* spirit = player->GetTransSpirit())
-                {
-                    float distance = 40.0f;
-                    if (player->GetExactDist2d(spirit->GetPositionX(), spirit->GetPositionY()) <= distance)
-                    {
-                        float petX, petY, petZ;
-                        uint32 petMapId;
-                        spirit->GetPosition(petX, petY, petZ);
-                        petMapId = spirit->GetMapId();
-
-                        spirit->DespawnOrUnsummon();
-                        player->TeleportTo(petMapId, petX, petY, petZ, 0.0f);
-                        player->CastSpell(player, SPELL_SPAWN_TRANS);
-                    }
-                }
-            }
+            Unit* caster = GetCaster();
+            Position casterPos, spiritPos;
+            caster->GetPosition(&casterPos);
+            spirit->GetPosition(&spiritPos);
+            caster->NearTeleportTo(spiritPos.GetPositionX(), spiritPos.GetPositionY(), spiritPos.GetPositionZ(), spiritPos.GetOrientation(), true);
+            spirit->NearTeleportTo(casterPos.GetPositionX(), casterPos.GetPositionY(), casterPos.GetPositionZ(), casterPos.GetOrientation());
         }
 
-        void Register()
+        void Register() OVERRIDE
         {
-            OnCast += SpellCastFn(spell_monk_transcendence_transfer_SpellScript::Cast);
             OnCheckCast += SpellCheckCastFn(spell_monk_transcendence_transfer_SpellScript::CheckCast);
+            OnCast += SpellCastFn(spell_monk_transcendence_transfer_SpellScript::HandleCast);
         }
     };
 
-    SpellScript* GetSpellScript() const
+    SpellScript* GetSpellScript() const OVERRIDE
     {
         return new spell_monk_transcendence_transfer_SpellScript();
     }
 };
-*/
 
 
 
@@ -6434,9 +6361,8 @@ void AddSC_monk_spell_scripts()
 
     //new spell_monk_fists_of_fury_stun();
     new spell_monk_grapple_weapon();
-    //new npc_transcendence_spirit();
-    //new spell_monk_transcendence();
-    //new spell_monk_transcendence_transfer();
+    new spell_monk_transcendence();
+    new spell_monk_transcendence_transfer();
     new spell_monk_serpents_zeal();
     new spell_monk_diffuse_magic();
     new spell_monk_guard();
