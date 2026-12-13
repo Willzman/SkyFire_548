@@ -843,6 +843,33 @@ bool PlayerbotAI::IsTravelArrived(float tol) const
     return (dx * dx + dy * dy) <= (tol * tol);
 }
 
+PlayerbotAI::StatusView PlayerbotAI::GetStatusView() const
+{
+    StatusView v;
+    v.lastStep = _lastStep;
+    v.ticks = _ticks;
+    switch (GetCombatRole())
+    {
+        case CombatRole::Tank: v.role = "tank"; break;
+        case CombatRole::Healer: v.role = "healer"; break;
+        default: v.role = "damage"; break;
+    }
+    v.combatStrategies = FormatStrategies(true);
+    v.nonCombatStrategies = FormatStrategies(false);
+    v.quests = _quests;
+    v.grind = _grind;
+    v.stay = _stay;
+    v.resting = _resting;
+    v.follow = _bot && ShouldFollowPublic();
+    v.travel = _travel.active;
+    v.travelMap = _travel.mapId;
+    v.travelX = _travel.x;
+    v.travelY = _travel.y;
+    v.travelZ = _travel.z;
+    v.stillSec = _stillMs / IN_MILLISECONDS;
+    return v;
+}
+
 std::string PlayerbotAI::DescribeState() const
 {
     if (!_bot)
