@@ -8,7 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-13
 
-- New on the Farsight website (Remote page): sign in with your own account to use the Auction House, take your mail, chat in guild chat and answer calendar invites without being in game. Your character stays where it is.
+- Stable realm: the Farsight website has a new Remote page. Sign in with your own account to use the Auction House, take your mail, chat in guild chat and answer calendar invites without being in game. Your character stays where it is.
 - Calendar: events you create with invites are saved again, and the people you invite get their invites.
 
 ## 2026-12-12
