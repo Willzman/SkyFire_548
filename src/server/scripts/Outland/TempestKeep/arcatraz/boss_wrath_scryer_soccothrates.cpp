@@ -54,6 +54,7 @@ enum Spells
 {
     SPELL_FEL_IMMOLATION = 36051,
     SPELL_FELFIRE_SHOCK  = 35759,
+    SPELL_FELFIRE_SHOCK_H = 39006, // heroic (upstream SkyFire)
     SPELL_FELFIRE        = 35769,
 };
 
@@ -283,9 +284,9 @@ class boss_wrath_scryer_soccothrates : public CreatureScript
                             break;
                         case EVENT_FELFIRE_SHOCK:
                             if (Unit* target = SelectTarget(SELECT_TARGET_RANDOM, 0, NonTankTargetSelector(me)))
-                                DoCast(target, SPELL_FELFIRE_SHOCK);
+                                DoCast(target, IsHeroic() ? SPELL_FELFIRE_SHOCK_H : SPELL_FELFIRE_SHOCK);
                             else if (Unit* target = me->GetVictim())
-                                DoCast(target, SPELL_FELFIRE_SHOCK);
+                                DoCast(target, IsHeroic() ? SPELL_FELFIRE_SHOCK_H : SPELL_FELFIRE_SHOCK);
 
                             events.ScheduleEvent(EVENT_FELFIRE_SHOCK, urand(6 * IN_MILLISECONDS, 15 * IN_MILLISECONDS));
                             break;

@@ -972,6 +972,20 @@ bool Creature::isCanTrainingAndResetTalentsOf(Player* player) const
         && player->getClass() == GetCreatureTemplate()->trainer_class;
 }
 
+std::set<uint64> Creature::GetTapList() const
+{
+    std::set<uint64> recipients;
+    if (m_lootRecipient)
+        recipients.insert(m_lootRecipient);
+    // Use the group recorded on the creature, not the owner's current group.
+    // This also works while the original tapping player is disconnected.
+    if (Group const* group = GetLootRecipientGroup())
+        for (Group::MemberSlot const& member : group->GetMemberSlots())
+            if (member.guid)
+                recipients.insert(member.guid);
+    return recipients;
+}
+
 Player* Creature::GetLootRecipient() const
 {
     if (!m_lootRecipient)
@@ -2792,7 +2806,7 @@ void Creature::UpdateMovementFlags()
 
     if (CanFly() && !IsFalling())
     {
-        float ground = GetMap()->GetHeight(GetPositionX(), GetPositionY(), GetPositionZMinusOffset());
+        float ground = GetMap()->GetHeight(GetPositionX(), GetPositionY(), GetPositionZMinusOffset(), true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
         bool isInAir = (G3D::fuzzyGt(GetPositionZMinusOffset(), ground + 0.05f) || G3D::fuzzyLt(GetPositionZMinusOffset(), ground - 0.05f));
 
         SetFlying(isInAir || !(inhabitType & INHABIT_GROUND));
@@ -2816,7 +2830,7 @@ void Creature::UpdateMovementFlags()
     }
 
     // Set the movement flags if the creature is in that mode. (Only fly if actually in air, only swim if in water, etc)
-    float ground = GetMap()->GetHeight(GetPositionX(), GetPositionY(), GetPositionZMinusOffset());
+    float ground = GetMap()->GetHeight(GetPositionX(), GetPositionY(), GetPositionZMinusOffset(), true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
 
     bool isInAir = (G3D::fuzzyGt(GetPositionZMinusOffset(), ground + 0.05f) || G3D::fuzzyLt(GetPositionZMinusOffset(), ground - 0.05f)); // Can be underground too, prevent the falling
 

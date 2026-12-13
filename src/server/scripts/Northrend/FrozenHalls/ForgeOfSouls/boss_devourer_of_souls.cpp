@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -179,7 +179,7 @@ class boss_devourer_of_souls : public CreatureScript
 
         struct boss_devourer_of_soulsAI : public BossAI
         {
-            boss_devourer_of_soulsAI(Creature* creature) : BossAI(creature, DATA_DEVOURER_EVENT)
+            boss_devourer_of_soulsAI(Creature* creature) : BossAI(creature, DATA_DEVOURER)
             {
                 instance = creature->GetInstanceScript();
             }
@@ -206,7 +206,7 @@ class boss_devourer_of_souls : public CreatureScript
                 wasCasting = false;
 
                 if (instance)
-                    instance->SetData(DATA_DEVOURER_EVENT, NOT_STARTED);
+                    instance->SetBossState(DATA_DEVOURER, NOT_STARTED);
 
                 me->GetMap()->SetWorldState(WORLDSTATE_THREE_FACED, 1);
             }
@@ -214,7 +214,7 @@ class boss_devourer_of_souls : public CreatureScript
             void EnterCombat(Unit* /*who*/) override
             {
                 if (instance)
-                    instance->SetData(DATA_DEVOURER_EVENT, IN_PROGRESS);
+                    instance->SetBossState(DATA_DEVOURER, IN_PROGRESS);
 
                 Talk(RAND(SAY_FACE_ANGER_AGGRO,SAY_FACE_DESIRE_AGGRO));
 
@@ -261,7 +261,7 @@ class boss_devourer_of_souls : public CreatureScript
                 {
                     TeamId team = TeamId(instance->GetData(DATA_TEAM_IN_INSTANCE));
 
-                    instance->SetData(DATA_DEVOURER_EVENT, DONE);
+                    instance->SetBossState(DATA_DEVOURER, DONE);
 
                     for (auto&& spawn : (team == TEAM_ALLIANCE ? outroSpawnsAlliance : outroSpawnsHorde))
                     {
@@ -446,7 +446,7 @@ class npc_unleashed_soul : public CreatureScript
                 //uiShadowBoltTimer = 6 * IN_MILLISECONDS;
                 if (instance)
                 {
-                    if (Creature* Devourer = Unit::GetCreature(*me, instance->GetData64(DATA_DEVOURER_EVENT)))
+                    if (Creature* Devourer = Unit::GetCreature(*me, instance->GetData64(DATA_DEVOURER)))
                         if (Devourer->IsAlive())
                             AttackStart(Devourer->GetVictim());
                 }

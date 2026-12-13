@@ -73,9 +73,15 @@ independent review. Exercise them on the dev realm first and fix what turns up:
   `PlayerbotAIQuestObjects.cpp` is where new target kinds go.
 * **Notes**: explore objectives are `QUEST_SPECIAL_FLAGS_EXPLORATION_OR_EVENT`
   plus `areatrigger_involvedrelation`; the trigger positions are in
-  `AreaTrigger.dbc` (index them like spawns). Item use: the quest's source item
-  or an item objective with a `spellid_1`; find the target from the spell's
-  conditions / `conditions` table, then cast through the normal item-use path.
+  `AreaTrigger.dbc` (index them like spawns). **Area triggers done
+  2026-12-04** (`BotSpawnIndex::GetQuestAreaTriggers`,
+  `PlayerbotAI::CheckQuestAreaTriggers`): the bot travels to the trigger and,
+  inside it, runs what `HandleAreaTriggerOpcode` runs for a quest trigger.
+  **Item use done 2026-12-05** (PRs #419, #445, #451): items cast on the creature
+  their spell's conditions name, items used in the quest area or at a spell
+  focus object (`HandleQuestItemPlacement`), quest-starting items accepted and
+  spent ones thrown away. LoA-Pandaria-Playerbots' `UseItemAction` does less
+  (self-cast only, plus quest-starting items), so nothing more to port there.
 
 ### 1a. Quest credit that does not come from killing the objective creature
 

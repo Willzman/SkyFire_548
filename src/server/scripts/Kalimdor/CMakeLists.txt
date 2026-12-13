@@ -133,6 +133,7 @@ set(scripts_STAT_SRCS
   Kalimdor/RuinsOfAhnQiraj/boss_moam.cpp
   Kalimdor/RuinsOfAhnQiraj/ruins_of_ahnqiraj.h
   Kalimdor/RuinsOfAhnQiraj/boss_kurinnaxx.cpp
+  Kalimdor/RuinsOfAhnQiraj/npc_andorov.cpp
   Kalimdor/zone_mulgore.cpp
   Kalimdor/zone_bloodmyst_isle.cpp
   Kalimdor/zone_thunder_bluff.cpp
@@ -145,8 +146,10 @@ set(scripts_STAT_SRCS
   Kalimdor/WailingCaverns/instance_wailing_caverns.cpp
   Kalimdor/WailingCaverns/wailing_caverns.cpp
   Kalimdor/zone_durotar.cpp
+  Kalimdor/zone_durotar_horde_way.cpp
   #Kalimdor/boss_azuregos.cpp
   Kalimdor/zone_tanaris.cpp
+  Kalimdor/zone_tanaris_rocket_rescue.cpp
   Kalimdor/zone_dustwallow_marsh.cpp
   Kalimdor/zone_winterspring.cpp
   Kalimdor/zone_kalimdor_ported.cpp

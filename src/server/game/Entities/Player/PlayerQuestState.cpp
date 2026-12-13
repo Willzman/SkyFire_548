@@ -4,6 +4,7 @@
 */
 
 #include "Player.h"
+#include "Chat.h"
 #include "Creature.h"
 #include "CreatureAI.h"
 #include "DisableMgr.h"
@@ -488,6 +489,8 @@ void Player::AddQuest(Quest const* quest, Object* questGiver)
 
     uint32 questId = quest->GetQuestId();
 
+    QuestStatus const oldStatus = GetQuestStatus(questId);
+
     // if not exist then created with set uState == NEW and rewarded=false
     QuestStatusData& questStatusData = m_QuestStatus[questId];
 
@@ -580,6 +583,7 @@ void Player::AddQuest(Quest const* quest, Object* questGiver)
 
     // Always notify PlayerScripts (questGiver may be NULL for share/confirm/sync).
     sScriptMgr->OnPlayerQuestAdd(this, quest);
+    sScriptMgr->OnPlayerQuestStatusChange(this, quest, oldStatus, GetQuestStatus(questId));
 
     uint32 zone = 0, area = 0;
 
@@ -664,6 +668,7 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, 
     SetCanDelayTeleport(true);
 
     uint32 quest_id = quest->GetQuestId();
+    QuestStatus const oldStatus = GetQuestStatus(quest_id);
 
     for (QuestObjectiveSet::const_iterator citr = quest->m_questObjectives.begin(); citr != quest->m_questObjectives.end(); ++citr)
     {
@@ -827,6 +832,12 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, 
         SendQuestReward(quest, XP);
 
     // cast spells after mark quest complete (some spells have quest completed state requirements in spell_area data)
+    if (IsQuestDebugEnabled())
+    {
+        uint32 rewardSpell = quest->GetRewSpellCast() > 0 ? uint32(quest->GetRewSpellCast()) : quest->GetRewSpell();
+        if (rewardSpell)
+            ChatHandler(GetSession()).PSendSysMessage("Quest debug: turn-in %u requests reward spell %u.", quest_id, rewardSpell);
+    }
     if (quest->GetRewSpellCast() > 0)
         CastSpell(this, quest->GetRewSpellCast(), true);
     else if (quest->GetRewSpell() > 0)
@@ -844,6 +855,7 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, 
     }
 
     sScriptMgr->OnPlayerQuestReward(this, quest, questGiver);
+    sScriptMgr->OnPlayerQuestStatusChange(this, quest, oldStatus, QUEST_STATUS_REWARDED);
 
     // Rewarded-quest conditions must see the final active/rewarded state.
     UpdateForQuestWorldObjects();
@@ -1429,7 +1441,9 @@ bool Player::CanShareQuest(uint32 quest_id) const
 
 void Player::SetQuestStatus(uint32 quest_id, QuestStatus status)
 {
-    if (sObjectMgr->GetQuestTemplate(quest_id))
+    Quest const* quest = sObjectMgr->GetQuestTemplate(quest_id);
+    QuestStatus const oldStatus = GetQuestStatus(quest_id);
+    if (quest)
     {
         m_QuestStatus[quest_id].Status = status;
         m_QuestStatusSave[quest_id] = true;
@@ -1461,6 +1475,9 @@ void Player::SetQuestStatus(uint32 quest_id, QuestStatus status)
 
     UpdateForQuestWorldObjects();
     UpdatePhasing();
+
+    if (quest)
+        sScriptMgr->OnPlayerQuestStatusChange(this, quest, oldStatus, status);
 }
 
 void Player::RemoveActiveQuest(uint32 quest_id)

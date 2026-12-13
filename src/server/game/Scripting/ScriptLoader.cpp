@@ -80,7 +80,9 @@ void AddSC_item_scripts();
 void AddSC_npc_professions();
 void AddSC_npc_innkeeper();
 void AddSC_npcs_special();
+void AddSC_toys_and_companions();
 void AddSC_npcs_ported();
+void AddSC_brawlers_guild();
 void AddSC_npc_taxi();
 void AddSC_achievement_scripts();
 
@@ -115,11 +117,8 @@ void AddSC_grim_batol();
 void AddSC_instance_grim_batol();
 void AddSC_blackrock_depths();               //Blackrock Depths
 void AddSC_boss_ambassador_flamelash();
-void AddSC_boss_anubshiah();
 void AddSC_boss_draganthaurissan();
 void AddSC_boss_general_angerforge();
-void AddSC_boss_gorosh_the_dervish();
-void AddSC_boss_grizzle();
 void AddSC_boss_high_interrogator_gerstahn();
 void AddSC_boss_magmus();
 void AddSC_boss_moira_bronzebeard();
@@ -185,6 +184,7 @@ void AddSC_boss_terestian_illhoof();
 void AddSC_boss_moroes();
 void AddSC_bosses_opera();
 void AddSC_chess_event();
+void AddSC_chess_event_spells();
 void AddSC_boss_netherspite();
 void AddSC_instance_karazhan();
 void AddSC_karazhan();
@@ -270,10 +270,7 @@ void AddSC_boss_kiljaeden();
 void AddSC_sunwell_plateau();
 void AddSC_boss_ancient_stone_keeper();      //Uldaman
 void AddSC_boss_archaedas();
-void AddSC_boss_galgann_firehammer();
-void AddSC_boss_grimlok();
 void AddSC_boss_ironaya();
-void AddSC_boss_revelosh();
 void AddSC_uldaman();
 void AddSC_instance_uldaman();
 void AddSC_boss_hogger();
@@ -292,17 +289,33 @@ void AddSC_arathi_highlands();
 void AddSC_blasted_lands();
 void AddSC_duskwood();
 void AddSC_eastern_plaguelands();
+void AddSC_eastern_plaguelands_caravan();
+void AddSC_eastern_plaguelands_chapel();
+void AddSC_eastern_plaguelands_darrowshire();
+void AddSC_eastern_plaguelands_finale();
+void AddSC_western_plaguelands();
 void AddSC_elwynn_forest();
+void AddSC_elwynn_alliance_way();
 void AddSC_eversong_woods();
 void AddSC_ghostlands();
 void AddSC_gilneas();
-void AddSC_gilneas_extra();
 void AddSC_hinterlands();
+void AddSC_stormwind_city();
+void AddSC_tirisfal_glades();
+void AddSC_vashjir();
+void AddSC_wetlands();
+void AddSC_hillsbrad_azurelode();
+void AddSC_hillsbrad_brazie();
+void AddSC_hillsbrad_durnholde();
+void AddSC_hillsbrad_headland();
+void AddSC_hillsbrad_purgation();
+void AddSC_hillsbrad_sludge_stormpike();
 void AddSC_isle_of_queldanas();
-void AddSC_redridge_mountains();
 void AddSC_silverpine_forest();
 void AddSC_stranglethorn_vale();
 void AddSC_undercity();
+void AddSC_redridge_camp_everstill();
+void AddSC_redridge_mountains();
 void AddSC_westfall();
 void AddSC_eastern_kingdoms_ported();
 void AddSC_boss_grilek();                   //Zul'Gurub (Cataclysm, map 859)
@@ -399,6 +412,7 @@ void AddSC_boss_buru();
 void AddSC_boss_ayamiss();
 void AddSC_boss_ossirian();
 void AddSC_instance_ruins_of_ahnqiraj();
+void AddSC_npc_andorov();
 void AddSC_boss_cthun();                     //Temple of ahn'qiraj
 void AddSC_boss_viscidus();
 void AddSC_boss_fankriss();
@@ -465,11 +479,13 @@ void AddSC_azuremyst_isle();
 void AddSC_bloodmyst_isle();
 void AddSC_desolace();
 void AddSC_durotar();
+void AddSC_durotar_horde_way();
 void AddSC_dustwallow_marsh();
 void AddSC_moonglade();
 void AddSC_mulgore();
 void AddSC_silithus();
 void AddSC_tanaris();
+void AddSC_tanaris_rocket_rescue();
 void AddSC_uldum();
 void AddSC_deepholm();
 void AddSC_teldrassil();
@@ -730,6 +746,7 @@ void AddSC_boss_grand_warlock_nethekurse();  //HC Shattered Halls
 void AddSC_boss_warbringer_omrogg();
 void AddSC_boss_warchief_kargath_bladefist();
 void AddSC_instance_shattered_halls();
+void AddSC_shattered_halls();
 void AddSC_boss_watchkeeper_gargolmar();     //HC Ramparts
 void AddSC_boss_omor_the_unscarred();
 void AddSC_boss_vazruden_the_herald();
@@ -792,6 +809,7 @@ void AddSC_event_darkmoon_faire();
 // Pandaria
 void AddSC_wandering_island();
 void AddSC_wandering_island_loa();
+void AddSC_wandering_isle_spells();
 // Gate of the Setting Sun
 void AddSC_instance_gate_of_the_setting_sun();
 void AddSC_boss_saboteur_kiptilak();
@@ -876,6 +894,7 @@ void AddSC_heart_of_fear();
 void AddSC_instance_heart_of_fear();
 // Valley of the four Winds
 void AddSC_valley_of_the_four_winds();
+void AddSC_pandaria_madeup_quests();
 // Pandaria zones, world bosses and Timeless Isle (ported from LoA)
 void AddSC_dread_wastes();
 void AddSC_isle_of_giants();
@@ -914,6 +933,9 @@ void AddSC_boss_nalak();
 void AddSC_isle_of_thunder();
 void AddSC_instance_isle_of_thunder();
 void AddSC_instance_thunder_king_citadel();
+void AddSC_pursuing_the_black_harvest();
+void AddSC_instance_pursuing_the_black_harvest();
+void AddSC_instance_krasarang_beach();
 // Scenarios, 5.0 (ported from LoA)
 void AddSC_brewing_storm_scenario();
 void AddSC_instance_brewing_storm();
@@ -1086,7 +1108,9 @@ void AddWorldScripts()
     AddSC_npc_professions();
     AddSC_npc_innkeeper();
     AddSC_npcs_special();
+    AddSC_toys_and_companions();
     AddSC_npcs_ported();
+    AddSC_brawlers_guild();
     AddSC_npc_taxi();
     AddSC_achievement_scripts();
     AddSC_chat_log();
@@ -1126,11 +1150,8 @@ void AddEasternKingdomsScripts()
     AddSC_instance_grim_batol();
     AddSC_blackrock_depths();               //Blackrock Depths
     AddSC_boss_ambassador_flamelash();
-    AddSC_boss_anubshiah();
     AddSC_boss_draganthaurissan();
     AddSC_boss_general_angerforge();
-    AddSC_boss_gorosh_the_dervish();
-    AddSC_boss_grizzle();
     AddSC_boss_high_interrogator_gerstahn();
     AddSC_boss_magmus();
     AddSC_boss_moira_bronzebeard();
@@ -1196,6 +1217,7 @@ void AddEasternKingdomsScripts()
     AddSC_boss_moroes();
     AddSC_bosses_opera();
     AddSC_chess_event();
+    AddSC_chess_event_spells();
     AddSC_boss_netherspite();
     AddSC_instance_karazhan();
     AddSC_karazhan();
@@ -1285,10 +1307,7 @@ void AddEasternKingdomsScripts()
     AddSC_instance_the_stockade();          //The Stockade
     AddSC_boss_ancient_stone_keeper();      //Uldaman
     AddSC_boss_archaedas();
-    AddSC_boss_galgann_firehammer();
-    AddSC_boss_grimlok();
     AddSC_boss_ironaya();
-    AddSC_boss_revelosh();
     AddSC_uldaman();
     AddSC_instance_uldaman();
     AddSC_boss_akilzon();                   //Zul'Aman
@@ -1305,16 +1324,32 @@ void AddEasternKingdomsScripts()
     AddSC_duskwood();
     AddSC_undercity();
     AddSC_eastern_plaguelands();
+    AddSC_eastern_plaguelands_caravan();
+    AddSC_eastern_plaguelands_chapel();
+    AddSC_eastern_plaguelands_darrowshire();
+    AddSC_eastern_plaguelands_finale();
+    AddSC_western_plaguelands();
     AddSC_eversong_woods();
     AddSC_ghostlands();
     AddSC_gilneas();
-    AddSC_gilneas_extra();
     AddSC_hinterlands();
+    AddSC_stormwind_city();
+    AddSC_tirisfal_glades();
+    AddSC_vashjir();
+    AddSC_wetlands();
+    AddSC_hillsbrad_azurelode();
+    AddSC_hillsbrad_brazie();
+    AddSC_hillsbrad_durnholde();
+    AddSC_hillsbrad_headland();
+    AddSC_hillsbrad_purgation();
+    AddSC_hillsbrad_sludge_stormpike();
     AddSC_isle_of_queldanas();
-    AddSC_redridge_mountains();
     AddSC_silverpine_forest();
     AddSC_stranglethorn_vale();
     AddSC_elwynn_forest();
+    AddSC_elwynn_alliance_way();
+    AddSC_redridge_camp_everstill();
+    AddSC_redridge_mountains();
     AddSC_westfall();
     AddSC_eastern_kingdoms_ported();
     AddSC_boss_grilek();                   //Zul'Gurub (Cataclysm, map 859)
@@ -1415,6 +1450,7 @@ void AddKalimdorScripts()
     AddSC_boss_ayamiss();
     AddSC_boss_ossirian();
     AddSC_instance_ruins_of_ahnqiraj();
+    AddSC_npc_andorov();
     AddSC_boss_cthun();                     //Temple of ahn'qiraj
     AddSC_boss_viscidus();
     AddSC_boss_fankriss();
@@ -1438,11 +1474,13 @@ void AddKalimdorScripts()
     AddSC_bloodmyst_isle();
     AddSC_desolace();
     AddSC_durotar();
+    AddSC_durotar_horde_way();
     AddSC_dustwallow_marsh();
     AddSC_moonglade();
     AddSC_mulgore();
     AddSC_silithus();
     AddSC_tanaris();
+    AddSC_tanaris_rocket_rescue();
     AddSC_uldum();
     AddSC_deepholm();
     AddSC_teldrassil();
@@ -1566,6 +1604,7 @@ void AddOutlandScripts()
     AddSC_boss_warbringer_omrogg();
     AddSC_boss_warchief_kargath_bladefist();
     AddSC_instance_shattered_halls();
+    AddSC_shattered_halls();
     AddSC_boss_watchkeeper_gargolmar();     //HC Ramparts
     AddSC_boss_omor_the_unscarred();
     AddSC_boss_vazruden_the_herald();
@@ -1828,6 +1867,7 @@ void AddPandariaScripts()
 #ifdef SCRIPTS
     AddSC_wandering_island();
     AddSC_wandering_island_loa();
+    AddSC_wandering_isle_spells();
     // Gate of the Setting Sun
     AddSC_instance_gate_of_the_setting_sun();
     AddSC_boss_saboteur_kiptilak();
@@ -1912,6 +1952,7 @@ void AddPandariaScripts()
     AddSC_instance_heart_of_fear();
     // Valley of the four Winds
     AddSC_valley_of_the_four_winds();
+    AddSC_pandaria_madeup_quests();
     // Pandaria zones, world bosses and Timeless Isle (ported from LoA)
     AddSC_dread_wastes();
     AddSC_isle_of_giants();
@@ -1950,6 +1991,9 @@ void AddPandariaScripts()
     AddSC_isle_of_thunder();
     AddSC_instance_isle_of_thunder();
     AddSC_instance_thunder_king_citadel();
+    AddSC_pursuing_the_black_harvest();
+    AddSC_instance_pursuing_the_black_harvest();
+    AddSC_instance_krasarang_beach();
     // Scenarios, 5.0 (ported from LoA)
     AddSC_brewing_storm_scenario();
     AddSC_instance_brewing_storm();

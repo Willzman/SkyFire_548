@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -253,6 +253,7 @@ class boss_high_prophet_barim : public CreatureScript
                 if (!Repentance && me->GetHealthPct() <= 50.0f)
                 {
                     Repentance = true;
+                    uiEventPhase = 0; // the steps of Repentance count from the start, the Blaze of the Heavens has used it before
                     events.Reset();
                     events.SetPhase(PHASE_REPENTANCE);
                     me->SetReactState(REACT_PASSIVE);

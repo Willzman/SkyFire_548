@@ -2588,6 +2588,9 @@ public:
     }
     // True while TeleportTo deferred the port until Player::Update finishes.
     bool HasDelayedTeleport() const { return IsHasDelayedTeleport(); }
+    // Set when a GM command teleported the player; read and cleared by its owner
+    // (a playerbot drops its own travel plans and stays where it was put).
+    bool TakeTeleportedByCommand() { bool const moved = m_teleportedByCommand; m_teleportedByCommand = false; return moved; }
     void SetSemaphoreTeleportNear(bool semphsetting)
     {
         mSemaphoreTeleport_Near = semphsetting;
@@ -3017,6 +3020,9 @@ public:
     void UpdateCinematicVisibility();
 
     void SendMovieStart(uint32 MovieId);
+    // The movie the client is playing (0 when none): set by SendMovieStart, cleared by CMSG_COMPLETE_MOVIE
+    uint32 GetMovie() const { return m_activeMovie; }
+    void SetMovie(uint32 movieId) { m_activeMovie = movieId; }
 
     /*********************************************************/
     /***                 INSTANCE SYSTEM                   ***/
@@ -3248,6 +3254,8 @@ public:
 
     float GetAverageItemLevel();
     bool isDebugAreaTriggers;
+    bool IsQuestDebugEnabled() const;
+    void SetQuestDebugEnabled(bool enabled) { m_questDebugEnabled = enabled; }
 
     void ClearWhisperWhiteList()
     {
@@ -3573,11 +3581,13 @@ protected:
 
     bool   m_DailyQuestChanged;
     bool   m_WeeklyQuestChanged;
+    bool   m_questDebugEnabled;
     bool   m_MonthlyQuestChanged;
     bool   m_SeasonalQuestChanged;
     time_t m_lastDailyQuestTime;
 
     uint32 m_drunkTimer;
+    uint32 m_activeMovie = 0;
     uint32 m_weaponChangeTimer;
     uint32 _readyCheckTimer;
 
@@ -3715,6 +3725,7 @@ private:
     uint32 m_DelayedOperations;
     bool m_bCanDelayTeleport;
     bool m_bHasDelayedTeleport;
+    bool m_teleportedByCommand = false;
 
     // Temporary removed pet cache
     uint32 m_temporaryUnsummonedPetNumber;

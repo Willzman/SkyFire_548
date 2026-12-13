@@ -4,6 +4,15 @@
 #
 
 add_executable(cinematic_camera_model_tests CinematicCameraModelTests.cpp)
+add_executable(authnet_realm_presentation_tests AuthnetRealmPresentationTests.cpp)
+target_include_directories(authnet_realm_presentation_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/authserver/Authentication
+  ${CMAKE_SOURCE_DIR}/src/server/shared
+)
+add_test(NAME authnet_realm_presentation_tests COMMAND authnet_realm_presentation_tests)
+add_executable(quest_reward_display_tests QuestRewardDisplayTests.cpp)
+target_include_directories(quest_reward_display_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Quests)
+add_test(NAME quest_reward_display_tests COMMAND quest_reward_display_tests)
 add_executable(draconic_mending_tests DraconicMendingTests.cpp)
 target_include_directories(draconic_mending_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms)
 add_test(NAME draconic_mending_tests COMMAND draconic_mending_tests)
@@ -23,6 +32,11 @@ if(TARGET worldserver)
   target_include_directories(pvp_script_hooks_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
   get_target_property(PVP_TEST_LIBRARIES worldserver LINK_LIBRARIES)
   target_link_libraries(pvp_script_hooks_tests ${PVP_TEST_LIBRARIES})
+  add_executable(caster_and_summons_target_tests CasterAndSummonsTargetTests.cpp)
+  target_include_directories(caster_and_summons_target_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
+  target_link_libraries(caster_and_summons_target_tests ${PVP_TEST_LIBRARIES})
+  add_test(NAME caster_and_summons_target_tests COMMAND caster_and_summons_target_tests)
+  set_tests_properties(caster_and_summons_target_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
   add_executable(smooth_flight_spline_tests SmoothFlightSplineTests.cpp)
   target_include_directories(smooth_flight_spline_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
   target_link_libraries(smooth_flight_spline_tests ${PVP_TEST_LIBRARIES})
@@ -31,6 +45,7 @@ if(TARGET worldserver)
   add_test(NAME pvp_script_hooks_tests COMMAND pvp_script_hooks_tests)
   set_tests_properties(pvp_script_hooks_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
   if(MSVC)
+    skyfire_copy_windows_runtime_dependencies(caster_and_summons_target_tests)
     skyfire_copy_windows_runtime_dependencies(pvp_script_hooks_tests)
     skyfire_copy_windows_runtime_dependencies(smooth_flight_spline_tests)
   endif()
@@ -942,3 +957,27 @@ target_include_directories(item_spec_rules_tests PRIVATE
 )
 
 add_test(NAME item_spec_rules_tests COMMAND item_spec_rules_tests)
+add_executable(krazz_cannon_trajectory_tests KrazzCannonTrajectoryTests.cpp)
+target_include_directories(krazz_cannon_trajectory_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms/TwilightHighlands
+)
+add_test(NAME krazz_cannon_trajectory_tests COMMAND krazz_cannon_trajectory_tests)
+
+add_executable(vanessa_encounter_rules_tests VanessaEncounterRulesTests.cpp)
+target_include_directories(vanessa_encounter_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms/Deadmines)
+add_test(NAME vanessa_encounter_rules_tests COMMAND vanessa_encounter_rules_tests)
+
+add_executable(deadmines_teleporter_rules_tests DeadminesTeleporterRulesTests.cpp)
+target_include_directories(deadmines_teleporter_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms/Deadmines)
+add_test(NAME deadmines_teleporter_rules_tests COMMAND deadmines_teleporter_rules_tests)
+
+if(TARGET worldserver)
+  add_executable(auction_replication_tests AuctionReplicationTests.cpp)
+  target_include_directories(auction_replication_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
+  target_link_libraries(auction_replication_tests ${PVP_TEST_LIBRARIES})
+  add_test(NAME auction_replication_tests COMMAND auction_replication_tests)
+  set_tests_properties(auction_replication_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+  if(MSVC)
+    skyfire_copy_windows_runtime_dependencies(auction_replication_tests)
+  endif()
+endif()

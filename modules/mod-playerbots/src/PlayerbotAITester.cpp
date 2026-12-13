@@ -37,6 +37,9 @@
 #include "ScriptMgr.h"
 #include "World.h"
 #include "WorldSession.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 
 #include <cmath>
 #include <sstream>
@@ -44,6 +47,8 @@
 namespace
 {
     uint32 const QUEST_WATCH_INTERVAL = 15 * IN_MILLISECONDS;
+    // AC QuestLevelRules.h QUEST_MAX_LEVELS_ABOVE_BOT.
+    int32 const BOT_QUEST_MAX_LEVELS_ABOVE = 3;
     // Directed test: time to find, reach and use a starter or ender.
     uint32 const TEST_GIVER_MISSING_MS = 20 * IN_MILLISECONDS;
     uint32 const TEST_GIVER_TIMEOUT_MS = 2 * MINUTE * IN_MILLISECONDS;
@@ -61,6 +66,13 @@ namespace
     float const SOLO_GRAVEYARD_MAX_DIST = 1500.0f;
     // Quests with an objective this close to where the bot died three times are dropped.
     float const SOLO_DEATH_QUEST_RANGE = 200.0f;
+    // Three deaths in a row mark a danger zone of SOLO_DEATH_QUEST_RANGE: its quests wait
+    // until the bot is this many levels higher, or this long. Dropping them for 30 minutes
+    // was not enough: Keluri took the Jintha'Alor chain back and died three times in a row
+    // there 107 times in six hours.
+    uint8 const SOLO_DANGER_ZONE_LEVELS = 2;
+    uint32 const SOLO_DANGER_ZONE_MS = 2 * HOUR * IN_MILLISECONDS;
+    uint32 const SOLO_DANGER_ZONE_CHECK_MS = 30 * IN_MILLISECONDS;
     // A creature that gives scripted credit is travelled to only this close by:
     // credit entries are shared, and the same script sits on creatures zones away.
     float const SCRIPT_SOURCE_TRAVEL_DIST = 800.0f;
@@ -76,10 +88,16 @@ namespace
     float const ENDER_TRIP_PROGRESS = 10.0f;
     // Trips a fight cut short before giving up all the same.
     uint32 const ENDER_MAX_FOUGHT_TRIPS = 10;
+    // A quest given up on as stalled is picked up again after this long.
+    uint32 const BOT_ABANDON_RETRY_MS = 30 * MINUTE * IN_MILLISECONDS;
     // Failed casts further apart than this are not "in a row".
     uint32 const SPELL_FAIL_WINDOW_MS = 30 * IN_MILLISECONDS;
     // A bot this close to an objective spawn was on site when its quest stalled.
     float const STALL_SITE_RANGE = 150.0f;
+    // A solo bot keeps this many quest log slots free for the quests where it is.
+    uint32 const QUEST_LOG_FREE_SLOTS = 3;
+    // An objective farther than this (same map) makes a quest a candidate to drop.
+    float const QUEST_ROOM_FAR = 1500.0f;
     uint32 const TEST_MAX_DEATHS = 3;
     // PlayerbotAI pulls quest mobs from this far (BOT_QUEST_HUNT_RADIUS).
     float const QUEST_HUNT_RADIUS = 40.0f;
@@ -188,6 +206,22 @@ bool PlayerbotAI::AcceptQuest(Quest const* quest, Object* giver)
 
     if (GameObject* object = giver->ToGameObject())
         object->AI()->QuestAccept(_bot, quest);
+    else if (giver->GetTypeId() == TypeID::TYPEID_ITEM || giver->GetTypeId() == TypeID::TYPEID_CONTAINER)
+    {
+        Item* item = static_cast<Item*>(giver);
+        // As HandleQuestgiverAcceptQuestOpcode: the item that started the quest is
+        // used up, unless the quest asks for that item back.
+        bool destroyItem = true;
+        for (QuestObjective const* objective : quest->m_questObjectives)
+            if (objective && objective->Type == QUEST_OBJECTIVE_TYPE_ITEM && objective->ObjectId == item->GetEntry()
+                && item->GetTemplate()->MaxCount > 0)
+            {
+                destroyItem = false;
+                break;
+            }
+        if (destroyItem)
+            _bot->DestroyItem(item->GetBagSlot(), item->GetSlot(), true);
+    }
 
     if (_bot->PlayerTalkClass)
         _bot->PlayerTalkClass->SendCloseGossip();
@@ -200,7 +234,7 @@ bool PlayerbotAI::AcceptQuest(Quest const* quest, Object* giver)
     sBotFindings->Record(BotFindingType::QuestAcceptFailed, questId, 0, _bot,
         "every check passed but the quest did not enter the log");
     // Not offered again this session, or the bot would retry it every tick.
-    _abandonedQuests.insert(questId);
+    MarkQuestAbandoned(questId, true);
     return false;
 }
 
@@ -253,6 +287,74 @@ bool PlayerbotAI::TurnInQuest(Quest const* quest, Object* giver)
 
 // A failed quest (a dead escort, a timer run out) never completes: drop it, so
 // the slot is free and the stall clock does not wait on it.
+bool PlayerbotAI::IsQuestWorthTaking(Quest const* quest) const
+{
+    if (!_bot || !quest)
+        return false;
+    if (_bot->GetGroup())
+        return true;
+
+    int32 const botLevel = int32(_bot->getLevel());
+    int32 const questLevel = _bot->GetQuestLevel(quest);
+    if (botLevel > questLevel + int32(sWorld->getIntConfig(WorldIntConfigs::CONFIG_QUEST_LOW_LEVEL_HIDE_DIFF)))
+        return false;
+    if (questLevel > botLevel + BOT_QUEST_MAX_LEVELS_ABOVE)
+        return false;
+    if (quest->IsRepeatable() || quest->IsSeasonal())
+        return false;
+    if (quest->GetSuggestedPlayers() >= 2)
+        return false;
+
+    // QuestInfo.dbc. 0 normal, 21 class, 82 world event, 84 escort and 102 account
+    // quests can be done alone.
+    switch (quest->GetType())
+    {
+        case 1:   // Group
+        case 41:  // PvP
+        case 62:  // Raid
+        case 81:  // Dungeon
+        case 83:  // Legendary
+        case 85:  // Heroic
+        case 88:  // Raid (10)
+        case 89:  // Raid (25)
+        case 98:  // Scenario
+            return false;
+        default:
+            return true;
+    }
+}
+
+void PlayerbotAI::OrganizeQuestLog()
+{
+    if (!_bot || IsQuestTesting() || _bot->GetGroup())
+        return;
+
+    uint32 freeSlots = 0;
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+        if (!_bot->GetQuestSlotQuestId(slot))
+            ++freeSlots;
+    if (freeSlots >= QUEST_LOG_FREE_SLOTS)
+        return;
+
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId)
+            continue;
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        // A quest ready to hand in still pays out: keep it, if its ender can be reached.
+        if (!quest)
+            continue;
+        bool const complete = _bot->GetQuestStatus(questId) == QUEST_STATUS_COMPLETE;
+        if (complete ? !CanReachQuestEnder(quest) : !IsQuestWorthTaking(quest))
+            AbandonQuest(questId);
+    }
+
+    // Still full of quests worth doing somewhere (Lomihiba held 25 Cataclysm quests
+    // in Pandaria and could take nothing new): drop the least useful ones.
+    MakeQuestLogRoom(QUEST_LOG_FREE_SLOTS);
+}
+
 void PlayerbotAI::DropFailedQuests()
 {
     if (!_bot || IsQuestTesting())
@@ -320,7 +422,277 @@ Item* PlayerbotAI::FindItemCastingSpell(uint32 spellId) const
     return nullptr;
 }
 
-void PlayerbotAI::AbandonQuest(uint32 questId)
+void PlayerbotAI::AddDangerZone(uint32 mapId, float x, float y)
+{
+    uint32 const now = getMSTime();
+    _dangerZones.erase(std::remove_if(_dangerZones.begin(), _dangerZones.end(), [&](BotDangerZone const& zone)
+        { return int32(zone.untilMs - now) <= 0 || _bot->getLevel() >= zone.untilLevel; }), _dangerZones.end());
+    BotDangerZone zone;
+    zone.mapId = mapId;
+    zone.x = x;
+    zone.y = y;
+    zone.untilMs = now + SOLO_DANGER_ZONE_MS;
+    zone.untilLevel = uint8(std::min<uint32>(_bot->getLevel() + SOLO_DANGER_ZONE_LEVELS, 255));
+    _dangerZones.push_back(zone);
+    _dangerZoneQuests.clear();
+}
+
+// A quest in the log whose next objective lies in a danger zone that still holds.
+bool PlayerbotAI::IsQuestInDangerZone(uint32 questId) const
+{
+    if (_dangerZones.empty())
+        return false;
+    uint32 const now = getMSTime();
+    auto const cached = _dangerZoneQuests.find(questId);
+    if (cached != _dangerZoneQuests.end() && getMSTimeDiff(cached->second.second, now) < SOLO_DANGER_ZONE_CHECK_MS)
+        return cached->second.first;
+
+    bool inZone = false;
+    Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+    BotSpawn spawn;
+    if (quest && FindObjectiveSpawn(quest, spawn))
+        for (BotDangerZone const& zone : _dangerZones)
+            if (int32(zone.untilMs - now) > 0 && _bot->getLevel() < zone.untilLevel && spawn.mapId == zone.mapId
+                && std::hypot(spawn.x - zone.x, spawn.y - zone.y) <= SOLO_DEATH_QUEST_RANGE)
+            {
+                inZone = true;
+                break;
+            }
+    _dangerZoneQuests[questId] = std::make_pair(inZone, now);
+    return inZone;
+}
+
+bool PlayerbotAI::IsQuestAbandoned(uint32 questId) const
+{
+    auto const danger = _dangerQuests.find(questId);
+    if (danger != _dangerQuests.end() && int32(danger->second - getMSTime()) > 0)
+        return true;
+    if (!IsQuestTesting() && IsQuestInDangerZone(questId))
+        return true;
+    auto const it = _abandonedQuests.find(questId);
+    if (it == _abandonedQuests.end())
+        return false;
+    return !it->second || getMSTimeDiff(it->second, getMSTime()) < BOT_ABANDON_RETRY_MS;
+}
+
+// A stalled quest is tried again after a while: Womijemo gave up "The First Step"
+// once (Camp Narache) and, with every later quest of the zone behind it, wandered
+// at level 3 for hours. A quest given up on for good stays so.
+// A quest given up on a second time stays given up on: Banohul's Gilneas vehicle
+// quests stalled, came back 30 minutes later, stalled again, and kept the bot in
+// the zone for good.
+void PlayerbotAI::MarkQuestAbandoned(uint32 questId, bool forGood)
+{
+    uint32 const now = forGood ? 0u : std::max<uint32>(1u, getMSTime());
+    auto const result = _abandonedQuests.emplace(questId, now);
+    if (!result.second)
+        result.first->second = 0;
+}
+
+// A quest ready to hand in whose ender is spawned where the bot can go: not
+// missing from the world DB, not only inside a dungeon.
+bool PlayerbotAI::CanReachQuestEnder(Quest const* quest) const
+{
+    uint32 entry = 0;
+    bool isObject = false;
+    bool anyRelation = false;
+    BotSpawn spawn;
+    if (!FindQuestGiverSpawn(quest, true, entry, isObject, spawn, anyRelation))
+        return false;
+    MapEntry const* map = sMapStore.LookupEntry(spawn.mapId);
+    return map && !map->Instanceable();
+}
+
+void PlayerbotAI::DropQuestsAtStuckSite()
+{
+    if (!_bot || !_quests)
+        return;
+    std::vector<uint32> drop;
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+            continue;
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        BotSpawn spawn;
+        if (!quest || !FindObjectiveSpawn(quest, spawn) || spawn.mapId != _bot->GetMapId()
+            || _bot->GetExactDist(spawn.x, spawn.y, spawn.z) > STALL_SITE_RANGE)
+            continue;
+        drop.push_back(questId);
+    }
+    for (uint32 questId : drop)
+    {
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        bool supported = false;
+        uint32 objectId = 0;
+        std::string const objective = DescribeOpenObjective(quest, supported, objectId);
+        sBotFindings->Record(BotFindingType::QuestStalled, questId, objectId, _bot,
+            objective + " (the bot stood still at the site for 5 minutes)");
+        // Not taken again this session: Banohul went back to What Tomorrow Brings
+        // (a telescope vehicle; its credit marker stands on a ledge) 58 times.
+        MarkQuestAbandoned(questId, true);
+        if (sPlayerbotMgr->ShouldAbandonStalledQuests())
+            AbandonQuest(questId);
+    }
+}
+
+namespace
+{
+    // Idle hostile creatures that would attack a bot standing near them.
+    class BotReviveThreatCheck
+    {
+    public:
+        explicit BotReviveThreatCheck(Player* bot) : _bot(bot) { }
+        bool operator()(Creature* c) const
+        {
+            return c->IsAlive() && c->GetCreatureType() != CREATURE_TYPE_CRITTER && !c->IsPet()
+                && _bot->GetReactionTo(c) <= REP_HOSTILE && c->isTargetableForAttack()
+                && c->getLevel() + 10 > _bot->getLevel();
+        }
+    private:
+        Player* _bot;
+    };
+
+    float const REVIVE_SEARCH_RADIUS = 70.0f;   // mobs considered around the corpse
+    float const REVIVE_THREAT_RADIUS = 25.0f;   // a mob this close to the spot counts against it
+    float const REVIVE_RINGS[] = { 20.0f, 30.0f, 38.0f };
+    uint32 const REVIVE_DIRECTIONS = 12;
+}
+
+bool PlayerbotAI::PickSafeRevivePoint(float& outX, float& outY, float& outZ) const
+{
+    if (!_bot || !_bot->IsInWorld())
+        return false;
+    Map* map = _bot->GetMap();
+
+    std::list<Creature*> threats;
+    BotReviveThreatCheck check(_bot);
+    Skyfire::CreatureListSearcher<BotReviveThreatCheck> searcher(_bot, threats, check);
+    _bot->VisitNearbyObject(REVIVE_SEARCH_RADIUS, searcher);
+
+    auto threatsNear = [&](float x, float y, float z) -> uint32
+    {
+        uint32 count = 0;
+        for (Creature* c : threats)
+            if (c->GetExactDist(x, y, z) < REVIVE_THREAT_RADIUS)
+                ++count;
+        return count;
+    };
+
+    float const x0 = _bot->GetPositionX();
+    float const y0 = _bot->GetPositionY();
+    float const z0 = _bot->GetPositionZ();
+    uint32 best = threatsNear(x0, y0, z0);
+    if (!best)
+        return false;
+
+    bool found = false;
+    for (float ring : REVIVE_RINGS)
+    {
+        for (uint32 i = 0; i < REVIVE_DIRECTIONS; ++i)
+        {
+            float const angle = 2.0f * float(M_PI) * float(i) / float(REVIVE_DIRECTIONS);
+            float const x = x0 + ring * std::cos(angle);
+            float const y = y0 + ring * std::sin(angle);
+            float const ground = map->GetHeight(_bot->GetPhaseMask(), x, y, z0 + 10.0f, true, 50.0f,
+                &_bot->GetTerrainSwaps());
+            // Somewhere to stand, not far up or down a cliff, out of deep water, in sight of the corpse.
+            if (ground <= INVALID_HEIGHT || std::fabs(ground - z0) > 12.0f)
+                continue;
+            if (map->IsInWater(x, y, ground + 1.0f, nullptr, &_bot->GetTerrainSwaps()))
+                continue;
+            if (!map->isInLineOfSight(x0, y0, z0 + 2.0f, x, y, ground + 2.0f, _bot->GetPhaseMask(),
+                    VMAP::ModelIgnoreFlags::Nothing, &_bot->GetTerrainSwaps()))
+                continue;
+            uint32 const near = threatsNear(x, y, ground);
+            if (near >= best)
+                continue;
+            best = near;
+            outX = x;
+            outY = y;
+            outZ = ground + 0.5f;
+            found = true;
+            if (!best)
+                return true;
+        }
+    }
+    return found;
+}
+
+uint32 PlayerbotAI::MakeQuestLogRoom(uint32 wantFree, uint32 keepQuestId, bool nearToo)
+{
+    if (!_bot)
+        return 0;
+
+    uint32 freeSlots = 0;
+    struct Candidate
+    {
+        uint32 questId;
+        uint32 rank;      // 0 another map, 1 far, 2 near; dropped lowest rank first
+        int32 level;
+    };
+    std::vector<Candidate> candidates;
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId)
+        {
+            ++freeSlots;
+            continue;
+        }
+        // A quest ready to hand in pays out; the one being tested stays.
+        if (questId == keepQuestId || _bot->GetQuestStatus(questId) == QUEST_STATUS_COMPLETE)
+            continue;
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        if (!quest)
+            continue;
+        Candidate c{ questId, 2, _bot->GetQuestLevel(quest) };
+        // Talk, deliver and use-an-item quests have no objective spawn: where they
+        // are played is where they are handed in. Counted as 'another map', they
+        // were dropped as soon as taken (Depunu dropped 37 quests in an hour).
+        BotSpawn spawn;
+        bool found = FindObjectiveSpawn(quest, spawn);
+        if (!found)
+        {
+            uint32 enderEntry = 0;
+            bool enderIsObject = false;
+            bool anyRelation = false;
+            found = FindQuestGiverSpawn(quest, true, enderEntry, enderIsObject, spawn, anyRelation);
+        }
+        if (!found || spawn.mapId != _bot->GetMapId())
+            c.rank = 0;
+        else if (_bot->GetExactDist2d(spawn.x, spawn.y) > QUEST_ROOM_FAR)
+            c.rank = 1;
+        candidates.push_back(c);
+    }
+    if (freeSlots >= wantFree)
+        return 0;
+
+    std::sort(candidates.begin(), candidates.end(), [](Candidate const& a, Candidate const& b)
+    {
+        return a.rank != b.rank ? a.rank < b.rank : a.level < b.level;
+    });
+    uint32 dropped = 0;
+    for (Candidate const& c : candidates)
+    {
+        if (freeSlots >= wantFree)
+            break;
+        // Routine upkeep drops only quests played on another map. Dropping far
+        // quests of this map too, the bot took a new quest, dropped the farthest,
+        // took another (Rukud: 29 drops in 9 minutes in the Jade Forest).
+        if (c.rank >= 1 && !nearToo)
+            break;
+        AbandonQuest(c.questId, true);
+        ++freeSlots;
+        ++dropped;
+    }
+    if (dropped)
+        SF_LOG_DEBUG("modules", "[mod-playerbots] '%s' dropped %u quest(s) to keep %u quest log slot(s) free.",
+            _bot->GetName().c_str(), dropped, wantFree);
+    return dropped;
+}
+
+void PlayerbotAI::AbandonQuest(uint32 questId, bool forRoom)
 {
     if (!_bot)
         return;
@@ -337,7 +709,10 @@ void PlayerbotAI::AbandonQuest(uint32 questId)
         _bot->SetQuestSlot(slot, 0);
     }
 
-    _abandonedQuests.insert(questId);
+    if (forRoom)
+        _abandonedQuests[questId] = std::max<uint32>(1u, getMSTime());
+    else
+        MarkQuestAbandoned(questId, false);
     _questWatch.erase(questId);
 }
 
@@ -390,7 +765,16 @@ std::string PlayerbotAI::DescribeOpenObjective(Quest const* quest, bool& support
     }
 
     if (!open)
+    {
+        std::vector<uint32> const& triggers = sBotSpawnIndex->GetQuestAreaTriggers(quest->GetQuestId());
+        if (!triggers.empty())
+        {
+            supported = true;
+            objectId = triggers.front();
+            return "explore area trigger " + std::to_string(triggers.front());
+        }
         return "every counted objective is done but the quest is not complete (needs an event, area or script)";
+    }
 
     std::ostringstream out;
     switch (open->Type)
@@ -501,13 +885,31 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
         if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
             for (uint32 source : sBotSpawnIndex->GetKillCreditSources(objective->ObjectId))
                 entries.push_back(std::make_pair(source, false));
+        // Never spawned, summoned by using an object (Bad Corn): go to the objects.
+        if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC && !sBotSpawnIndex->HasSpawn(uint32(objective->ObjectId), false))
+            for (uint32 summoner : sBotSpawnIndex->GetCreatureSummoners(uint32(objective->ObjectId)))
+                entries.push_back(std::make_pair(summoner, true));
         if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
             for (BotCreditSource const& source : sBotSpawnIndex->GetScriptCreditSources(objective->ObjectId))
-                if (CanUseCreditSource(source))
+                // The objective's own creature (one whose gossip casts the credit, as
+                // Sky Admiral Rogers does) is a goal to travel to, not a nearby helper.
+                if (source.entry != objective->ObjectId && CanUseCreditSource(source))
                 {
                     entries.push_back(std::make_pair(source.entry, false));
                     scripted.insert(source.entry);
                 }
+    }
+
+    // On another continent than every spawn: the one on the quest giver's map,
+    // where the quest is played (#429).
+    uint32 preferMap = UINT32_MAX;
+    {
+        uint32 giverEntry = 0;
+        bool giverIsObject = false;
+        bool anyRelation = false;
+        BotSpawn giver;
+        if (FindQuestGiverSpawn(quest, false, giverEntry, giverIsObject, giver, anyRelation))
+            preferMap = giver.mapId;
     }
 
     bool found = false;
@@ -517,7 +919,7 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
     {
         BotSpawn spawn;
         if (!sBotSpawnIndex->FindNearest(entry.first, entry.second, _bot->GetMapId(), _bot->GetPositionX(),
-            _bot->GetPositionY(), _bot->GetPositionZ(), false, spawn))
+            _bot->GetPositionY(), _bot->GetPositionZ(), false, spawn, nullptr, preferMap))
             continue;
 
         bool const sameMap = spawn.mapId == _bot->GetMapId();
@@ -533,11 +935,95 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
         foundSameMap = sameMap;
         bestDist = dist;
     }
+
+    // An area to explore: its trigger's centre.
+    if (_bot->GetQuestStatus(quest->GetQuestId()) == QUEST_STATUS_INCOMPLETE)
+        for (uint32 triggerId : sBotSpawnIndex->GetQuestAreaTriggers(quest->GetQuestId()))
+        {
+            AreaTriggerEntry const* trigger = sAreaTriggerStore.LookupEntry(triggerId);
+            if (!trigger)
+                continue;
+            bool const sameMap = trigger->mapid == _bot->GetMapId();
+            float const dist = sameMap ? _bot->GetExactDist(trigger->x, trigger->y, trigger->z) : 0.0f;
+            if (found && foundSameMap && (!sameMap || dist >= bestDist))
+                continue;
+            if (found && !foundSameMap && !sameMap)
+                continue;
+            out = BotSpawn();
+            out.mapId = trigger->mapid;
+            out.x = trigger->x;
+            out.y = trigger->y;
+            out.z = trigger->z;
+            found = true;
+            foundSameMap = sameMap;
+            bestDist = dist;
+        }
     return found;
 }
 
+// What the client reports when a player walks into an area trigger
+// (WorldSession::HandleAreaTriggerOpcode), for the triggers that explore a quest in
+// the bot's log: bots have no client to send CMSG_AREATRIGGER. Instance and
+// teleport triggers are never fired this way.
+void PlayerbotAI::CheckQuestAreaTriggers()
+{
+    if (!_bot || _bot->IsInFlight() || !_bot->IsAlive())
+        return;
+    uint32 const now = getMSTime();
+    if (int32(_areaTriggerCheckMs - now) > 0)
+        return;
+    _areaTriggerCheckMs = now + 1000;
+
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+            continue;
+        for (uint32 triggerId : sBotSpawnIndex->GetQuestAreaTriggers(questId))
+        {
+            AreaTriggerEntry const* trigger = sAreaTriggerStore.LookupEntry(triggerId);
+            if (!trigger || trigger->mapid != _bot->GetMapId() || !IsInsideAreaTrigger(trigger))
+                continue;
+            if (!sScriptMgr->OnAreaTrigger(_bot, trigger))
+                _bot->AreaExploredOrEventHappens(questId);
+            SF_LOG_DEBUG("modules", "[mod-playerbots] %s entered area trigger %u for quest %u.",
+                _bot->GetName().c_str(), triggerId, questId);
+            break;
+        }
+    }
+}
+
+// The core handler's test, with its 5 yard margin.
+bool PlayerbotAI::IsInsideAreaTrigger(AreaTriggerEntry const* trigger) const
+{
+    float const delta = 5.0f;
+    if (trigger->radius > 0.0f)
+        return _bot->GetDistance(trigger->x, trigger->y, trigger->z) <= trigger->radius + delta;
+
+    double const rotation = 2 * M_PI - trigger->box_orientation;
+    double const sinVal = std::sin(rotation);
+    double const cosVal = std::cos(rotation);
+    float const distX = _bot->GetPositionX() - trigger->x;
+    float const distY = _bot->GetPositionY() - trigger->y;
+    float const rotX = float(trigger->x + distX * cosVal - distY * sinVal);
+    float const rotY = float(trigger->y + distY * cosVal + distX * sinVal);
+    return std::fabs(rotX - trigger->x) <= trigger->box_x / 2 + delta
+        && std::fabs(rotY - trigger->y) <= trigger->box_y / 2 + delta
+        && std::fabs(_bot->GetPositionZ() - trigger->z) <= trigger->box_z / 2 + delta;
+}
+
+bool PlayerbotAI::IsQuestGiverHostile(uint32 entry, bool isObject) const
+{
+    FactionTemplateEntry const* botFaction = _bot->GetFactionTemplateEntry();
+    if (isObject || !botFaction)
+        return false;
+    CreatureTemplate const* creature = sObjectMgr->GetCreatureTemplate(entry);
+    FactionTemplateEntry const* faction = creature ? sFactionTemplateStore.LookupEntry(creature->faction_A) : nullptr;
+    return faction && botFaction->IsHostileTo(*faction);
+}
+
 bool PlayerbotAI::FindQuestGiverSpawn(Quest const* quest, bool ender, uint32& entry, bool& isObject,
-    BotSpawn& out, bool& anyRelation) const
+    BotSpawn& out, bool& anyRelation, bool* allHostile, uint32* blockedPhase) const
 {
     uint32 const questId = quest->GetQuestId();
     std::vector<std::pair<uint32, bool>> givers;
@@ -561,41 +1047,67 @@ bool PlayerbotAI::FindQuestGiverSpawn(Quest const* quest, bool ender, uint32& en
     anyRelation = !givers.empty();
     entry = givers.empty() ? 0 : givers.front().first;
     isObject = !givers.empty() && givers.front().second;
+    if (allHostile)
+        *allHostile = false;
+    if (blockedPhase)
+        *blockedPhase = 0;
 
-    FactionTemplateEntry const* botFaction = _bot->GetFactionTemplateEntry();
+    // Pass 0 takes only spawns the bot can see; pass 1, with none, any spawn.
+    bool anyFriendly = false;
     bool found = false;
-    bool foundSameMap = false;
-    float bestDist = 0.0f;
-    for (auto const& giver : givers)
+    for (int pass = 0; pass < 2 && !found; ++pass)
     {
-        // A quest both factions can do has a giver on each side.
-        if (!giver.second && botFaction)
+        bool foundSameMap = false;
+        float bestDist = 0.0f;
+        for (auto const& giver : givers)
         {
-            CreatureTemplate const* creature = sObjectMgr->GetCreatureTemplate(giver.first);
-            FactionTemplateEntry const* faction = creature ? sFactionTemplateStore.LookupEntry(creature->faction_A) : nullptr;
-            if (faction && botFaction->IsHostileTo(*faction))
+            // A quest both factions can do has a giver on each side.
+            if (IsQuestGiverHostile(giver.first, giver.second))
                 continue;
+            anyFriendly = true;
+
+            BotSpawn spawn;
+            if (!sBotSpawnIndex->FindNearest(giver.first, giver.second, _bot->GetMapId(), _bot->GetPositionX(),
+                _bot->GetPositionY(), _bot->GetPositionZ(), false, spawn, pass == 0 ? _bot : nullptr))
+                continue;
+
+            bool const sameMap = spawn.mapId == _bot->GetMapId();
+            float const dist = sameMap ? _bot->GetExactDist(spawn.x, spawn.y, spawn.z) : 0.0f;
+            if (found && foundSameMap && (!sameMap || dist >= bestDist))
+                continue;
+            if (found && !foundSameMap && !sameMap)
+                continue;
+            out = spawn;
+            entry = giver.first;
+            isObject = giver.second;
+            found = true;
+            foundSameMap = sameMap;
+            bestDist = dist;
         }
-
-        BotSpawn spawn;
-        if (!sBotSpawnIndex->FindNearest(giver.first, giver.second, _bot->GetMapId(), _bot->GetPositionX(),
-            _bot->GetPositionY(), _bot->GetPositionZ(), false, spawn))
-            continue;
-
-        bool const sameMap = spawn.mapId == _bot->GetMapId();
-        float const dist = sameMap ? _bot->GetExactDist(spawn.x, spawn.y, spawn.z) : 0.0f;
-        if (found && foundSameMap && (!sameMap || dist >= bestDist))
-            continue;
-        if (found && !foundSameMap && !sameMap)
-            continue;
-        out = spawn;
-        entry = giver.first;
-        isObject = giver.second;
-        found = true;
-        foundSameMap = sameMap;
-        bestDist = dist;
+        if (found && pass == 1 && blockedPhase)
+            *blockedPhase = sBotSpawnIndex->GetBlockingPhase(entry, isObject, _bot);
     }
+    if (allHostile)
+        *allHostile = anyRelation && !anyFriendly;
     return found;
+}
+
+std::string PlayerbotAI::QuestSideRefusal(Quest const* quest) const
+{
+    if (!_bot || !quest)
+        return "no bot or no quest";
+    uint32 const races = quest->GetRequiredRaces() & RACEMASK_ALL_PLAYABLE;
+    if (races && !(races & _bot->getRaceMask()))
+        return "the quest is for other races than this bot's";
+
+    // An NPC that starts a quest from the other faction: this bot cannot take it from him.
+    std::vector<uint32> const& creatures = sBotSpawnIndex->GetCreatureStarters(quest->GetQuestId());
+    if (creatures.empty() || !sBotSpawnIndex->GetGameObjectStarters(quest->GetQuestId()).empty())
+        return std::string();
+    for (uint32 creature : creatures)
+        if (!IsQuestGiverHostile(creature, false))
+            return std::string();
+    return "every quest giver is hostile to this bot";
 }
 
 // ---------------------------------------------------------------------------
@@ -605,6 +1117,8 @@ bool PlayerbotAI::FindQuestGiverSpawn(Quest const* quest, bool ender, uint32& en
 bool PlayerbotAI::TravelToSpawn(BotSpawn const& spawn)
 {
     if (!_bot || _clientControlled || _pendingTeleport.active)
+        return false;
+    if (IsHeldAwayFrom(spawn.mapId, spawn.x, spawn.y))
         return false;
 
     bool const sameMap = spawn.mapId == _bot->GetMapId();
@@ -621,6 +1135,9 @@ bool PlayerbotAI::TravelToSpawn(BotSpawn const& spawn)
         return false;
     if (_bot->IsInCombat() || _bot->IsInFlight() || !_bot->IsAlive())
         return false;
+    // A known flight point near the bot and one near the spawn: fly, as a player would.
+    if (sameMap && PlanFlight(spawn.mapId, spawn.x, spawn.y, spawn.z))
+        return true;
 
     // Map changes are not safe from a map thread: PlayerbotMgr::Update finishes it.
     ClearTravelDestination();
@@ -634,6 +1151,8 @@ bool PlayerbotAI::TravelToSpawn(BotSpawn const& spawn)
 
 void PlayerbotAI::ProcessPendingTeleport()
 {
+    // A GM moved the bot since it queued this: the GM's choice wins.
+    CheckMovedByCommand();
     if (!_pendingTeleport.active)
         return;
     _pendingTeleport.active = false;
@@ -698,7 +1217,7 @@ bool PlayerbotAI::TravelToQuestEnder()
             }
 
             // Once per bot and quest: without abandoning, the quest stays complete in the log.
-            if (_abandonedQuests.insert(questId).second)
+            if (_abandonedQuests.emplace(questId, 0u).second)
             {
                 if (!anyRelation)
                     sBotFindings->Record(BotFindingType::QuestNoEnder, questId, 0, _bot);
@@ -713,8 +1232,10 @@ bool PlayerbotAI::TravelToQuestEnder()
             continue;
         }
 
-        // Only creatures are handed in to by HandleQuestNpcs.
-        if (isObject || IsQuestAbandoned(questId))
+        // At the spot, HandleQuestNpcs hands in to the NPC and HandleQuestGameObjects
+        // to the object. (Objects were skipped before: Banohul held Reinforcements
+        // from Fenris, handed in at the Horde Communication Panel, for good.)
+        if (IsQuestAbandoned(questId))
             continue;
 
         // Standing at the spawn point (the tolerance travel arrives with) and the
@@ -744,7 +1265,7 @@ bool PlayerbotAI::TravelToQuestEnder()
             _enderWaits.erase(questId);
             _enderBestDist.erase(questId);
             _enderFoughtTrips.erase(questId);
-            _abandonedQuests.insert(questId);
+            MarkQuestAbandoned(questId, false);
             if (sPlayerbotMgr->ShouldAbandonStalledQuests())
                 AbandonQuest(questId);
             continue;
@@ -838,6 +1359,28 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
         _deathStreak = 0;
     _lastDeathMs = now;
     ++_deathStreak;
+    // Killed by a creature far above the bot (AvoidRepeatKiller): the corpse lies within its
+    // aggro range, and a revive there ends in the same fight at half health.
+    if (_reviveAtGraveyard)
+    {
+        _reviveAtGraveyard = false;
+        _deathStreak = std::max<uint8>(_deathStreak, 2);
+    }
+
+    // Revive a little way off, as a player picks where to stand up: at the corpse
+    // the mobs that killed it attack again at once, with the bot on half health
+    // (half the solo deaths began below 65% health; 'died 2 times in a row' was the
+    // most common stuck finding).
+    float reviveX = 0.0f, reviveY = 0.0f, reviveZ = 0.0f;
+    if (_deathStreak < 2 && PickSafeRevivePoint(reviveX, reviveY, reviveZ))
+        _bot->NearTeleportTo(reviveX, reviveY, reviveZ, _bot->GetOrientation());
+    if (_bot->IsBeingTeleportedNear())
+        if (WorldSession* session = _bot->GetSession())
+            session->FinalizeBotTeleport();
+
+    // Where it was going: a bot can die on the way, in a pack far above its level
+    // between it and the objective (Depunu, Lingering Doubts in the Jade Forest).
+    TravelDest const lastTravel = _travel;
 
     _bot->ResurrectPlayer(0.5f, false);
     _bot->SpawnCorpseBones();
@@ -872,6 +1415,10 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
         {
             // Three deaths at one place: the quests worked on here are beyond the bot. Without
             // dropping them it is back within minutes (objective travel) and dies again.
+            AddDangerZone(_bot->GetMapId(), _bot->GetPositionX(), _bot->GetPositionY());
+            if (lastTravel.mapId == _bot->GetMapId() && std::hypot(lastTravel.x - _bot->GetPositionX(),
+                    lastTravel.y - _bot->GetPositionY()) > SOLO_DEATH_QUEST_RANGE)
+                AddDangerZone(lastTravel.mapId, lastTravel.x, lastTravel.y);
             if (sPlayerbotMgr->ShouldAbandonStalledQuests())
             {
                 std::vector<uint32> drop;
@@ -880,9 +1427,13 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
                     uint32 const questId = _bot->GetQuestSlotQuestId(slot);
                     Quest const* quest = questId ? sObjectMgr->GetQuestTemplate(questId) : nullptr;
                     BotSpawn spawn;
-                    if (quest && _bot->GetQuestStatus(questId) == QUEST_STATUS_INCOMPLETE
-                        && FindObjectiveSpawn(quest, spawn) && spawn.mapId == _bot->GetMapId()
-                        && _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= SOLO_DEATH_QUEST_RANGE)
+                    if (!quest || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE
+                        || !FindObjectiveSpawn(quest, spawn) || spawn.mapId != _bot->GetMapId())
+                        continue;
+                    bool const nearDeath = _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= SOLO_DEATH_QUEST_RANGE;
+                    bool const nearGoal = lastTravel.mapId == spawn.mapId
+                        && std::hypot(lastTravel.x - spawn.x, lastTravel.y - spawn.y) <= SOLO_DEATH_QUEST_RANGE;
+                    if (nearDeath || nearGoal)
                         drop.push_back(questId);
                 }
                 for (uint32 questId : drop)
@@ -1068,6 +1619,24 @@ char const* PlayerbotAI::GetTestStepName() const
     }
 }
 
+std::string PlayerbotAI::TestBusyReason() const
+{
+    if (!_bot || !_bot->IsInWorld() || _clientControlled)
+        return "not a bot that can run tests";
+    if (!_bot->IsAlive())
+        return "the bot is busy: dead";
+    if (_bot->IsInCombat() || !_bot->getAttackers().empty())
+        return "the bot is busy: in combat";
+    // On a flight path TravelToSpawn refuses every trip off the bot's spot (Womijemo, step 5).
+    if (_bot->IsInFlight())
+        return "the bot is busy: on a flight path";
+    if (_bot->IsBeingTeleported() || _pendingTeleport.active)
+        return "the bot is busy: being teleported";
+    if (_bot->GetMap()->Instanceable())
+        return "the bot is busy: in an instance";
+    return std::string();
+}
+
 bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prepare, std::string* error)
 {
     auto fail = [error](std::string const& reason)
@@ -1086,8 +1655,9 @@ bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prep
         return fail("already running a test");
     if (_bot->GetGroup())
         return fail("the bot is in a group");
-    if (_bot->GetMap()->Instanceable() || _bot->IsInCombat() || _bot->IsBeingTeleported() || !_bot->IsAlive())
-        return fail("the bot is busy (instance, combat, teleport or dead)");
+    std::string const busy = TestBusyReason();
+    if (!busy.empty())
+        return fail(busy);
     if (_bot->InBattleground() || _bot->InBattlegroundQueue())
         return fail("the bot is queued for a battleground or arena");
     if (!sBotSpawnIndex->IsLoaded())
@@ -1101,11 +1671,17 @@ bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prep
 
     if (DisableMgr::IsDisabledFor(DISABLE_TYPE_QUEST, questId, _bot))
         return fail("the quest is disabled");
+    std::string const side = QuestSideRefusal(quest);
+    if (!side.empty())
+        return fail(side);
     std::string refusal = TakeQuestRefusal(_bot, quest, false, false);
     if (!refusal.empty())
         return fail(refusal);
     if (!_bot->SatisfyQuestTimed(quest, false))
         return fail("the bot is on another timed quest");
+    // A random bot's log is cleared for a test: a full log stopped tests of The Mission.
+    if (_bot->FindQuestSlot(questId) >= MAX_QUEST_LOG_SIZE && !_bot->SatisfyQuestLog(false) && random)
+        MakeQuestLogRoom(1, questId, true);
     if (_bot->FindQuestSlot(questId) >= MAX_QUEST_LOG_SIZE && !_bot->SatisfyQuestLog(false))
         return fail("the quest log is full");
 
@@ -1120,6 +1696,11 @@ bool PlayerbotAI::StartQuestTest(uint32 questId, uint64 requesterGuid, bool prep
         _bot->RemoveRewardedQuest(questId);
     }
     _abandonedQuests.erase(questId);
+    // A test starts fresh: nothing the bot gave up on before is held against it,
+    // and a GM's hold on where it is ends (the test says where it goes).
+    _questInteractTries.clear();
+    _questObjectRetry.clear();
+    _placedUntilMs = 0;
 
     if (wrongLevel)
     {
@@ -1216,7 +1797,21 @@ bool PlayerbotAI::BeginTestStep(TestStep step, std::string& failure)
 
     bool const ender = step == TestStep::TurnIn;
     bool anyRelation = false;
-    if (!FindQuestGiverSpawn(quest, ender, _test.giverEntry, _test.giverIsObject, _test.giverSpawn, anyRelation))
+    bool allHostile = false;
+    uint32 blockedPhase = 0;
+    bool const found = FindQuestGiverSpawn(quest, ender, _test.giverEntry, _test.giverIsObject, _test.giverSpawn,
+        anyRelation, &allHostile, &blockedPhase);
+    if (found && blockedPhase)
+    {
+        // Every spawn stands in a phase this bot is not in: walking there would only
+        // end in "not at its spawn point".
+        std::ostringstream out;
+        out << (ender ? "turn in: ender " : "accept: starter ") << EntryLabel(_test.giverEntry, _test.giverIsObject)
+            << " - giver is phased (phase " << blockedPhase << ")";
+        failure = out.str();
+        return false;
+    }
+    if (!found)
     {
         std::ostringstream out;
         if (!anyRelation && ender && IsSelfTurnIn(quest))
@@ -1241,12 +1836,15 @@ bool PlayerbotAI::BeginTestStep(TestStep step, std::string& failure)
             if (!ender && quest->GetSrcItemId())
                 out << " (it starts from item " << quest->GetSrcItemId() << ')';
         }
+        else if (allHostile)
+            out << (ender ? "turn in: every ender" : "accept: every starter") << " is hostile to this bot ("
+                << EntryLabel(_test.giverEntry, _test.giverIsObject) << ')';
         else
         {
             sBotFindings->Record(ender ? BotFindingType::QuestEnderNoSpawn : BotFindingType::QuestStarterNoSpawn,
                 _test.questId, _test.giverEntry, _bot);
             out << (ender ? "turn in: ender " : "accept: starter ")
-                << EntryLabel(_test.giverEntry, _test.giverIsObject) << " has no spawn the bot can use";
+                << EntryLabel(_test.giverEntry, _test.giverIsObject) << " has no spawn at all";
         }
         failure = out.str();
         return false;
@@ -1362,6 +1960,8 @@ bool PlayerbotAI::UpdateQuestTest(uint32 elapsed)
         // Objects to use and NPCs to talk to that are in reach.
         if (HandleQuestObjects())
             return true;
+        if (HandleQuestItemPlacement())
+            return true;
 
         // The combat engine pulls objective mobs within its hunt radius; from
         // farther away the test brings the bot to the nearest spawn.
@@ -1419,6 +2019,16 @@ bool PlayerbotAI::UpdateQuestTest(uint32 elapsed)
             return true;
         }
 
+        // At the spawn and still not in its phase: the phase's conditions (a quest
+        // state, often) are not met for this bot. Anji Autumnlight, Ki'ta Arrowtusk.
+        if (uint32 const phase = sBotSpawnIndex->GetUnseenPhase(_test.giverSpawn, _bot))
+        {
+            std::ostringstream out;
+            out << GetTestStepName() << ": " << EntryLabel(_test.giverEntry, _test.giverIsObject)
+                << " - giver is phased (phase " << phase << ")";
+            FinishQuestTest(BotTestOutcome::Fail, out.str());
+            return true;
+        }
         sBotFindings->Record(ender ? BotFindingType::QuestEnderMissing : BotFindingType::QuestStarterMissing,
             _test.questId, _test.giverEntry, _bot);
         FinishQuestTest(BotTestOutcome::Fail, std::string(GetTestStepName()) + ": "

@@ -58,6 +58,8 @@ namespace BotRotation
     // Kick -> cc -> party support (cleanse/defensive/HoP) -> racial -> on-use trinket.
     bool TryCombatUtilities(Player* bot, Unit* enemy);
     bool TryPartySupport(Player* bot);
+    // Offensive dispel, Expose Armor, Curse of the Elements on the enemy.
+    bool TryTargetUtilities(Player* bot, Unit* enemy);
     bool TryCrowdControl(Player* bot, Unit* enemy);
     bool TryInterrupt(Player* bot, Unit* target);
     bool TryRacial(Player* bot, Unit* targetOrSelf);
@@ -85,6 +87,11 @@ namespace BotRotation
     bool WantsCooldowns(Context const& ctx);
     // Our ground effect (Rain of Fire, Blizzard...) is still on the floor.
     bool HasGroundEffect(Player* bot, uint32 spellId);
+    // A dungeon or world boss.
+    bool IsStunImmune(Unit* target); // creature template immune to stuns
+    bool IsBossTarget(Unit* target);
+    // A creature of this entry that the bot summoned (statues, banners) within range.
+    bool HasMyCreatureNear(Player* bot, uint32 entry, float range);
     // Nearest valid hostile other than `exclude` (for Havoc / multi-DoT).
     Unit* FindSecondaryEnemy(Player* bot, Unit* exclude, float range);
     // MoP often applies a different aura ID than the cast spell (e.g. Corruption

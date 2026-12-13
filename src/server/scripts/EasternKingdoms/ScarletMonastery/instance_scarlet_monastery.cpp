@@ -255,9 +255,11 @@ class instance_scarlet_monastery : public InstanceMapScript
 
             bool SetBossState(uint32 type, EncounterState state) override
             {
-                if (!InstanceScript::SetBossState(type, state))
-                    return false;
+                bool changed = InstanceScript::SetBossState(type, state);
 
+                // Whitemane's resurrection wakes Durand up even when his state was SPECIAL already (a second try),
+                // and the whole group goes back on his threat list, since his fake death left him no target
+                // (upstream SkyFire)
                 if (type == BOSS_DURAND && state == SPECIAL)
                 {
                     if (Creature* Durand = instance->GetCreature(DurandGUID))
@@ -267,11 +269,17 @@ class instance_scarlet_monastery : public InstanceMapScript
                         Durand->SetReactState(REACT_AGGRESSIVE);
                         Durand->SetStandState(UNIT_STAND_STATE_STAND);
                         Durand->SetFullHealth();
-                        if (Player* _player = Durand->FindNearestPlayer(VISIBLE_RANGE))
-                            Durand->AI()->AttackStart(_player);
+                        if (Durand->IsAIEnabled)
+                        {
+                            Durand->AI()->DoZoneInCombat(Durand, 150.0f);
+                            if (Unit* target = Durand->AI()->SelectTarget(SELECT_TARGET_TOPAGGRO, 0, 150.0f, true))
+                                Durand->AI()->AttackStart(target);
+                            else if (Player* _player = Durand->FindNearestPlayer(VISIBLE_RANGE))
+                                Durand->AI()->AttackStart(_player);
+                        }
                     }
                 }
-                return true;
+                return changed;
             }
 
         protected:

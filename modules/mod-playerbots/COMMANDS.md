@@ -32,6 +32,10 @@ Whisper replies with a short ack. Party/raid orders apply silently (no spam).
 | `.playerbots test status` | Queued and running tests, and the pass / fail / skipped counts since startup. |
 | `.playerbots test results [fail]` | The last 20 results, or the last 20 failures. |
 | `.playerbots test stop` | Drop the queue and abort the running tests. |
+| `.playerbots testbot add <alliance\|horde> <level> [<class>] [tank\|healer\|dps] [here\|<tele name>]` | Make one bot for a test, on its own `<AccountPrefix>TEST<n>` account, at that level, logged in at a `.tele` location (`here` = your position, in game only; the faction capital when left out), geared and specced there. It plays like a random bot but is outside the pool: no `MaxBots` or tester-crew slot, never picked for LFG or battleground fill or for an unnamed `test quest`, and only logs in when told. Name it in `test quest <id> <bot>`. |
+| `.playerbots testbot list` | The test bots, their level, class, place and whether they are online. |
+| `.playerbots testbot login <name>` | Log a test bot in again (after a restart they stay offline). |
+| `.playerbots testbot remove <name>` | Log the test bot out and delete it with its account. |
 
 ### Play-tester
 
@@ -106,7 +110,7 @@ normal init — they only apply when creating characters, or when you pass
 | `<charname>` | Initialize that active bot (or self-bot). |
 | `all` | Queue every active socket bot for background init (`Init.PerTick` each world tick). |
 | `… tank` / `healer` / `dps` | Switch to that role’s **default** spec, then gear. |
-| `… <spec>` | Switch to an explicit specialization (needed for hybrid DPS). |
+| `… <spec>` | Switch to an explicit specialization (needed for hybrid DPS). Names two classes share pick the bot's own: `holy` is Holy for a priest or a paladin, `frost` Frost for a mage or a death knight. |
 | `… rare` / `epic` / … | Cap gear quality (default **epic**). Also: `blue`, `purple`, `quality=rare`. |
 | `… relevel` | Roll a new level in conf `MinLevel`–`MaxLevel`, then init for that level. |
 | `… tele` / `teleport` | After gear (and after `relevel` if used), teleport to a safe open-world anchor for the bot’s **final** level and faction. Levels **1–5** go to homebind / race spawn instead. |
@@ -267,7 +271,7 @@ Send these as the message text (case-insensitive).
 | `flee` | Clear combat orders and teleport to the issuer. Self-bot: no-op. Ranged bots also kite in combat when too close (config `Playerbots.Flee`). |
 | `leave` | Leave the current group. Self-bot: ignored. |
 | `summon` | Teleport the bot to the issuer. Self-bot: ignored. |
-| `grind` | Aggressive; pick nearest attackable hostiles. |
+| `grind` | Aggressive; pick nearest attackable hostiles. A bot on its own skips elites, mobs more than 2 levels above it, mobs another player has tagged, and mobs with 2 or more hostile mobs within 10 yards. |
 | `reset` | Clear stay/passive/grind/forced target, stop attack/casts. |
 | `passive` | Do not assist or pull; still fight back if attacked. |
 | `aggressive` / `aggro` | Resume normal assist behaviour. |
@@ -326,7 +330,7 @@ Strategies are **role-gated** from the bot's current specialization:
 | `food` | Auto sit + regen HP/mana when low (default on) |
 | `follow` / `stay` | Follow leader or hold position |
 | `loot` | Loot corpses |
-| `quests` | Open-world accept/turn-in + same-map objective travel (default on for ungrouped random bots with `+grind`; cleared by `follow` pack). Grouped bots still mirror the master’s accepts into their logs while following. |
+| `quests` | Open-world accept/turn-in + same-map objective travel (default on for ungrouped random bots with `+grind`; cleared by `follow` pack). Grouped bots still mirror the master’s accepts into their logs while following. A bot on its own only takes quests it can do alone: not grey, at most 3 levels above it, not repeatable or a holiday quest, and not a group, dungeon, raid, PvP, scenario or legendary quest; with fewer than 2 free log slots it drops the ones that no longer qualify (a quest ready to hand in is kept). |
 | `passive` / `grind` | Same shared flags |
 | `walk` | Self-bot only. One switch on both `nc` and `co`: the bot paths to loot, to the right target, and out of ground hazards, then gives movement back while idle. Default off. |
 
@@ -422,7 +426,7 @@ Closest equivalents for older one-shot orders:
 | Resume assist | `aggressive` or `co -passive` |
 | Clear bot state | `reset` |
 | Re-gear | `autogear` / `autogear reset` or `.playerbots init` |
-| Spells / talents refresh | `maintenance` or `.playerbots init` |
+| Spells / talents refresh | `maintenance` or `.playerbots init`; random bots do the spell, talent, glyph and riding part on their own at each level-up (`Playerbots.LevelUp.Maintenance`) |
 | Eat / drink | `eat` / `drink` or `nc +food` |
 | Strict healer / healer DPS | `co +heal` / `co +healer dps` |
 | Conserve healer mana | `co +save mana` |

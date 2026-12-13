@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "lost_city_of_the_tolvir.h"
+#include "lost_city_of_the_tolvir.h"
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
@@ -196,6 +196,15 @@ class instance_lost_city_of_the_tolvir : public InstanceMapScript
                         return uiSiamatGUID;
                 }
                 return 0;
+            }
+
+            // Siamat does not fight before the three other bosses are dead
+            bool CheckRequiredBosses(uint32 bossId, Player const* /*player*/ = NULL) const override
+            {
+                if (bossId != DATA_SIAMAT)
+                    return true;
+
+                return GetBossState(DATA_GENERAL_HUSAM) == DONE && GetBossState(DATA_LOCKMAW) == DONE && GetBossState(DATA_HIGH_PROPHET_BARIM) == DONE;
             }
 
             void SetData64(uint32 type, uint64 data) override

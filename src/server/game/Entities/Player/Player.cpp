@@ -745,6 +745,7 @@ Player::Player(WorldSession* session) : Unit(true), m_sceneMgr(this)
         m_powerFraction[i] = 0;
 
     isDebugAreaTriggers = false;
+    m_questDebugEnabled = false;
 
     m_WeeklyQuestChanged = false;
 
@@ -2132,6 +2133,9 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
         return false;
     }
 
+    if (ChatHandler::IsRunningCommand())
+        m_teleportedByCommand = true;
+
     if (!GetSession()->HasPermission(rbac::RBAC_PERM_SKIP_CHECK_DISABLE_MAP) && DisableMgr::IsDisabledFor(DISABLE_TYPE_MAP, mapid, this))
     {
         SF_LOG_ERROR("maps", "Player (GUID: %u, name: %s) tried to enter a forbidden map %u", GetGUIDLow(), GetName().c_str(), mapid);
@@ -3038,7 +3042,7 @@ GameObject* Player::GetGameObjectIfCanInteractWith(uint64 guid, GameobjectTypes 
 bool Player::IsUnderWater() const
 {
     return IsInWater() &&
-        GetPositionZ() < (GetBaseMap()->GetWaterLevel(GetPositionX(), GetPositionY()) - 2);
+        GetPositionZ() < (GetBaseMap()->GetWaterLevel(GetPositionX(), GetPositionY(), &GetTerrainSwaps()) - 2);
 }
 
 void Player::SetInWater(bool apply)
@@ -7360,6 +7364,7 @@ void Player::SendCinematicStart(uint32 CinematicSequenceId)
 
 void Player::SendMovieStart(uint32 MovieId)
 {
+    SetMovie(MovieId);
     WorldPacket data(SMSG_TRIGGER_MOVIE, 4);
     data << uint32(MovieId);
     SendDirectMessage(&data);
@@ -7374,7 +7379,7 @@ void Player::CheckAreaExploreAndOutdoor()
         return;
 
     bool isOutdoor;
-    uint16 areaFlag = GetBaseMap()->GetAreaFlag(GetPositionX(), GetPositionY(), GetPositionZ(), &isOutdoor);
+    uint16 areaFlag = GetBaseMap()->GetAreaFlag(GetPositionX(), GetPositionY(), GetPositionZ(), &isOutdoor, &GetTerrainSwaps());
 
     if (sWorld->GetBoolConfig(WorldBoolConfigs::CONFIG_VMAP_INDOOR_CHECK) && !isOutdoor)
         RemoveAurasWithAttribute(SPELL_ATTR0_OUTDOORS_ONLY);
@@ -8312,9 +8317,10 @@ uint32 Player::_GetCurrencyWeekCap(const CurrencyTypesEntry* currency) const
         }
         case CURRENCY_TYPE_JUSTICE_POINTS:
         {
+            // Currency.MaxJusticePoints is in displayed points; storage counts hundredths.
             uint32 justicecap = sWorld->getIntConfig(WorldIntConfigs::CONFIG_CURRENCY_MAX_JUSTICE_POINTS);
             if (justicecap > 0)
-                cap = justicecap;
+                cap = justicecap * ((currency->Flags & CURRENCY_FLAG_HIGH_PRECISION) ? CURRENCY_PRECISION : 1);
             return cap;
         }
     }
@@ -8363,9 +8369,10 @@ uint32 Player::GetCurrencyTotalCap(CurrencyTypesEntry const* currency) const
         }
         case CURRENCY_TYPE_JUSTICE_POINTS:
         {
+            // Currency.MaxJusticePoints is in displayed points; storage counts hundredths.
             uint32 justicecap = sWorld->getIntConfig(WorldIntConfigs::CONFIG_CURRENCY_MAX_JUSTICE_POINTS);
             if (justicecap > 0)
-                cap = justicecap;
+                cap = justicecap * ((currency->Flags & CURRENCY_FLAG_HIGH_PRECISION) ? CURRENCY_PRECISION : 1);
             break;
         }
     }
@@ -8497,6 +8504,7 @@ void Player::UpdateArea(uint32 newArea)
 
     UpdateAreaDependentAuras(newArea);
     UpdateAreaPhase();
+    GetMap()->UpdateTransportVisibility(this);
 
     // previously this was in UpdateZone (but after UpdateArea) so nothing will break
     pvpInfo.IsInNoPvPArea = false;
@@ -8619,6 +8627,7 @@ void Player::UpdateZone(uint32 newZone, uint32 newArea)
 
     UpdateZoneDependentAuras(newZone);
     UpdateAreaPhase();
+    GetMap()->UpdateTransportVisibility(this);
 }
 
 //If players are too far away from the duel flag... they lose the duel
@@ -12347,6 +12356,13 @@ void Player::PrepareGossipMenu(WorldObject* source, uint32 menuId /*= 0*/, bool 
                     if (getClass() != CLASS_HUNTER)
                         canTalk = false;
                     break;
+                case GOSSIP_OPTION_BATTLE_PET_HEAL:
+                    // Stable masters only (menu 9821 is shared with other NPCs), for players who have learned
+                    // Battle Pet Training.
+                    if (!creature->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_STABLEMASTER)
+                        || !HasSpell(SPELL_BATTLE_PET_TRAINING_PASSIVE) || !GetBattlePetMgr())
+                        canTalk = false;
+                    break;
                 case GOSSIP_OPTION_QUESTGIVER:
                     canTalk = false;
                     break;
@@ -12542,6 +12558,12 @@ void Player::OnGossipSelect(WorldObject* source, uint32 gossipListId, uint32 men
             break;
         case GOSSIP_OPTION_STABLEPET:
             GetSession()->SendStablePet(guid);
+            break;
+        case GOSSIP_OPTION_BATTLE_PET_HEAL:
+            // "I'd like to heal and revive my battle pets." Heal Battle Pets (125801) is cast by the player on
+            // itself: it heals every battle pet to full and gives the "On The Mend" quest credits.
+            PlayerTalkClass->SendCloseGossip();
+            CastSpell(this, SPELL_HEAL_BATTLE_PETS_STABLE_MASTER, true);
             break;
         case GOSSIP_OPTION_TRAINER:
             GetSession()->SendTrainerList(guid, menuItemData->TrainerSkill);
@@ -21307,7 +21329,7 @@ void Player::SetOriginalGroup(Group* group, int8 subgroup)
 void Player::UpdateUnderwaterState(Map* m, float x, float y, float z)
 {
     LiquidData liquid_status;
-    ZLiquidStatus res = m->getLiquidStatus(x, y, z, MAP_ALL_LIQUIDS, &liquid_status);
+    ZLiquidStatus res = m->getLiquidStatus(x, y, z, MAP_ALL_LIQUIDS, &liquid_status, &GetTerrainSwaps());
     if (!res)
     {
         m_MirrorTimerFlags &= ~(UNDERWATER_INWATER | UNDERWATER_INLAVA | UNDERWATER_INSLIME | UNDERWARER_INDARKWATER);
@@ -21858,6 +21880,23 @@ void Player::StoreLootItem(uint8 lootSlot, Loot* loot, uint64 lootGuid)
     QuestItem* ffaitem = NULL;
     QuestItem* conditem = NULL;
 
+    if (LootCurrency* currency = loot->CurrencyInSlot(lootSlot, this))
+    {
+        CurrencyTypesEntry const* currencyEntry = sCurrencyTypesStore.LookupEntry(currency->id);
+        if (!currencyEntry)
+        {
+            currency->lootedBy.insert(GetGUIDLow());
+            return;
+        }
+
+        uint32 precision = (currencyEntry->Flags & CURRENCY_FLAG_HIGH_PRECISION) ? CURRENCY_PRECISION : 1;
+        ModifyCurrency(currency->id, int32(currency->count * precision));
+
+        currency->lootedBy.insert(GetGUIDLow());
+        SendNotifyLootItemRemoved(lootSlot, loot->GetNotifyGUID(lootGuid, this));
+        return;
+    }
+
     LootItem* item = loot->LootItemInSlot(lootSlot, this, &qitem, &ffaitem, &conditem);
 
     if (!item)
@@ -22344,6 +22383,14 @@ bool Player::IsPetNeedBeTemporaryUnsummoned() const
 
     Battleground* bg = GetBattleground();
     return Skyfire::PetTransport::ShouldTemporarilyUnsummonMountedPet(bg && !bg->isArena(), hasFlyingMountSpeedAura); /*+in flight*/
+}
+
+bool Player::IsQuestDebugEnabled() const
+{
+    // Recheck authority when displaying/debugging, including after RBAC changes.
+    return m_questDebugEnabled && GetSession()
+        && GetSession()->GetSecurity() >= AccountTypes::SEC_ADMINISTRATOR
+        && GetSession()->HasPermission(rbac::RBAC_PERM_COMMAND_DEBUG_QUEST);
 }
 
 bool Player::CanSeeSpellClickOn(Creature const* c) const
@@ -25340,6 +25387,8 @@ void Player::UpdatePhasing()
     RebuildTerrainSwaps(); // to set default map swaps
 
     GetSession()->SendSetPhaseShift(GetPhases(), GetTerrainSwaps(), GetWorldMapSwaps());
+
+    GetMap()->UpdateTransportVisibility(this);
 
     if (phaseChanged)
         UpdateObjectVisibility();

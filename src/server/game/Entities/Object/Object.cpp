@@ -10,6 +10,7 @@
 #include "Chat.h"
 #include "Common.h"
 #include "Creature.h"
+#include "CreatureAI.h"
 #include "DynamicTree.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -1641,17 +1642,17 @@ void WorldObject::RemoveFromWorld()
 
 uint32 WorldObject::GetZoneId() const
 {
-    return GetBaseMap()->GetZoneId(m_positionX, m_positionY, m_positionZ);
+    return GetBaseMap()->GetZoneId(m_positionX, m_positionY, m_positionZ, &GetTerrainSwaps());
 }
 
 uint32 WorldObject::GetAreaId() const
 {
-    return GetBaseMap()->GetAreaId(m_positionX, m_positionY, m_positionZ);
+    return GetBaseMap()->GetAreaId(m_positionX, m_positionY, m_positionZ, &GetTerrainSwaps());
 }
 
 void WorldObject::GetZoneAndAreaId(uint32& zoneid, uint32& areaid) const
 {
-    GetBaseMap()->GetZoneAndAreaId(zoneid, areaid, m_positionX, m_positionY, m_positionZ);
+    GetBaseMap()->GetZoneAndAreaId(zoneid, areaid, m_positionX, m_positionY, m_positionZ, &GetTerrainSwaps());
 }
 
 InstanceScript* WorldObject::GetInstanceScript()
@@ -1789,7 +1790,7 @@ bool WorldObject::IsWithinLOS(float ox, float oy, float oz, VMAP::ModelIgnoreFla
     VMAP::IVMapManager* vMapManager = VMAP::VMapFactory::createOrGetVMapManager();
     return vMapManager->isInLineOfSight(GetMapId(), x, y, z+2.0f, ox, oy, oz+2.0f);*/
     if (IsInWorld())
-        return GetMap()->isInLineOfSight(GetPositionX(), GetPositionY(), GetPositionZ() + 2.f, ox, oy, oz + 2.f, GetPhaseMask(), ignoreFlags);
+        return GetMap()->isInLineOfSight(GetPositionX(), GetPositionY(), GetPositionZ() + 2.f, ox, oy, oz + 2.f, GetPhaseMask(), ignoreFlags, &GetTerrainSwaps());
 
     return true;
 }
@@ -2028,9 +2029,15 @@ void WorldObject::GetRandomPoint(const Position& srcPos, float distance, Positio
     pos.Relocate(x, y, z, GetOrientation());
 }
 
+float WorldObject::GetMapHeight(float x, float y, float z, bool vmap, float maxSearchDist) const
+{
+    // The map answers from the terrain swaps this object sees (Map::GetTerrainMapId).
+    return GetMap()->GetHeight(GetPhaseMask(), x, y, z, vmap, maxSearchDist, &GetTerrainSwaps());
+}
+
 void WorldObject::UpdateGroundPositionZ(float x, float y, float& z) const
 {
-    float new_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true);
+    float new_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
     if (new_z > INVALID_HEIGHT)
         z = new_z + 0.05f;                                   // just to be sure that we are not a few pixel under the surface
 }
@@ -2048,8 +2055,8 @@ void WorldObject::UpdateAllowedPositionZ(float x, float y, float& z) const
                 bool canSwim = ToCreature()->CanSwim();
                 float ground_z = z;
                 float max_z = canSwim
-                    ? GetBaseMap()->GetWaterOrGroundLevel(x, y, z, &ground_z, !ToUnit()->HasAuraType(SPELL_AURA_WATER_WALK))
-                    : ((ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true)));
+                    ? GetBaseMap()->GetWaterOrGroundLevel(x, y, z, &ground_z, !ToUnit()->HasAuraType(SPELL_AURA_WATER_WALK), &GetTerrainSwaps())
+                    : ((ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps())));
                 if (max_z > INVALID_HEIGHT)
                 {
                     if (z > max_z)
@@ -2060,7 +2067,7 @@ void WorldObject::UpdateAllowedPositionZ(float x, float y, float& z) const
             }
             else
             {
-                float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true);
+                float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
                 if (z < ground_z)
                     z = ground_z;
             }
@@ -2072,7 +2079,7 @@ void WorldObject::UpdateAllowedPositionZ(float x, float y, float& z) const
             if (!ToPlayer()->CanFly())
             {
                 float ground_z = z;
-                float max_z = GetBaseMap()->GetWaterOrGroundLevel(x, y, z, &ground_z, !ToUnit()->HasAuraType(SPELL_AURA_WATER_WALK));
+                float max_z = GetBaseMap()->GetWaterOrGroundLevel(x, y, z, &ground_z, !ToUnit()->HasAuraType(SPELL_AURA_WATER_WALK), &GetTerrainSwaps());
                 if (max_z > INVALID_HEIGHT)
                 {
                     if (z > max_z)
@@ -2083,7 +2090,7 @@ void WorldObject::UpdateAllowedPositionZ(float x, float y, float& z) const
             }
             else
             {
-                float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true);
+                float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
                 if (z < ground_z)
                     z = ground_z;
             }
@@ -2091,7 +2098,7 @@ void WorldObject::UpdateAllowedPositionZ(float x, float y, float& z) const
         }
         default:
         {
-            float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true);
+            float ground_z = GetBaseMap()->GetHeight(GetPhaseMask(), x, y, z, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
             if (ground_z > INVALID_HEIGHT)
                 z = ground_z;
             break;
@@ -2178,6 +2185,12 @@ bool WorldObject::CanSeeOrDetect(WorldObject const* obj, bool ignoreStealth, boo
 
     if (obj->IsNeverVisible() || CanNeverSee(obj))
         return false;
+
+    if (!m_serverSideVisibilityDetect.GetValue(SERVERSIDE_VISIBILITY_GM))
+        if (Player const* player = ToPlayer())
+            if (Creature const* creature = obj->ToCreature())
+                if (creature->IsAIEnabled && !creature->AI()->CanBeSeenBy(player))
+                    return false;
 
     if (obj->IsAlwaysVisibleFor(this) || CanAlwaysSee(obj))
         return true;
@@ -3237,8 +3250,8 @@ void WorldObject::MovePosition(Position& pos, float dist, float angle)
         return;
     }
 
-    ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true);
-    floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true);
+    ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
+    floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
     destz = fabs(ground - pos.m_positionZ) <= fabs(floor - pos.m_positionZ) ? ground : floor;
 
     float step = dist / 10.0f;
@@ -3250,8 +3263,8 @@ void WorldObject::MovePosition(Position& pos, float dist, float angle)
         {
             destx -= step * std::cos(angle);
             desty -= step * std::sin(angle);
-            ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true);
-            floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true);
+            ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
+            floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
             destz = fabs(ground - pos.m_positionZ) <= fabs(floor - pos.m_positionZ) ? ground : floor;
         }
         // we have correct destz now
@@ -3283,8 +3296,8 @@ void WorldObject::MovePositionToFirstCollision(Position& pos, float dist, float 
         return;
     }
 
-    ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true);
-    floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true);
+    ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
+    floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
     destz = fabs(ground - pos.m_positionZ) <= fabs(floor - pos.m_positionZ) ? ground : floor;
 
     bool col = VMAP::VMapFactory::createOrGetVMapManager()->getObjectHitPos(GetMapId(), pos.m_positionX, pos.m_positionY, pos.m_positionZ + 0.5f, destx, desty, destz + 0.5f, destx, desty, destz, -0.5f);
@@ -3318,8 +3331,8 @@ void WorldObject::MovePositionToFirstCollision(Position& pos, float dist, float 
         {
             destx -= step * std::cos(angle);
             desty -= step * std::sin(angle);
-            ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true);
-            floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true);
+            ground = GetMap()->GetHeight(GetPhaseMask(), destx, desty, MAX_HEIGHT, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
+            floor = GetMap()->GetHeight(GetPhaseMask(), destx, desty, pos.m_positionZ, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
             destz = fabs(ground - pos.m_positionZ) <= fabs(floor - pos.m_positionZ) ? ground : floor;
         }
         // we have correct destz now
@@ -3338,8 +3351,8 @@ void WorldObject::MovePositionToFirstCollision(Position& pos, float dist, float 
 
 static float NormalizeZforCollision(WorldObject* obj, float x, float y, float z)
 {
-    float ground = obj->GetMap()->GetHeight(obj->GetPhaseMask(), x, y, MAX_HEIGHT, true, MAX_HEIGHT * 2);
-    float floor = obj->GetMap()->GetHeight(obj->GetPhaseMask(), x, y, z, true, MAX_HEIGHT * 2);
+    float ground = obj->GetMap()->GetHeight(obj->GetPhaseMask(), x, y, MAX_HEIGHT, true, MAX_HEIGHT * 2, &obj->GetTerrainSwaps());
+    float floor = obj->GetMap()->GetHeight(obj->GetPhaseMask(), x, y, z, true, MAX_HEIGHT * 2, &obj->GetTerrainSwaps());
     float helper = fabs(ground - z) <= fabs(floor - z) ? ground : floor;
     if (z > helper) // must be above ground
     {
@@ -3349,7 +3362,7 @@ static float NormalizeZforCollision(WorldObject* obj, float x, float y, float z)
                 return z;
         }
         LiquidData liquid_status;
-        ZLiquidStatus res = obj->GetMap()->getLiquidStatus(x, y, z, MAP_ALL_LIQUIDS, &liquid_status);
+        ZLiquidStatus res = obj->GetMap()->getLiquidStatus(x, y, z, MAP_ALL_LIQUIDS, &liquid_status, &obj->GetTerrainSwaps());
         if (res && liquid_status.level > helper) // water must be above ground
         {
             if (liquid_status.level > z) // z is underwater
@@ -3376,7 +3389,7 @@ void WorldObject::MovePositionToFirstCollosionBySteps(Position& pos, float dist,
     // Snap to ground...
     destz = NormalizeZforCollision(this, destx, desty, destz);
     // ...unless underwater
-    bool swimming = m_movementInfo.HasMovementFlag(MOVEMENTFLAG_SWIMMING) && map->IsInWater(destx, desty, lastGroundPos.m_positionZ);
+    bool swimming = m_movementInfo.HasMovementFlag(MOVEMENTFLAG_SWIMMING) && map->IsInWater(destx, desty, lastGroundPos.m_positionZ, nullptr, &GetTerrainSwaps());
     if (allowInAir)
         swimming = true;
     if (swimming && destz < lastGroundPos.m_positionZ)
@@ -3400,7 +3413,7 @@ void WorldObject::MovePositionToFirstCollosionBySteps(Position& pos, float dist,
         if (heightDifference > distanceDifference * HeightCheckThresholdMultiplier)
             break;
         // Maintain at least the initial height when underwater
-        swimming = m_movementInfo.HasMovementFlag(MOVEMENTFLAG_SWIMMING) && map->IsInWater(destx, desty, lastGroundPos.m_positionZ);
+        swimming = m_movementInfo.HasMovementFlag(MOVEMENTFLAG_SWIMMING) && map->IsInWater(destx, desty, lastGroundPos.m_positionZ, nullptr, &GetTerrainSwaps());
         if (!swimming && allowInAir)
             swimming = true;
         if (swimming)
@@ -3533,31 +3546,68 @@ void WorldObject::RebuildWorldMapAreaSwaps()
 bool WorldObject::UpdateAreaPhase(bool update)
 {
     bool updateNeeded = false;
-    PhaseInfo const& phases = sObjectMgr->GetAreaPhases();
-    for (PhaseInfo::const_iterator itr = phases.begin(); itr != phases.end(); ++itr)
+
+    // The object's area and its parents (zone last), as in LoA's UpdateAreaAndZonePhase: a phase_area row
+    // keyed on a zone applies in all of its sub-areas.
+    std::vector<uint32> chain;
+    for (uint32 a = GetAreaId(); a && chain.size() < 8; )
     {
-        uint32 areaId = itr->first;
-        for (PhaseInfoStruct const& phase : itr->second)
-        {
-            if (areaId == GetAreaId())
-            {
-                if (sConditionMgr->IsObjectMeetToConditions(this, phase.Conditions))
-                {
-                    // add new phase if condition passed, true if it wasnt added before
-                    bool up = SetPhased(phase.id, false, true);
-                    if (!updateNeeded && up)
-                        updateNeeded = true;
-                }
-                else
-                {
-                    // condition failed, remove phase, true if there was something removed
-                    bool up = SetPhased(phase.id, false, false);
-                    if (!updateNeeded && up)
-                        updateNeeded = true;
-                }
-            }
-        }
+        chain.push_back(a);
+        AreaTableEntry const* entry = GetAreaEntryByAreaID(a);
+        a = entry ? entry->m_ParentAreaID : 0;
     }
+
+    // The phase_area phases this object should have here: the zone's first, then the area's, so a sub-area
+    // row whose conditions fail takes away a phase its zone gives.
+    std::set<uint32> granted;
+    std::set<uint32> listedHere;  // every phase the rows of this area and its zone name, met or not
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it)
+        if (std::vector<PhaseInfoStruct> const* phases = sObjectMgr->GetPhasesForArea(*it))
+            for (PhaseInfoStruct const& phase : *phases)
+            {
+                listedHere.insert(phase.id);
+                if (sConditionMgr->IsObjectMeetToConditions(this, phase.Conditions))
+                    granted.insert(phase.id);
+                else
+                    granted.erase(phase.id);
+            }
+
+    // Phases from auras stay whatever the areas say (they are re-applied below).
+    if (Unit* unit = ToUnit())
+    {
+        for (AuraEffect const* eff : unit->GetAuraEffectsByType(SPELL_AURA_PHASE))
+            granted.insert(uint32(eff->GetMiscValueB()));
+        for (AuraEffect const* eff : unit->GetAuraEffectsByType(SPELL_AURA_PHASE_GROUP))
+            for (uint32 phase : GetPhasesForGroup(uint32(eff->GetMiscValueB())))
+                granted.insert(phase);
+    }
+
+    // Apply the difference. A phase this function gave before and no area gives now is removed, also when the
+    // object left that area (such phases used to stay until the next login). Phases set by scripts or GM
+    // commands are left alone. Only real changes count as an update, so a phase given by both the old and
+    // the new area does not flap.
+    for (uint32 id : granted)
+        if (!HasPhaseList(id))
+        {
+            _phases.insert(id);
+            updateNeeded = true;
+        }
+    for (uint32 id : _areaGrantedPhases)
+        if (!granted.count(id) && HasPhaseList(id))
+        {
+            _phases.erase(id);
+            updateNeeded = true;
+        }
+    // As before: a phase this area (or its zone) lists whose conditions fail is removed, whoever set it.
+    for (uint32 id : listedHere)
+        if (!granted.count(id) && HasPhaseList(id))
+        {
+            _phases.erase(id);
+            updateNeeded = true;
+        }
+    _areaGrantedPhases = std::move(granted);
+    if (updateNeeded)
+        RebuildTerrainSwaps();
 
     // do not remove a phase if it would be removed by an area but we have the same phase from an aura
     if (Unit* unit = ToUnit())

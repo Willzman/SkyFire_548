@@ -21,7 +21,7 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
 #include "../../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -53,7 +53,8 @@ namespace
 enum Yells
 {
     SAY_AGGRO                                              = 0,
-    SAY_SLAY                                               = 1
+    SAY_SLAY                                               = 1,
+    EMOTE_SHAKEN                                           = 0  // Moira
 };
 
 enum Spells
@@ -97,9 +98,10 @@ public:
             me->CallForHelp(VISIBLE_RANGE);
         }
 
-        void KilledUnit(Unit* /*victim*/) override
+        void KilledUnit(Unit* victim) override
         {
-            Talk(SAY_SLAY);
+            if (victim->GetTypeId() == TypeID::TYPEID_PLAYER)
+                Talk(SAY_SLAY);
         }
 
         void JustDied(Unit* /*killer*/) override
@@ -108,6 +110,7 @@ public:
             {
                 Moira->AI()->EnterEvadeMode();
                 Moira->setFaction(35);
+                Moira->AI()->Talk(EMOTE_SHAKEN);
             }
         }
 

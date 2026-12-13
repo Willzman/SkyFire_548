@@ -9,6 +9,7 @@
 #include "BotFindings.h"
 #include "BotGearSets.h"
 #include "BotPreferredMounts.h"
+#include "BotSpawnIndex.h"
 #include "BotTeleportMaps.h"
 #include "BotVendorHubs.h"
 #include "engine/BotAiEngine.h"
@@ -22,6 +23,7 @@
 #include "Creature.h"
 #include "DBCStores.h"
 #include "DynamicObject.h"
+#include "BotEncounters.h"
 #include "GameObject.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -71,6 +73,7 @@
 #include <fstream>
 #include <limits>
 #include <list>
+#include <set>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -85,26 +88,117 @@ namespace
     // A solo bot out of combat that stays this close to one spot this long is stuck.
     constexpr float BOT_STILL_RADIUS = 5.0f;
     constexpr uint32 BOT_STILL_MS = 5 * MINUTE * IN_MILLISECONDS;
+    // A bot a GM teleported stays within this range of where it was put, this long.
+    constexpr uint32 BOT_PLACED_HOLD_MS = 30 * MINUTE * IN_MILLISECONDS;
+    constexpr float BOT_PLACED_RANGE = 600.0f;
+    // A destination this close across but this far above or below (a lift, a
+    // tower, a mesa) that the bot cannot walk to is reached as by the lift.
+    constexpr float BOT_LIFT_MAX_ACROSS = 150.0f;
+    constexpr float BOT_LIFT_MIN_RISE = 15.0f;
+    constexpr float BOT_LIFT_GROUND_TOLERANCE = 5.0f;
+    // Trips to one quest board a session: a board whose quest the bot cannot take
+    // there (another phase) does not pull it back every time it moves on.
+    constexpr uint8 BOT_BOARD_MAX_TRIPS = 2;
     // Within this range a target without line of sight is inside or behind world
     // geometry (a ranged bot farther out may just need to step around a corner).
     constexpr float BOT_NO_LOS_NEAR = 8.0f;
     constexpr uint32 BOT_NO_LOS_GIVE_UP_MS = 10 * IN_MILLISECONDS;
     constexpr uint32 BOT_UNREACHABLE_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // Close enough to a door to open it (doors are big: their position is the middle).
+    constexpr float BOT_DOOR_USE_DIST = 8.0f;
+    // A creature that kills the bot twice within the window is left alone for
+    // BOT_KILLER_AVOID_MS, with the quests that need it ("Good-Boy" Bruce killed
+    // Murawoka 19 times in 5 hours off Booty Bay).
+    constexpr uint32 BOT_KILLER_WINDOW_MS = HOUR * IN_MILLISECONDS;
+    constexpr uint32 BOT_KILLER_AVOID_MS = HOUR * IN_MILLISECONDS;
+    // A killer this many levels above the bot is avoided after one death, with the quests
+    // whose NPCs or objectives are within its aggro range (plus the margin), for a while.
+    constexpr uint8 BOT_KILLER_FAR_ABOVE = 10;
+    constexpr float BOT_KILLER_AREA_MARGIN = 10.0f;
+    constexpr uint32 BOT_DANGER_QUEST_MS = 2 * HOUR * IN_MILLISECONDS;
+    // Progress watchdogs (AC NewRpgBaseAction::MoveFarTo): a bot that has not got
+    // this much closer to what it is walking to in this long gives up on it.
+    constexpr float BOT_PROGRESS_STEP = 5.0f;
+    constexpr uint32 BOT_APPROACH_GIVE_UP_MS = 20 * IN_MILLISECONDS;
+    constexpr uint32 BOT_TRAVEL_GIVE_UP_MS = 45 * IN_MILLISECONDS;
+    // A solo fight in which the bot can reach or hit nothing, takes no damage and
+    // gets no closer for this long is dropped (a mob deep under water, an
+    // untargetable trigger that started a fight it never ends).
+    constexpr uint32 BOT_STALEMATE_GIVE_UP_MS = 45 * IN_MILLISECONDS;
+    // In reach of an attacker, but no attacker has lost health for this long.
+    constexpr uint32 BOT_CONTACT_STALEMATE_GIVE_UP_MS = 60 * IN_MILLISECONDS;
+
+    // A solo bot fights nothing more than this many levels above its own.
+    constexpr uint8 BOT_SOLO_MAX_LEVEL_ABOVE = 2;
+    // Leftover quest items are deleted only with fewer free bag slots than this.
+    constexpr uint32 BOT_DISCARD_FREE_SLOTS = 4;
+    // A solo bot passes over a mob with this many other hostile mobs this close to it.
+    constexpr float BOT_PACK_RADIUS = 10.0f;
+    constexpr uint32 BOT_PACK_SIZE = 2;
+    // Mobs this far from a target are looked at for the pack check (their aggro range).
+    constexpr float BOT_PACK_SCAN_RADIUS = 30.0f;
+    // Grind targets tried per search before giving up for this tick.
+    constexpr uint32 BOT_GRIND_TRIES = 4;
+    // Quest kill candidates whose surroundings are checked for a pack, nearest first.
+    constexpr uint32 BOT_QUEST_PACK_CHECKS = 6;
+
+    // A creature someone else has tagged gives the bot neither XP, loot nor quest credit.
+    bool IsTappedByOther(Unit const* u, Player const* bot)
+    {
+        Creature const* creature = u->ToCreature();
+        return creature && creature->hasLootRecipient() && !creature->isTappedBy(bot);
+    }
+
+    // Hostile, living creatures near a grind target that would join the fight: those that
+    // come to its aid (BOT_PACK_RADIUS) and those whose own aggro range reaches the spot
+    // where the bot fights it. Counting only the first, camps passed as lone mobs and
+    // turned into fights with 4-7 attackers (Vilebranch, Burning Blade).
+    class BotPackMemberCheck
+    {
+    public:
+        BotPackMemberCheck(Player* bot, Unit* target) : _bot(bot), _target(target) { }
+        bool operator()(Creature* c) const
+        {
+            if (c == _target || !c->IsAlive() || c->IsInCombat() || c->GetCreatureType() == CREATURE_TYPE_CRITTER
+                || _bot->GetReactionTo(c) > REP_HOSTILE || !_bot->isHonorOrXPTarget(c) || !c->isTargetableForAttack())
+                return false;
+            if (_target->IsWithinDistInMap(c, BOT_PACK_RADIUS))
+                return true;
+            return c->HasReactState(REACT_AGGRESSIVE) && _target->IsWithinDistInMap(c, c->GetAttackDistance(_bot))
+                && c->IsWithinLOSInMap(_target);
+        }
+    private:
+        Player* _bot;
+        Unit* _target;
+    };
 
     // Nearest unit worth grinding. Besides the units the bot gave up on, it passes over
     // what AC's GrindTargetValue::FindTargetForGrinding skips: no XP (gray, critters,
     // totems, pets), more than INTERACTION_DISTANCE above or below the bot (rooftops,
     // ledges), no line of sight, and neutral creatures with no loot. Quest kill
     // objectives are picked by SelectQuestObjectiveTarget, not here.
+    // A solo bot also passes over elites, mobs more than BOT_SOLO_MAX_LEVEL_ABOVE
+    // levels above it, and mobs another player has tagged.
     class BotGrindTargetCheck
     {
     public:
-        BotGrindTargetCheck(PlayerbotAI const* ai, Player* bot, float range) : _ai(ai), _bot(bot), _range(range) { }
+        BotGrindTargetCheck(PlayerbotAI const* ai, Player* bot, float range, std::set<uint64> const& skip)
+            : _ai(ai), _bot(bot), _range(range), _skip(skip), _solo(!bot->GetGroup()) { }
         bool operator()(Unit* u)
         {
             if (!u->isTargetableForAttack() || !_bot->IsWithinDistInMap(u, _range) || _bot->IsFriendlyTo(u)
-                || !_bot->CanSeeOrDetect(u) || _ai->IsUnreachableTarget(u))
+                || !_bot->CanSeeOrDetect(u) || _ai->IsUnreachableTarget(u) || _skip.count(u->GetGUID()))
                 return false;
+            if (IsTappedByOther(u, _bot))
+                return false;
+            if (_solo)
+            {
+                if (u->getLevel() > _bot->getLevel() + BOT_SOLO_MAX_LEVEL_ABOVE)
+                    return false;
+                if (Creature const* creature = u->ToCreature())
+                    if (creature->isElite() || creature->isWorldBoss())
+                        return false;
+            }
             if (u->GetCreatureType() == CREATURE_TYPE_CRITTER || !_bot->isHonorOrXPTarget(u))
                 return false;
             if (std::fabs(_bot->GetPositionZ() - u->GetPositionZ()) > INTERACTION_DISTANCE)
@@ -122,6 +216,8 @@ namespace
         PlayerbotAI const* _ai;
         Player* _bot;
         float _range;
+        std::set<uint64> const& _skip;
+        bool _solo;
     };
 
     // Auto Shot / wand stay on CURRENT_AUTOREPEAT forever. Callers that mean
@@ -228,6 +324,8 @@ namespace
     constexpr uint32 BOT_SPELL_BACKOFF_MS = 3000;
     constexpr float BOT_LOOT_LEADER_RADIUS = 40.0f;
     constexpr float BOT_REPAIR_SEEK_DIST = 20.0f;
+    // Worn gear sends a bot this far (same map) to a repairer.
+    constexpr float BOT_REPAIR_HUB_MAX_DIST = 2000.0f;
     constexpr float BOT_VENDOR_SEEK_DIST = 20.0f;
     constexpr float BOT_QUEST_SEEK_DIST = 20.0f;
     // A bot with room in its log looks this far for a quest giver it can take a
@@ -235,6 +333,10 @@ namespace
     constexpr float BOT_QUEST_STARTER_RADIUS = 400.0f;
     constexpr uint32 BOT_QUEST_STARTER_SEARCH_MS = 15 * IN_MILLISECONDS;
     constexpr uint32 BOT_QUEST_STARTER_RETRY_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // A spot the bot found no path to is not travelled to again for this long;
+    // destinations this close to it count as the same spot.
+    constexpr uint32 BOT_FAILED_TRAVEL_MS = 10 * MINUTE * IN_MILLISECONDS;
+    constexpr float BOT_FAILED_TRAVEL_RADIUS = 10.0f;
     // Skip quest NPCs with no takeable/turn-in work (bugged flags, wrong phase,
     // already done). Re-check after this so level-ups can unlock them later.
     constexpr uint32 BOT_QUEST_NPC_IGNORE_MS = 10 * MINUTE * IN_MILLISECONDS;
@@ -251,6 +353,8 @@ namespace
     constexpr float BOT_WANDER_REANCHOR_DIST = 120.0f;
     // With an empty quest log and no giver on the map, a new zone is tried this often.
     constexpr uint32 BOT_NEXT_ZONE_RETRY_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // A bot this close to its hearth with nothing to do is already home.
+    constexpr float BOT_HEARTH_HOME_RANGE = 300.0f;
     // A quest this many levels under the bot is not worth a trip across the map.
     constexpr int32 BOT_QUEST_FAR_LEVEL_GAP = 4;
     // The farthest quest giver a bot with nothing nearby travels to.
@@ -650,7 +754,7 @@ bool PlayerbotAI::RunHeal()
 }
 void PlayerbotAI::RunFollow() { HandleFollow(); }
 void PlayerbotAI::RunStay() { HandleStay(); }
-bool PlayerbotAI::RunLoot() { return HandleLoot(); }
+bool PlayerbotAI::RunLoot() { return HandleLoot() || HandleGathering() || HandleMail(); }
 void PlayerbotAI::RunWander() { HandleWander(); }
 void PlayerbotAI::RunVendor() { HandleVendor(); }
 
@@ -660,6 +764,10 @@ bool PlayerbotAI::SetTravelDestination(uint32 mapId, float x, float y, float z)
         return false;
     if (_bot->GetMapId() != mapId)
         return false;
+    if (IsHeldAwayFrom(mapId, x, y))
+        return false;
+    if (IsFailedTravelSpot(mapId, x, y))
+        return false;
 
     _bot->UpdateAllowedPositionZ(x, y, z);
     _travel.mapId = mapId;
@@ -668,6 +776,8 @@ bool PlayerbotAI::SetTravelDestination(uint32 mapId, float x, float y, float z)
     _travel.z = z;
     _travel.active = true;
     _travelFailCount = 0;
+    _travelBest = _bot->GetExactDist(x, y, z);
+    _travelNoProgressMs = 0;
     _wanderAnchor.mapId = mapId;
     _wanderAnchor.x = x;
     _wanderAnchor.y = y;
@@ -687,6 +797,31 @@ bool PlayerbotAI::SetTravelDestination(uint32 mapId, float x, float y, float z)
             _strategies.Add("follow", BotState::NonCombat);
         SyncFlagsFromStrategies();
     }
+    return true;
+}
+
+bool PlayerbotAI::TryTravelByLift()
+{
+    if (!_travel.active || _bot->GetGroup() || sPlayerbotMgr->GetQuestTeleportDistance() <= 0.0f
+        || _bot->GetMapId() != _travel.mapId)
+        return false;
+    float const rise = std::fabs(_travel.z - _bot->GetPositionZ());
+    if (_bot->GetExactDist2d(_travel.x, _travel.y) > BOT_LIFT_MAX_ACROSS || rise < BOT_LIFT_MIN_RISE)
+        return false;
+    // Only to a place with something to stand on (a deck, a mesa, a cave), never
+    // up into the air under a flying creature's spawn.
+    float const ground = _bot->GetMap()->GetHeight(_bot->GetPhaseMask(), _travel.x, _travel.y, _travel.z + 2.0f);
+    if (ground <= INVALID_HEIGHT || std::fabs(ground - _travel.z) > BOT_LIFT_GROUND_TOLERANCE)
+        return false;
+    SF_LOG_DEBUG("modules", "[mod-playerbots] %s could not walk %.0f yd up or down to %.1f %.1f %.1f: taken there.",
+        _bot->GetName().c_str(), rise, _travel.x, _travel.y, _travel.z);
+    _pendingTeleport.mapId = _travel.mapId;
+    _pendingTeleport.x = _travel.x;
+    _pendingTeleport.y = _travel.y;
+    _pendingTeleport.z = _travel.z;
+    _pendingTeleport.active = true;
+    ClearTravelDestination();
+    BotMovement::StopAndIdle(_bot);
     return true;
 }
 
@@ -725,18 +860,19 @@ std::string PlayerbotAI::DescribeState() const
 
     char buf[600];
     snprintf(buf, sizeof(buf),
-        "%s lvl %u: tick %u, last step '%s'; %s%s%s%s; at %.1f %.1f %.1f map %u zone %u; motion %u; "
+        "%s lvl %u: tick %u, last step '%s'; %s%s%s%s%s; at %.1f %.1f %.1f map %u zone %u; motion %u; "
         "travel %s (to %.1f %.1f %.1f, %.0f yd, fails %u); quests %u (%u complete), abandoned %u; "
-        "flags quests %d grind %d stay %d resting %d follow %d; group %d; hp %u/%u; still %u s",
+        "flags quests %d grind %d stay %d resting %d follow %d placed %u; group %d; hp %u/%u; still %u s",
         _bot->GetName().c_str(), uint32(_bot->getLevel()), _ticks, _lastStep.c_str(),
         _bot->IsAlive() ? "alive" : "dead", _bot->IsInCombat() ? ", in combat" : "",
-        _bot->IsSitState() ? ", sitting" : "", BotMovement::IsCasting(_bot) ? ", casting" : "",
+        _bot->IsSitState() ? ", sitting" : "", BotMovement::IsCasting(_bot) ? ", casting" : "", _bot->HasAuraType(SPELL_AURA_MOD_STEALTH) ? ", stealthed" : "",
         _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ(), _bot->GetMapId(), _bot->GetZoneId(),
         uint32(_bot->GetMotionMaster()->GetCurrentMovementGeneratorType()),
         _travel.active ? "on" : "off", _travel.x, _travel.y, _travel.z,
         _travel.active ? _bot->GetExactDist(_travel.x, _travel.y, _travel.z) : 0.0f, uint32(_travelFailCount),
         quests, complete, uint32(_abandonedQuests.size()),
         int(_quests), int(_grind), int(_stay), int(_resting), int(ShouldFollowPublic()),
+        IsHeldInPlace() ? uint32(int32(_placedUntilMs - getMSTime()) / IN_MILLISECONDS) : 0u,
         int(_bot->GetGroup() != nullptr), _bot->GetHealth(), _bot->GetMaxHealth(), _stillMs / IN_MILLISECONDS);
     std::string out = buf;
 
@@ -831,9 +967,47 @@ bool PlayerbotAI::RunTravel()
 
     if (IsTravelArrived())
     {
+        // Under or over the place rather than at it (the Skyfire moored above
+        // Stormwind Harbor, a mesa top): a player flies or takes the lift there.
+        if (TryTravelByLift())
+            return true;
         ClearTravelDestination();
         // Keep mount if master is still mounted; otherwise Sync will dismount.
         SyncMountWithMaster();
+        BotMovement::StopAndIdle(_bot);
+        return true;
+    }
+
+    // A route that keeps being found but never brings the bot closer (it slides
+    // along a wall, bounces off a ledge or walks a loop) is given up like a
+    // route that cannot be found.
+    float const travelDist = _bot->GetExactDist(_travel.x, _travel.y, _travel.z);
+    if (travelDist < _travelBest - BOT_PROGRESS_STEP)
+    {
+        _travelBest = travelDist;
+        _travelNoProgressMs = 0;
+    }
+    else if ((_travelNoProgressMs += BOT_AI_UPDATE_INTERVAL) >= BOT_TRAVEL_GIVE_UP_MS)
+    {
+        // Up a lift or a tower the paths do not climb (the Thunder Bluff mesas:
+        // Womijemo kept walking under them): go up as the lift would take it.
+        if (TryTravelByLift())
+            return true;
+
+        char note[200];
+        snprintf(note, sizeof(note), "no closer than %.0f yd for %u s on the way to %.1f %.1f %.1f; now at %.1f %.1f %.1f",
+            _travelBest, BOT_TRAVEL_GIVE_UP_MS / IN_MILLISECONDS, _travel.x, _travel.y, _travel.z,
+            _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ());
+        sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
+            _bot->GetPositionZ(), note);
+        _failedTravel.push_back({ _travel.mapId, _travel.x, _travel.y, getMSTime() + BOT_FAILED_TRAVEL_MS });
+        if (_vendorHubTravelGuid)
+        {
+            if (_emptyVendorHubs.empty())
+                _emptyVendorHubsSince = getMSTime();
+            _emptyVendorHubs.insert(_vendorHubTravelGuid);
+        }
+        ClearTravelDestination();
         BotMovement::StopAndIdle(_bot);
         return true;
     }
@@ -856,6 +1030,12 @@ bool PlayerbotAI::RunTravel()
         return true;
     }
 
+    // Down from a mesa there is often no path at all (only the lift).
+    if (moved.why == BotMovement::MoveFail::NoPath && TryTravelByLift())
+        return true;
+    if (moved.why == BotMovement::MoveFail::ClosedDoor && TryOpenDoor(moved.doorGuid))
+        return true;
+
     if (++_travelFailCount >= 5)
     {
         // Say why, so a finding can be told apart from a bot that was merely
@@ -875,6 +1055,10 @@ bool PlayerbotAI::RunTravel()
             why, moved.pathType, _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ(),
             _travel.x, _travel.y, _travel.z, moved.destZ, _bot->GetExactDist(_travel.x, _travel.y, _travel.z));
         sBotFindings->RecordAt(BotFindingType::PathFailed, _bot, _travel.x, _travel.y, _travel.z, note);
+        // Behind a door it cannot open, too: Sosij retried one 86 times.
+        if (moved.why == BotMovement::MoveFail::NoPath || moved.why == BotMovement::MoveFail::BadCoords
+            || moved.why == BotMovement::MoveFail::ClosedDoor)
+            _failedTravel.push_back({ _travel.mapId, _travel.x, _travel.y, getMSTime() + BOT_FAILED_TRAVEL_MS });
         // No path to a vendor hub: pass it over like an empty one, or the vendor
         // action sends the bot back at once (Gilneas: 100 failures in 10 minutes).
         if (_vendorHubTravelGuid)
@@ -888,10 +1072,48 @@ bool PlayerbotAI::RunTravel()
     return true;
 }
 
+bool PlayerbotAI::TryOpenDoor(uint64 doorGuid)
+{
+    GameObject* door = doorGuid ? _bot->GetMap()->GetGameObject(doorGuid) : nullptr;
+    if (!door || door->GetGoType() != GAMEOBJECT_TYPE_DOOR || door->GetGoState() != GOState::GO_STATE_READY)
+        return false;
+    // Only what a player could open by hand: no key or lock, not script- or event-held.
+    if (door->GetGOInfo()->door.lockId
+        || door->HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_IN_USE | GO_FLAG_LOCKED | GO_FLAG_INTERACT_COND | GO_FLAG_NOT_SELECTABLE))
+        return false;
+    if (_doorOpenTries.size() > 50)
+        _doorOpenTries.clear();
+    uint8& tries = _doorOpenTries[doorGuid];
+    if (tries >= 3)
+        return false; // opened and still in the way, or it closes again at once
+
+    if (_bot->IsWithinDistInMap(door, BOT_DOOR_USE_DIST))
+    {
+        ++tries;
+        BotMovement::StopAndIdle(_bot);
+        door->Use(_bot);
+        return true;
+    }
+    return BotMovement::MoveTo(_bot, door->GetPositionX(), door->GetPositionY(), door->GetPositionZ());
+}
+
+bool PlayerbotAI::IsFailedTravelSpot(uint32 mapId, float x, float y)
+{
+    uint32 const now = getMSTime();
+    _failedTravel.erase(std::remove_if(_failedTravel.begin(), _failedTravel.end(),
+        [now](FailedTravel const& spot) { return int32(spot.until - now) <= 0; }), _failedTravel.end());
+    for (FailedTravel const& spot : _failedTravel)
+        if (spot.mapId == mapId && std::hypot(spot.x - x, spot.y - y) <= BOT_FAILED_TRAVEL_RADIUS)
+            return true;
+    return false;
+}
+
 bool PlayerbotAI::BeginTravelTo(float x, float y, float z, Player* from, bool acknowledge)
 {
     if (!_bot)
         return false;
+    // An order from a player is tried even where the bot failed on its own.
+    _failedTravel.clear();
     if (_clientControlled)
     {
         if (acknowledge)
@@ -1499,6 +1721,13 @@ bool PlayerbotAI::ShouldFollowPublic() const
     return leaderGuid && leaderGuid != _bot->GetGUID();
 }
 
+float PlayerbotAI::RestHealthThreshold() const
+{
+    if (!_bot || _bot->GetGroup() || _clientControlled)
+        return sPlayerbotMgr->GetRestHealthPct();
+    return sPlayerbotMgr->GetSoloRestHealthPct();
+}
+
 bool PlayerbotAI::NeedsRestPublic() const
 {
     if (!_bot)
@@ -1530,7 +1759,7 @@ bool PlayerbotAI::NeedsRestPublic() const
 
     float const hpPct = HealthPct();
     float const manaPct = ManaPct();
-    bool const needHp = hpPct < sPlayerbotMgr->GetRestHealthPct();
+    bool const needHp = hpPct < RestHealthThreshold();
     bool const needMana = UsesMana() && manaPct < sPlayerbotMgr->GetRestManaPct();
     // Only THIS bot's resources — never park because an ally is drinking.
     return needHp || needMana;
@@ -1596,21 +1825,27 @@ void PlayerbotAI::TrackFight()
         _fightStartHealthPct = uint8(std::min(100.0f, _bot->GetHealthPct()));
         _fightMaxAttackers = 0;
         _fightEnemyEntry = 0;
+        _fightEnemyGuid = 0;
         _fightEnemyLevel = 0;
     }
 
+    // Totems are not counted and never named: an Earthgrab Totem (same level as its
+    // witch doctor) was filed as the killer of the Skullsplitter camp deaths.
     Unit::AttackerSet const& attackers = _bot->getAttackers();
-    _fightMaxAttackers = std::max<uint8>(_fightMaxAttackers, uint8(std::min<size_t>(attackers.size(), 255)));
+    size_t const fighters = std::count_if(attackers.begin(), attackers.end(),
+        [](Unit const* attacker) { return attacker && !attacker->IsTotem(); });
+    _fightMaxAttackers = std::max<uint8>(_fightMaxAttackers, uint8(std::min<size_t>(fighters, 255)));
 
     // The strongest creature on the bot is the one the finding is filed under
     for (Unit* attacker : attackers)
     {
         Creature const* creature = attacker ? attacker->ToCreature() : nullptr;
-        if (!creature || creature->IsPet() || creature->GetCharmerOrOwnerPlayerOrPlayerItself())
+        if (!creature || creature->IsPet() || creature->IsTotem() || creature->GetCharmerOrOwnerPlayerOrPlayerItself())
             continue;
         if (creature->getLevel() >= _fightEnemyLevel)
         {
             _fightEnemyEntry = creature->GetEntry();
+            _fightEnemyGuid = creature->GetGUID();
             _fightEnemyLevel = creature->getLevel();
         }
     }
@@ -1632,15 +1867,202 @@ void PlayerbotAI::RecordSoloDeath()
 
     char note[200];
     snprintf(note, sizeof(note), "class %u, item level %u; fight began at %u%% health, up to %u attacker(s), the strongest level %u",
-        uint32(_bot->getClass()), uint32(_bot->GetAverageItemLevel()), uint32(_fightStartHealthPct),
+        uint32(_bot->getClass()), WornItemLevelAverage(_bot), uint32(_fightStartHealthPct),
         uint32(_fightMaxAttackers), uint32(_fightEnemyLevel));
+    AvoidRepeatKiller();
     sBotFindings->Record(BotFindingType::SoloDeath, _fightEnemyEntry, _bot->getLevel(), _bot, note);
+}
+
+// The same creature killed the bot again: the target pickers pass it over for a while
+// (it is still fought when it attacks), and the quests that need it are put aside, else
+// objective travel brings the bot straight back to it.
+void PlayerbotAI::AvoidRepeatKiller()
+{
+    if (!_fightEnemyGuid || IsQuestTesting())
+        return;
+    uint32 const now = getMSTime();
+    for (auto it = _killers.begin(); it != _killers.end();)
+    {
+        if (getMSTimeDiff(it->second.first, now) > BOT_KILLER_WINDOW_MS)
+            it = _killers.erase(it);
+        else
+            ++it;
+    }
+    // A creature far above the bot attacked it on the way past and will again: the
+    // level-60 Explorers' League quest givers of the Cape of Stranglethorn, hostile to
+    // the Horde (Wowhead MoP Classic agrees), aggro a level-32 bot from 45 yd, and
+    // Murawoka died 17 times walking to the Reliquary NPC next to Airwyn Bantamflax.
+    // One death is enough, and what lies within its aggro range is put aside too.
+    bool const farAbove = _fightEnemyLevel >= _bot->getLevel() + BOT_KILLER_FAR_ABOVE;
+    auto& deaths = _killers.emplace(_fightEnemyGuid, std::make_pair(now, uint8(0))).first->second;
+    if (++deaths.second < 2 && !farAbove)
+        return;
+    _killers.erase(_fightEnemyGuid);
+    for (auto it = _avoidedKillers.begin(); it != _avoidedKillers.end();)
+    {
+        if (int32(it->second - now) <= 0)
+            it = _avoidedKillers.erase(it);
+        else
+            ++it;
+    }
+    _avoidedKillers[_fightEnemyGuid] = now + BOT_KILLER_AVOID_MS;
+
+    for (auto it = _dangerQuests.begin(); it != _dangerQuests.end();)
+    {
+        if (int32(it->second - now) <= 0)
+            it = _dangerQuests.erase(it);
+        else
+            ++it;
+    }
+
+    // The quest NPCs within the killer's aggro range, and how far that reaches.
+    std::unordered_set<uint32> areaEntries;
+    Creature* const killer = farAbove ? ObjectAccessor::GetCreature(*_bot, _fightEnemyGuid) : nullptr;
+    float areaRadius = 0.0f;
+    if (killer)
+    {
+        _reviveAtGraveyard = true;
+        areaRadius = killer->GetAttackDistance(_bot) + BOT_KILLER_AREA_MARGIN;
+        std::list<Unit*> nearby;
+        Skyfire::AnyUnitInObjectRangeCheck check(killer, areaRadius);
+        Skyfire::UnitListSearcher<Skyfire::AnyUnitInObjectRangeCheck> searcher(killer, nearby, check);
+        killer->VisitNearbyObject(areaRadius, searcher);
+        for (Unit* unit : nearby)
+            if (unit != killer && unit->GetTypeId() == TypeID::TYPEID_UNIT
+                && unit->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER))
+                areaEntries.insert(unit->GetEntry());
+    }
+    auto endsInArea = [&](uint32 questId) -> bool
+    {
+        for (uint32 entry : areaEntries)
+        {
+            QuestRelationBounds const ends = sObjectMgr->GetCreatureQuestInvolvedRelationBounds(entry);
+            for (auto itr = ends.first; itr != ends.second; ++itr)
+                if (itr->second == questId)
+                    return true;
+        }
+        return false;
+    };
+
+    uint32 dropped = 0;
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        Quest const* quest = questId ? sObjectMgr->GetQuestTemplate(questId) : nullptr;
+        if (!quest)
+            continue;
+        QuestStatus const status = _bot->GetQuestStatus(questId);
+        if (status != QUEST_STATUS_INCOMPLETE && status != QUEST_STATUS_COMPLETE)
+            continue;
+        bool needsKiller = killer && endsInArea(questId);
+        if (!needsKiller && killer && status == QUEST_STATUS_INCOMPLETE)
+        {
+            BotSpawn spawn;
+            needsKiller = FindObjectiveSpawn(quest, spawn) && spawn.mapId == killer->GetMapId()
+                && killer->GetExactDist(spawn.x, spawn.y, spawn.z) <= areaRadius;
+        }
+        for (QuestObjective const* objective : quest->m_questObjectives)
+        {
+            if (needsKiller || status != QUEST_STATUS_INCOMPLETE)
+                break;
+            if (!objective)
+                continue;
+            if (objective->Type == QUEST_OBJECTIVE_TYPE_NPC)
+            {
+                std::vector<uint32> const& sources = sBotSpawnIndex->GetKillCreditSources(objective->ObjectId);
+                needsKiller = uint32(objective->ObjectId) == _fightEnemyEntry
+                    || std::find(sources.begin(), sources.end(), _fightEnemyEntry) != sources.end();
+            }
+            else if (objective->Type == QUEST_OBJECTIVE_TYPE_ITEM)
+            {
+                std::vector<uint32> const& droppers = sBotSpawnIndex->GetItemDroppers(objective->ObjectId);
+                needsKiller = std::find(droppers.begin(), droppers.end(), _fightEnemyEntry) != droppers.end();
+            }
+        }
+        if (!needsKiller)
+            continue;
+        if (killer)
+            _dangerQuests[questId] = now + BOT_DANGER_QUEST_MS;
+        else
+            MarkQuestAbandoned(questId, false);
+        ++dropped;
+    }
+
+    // Quests not taken yet from the givers in the area: the bot would walk back for them.
+    uint32 skipped = 0;
+    for (uint32 entry : areaEntries)
+    {
+        QuestRelationBounds const starts = sObjectMgr->GetCreatureQuestRelationBounds(entry);
+        for (auto itr = starts.first; itr != starts.second; ++itr)
+        {
+            if (_bot->GetQuestStatus(itr->second) != QUEST_STATUS_NONE)
+                continue;
+            if (!_dangerQuests.count(itr->second))
+                ++skipped;
+            _dangerQuests[itr->second] = now + BOT_DANGER_QUEST_MS;
+        }
+    }
+
+    std::ostringstream note;
+    if (farAbove)
+        note << "killed by " << _fightEnemyEntry << " (level " << uint32(_fightEnemyLevel) << ", "
+             << uint32(_fightEnemyLevel - _bot->getLevel()) << " above the bot); leaving it and "
+             << uint32(areaRadius) << " yd around it alone";
+    else
+        note << "killed by " << _fightEnemyEntry << " twice within an hour; leaving it alone for an hour";
+    if (dropped)
+        note << " with " << dropped << " quest(s) that need it";
+    if (skipped)
+        note << "; " << skipped << " quest(s) not taken from NPCs there";
+    // Filed under the killer: a finding by position shares its row with the graveyard
+    // note written a moment later at the same spot, which replaced this one.
+    sBotFindings->Record(BotFindingType::Stuck, _fightEnemyEntry, _bot->getLevel(), _bot, note.str());
+}
+
+void PlayerbotAI::CheckMovedByCommand()
+{
+    if (!_bot || !_bot->TakeTeleportedByCommand())
+        return;
+
+    // The bot's own plans would take it straight back (a far quest is a teleport
+    // away): forget them, and stay in the area the GM chose.
+    ClearTravelDestination();
+    _pendingTeleport.active = false;
+    _followGuid = 0;
+    _chaseGuid = 0;
+    _stillMs = 0;
+    _placedUntilMs = getMSTime() + BOT_PLACED_HOLD_MS;
+    WorldLocation const& dest = _bot->IsBeingTeleported() ? _bot->GetTeleportDest() : WorldLocation(_bot->GetMapId(),
+        _bot->GetPositionX(), _bot->GetPositionY(), _bot->GetPositionZ());
+    _placedMapId = dest.GetMapId();
+    _placedX = dest.GetPositionX();
+    _placedY = dest.GetPositionY();
+    SF_LOG_INFO("modules", "[mod-playerbots] '%s' was moved by a GM command to map %u (%.1f, %.1f): staying within %.0f yd for %u min.",
+        _bot->GetName().c_str(), _placedMapId, _placedX, _placedY, BOT_PLACED_RANGE, BOT_PLACED_HOLD_MS / MINUTE / IN_MILLISECONDS);
+}
+
+bool PlayerbotAI::IsHeldInPlace() const
+{
+    return _placedUntilMs && int32(_placedUntilMs - getMSTime()) > 0 && !IsQuestTesting();
+}
+
+bool PlayerbotAI::IsHeldAwayFrom(uint32 mapId, float x, float y) const
+{
+    if (!IsHeldInPlace())
+        return false;
+    if (mapId != _placedMapId)
+        return true;
+    float const dx = x - _placedX;
+    float const dy = y - _placedY;
+    return dx * dx + dy * dy > BOT_PLACED_RANGE * BOT_PLACED_RANGE;
 }
 
 void PlayerbotAI::UpdateAI(uint32 diff)
 {
     if (!_bot || _bot->GetTypeId() != TypeID::TYPEID_PLAYER || !_bot->IsInWorld())
         return;
+
+    CheckMovedByCommand();
 
     if (WorldSession* session = _bot->GetSession())
     {
@@ -1676,6 +2098,9 @@ void PlayerbotAI::UpdateAI(uint32 diff)
     if (!BotUpdateSchedule::Advance(_updateTimer, diff))
         return;
     ++_ticks;
+
+    if (NoteCombatStalemate())
+        return;
 
     // Wander pauses are tracked in real time so they don't depend on the AI
     // throttle; clamp so a long hitch doesn't skip forever.
@@ -1759,6 +2184,7 @@ void PlayerbotAI::UpdateAI(uint32 diff)
             sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
                 _bot->GetPositionZ(), "stood still out of combat for 5 minutes (last step '" + _lastStep
                 + "'); sent to its hearth point");
+            DropQuestsAtStuckSite();
             _pendingTeleport.mapId = _bot->m_homebindMapId;
             _pendingTeleport.x = _bot->m_homebindX;
             _pendingTeleport.y = _bot->m_homebindY;
@@ -1791,6 +2217,13 @@ void PlayerbotAI::UpdateAI(uint32 diff)
 
     HandleInteractions();
 
+    // In a vehicle: drive it and use its spells, or wait out a scripted ride.
+    if (UpdateVehicle())
+    {
+        _lastStep = "vehicle";
+        return;
+    }
+
     // Armor can only be changed out of combat.
     if (!_clientControlled && !_bot->IsInCombat())
     {
@@ -1799,6 +2232,14 @@ void PlayerbotAI::UpdateAI(uint32 diff)
         {
             BotGearSets::WearSet(_bot, wantPvp != 0);
             _gearSetPvp = wantPvp;
+        }
+
+        // Spec, talents, glyphs and spells for the new level, as a player sets them on levelling.
+        if (_levelUpPending && !IsBusyCasting(_bot))
+        {
+            _levelUpPending = false;
+            if (sPlayerbotMgr->MaintainOnLevelUp(_bot))
+                _equipUpgradesPending = true;
         }
 
         // Equip bag upgrades (AzerothCore's AutoEquipUpgradeLoot), once the PvE set is on.
@@ -1810,18 +2251,30 @@ void PlayerbotAI::UpdateAI(uint32 diff)
                 _equipUpgradesPending = false;
                 _equipUpgradesTimer = 0;
                 EquipBagUpgrades();
+                DiscardDeadQuestItems();
             }
         }
     }
 
-    // Keep raid/self buffs topped up out of combat when not mid-cast.
-    if (!_bot->IsInCombat() && _bot->getAttackers().empty()
+    // Keep raid/self buffs topped up out of combat when not mid-cast. Not on a
+    // flight path: nothing can be cast there, and a priest tried Inner Fire and
+    // Fortitude every tick of the flight (468 failed casts each in minutes).
+    if (!_bot->IsInCombat() && _bot->getAttackers().empty() && !_bot->IsInFlight()
         && !IsBusyCasting(_bot)
         && BotRotation::TryMaintainBuffs(_bot))
     {
         _lastStep = "maintain buffs";
         return;
     }
+
+    // On a flight, or at the flight master about to take one.
+    if (_bot->IsInFlight() || UpdateFlightPlan())
+    {
+        _lastStep = "flight";
+        return;
+    }
+    DiscoverNearbyFlightMaster();
+    CheckQuestAreaTriggers();
 
     if (UpdateQuestTest(BOT_AI_UPDATE_INTERVAL))
     {
@@ -1915,7 +2368,7 @@ void PlayerbotAI::UpdateAI(uint32 diff)
         HandleFollow();
     else
     {
-        if (HandleLoot())
+        if (HandleLoot() || HandleGathering() || HandleMail())
             return;
         HandleWander();
         HandleVendor();
@@ -2229,6 +2682,9 @@ bool PlayerbotAI::HandleCombat()
     // Next to it with no line of sight for a while: it cannot be hit from here.
     if (NoteTargetLineOfSight(target))
         return false;
+    // Walking to it out of combat and getting no closer: it cannot be reached.
+    if (NoteTargetProgress(target))
+        return false;
 
     // Only abort eat/drink once we actually have something to fight.
     StopResting();
@@ -2280,6 +2736,10 @@ bool PlayerbotAI::HandleCombat()
 
     if (!ranged)
     {
+        // Closing on it out of combat: rogues Stealth and cat druids Prowl, so the
+        // rotation opens with Ambush / Cheap Shot / Ravage / Pounce.
+        bool const stealthed = TryStealthApproach(target);
+
         // Always open with chase when out of melee — taunt spam must not replace
         // closing the gap (casts stop movement; MoveChase is blocked while casting).
         if (!inMelee && BotMayMove())
@@ -2305,7 +2765,8 @@ bool PlayerbotAI::HandleCombat()
             _chaseGuid = target->GetGUID();
         }
 
-        _bot->Attack(target, true);
+        // A melee swing ends Stealth: hold it until the opener is cast.
+        _bot->Attack(target, !stealthed);
         DebugCombat("Melee auto-attack");
 
         if (inMelee)
@@ -2329,6 +2790,8 @@ bool PlayerbotAI::HandleCombat()
                 DoTankExtras(target, /*closing=*/true);
             else if (_bot->getClass() == CLASS_WARRIOR)
                 TryWarriorGapClose(target);
+            else
+                TryMeleeGapClose(target);
         }
 
         return true;
@@ -2353,6 +2816,31 @@ bool PlayerbotAI::HandleCombat()
             "CombatGate dist=%.1f inRange=%d los=%d casting=%d stopped=%d",
             dist, inRange ? 1 : 0, hasLos ? 1 : 0, casting ? 1 : 0, _bot->IsStopped() ? 1 : 0);
         HunterDebugLog(buf);
+    }
+
+    // Close by with no line of sight (the target in a tent, a doorway or against a rock):
+    // no spell lands, but weapon swings need none. Step into melee range and swing, rather
+    // than hovering at 5 yd with every cast failing until the target is given up on.
+    if (!hasLos && dist <= BOT_NO_LOS_NEAR && !PlayerKeepsMove())
+    {
+        if (!_bot->IsWithinMeleeRange(target))
+        {
+            if (BotMayMove() && !casting && (_chaseGuid != target->GetGUID()
+                || _bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != CHASE_MOTION_TYPE))
+                if (BotMovement::MoveChase(_bot, target, 0.0f))
+                    _chaseGuid = target->GetGUID();
+            return true;
+        }
+        if (!casting)
+        {
+            if (!_bot->IsStopped())
+                BotMovement::StopAndIdle(_bot);
+            if (!_bot->HasInArc(static_cast<float>(M_PI), target))
+                BotMovement::FaceUnit(_bot, target);
+        }
+        _bot->Attack(target, true);
+        _chaseGuid = target->GetGUID();
+        return true;
     }
 
     // Ensure we are not in a melee-attack state (chase _reachTarget can force it).
@@ -2579,6 +3067,14 @@ Unit* PlayerbotAI::SelectTarget()
         return forced;
     }
 
+    // MoP dungeon and raid fights: the adds to kill first, and never a target in a bubble.
+    if (Unit* encounter = BotEncounters::PickTarget(_bot, GetCombatRole() == CombatRole::Tank,
+        GetCombatRole() == CombatRole::Healer && !IsMeleeHealerDps()))
+    {
+        _targets.SetCurrentTarget(encounter);
+        return encounter;
+    }
+
     // Tanks in tank-mode own peel / pack selection.
     if (GetCombatRole() == CombatRole::Tank && _tankMode)
         if (Unit* tankTarget = _targets.GetTankTarget(this))
@@ -2627,13 +3123,31 @@ Unit* PlayerbotAI::SelectTarget()
         }
     }
 
+    // Fight back. A mob passed over earlier (unreachable, no progress) that now stands
+    // in reach and hits the bot is fought too: ignoring it, Sosij bled for 90 s to a
+    // Hecklefang Scavenger and pulled its next mob with the hyena still on it.
+    Unit* passedOver = nullptr;
     for (Unit* attacker : _bot->getAttackers())
-        if (attacker && attacker->IsAlive() && _bot->IsValidAttackTarget(attacker) && !IsUnreachableTarget(attacker))
+    {
+        if (!attacker || !attacker->IsAlive() || !_bot->IsValidAttackTarget(attacker))
+            continue;
+        if (!IsUnreachableTarget(attacker))
         {
             _holdAssist = false; // got aggro — fight back
             _targets.SetCurrentTarget(attacker);
             return attacker;
         }
+        if (!passedOver && (_bot->IsWithinMeleeRange(attacker)
+            || (_bot->GetDistance(attacker) <= BOT_CAST_DIST && _bot->IsWithinLOSInMap(attacker))))
+            passedOver = attacker;
+    }
+    if (passedOver)
+    {
+        _unreachableTargets.erase(passedOver->GetGUID());
+        _holdAssist = false;
+        _targets.SetCurrentTarget(passedOver);
+        return passedOver;
+    }
 
     // @tank attack: non-tanks hold until a mob is actually swinging on the party.
     if (_holdAssist)
@@ -2715,12 +3229,27 @@ Unit* PlayerbotAI::SelectTarget()
 
 Unit* PlayerbotAI::SelectGrindTarget()
 {
-    Unit* target = nullptr;
-    BotGrindTargetCheck check(this, _bot, BOT_LOOT_SEEK_DIST);
-    Skyfire::UnitLastSearcher<BotGrindTargetCheck> searcher(_bot, target, check);
-    _bot->VisitNearbyObject(BOT_LOOT_SEEK_DIST, searcher);
-    if (target && _bot->IsValidAttackTarget(target))
-        return target;
+    // Nearest first; a solo bot moves on to the next when the nearest stands in a pack.
+    std::set<uint64> skip;
+    for (uint32 attempt = 0; attempt < BOT_GRIND_TRIES; ++attempt)
+    {
+        Unit* target = nullptr;
+        BotGrindTargetCheck check(this, _bot, BOT_LOOT_SEEK_DIST, skip);
+        Skyfire::UnitLastSearcher<BotGrindTargetCheck> searcher(_bot, target, check);
+        _bot->VisitNearbyObject(BOT_LOOT_SEEK_DIST, searcher);
+        if (!target || !_bot->IsValidAttackTarget(target))
+            return nullptr;
+        if (_bot->GetGroup())
+            return target;
+
+        std::list<Creature*> pack;
+        BotPackMemberCheck packCheck(_bot, target);
+        Skyfire::CreatureListSearcher<BotPackMemberCheck> packSearcher(target, pack, packCheck);
+        target->VisitNearbyObject(BOT_PACK_SCAN_RADIUS, packSearcher);
+        if (pack.size() < BOT_PACK_SIZE)
+            return target;
+        skip.insert(target->GetGUID());
+    }
     return nullptr;
 }
 
@@ -2729,12 +3258,19 @@ bool PlayerbotAI::IsUnreachableTarget(Unit const* target) const
     if (!target)
         return false;
     auto const it = _unreachableTargets.find(target->GetGUID());
-    return it != _unreachableTargets.end() && int32(it->second - getMSTime()) > 0;
+    if (it != _unreachableTargets.end() && int32(it->second - getMSTime()) > 0)
+        return true;
+    auto const killer = _avoidedKillers.find(target->GetGUID());
+    return killer != _avoidedKillers.end() && int32(killer->second - getMSTime()) > 0;
 }
 
 bool PlayerbotAI::NoteTargetLineOfSight(Unit* target)
 {
-    if (!target || _clientControlled || _bot->GetDistance(target) > BOT_NO_LOS_NEAR || _bot->IsWithinLOSInMap(target, VMAP::ModelIgnoreFlags::M2))
+    // In melee range the bot can always hit it: weapon swings need range and facing,
+    // not line of sight (Player::Update). Mobs standing in a tent or against a rock
+    // fail the check from 0.5 yd (Keluri gave up on a Boulderfist Lord 61 times).
+    if (!target || _clientControlled || _bot->GetDistance(target) > BOT_NO_LOS_NEAR
+        || _bot->IsWithinMeleeRange(target) || _bot->IsWithinLOSInMap(target, VMAP::ModelIgnoreFlags::M2))
     {
         _noLosGuid = 0;
         _noLosMs = 0;
@@ -2749,15 +3285,65 @@ bool PlayerbotAI::NoteTargetLineOfSight(Unit* target)
     if (_noLosMs < BOT_NO_LOS_GIVE_UP_MS)
         return false;
 
-    // Spells and melee strikes all fail here (SPELL_FAILED_LINE_OF_SIGHT), so
-    // the bot would stand next to it for good. A spawn a player cannot hit
+    // Spells all fail here (SPELL_FAILED_LINE_OF_SIGHT) and the bot could not get into
+    // melee range, so it would stand next to it for good. A spawn a player cannot hit
     // either is worth a finding.
     char note[200];
     snprintf(note, sizeof(note), "no line of sight to %s (entry %u) from %.1f yd: nothing can hit it; passed over for 10 minutes",
         target->GetName().c_str(), target->ToCreature() ? target->ToCreature()->GetEntry() : 0u, _bot->GetDistance(target));
     sBotFindings->RecordAt(BotFindingType::Stuck, _bot, target->GetPositionX(), target->GetPositionY(),
         target->GetPositionZ(), note);
+    PassOverTarget(target);
+    return true;
+}
 
+bool PlayerbotAI::NoteTargetProgress(Unit* target)
+{
+    // Only a target the bot walks to on its own: in a fight, in a group or under
+    // a player's order it keeps trying.
+    if (!target || _clientControlled || _bot->IsInCombat() || _bot->GetGroup()
+        || _forcedTargetGuid == target->GetGUID() || IsQuestTesting())
+    {
+        _approachGuid = 0;
+        return false;
+    }
+
+    // In range to hit it: not stuck (line of sight is NoteTargetLineOfSight's job).
+    float const dist = _bot->GetDistance(target);
+    if (_bot->IsWithinMeleeRange(target) || (dist <= BOT_CAST_DIST && _bot->IsWithinLOSInMap(target)))
+    {
+        _approachGuid = 0;
+        return false;
+    }
+
+    if (target->GetGUID() != _approachGuid)
+    {
+        _approachGuid = target->GetGUID();
+        _approachBest = dist;
+        _approachMs = 0;
+        return false;
+    }
+    if (dist < _approachBest - BOT_PROGRESS_STEP)
+    {
+        _approachBest = dist;
+        _approachMs = 0;
+        return false;
+    }
+    if ((_approachMs += BOT_AI_UPDATE_INTERVAL) < BOT_APPROACH_GIVE_UP_MS)
+        return false;
+
+    char note[200];
+    snprintf(note, sizeof(note), "could not get closer to %s (entry %u) than %.0f yd in %u s; passed over for 10 minutes",
+        target->GetName().c_str(), target->ToCreature() ? target->ToCreature()->GetEntry() : 0u, _approachBest,
+        BOT_APPROACH_GIVE_UP_MS / IN_MILLISECONDS);
+    sBotFindings->RecordAt(BotFindingType::Stuck, _bot, target->GetPositionX(), target->GetPositionY(),
+        target->GetPositionZ(), note);
+    PassOverTarget(target);
+    return true;
+}
+
+void PlayerbotAI::PassOverTarget(Unit* target)
+{
     for (auto it = _unreachableTargets.begin(); it != _unreachableTargets.end();)
     {
         if (int32(it->second - getMSTime()) <= 0)
@@ -2768,6 +3354,7 @@ bool PlayerbotAI::NoteTargetLineOfSight(Unit* target)
     _unreachableTargets[target->GetGUID()] = getMSTime() + BOT_UNREACHABLE_MS;
     _noLosGuid = 0;
     _noLosMs = 0;
+    _approachGuid = 0;
     if (_forcedTargetGuid == target->GetGUID())
         ClearForcedTarget();
     _targets.SetCurrentTarget(nullptr);
@@ -2775,6 +3362,86 @@ bool PlayerbotAI::NoteTargetLineOfSight(Unit* target)
     _bot->AttackStop();
     _bot->SetSelection(0);
     BotMovement::StopAndIdle(_bot);
+}
+
+bool PlayerbotAI::NoteCombatStalemate()
+{
+    Unit::AttackerSet const& attackers = _bot->getAttackers();
+    Map const* map = _bot->GetMap();
+    if (_clientControlled || _bot->GetGroup() || !_bot->IsInCombat() || attackers.empty()
+        || !map || map->Instanceable())
+    {
+        _stalemateMs = 0;
+        return false;
+    }
+
+    // An attacker the bot can hit from where it stands makes it a real fight,
+    // as long as the attackers lose health. Two bots stood in contact for 8+
+    // minutes with no damage either way (Fujum beside Lord Azrethoc, Kobo among
+    // Theramore Sentries, both with no line of sight at 0-1 yd: #472).
+    float nearest = std::numeric_limits<float>::max();
+    bool contact = false;
+    uint64 foeHealth = 0;
+    for (Unit* attacker : attackers)
+    {
+        if (!attacker || !_bot->IsValidAttackTarget(attacker) || IsUnreachableTarget(attacker))
+            continue;
+        foeHealth += attacker->GetHealth();
+        float const dist = _bot->GetDistance(attacker);
+        if (_bot->IsWithinMeleeRange(attacker) || (dist <= BOT_CAST_DIST && _bot->IsWithinLOSInMap(attacker)))
+            contact = true;
+        nearest = std::min(nearest, dist);
+    }
+
+    uint32 const health = _bot->GetHealth();
+    uint32 limit = BOT_STALEMATE_GIVE_UP_MS;
+    if (contact)
+    {
+        // Progress in contact: some attacker lost health (or died) since the last tick.
+        bool const progress = foeHealth < _stalemateFoeHealth;
+        if (!_stalemateContact || !_stalemateMs || progress)
+        {
+            _stalemateMs = BOT_AI_UPDATE_INTERVAL;
+            _stalemateContact = true;
+            _stalemateFoeHealth = foeHealth;
+            return false;
+        }
+        _stalemateFoeHealth = foeHealth;
+        limit = BOT_CONTACT_STALEMATE_GIVE_UP_MS;
+    }
+    // Out of reach: losing health, or getting closer to a mob, is progress.
+    else if (_stalemateContact || !_stalemateMs || health < _stalemateHealth || nearest < _stalemateBest - BOT_PROGRESS_STEP)
+    {
+        _stalemateMs = BOT_AI_UPDATE_INTERVAL;
+        _stalemateContact = false;
+        _stalemateHealth = health;
+        _stalemateBest = nearest;
+        return false;
+    }
+    _stalemateHealth = health;
+    if ((_stalemateMs += BOT_AI_UPDATE_INTERVAL) < limit)
+        return false;
+
+    Unit* first = *attackers.begin();
+    char note[220];
+    snprintf(note, sizeof(note), "in combat for %u s %s (%u attacker(s), e.g. %s (entry %u) %.0f yd away%s); fight dropped",
+        limit / IN_MILLISECONDS, contact ? "in reach but no attacker lost health" : "with nothing it could reach or hit",
+        uint32(attackers.size()), first->GetName().c_str(),
+        first->ToCreature() ? first->ToCreature()->GetEntry() : 0u, _bot->GetDistance(first),
+        _bot->IsValidAttackTarget(first) ? "" : ", not attackable");
+    sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
+        _bot->GetPositionZ(), note);
+    SF_LOG_INFO("modules", "[mod-playerbots] '%s' %s", _bot->GetName().c_str(), note);
+
+    // Copy first: dropping the fight empties the attacker set.
+    std::vector<Unit*> const held(attackers.begin(), attackers.end());
+    for (Unit* attacker : held)
+        if (attacker)
+            PassOverTarget(attacker);
+    _bot->getHostileRefManager().deleteReferences();
+    _bot->CombatStopWithPets(true);
+    _stalemateMs = 0;
+    _stalemateContact = false;
     return true;
 }
 
@@ -2790,26 +3457,61 @@ Unit* PlayerbotAI::SelectQuestObjectiveTarget()
         return nullptr;
 
     // Prefer objective mobs out to hunt radius before generic grind (25y).
-    Unit* best = nullptr;
     float bestDist = BOT_QUEST_HUNT_RADIUS;
     std::list<Unit*> units;
     Skyfire::AnyUnfriendlyUnitInObjectRangeCheck check(_bot, _bot, BOT_QUEST_HUNT_RADIUS);
     Skyfire::UnitListSearcher<Skyfire::AnyUnfriendlyUnitInObjectRangeCheck> searcher(_bot, units, check);
     _bot->VisitNearbyObject(BOT_QUEST_HUNT_RADIUS, searcher);
 
+    // A solo bot picks its fights as the grind picker does: nothing far above its
+    // level, no elites, and a mob with others idle beside it only at full health
+    // and then only a small group (two thirds of solo deaths had 2+ attackers).
+    bool const solo = !_bot->GetGroup() && !_clientControlled;
+    bool const fullHealth = HealthPct() >= 95.0f;
+    std::vector<std::pair<float, Unit*>> candidates;
     for (Unit* unit : units)
     {
         if (!unit || !unit->IsAlive() || !needEntries.count(unit->GetEntry()))
             continue;
-        if (!_bot->IsValidAttackTarget(unit) || IsUnreachableTarget(unit))
+        if (!_bot->IsValidAttackTarget(unit) || IsUnreachableTarget(unit) || IsTappedByOther(unit, _bot))
             continue;
+        if (solo && !unit->IsInCombat())
+        {
+            if (unit->getLevel() > _bot->getLevel() + BOT_SOLO_MAX_LEVEL_ABOVE + 1)
+                continue;
+            if (Creature const* creature = unit->ToCreature())
+                if (creature->isWorldBoss() || (creature->isElite() && unit->getLevel() + 3 > _bot->getLevel()))
+                    continue;
+        }
         float const dist = _bot->GetDistance(unit);
         if (dist > bestDist)
             continue;
-        bestDist = dist;
-        best = unit;
+        candidates.emplace_back(dist, unit);
     }
-    return best;
+    std::sort(candidates.begin(), candidates.end(),
+        [](std::pair<float, Unit*> const& a, std::pair<float, Unit*> const& b) { return a.first < b.first; });
+
+    // Already fighting it, or grouped: nearest. Solo: nearest lone mob, else the
+    // nearest small group if the bot is at full health.
+    Unit* fallback = nullptr;
+    uint32 checked = 0;
+    for (auto const& candidate : candidates)
+    {
+        Unit* unit = candidate.second;
+        if (!solo || unit->IsInCombat())
+            return unit;
+        if (++checked > BOT_QUEST_PACK_CHECKS)
+            break;
+        std::list<Creature*> pack;
+        BotPackMemberCheck packCheck(_bot, unit);
+        Skyfire::CreatureListSearcher<BotPackMemberCheck> packSearcher(unit, pack, packCheck);
+        unit->VisitNearbyObject(BOT_PACK_SCAN_RADIUS, packSearcher);
+        if (pack.size() < BOT_PACK_SIZE)
+            return unit;
+        if (!fallback && fullHealth && pack.size() <= BOT_PACK_SIZE)
+            fallback = unit;
+    }
+    return fallback;
 }
 
 Unit* PlayerbotAI::GetForcedTarget() const
@@ -3249,7 +3951,34 @@ void PlayerbotAI::DoRotation(Unit* target)
         return;
     }
 
+    // Stealthed before the fight: the opener first; support casts and buffs would end Stealth.
+    if (_bot->HasAuraType(SPELL_AURA_MOD_STEALTH) && !_bot->IsInCombat())
+    {
+        if (uint32 const opener = BotRotation::SelectNextSpell(_bot, target))
+        {
+            if (BotRotation::CastSpell(_bot, target, opener))
+            {
+                NoteSpellResult(opener, true);
+                return;
+            }
+            NoteSpellResult(opener, false);
+            BackOffSpell(opener);
+            return;
+        }
+        // No opener it can use (none learned, or energy is not the problem): just fight.
+        if (_bot->GetPower(POWER_ENERGY) >= 60)
+            _bot->RemoveAurasByType(SPELL_AURA_MOD_STEALTH);
+        return;
+    }
+
     if (BotRotation::TryInterrupt(_bot, target))
+        return;
+    // Defensives, cleanses, battle rez, Bloodlust, threat redirects: the heal loop ran
+    // these for healers only, so damage and tank specs never used them.
+    if (BotRotation::TryPartySupport(_bot))
+        return;
+    // Offensive dispels and the debuffs a group wants on the target.
+    if (BotRotation::TryTargetUtilities(_bot, target))
         return;
     // Raid buffs (MotW etc.) are one party-wide cast. Keep them up in combat so a
     // combat-rez'd ally gets the buff without waiting for the fight to end.
@@ -3280,6 +4009,18 @@ void PlayerbotAI::DoRotation(Unit* target)
 
         uint32 const focus = _bot->GetPower(POWER_FOCUS);
         HunterDebugLog(std::string("TICK decide ") + BuildHunterStateSnapshot(target));
+
+        // Something hitting the hunter in melee: Explosive Trap at its feet (as LoA's
+        // "enemy within melee" trigger). The trap is laid where the hunter stands.
+        if (BotRotation::CanTryCast(_bot, 13813))
+            for (Unit* attacker : _bot->getAttackers())
+                if (attacker && attacker->IsAlive() && attacker->GetVictim() == _bot
+                    && attacker->IsWithinMeleeRange(_bot))
+                {
+                    _bot->CastSpell(_bot, 13813, false);
+                    HunterDebugLog("Explosive Trap (enemy in melee)");
+                    return;
+                }
 
         if (uint32 const specShot = BotRotation::SelectNextSpell(_bot, target))
         {
@@ -3356,6 +4097,30 @@ void PlayerbotAI::DoRotation(Unit* target)
     uint32 const filler = GetFillerSpell();
     if (filler && filler != selected && BotRotation::CastSpell(_bot, target, filler))
         return;
+}
+
+bool PlayerbotAI::TryStealthApproach(Unit* target)
+{
+    if (!target)
+        return false;
+    if (!_bot->HasAuraType(SPELL_AURA_MOD_STEALTH))
+    {
+        if (_bot->IsInCombat() || GroupInCombat() || GetCombatRole() == CombatRole::Tank || IsBusyCasting(_bot)
+            || _bot->GetDistance(target) > STEALTH_APPROACH_RANGE)
+            return false;
+        uint32 spellId = 0;
+        if (_bot->getClass() == CLASS_ROGUE)
+            spellId = 1784;   // Stealth
+        else if (_bot->getClass() == CLASS_DRUID && _bot->GetShapeshiftForm() == FORM_CAT)
+            spellId = 5215;   // Prowl
+        if (!spellId || !BotRotation::CanTryCast(_bot, spellId))
+            return false;
+        _bot->CastSpell(_bot, spellId, false);
+        if (!_bot->HasAuraType(SPELL_AURA_MOD_STEALTH))
+            return false;
+    }
+    // Once the fight is on (it saw us, or the opener landed) the swing goes on as usual.
+    return !_bot->IsInCombat();
 }
 
 bool PlayerbotAI::ShouldThrottleThreat(Unit* target) const
@@ -3705,6 +4470,50 @@ bool PlayerbotAI::IsUrgentTankPeel(Unit* target) const
         return false;
     // Do not treat "on another tank" as urgent — hold the pack instead.
     return ScoreTankPeelMember(ally) > 0;
+}
+
+bool PlayerbotAI::TryMeleeGapClose(Unit* target)
+{
+    if (!_bot || !target || _bot->HasUnitState(UNIT_STATE_CASTING) || _bot->IsMounted())
+        return false;
+
+    float const dist = _bot->GetDistance(target);
+    auto trySpell = [&](uint32 id, float minDist, float maxDist, bool onTarget) -> bool
+    {
+        if (dist < minDist || dist > maxDist)
+            return false;
+        if (_bot->HasSpellCooldown(id) || !BotRotation::CanTryCast(_bot, id))
+            return false;
+        return BotRotation::CastSpell(_bot, onTarget ? target : _bot, id);
+    };
+
+    switch (_bot->getClass())
+    {
+        case CLASS_ROGUE:
+            // Shadowstep (talent) lands behind it: from Stealth that sets up Ambush.
+            if (trySpell(36554, 10.0f, 25.0f, true))
+                return true;
+            // Sprint only to catch something in a fight that is running off.
+            return _bot->IsInCombat() && trySpell(2983, 15.0f, 40.0f, false);
+        case CLASS_DRUID:
+            if (_bot->GetShapeshiftForm() != FORM_CAT)
+                return false;
+            // Wild Charge (talent 102401) in Cat Form is the leap behind the target, 49376.
+            if (trySpell(49376, 8.0f, 25.0f, true))
+                return true;
+            return _bot->IsInCombat() && trySpell(1850, 20.0f, 40.0f, false); // Dash
+        case CLASS_DEATH_KNIGHT:
+            // Solo only (a group's tank places the mobs): pull in a caster or a runner that is
+            // not coming to us anyway.
+            if (_bot->GetGroup() || BotRotation::IsBossTarget(target))
+                return false;
+            if (target->GetVictim() == _bot && !target->HasUnitState(UNIT_STATE_CASTING | UNIT_STATE_FLEEING)
+                && !target->IsStopped())
+                return false;
+            return trySpell(49576, 8.0f, 30.0f, true);
+        default:
+            return false;
+    }
 }
 
 bool PlayerbotAI::TryWarriorGapClose(Unit* target)
@@ -4610,10 +5419,109 @@ bool PlayerbotAI::HandlePullSequence()
     return false;
 }
 
+namespace
+{
+    // Length of the damaging frontal cone a hostile is casting or channelling, or 0.
+    float HostileConeRadius(Unit* caster)
+    {
+        for (CurrentSpellTypes type : { CURRENT_GENERIC_SPELL, CURRENT_CHANNELED_SPELL })
+        {
+            Spell* spell = caster->GetCurrentSpell(type);
+            if (!spell)
+                continue;
+            SpellInfo const* info = spell->GetSpellInfo();
+            if (!info || info->IsPositive())
+                continue;
+            float radius = 0.0f;
+            for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+            {
+                SpellEffectInfo const& effect = info->Effects[i];
+                if (!effect.IsEffect())
+                    continue;
+                if (effect.TargetA.GetSelectionCategory() != TARGET_SELECT_CATEGORY_CONE
+                    && effect.TargetB.GetSelectionCategory() != TARGET_SELECT_CATEGORY_CONE)
+                    continue;
+                if (effect.TargetA.GetCheckType() == TARGET_CHECK_ALLY || effect.TargetB.GetCheckType() == TARGET_CHECK_ALLY)
+                    continue;
+                radius = std::max(radius, effect.CalcRadius(caster));
+            }
+            // A channelled cone hits through a periodic trigger: take the triggered spell's cone too.
+            if (radius <= 0.0f && type == CURRENT_CHANNELED_SPELL)
+                for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+                    if (info->Effects[i].ApplyAuraName == SPELL_AURA_PERIODIC_TRIGGER_SPELL)
+                        if (SpellInfo const* trig = sSpellMgr->GetSpellInfo(info->Effects[i].TriggerSpell))
+                            for (uint8 j = 0; j < MAX_SPELL_EFFECTS; ++j)
+                                if (trig->Effects[j].TargetA.GetSelectionCategory() == TARGET_SELECT_CATEGORY_CONE
+                                    && trig->Effects[j].TargetA.GetCheckType() != TARGET_CHECK_ALLY)
+                                    radius = std::max(radius, trig->Effects[j].CalcRadius(caster));
+            if (radius > 0.0f)
+                return radius;
+        }
+        return 0.0f;
+    }
+}
+
+// A frontal cone being cast or channelled (breaths, Fists of Fury, Ground Pound): everyone but the one it is
+// aimed at steps around the caster to the nearer side, out of the 90 degree cone the core hits.
+bool PlayerbotAI::TryDodgeCone()
+{
+    std::list<Unit*> units;
+    Skyfire::AnyUnfriendlyUnitInObjectRangeCheck check(_bot, _bot, 40.0f);
+    Skyfire::UnitListSearcher<Skyfire::AnyUnfriendlyUnitInObjectRangeCheck> searcher(_bot, units, check);
+    _bot->VisitNearbyObject(40.0f, searcher);
+
+    for (Unit* caster : units)
+    {
+        if (!caster->IsAlive() || caster->GetTypeId() == TypeID::TYPEID_PLAYER || caster->GetVictim() == _bot)
+            continue;
+        if (std::fabs(_bot->GetPositionZ() - caster->GetPositionZ()) > 8.0f)
+            continue;
+        float const radius = HostileConeRadius(caster);
+        float const dist = _bot->GetExactDist2d(caster);
+        if (radius <= 0.0f || dist > radius + caster->GetCombatReach() + 1.0f)
+            continue;
+        if (!caster->HasInArc(float(M_PI) / 2.0f + 0.4f, _bot))
+            continue;
+
+        // Already on the way out.
+        if (_bot->movespline && !_bot->movespline->Finalized() && _lastAvoidMs
+            && getMSTimeDiff(_lastAvoidMs, getMSTime()) < 1500)
+            return true;
+
+        float const facing = caster->GetOrientation();
+        float rel = Position::NormalizeOrientation(caster->GetAngle(_bot) - facing);
+        float const side = rel <= float(M_PI) ? 1.0f : -1.0f;
+        float const range = std::max(dist, caster->GetCombatReach() + 2.0f);
+        for (float out : { float(M_PI) / 4.0f + 0.6f, float(M_PI) / 2.0f + 0.4f })
+            for (float sign : { side, -side })
+            {
+                float const a = facing + sign * out;
+                float x = caster->GetPositionX() + range * std::cos(a);
+                float y = caster->GetPositionY() + range * std::sin(a);
+                float z = caster->GetPositionZ();
+                _bot->UpdateAllowedPositionZ(x, y, z);
+                if (!std::isfinite(z) || std::fabs(z - _bot->GetPositionZ()) > 6.0f)
+                    continue;
+                PathGenerator path(_bot);
+                if (!path.CalculatePath(x, y, z) || (path.GetPathType() & (PATHFIND_NOPATH | PATHFIND_INCOMPLETE)))
+                    continue;
+                BotMovement::MovePoint(_bot, x, y, z);
+                _lastAvoidMs = getMSTime();
+                _chaseGuid = 0;
+                return true;
+            }
+        return false;
+    }
+    return false;
+}
+
 bool PlayerbotAI::TryAvoidAoe()
 {
     if (!_bot || !BotMayMove() || _stay || !_avoidAoe)
         return false;
+
+    if (TryDodgeCone())
+        return true;
 
     // Ignore room-wide effects. Same cap the upstream avoid action uses.
     float constexpr kMaxRadius = 15.0f;
@@ -4735,6 +5643,7 @@ bool PlayerbotAI::TryAvoidAoe()
         // Unselectable creature pulsing school damage (fissures, void zones). Moving ones are sweeps, handled below.
         if (obj->GetTypeId() != TypeID::TYPEID_UNIT)
             continue;
+
 
         Unit* unit = obj->ToUnit();
         if (!unit || !unit->IsAlive() || unit->GetTypeId() == TypeID::TYPEID_PLAYER || unit->isMoving())
@@ -5312,9 +6221,11 @@ bool PlayerbotAI::HasNearbyLootPublic() const
         return false;
     if (_bot->IsInCombat() || GroupInCombat())
         return false;
-    if (_lootGuid)
+    if (_lootGuid || _gatherGuid || _mailboxGuid)
         return true;
-    return const_cast<PlayerbotAI*>(this)->FindNearbyLoot() != nullptr;
+    return const_cast<PlayerbotAI*>(this)->FindNearbyLoot() != nullptr
+        || const_cast<PlayerbotAI*>(this)->FindGatherTarget()
+        || const_cast<PlayerbotAI*>(this)->HasMailWork();
 }
 
 namespace
@@ -5353,6 +6264,37 @@ namespace
                 return proto->SubClass == ClassArmorSubclass(bot);
             default:
                 return true;
+        }
+    }
+
+    // MoP weapon rules the stat weights do not see: bows, guns and crossbows are for hunters
+    // only, and a hunter wields nothing else (its shots come from the main hand, and it
+    // cannot dual-wield).
+    // Rogues and warriors still hold the Guns skill from older versions, and a rifle's DPS
+    // outscored their dagger, so they meleed with a gun. Thrown weapons left the game in MoP.
+    // Assassination (Mutilate) and Subtlety (Backstab) rogues need daggers.
+    bool UsesWeaponType(Player* bot, ItemTemplate const* proto)
+    {
+        if (proto->Class != ITEM_CLASS_WEAPON)
+            return true;
+        bool const hunter = bot->getClass() == CLASS_HUNTER;
+        if (bot->getClass() == CLASS_ROGUE)
+        {
+            uint32 const spec = bot->GetTalentSpecialization(bot->GetActiveSpec());
+            if ((spec == SPEC_ROGUE_ASSASSINATION || spec == SPEC_ROGUE_SUBTLETY)
+                && proto->SubClass != ITEM_SUBCLASS_WEAPON_DAGGER)
+                return false;
+        }
+        switch (proto->SubClass)
+        {
+            case ITEM_SUBCLASS_WEAPON_BOW:
+            case ITEM_SUBCLASS_WEAPON_GUN:
+            case ITEM_SUBCLASS_WEAPON_CROSSBOW:
+                return hunter;
+            case ITEM_SUBCLASS_WEAPON_THROWN:
+                return false;
+            default:
+                return !hunter;
         }
     }
 
@@ -5396,7 +6338,8 @@ namespace
     float WornValue(Player* bot, uint32 specId, uint8 slot, float capBoost)
     {
         Item* worn = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
-        if (!worn || !worn->GetTemplate())
+        // A weapon the class should not wield (a rogue's rifle) is replaced by any that it should.
+        if (!worn || !worn->GetTemplate() || !UsesWeaponType(bot, worn->GetTemplate()))
             return 0.0f;
         return BotEnchants::GearValue(bot, specId, worn->GetStatTemplate(), worn, slot, capBoost);
     }
@@ -5414,7 +6357,7 @@ namespace
     {
         if (proto->Class != ITEM_CLASS_WEAPON && proto->Class != ITEM_CLASS_ARMOR)
             return false;
-        if (bot->CanUseItem(proto) != EQUIP_ERR_OK || !WearsArmorType(bot, proto))
+        if (bot->CanUseItem(proto) != EQUIP_ERR_OK || !WearsArmorType(bot, proto) || !UsesWeaponType(bot, proto))
             return false;
 
         std::vector<uint8> slots = RollSlots(bot, proto);
@@ -5511,7 +6454,9 @@ bool PlayerbotAI::IsLootUpgrade(Player* bot, ItemTemplate const* proto)
 }
 
 // Equips every bag item that beats what the bot wears by the same rule as a Need roll (as
-// AzerothCore's "equip upgrades"), best gain first. The PvP gear bag is never searched.
+// AzerothCore's "equip upgrades"), best gain first. In the PvP gear bag only items that are
+// not PvP gear are looked at: loot lands in any free slot, the gear bag's included, and
+// skipping the whole bag left bots in starting gear with their upgrades in it.
 // The replaced piece goes where the new one was. Returns how many items were equipped.
 uint32 PlayerbotAI::EquipBagUpgrades(std::vector<std::string>* equipped)
 {
@@ -5561,10 +6506,15 @@ uint32 PlayerbotAI::EquipBagUpgrades(std::vector<std::string>* equipped)
         for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
         {
             Bag* container = _bot->GetBagByPos(bag);
-            if (!container || container == gearBag)
+            if (!container)
                 continue;
             for (uint32 slot = 0; slot < container->GetBagSize(); ++slot)
-                consider(container->GetItemByPos(uint8(slot)));
+            {
+                Item* item = container->GetItemByPos(uint8(slot));
+                if (container == gearBag && item && BotGearSets::IsPvpItem(item->GetTemplate()))
+                    continue;
+                consider(item);
+            }
         }
         if (!best)
             break;
@@ -5656,6 +6606,15 @@ void PlayerbotAI::HandleFollow()
             BotMovement::StopAndIdle(_bot);
             _followGuid = 0;
         }
+        return;
+    }
+
+    // The leader is on a flight: take the same one from here, or wait for the landing
+    // (a teleport now would drop the bot at a point in the air).
+    if (leader->IsInFlight())
+    {
+        if (!_bot->IsInFlight())
+            JoinLeaderFlight(leader);
         return;
     }
 
@@ -5926,7 +6885,7 @@ void PlayerbotAI::ExpireEmptyVendorHubs()
     }
 }
 
-bool PlayerbotAI::TravelToVendorHub(bool preferRepair)
+bool PlayerbotAI::TravelToVendorHub(bool preferRepair, float maxDistOverride)
 {
     if (!_bot || HasTravelDestination())
         return false;
@@ -5935,7 +6894,7 @@ bool PlayerbotAI::TravelToVendorHub(bool preferRepair)
     if (!hub)
         return false;
 
-    float const maxDist = sPlayerbotMgr->GetVendorHubMaxDistance();
+    float const maxDist = maxDistOverride > 0.0f ? maxDistOverride : sPlayerbotMgr->GetVendorHubMaxDistance();
     float const dx = hub->x - _bot->GetPositionX();
     float const dy = hub->y - _bot->GetPositionY();
     float const dz = hub->z - _bot->GetPositionZ();
@@ -6010,8 +6969,7 @@ bool PlayerbotAI::ShouldVendorDumpItem(Item* item) const
         return false;
     if (item->HasFlag(ITEM_FIELD_DYNAMIC_FLAGS, ITEM_FLAG_REFUNDABLE))
         return false;
-    if (item->IsSoulBound())
-        return false;
+    bool const soulbound = item->IsSoulBound();
     if (proto->Class == ITEM_CLASS_QUEST || proto->Bonding == BIND_QUEST_ITEM || proto->Bonding == BIND_QUEST_ITEM1)
         return false;
     if (proto->StartQuest)
@@ -6028,10 +6986,85 @@ bool PlayerbotAI::ShouldVendorDumpItem(Item* item) const
     // Keep usable gear at or above bot level-ish; dump junk greens.
     if (proto->Class == ITEM_CLASS_WEAPON || proto->Class == ITEM_CLASS_ARMOR)
     {
+        // Bound gear (quest rewards) is sold as a player sells it once replaced: unless it
+        // beats what the bot wears, it never will be worn (upgrades are put on every
+        // minute). Kept: the PvP set in its bag, heirlooms, shirts and tabards. Before,
+        // nothing bound was ever sold and every random bot's bags were full.
+        if (soulbound)
+        {
+            if (proto->Quality > ITEM_QUALITY_EPIC || proto->InventoryType == INVTYPE_BODY
+                || proto->InventoryType == INVTYPE_TABARD)
+                return false;
+            Bag const* gearBag = BotGearSets::FindGearBag(_bot);
+            if (gearBag && item->GetBagSlot() == gearBag->GetSlot())
+                return false;
+            uint8 slot = 0;
+            float worn = 0.0f;
+            float candidate = 0.0f;
+            return !CompareToWorn(_bot, proto, item->GetStatTemplate(), item, slot, worn, candidate)
+                || !BeatsWorn(worn, candidate);
+        }
         if (_bot->CanUseItem(proto) == EQUIP_ERR_OK && int32(proto->RequiredLevel) + 10 >= int32(_bot->getLevel()))
             return false;
     }
+    else if (soulbound)
+        return false;
     return true;
+}
+
+// Quest items no quest in the log uses any more (finished or dropped quests) are
+// deleted, as a player does, but only when the bags are nearly full, so an item for
+// a later quest of a chain stays while there is room. They were never sold or
+// deleted: every random bot had all 52 bag slots full and could not loot or take
+// gear upgrades. Returns how many stacks were deleted.
+uint32 PlayerbotAI::DiscardDeadQuestItems()
+{
+    if (!_bot || _clientControlled || sPlayerbotMgr->IsAltBot(_bot) || _bot->IsInCombat()
+        || CountFreeBagSlots() >= BOT_DISCARD_FREE_SLOTS)
+        return 0;
+
+    std::unordered_set<uint32> needed;
+    for (uint8 i = 0; i < MAX_QUEST_LOG_SIZE; ++i)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(i);
+        Quest const* quest = questId ? sObjectMgr->GetQuestTemplate(questId) : nullptr;
+        if (!quest)
+            continue;
+        if (quest->GetSrcItemId())
+            needed.insert(quest->GetSrcItemId());
+        for (uint8 j = 0; j < QUEST_SOURCE_ITEM_IDS_COUNT; ++j)
+            if (quest->RequiredSourceItemId[j])
+                needed.insert(quest->RequiredSourceItemId[j]);
+        for (QuestObjective const* objective : quest->m_questObjectives)
+            if (objective && objective->Type == QUEST_OBJECTIVE_TYPE_ITEM)
+                needed.insert(objective->ObjectId);
+    }
+
+    std::vector<std::pair<uint8, uint8>> drop;
+    auto consider = [&](uint8 bag, uint8 slot)
+    {
+        Item* item = _bot->GetItemByPos(bag, slot);
+        ItemTemplate const* proto = item ? item->GetTemplate() : nullptr;
+        if (!proto || item->IsNotEmptyBag() || _bot->GetLootGUID() == item->GetGUID())
+            return;
+        bool const questItem = proto->Class == ITEM_CLASS_QUEST || proto->Bonding == BIND_QUEST_ITEM
+            || proto->Bonding == BIND_QUEST_ITEM1;
+        if (questItem && !proto->StartQuest && !needed.count(proto->ItemId))
+            drop.emplace_back(bag, slot);
+    };
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+        consider(INVENTORY_SLOT_BAG_0, slot);
+    for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+        if (Bag* container = _bot->GetBagByPos(bag))
+            for (uint32 slot = 0; slot < container->GetBagSize(); ++slot)
+                consider(bag, uint8(slot));
+
+    for (auto const& [bag, slot] : drop)
+        _bot->DestroyItem(bag, slot, true);
+    if (!drop.empty())
+        SF_LOG_DEBUG("modules", "[mod-playerbots] '%s' deleted %u quest item stack(s) no quest in its log uses.",
+            _bot->GetName().c_str(), uint32(drop.size()));
+    return uint32(drop.size());
 }
 
 bool PlayerbotAI::HasGrayJunk() const
@@ -6217,7 +7250,7 @@ bool PlayerbotAI::QuestgiverHasUsefulWork(Creature const* npc) const
             continue;
         if (_bot->GetQuestStatus(itr->second) != QUEST_STATUS_NONE || IsQuestAbandoned(itr->second))
             continue;
-        if (_bot->CanTakeQuest(quest, false) && _bot->CanAddQuest(quest, false))
+        if (IsQuestWorthTaking(quest) && _bot->CanTakeQuest(quest, false) && _bot->CanAddQuest(quest, false))
             return true;
     }
 
@@ -6898,6 +7931,9 @@ bool PlayerbotAI::HandleQuestNpcs()
             }
             if (status == QUEST_STATUS_NONE && !IsQuestAbandoned(mi.QuestId))
             {
+                // Grey, too high or not doable alone: not a reason to come back either.
+                if (!IsQuestWorthTaking(quest))
+                    continue;
                 if (AcceptQuest(quest, npc))
                     return true;
             }
@@ -6933,8 +7969,14 @@ uint32 PlayerbotAI::BestRewardItem(Quest const* quest) const
     if (count == 1 || !sPlayerbotMgr->GetQuestAutoPickReward())
         return quest->RewardChoiceItemId[0];
 
-    int bestIdx = 0;
-    int bestScore = -1;
+    // As a player picks: the biggest upgrade for the bot's spec, armor type and weapon
+    // type, by the same rule as a Need roll; with no upgrade, the one that sells for
+    // most. Picking the highest item level the bot could use gave paladins cloth and
+    // rogues maces they never wore (level-30 bots in item level 10-19 gear).
+    uint32 upgradeItem = 0;
+    float upgradeGain = 0.0f;
+    uint32 priceItem = quest->RewardChoiceItemId[0];
+    int64 bestPrice = -1;
     for (uint32 i = 0; i < count; ++i)
     {
         uint32 const itemId = quest->RewardChoiceItemId[i];
@@ -6944,20 +7986,32 @@ uint32 PlayerbotAI::BestRewardItem(Quest const* quest) const
         if (!proto)
             continue;
 
-        int score = int(proto->SellPrice);
-        if (_bot->CanUseItem(proto) == EQUIP_ERR_OK)
+        if (int64(proto->SellPrice) > bestPrice)
         {
-            score += int(proto->ItemLevel) * 1000;
-            if (proto->Class == ITEM_CLASS_WEAPON || proto->Class == ITEM_CLASS_ARMOR)
-                score += 5000;
+            bestPrice = int64(proto->SellPrice);
+            priceItem = itemId;
         }
-        if (score > bestScore)
+
+        // With Destiny Weaver item scaling the reward is raised to the bot's level.
+        ItemTemplate const* valued = proto;
+        if (ItemScalingHooks::LootPreviewFn preview = ItemScalingHooks::LootPreview.load(std::memory_order_relaxed))
+            if (ItemTemplate const* raised = preview(_bot, proto))
+                valued = raised;
+
+        uint8 slot = 0;
+        float worn = 0.0f;
+        float candidate = 0.0f;
+        if (!CompareToWorn(_bot, proto, valued, nullptr, slot, worn, candidate) || !BeatsWorn(worn, candidate))
+            continue;
+        // An empty slot is the biggest gain of all (as EquipBagUpgrades).
+        float const gain = worn > 0.0f ? candidate / worn : 1000.0f + candidate;
+        if (gain > upgradeGain)
         {
-            bestScore = score;
-            bestIdx = int(i);
+            upgradeGain = gain;
+            upgradeItem = itemId;
         }
     }
-    return quest->RewardChoiceItemId[bestIdx];
+    return upgradeItem ? upgradeItem : priceItem;
 }
 
 bool PlayerbotAI::SelectGossipOption(Creature* npc, uint32 gossipListId)
@@ -7119,7 +8173,25 @@ bool PlayerbotAI::HandleAutoQuesting()
             return true;
     }
 
+    // Worn gear → a repairer before questing, as a player goes back to town. Only
+    // a repairer within 20 yd was ever used, so questing bots wore their gear to 0:
+    // Keluri (level 15 rogue) had every item broken, her daggers no longer counted
+    // as weapons (Sinister Strike and Mutilate failed with EQUIPPED_ITEM_CLASS) and
+    // she died to single mobs of her level from full health.
+    if (NeedsRepair())
+    {
+        if (FindNearbyRepairer())
+        {
+            HandleVendor();
+            return true;
+        }
+        if (TravelToVendorHub(true, std::max(sPlayerbotMgr->GetVendorHubMaxDistance(), BOT_REPAIR_HUB_MAX_DIST)))
+            return true;
+    }
+
     DropFailedQuests();
+    OrganizeQuestLog();
+    UseQuestStartItems();
 
     if (HasTravelDestination())
         return false;
@@ -7129,10 +8201,17 @@ bool PlayerbotAI::HandleAutoQuesting()
         _forceQuest = false;
         return true;
     }
+    if (HandleQuestGameObjects())
+    {
+        _forceQuest = false;
+        return true;
+    }
 
     if (_quests || _forceQuest)
     {
         if (HandleQuestObjects())
+            return true;
+        if (HandleQuestItemPlacement())
             return true;
         if (TravelToQuestEnder())
             return true;
@@ -7187,14 +8266,18 @@ bool PlayerbotAI::TravelToQuestStarter()
         {
             Quest const* quest = sObjectMgr->GetQuestTemplate(itr->second);
             if (!(quest && _bot->GetQuestStatus(itr->second) == QUEST_STATUS_NONE
-                && !IsQuestAbandoned(itr->second)
+                && !IsQuestAbandoned(itr->second) && IsQuestWorthTaking(quest)
                 && _bot->CanTakeQuest(quest, false) && _bot->CanAddQuest(quest, false)))
                 continue;
             available = true;
             // A quest of the bot's own level range: not grey, and not one of a higher zone
             // that only has a low minimum level.
             int32 const questLevel = quest->GetQuestLevel() > 0 ? quest->GetQuestLevel() : int32(quest->GetMinLevel());
-            worthTrip = questLevel + BOT_QUEST_FAR_LEVEL_GAP >= botLevel && questLevel <= botLevel + 2;
+            // Holiday, class and profession quests that scale to the player say nothing
+            // about the zone: a Midsummer Flame Keeper in Silithus offers a level-1 bot
+            // "level 1" quests.
+            bool const scaling = quest->GetQuestLevel() <= 0 && quest->GetZoneOrSort() < 0;
+            worthTrip = !scaling && questLevel + BOT_QUEST_FAR_LEVEL_GAP >= botLevel && questLevel <= botLevel + 2;
         }
         if (!available)
             continue;
@@ -7206,7 +8289,7 @@ bool PlayerbotAI::TravelToQuestStarter()
 
         BotSpawn spawn;
         if (!sBotSpawnIndex->FindNearest(entry, false, _bot->GetMapId(), _bot->GetPositionX(),
-            _bot->GetPositionY(), _bot->GetPositionZ(), true, spawn))
+            _bot->GetPositionY(), _bot->GetPositionZ(), true, spawn, _bot))
             continue;
         float const dist = _bot->GetExactDist(spawn.x, spawn.y, spawn.z);
         if (dist >= bestDist)
@@ -7233,23 +8316,41 @@ bool PlayerbotAI::TravelToQuestStarter()
     }
     if (!bestEntry)
         return TravelToNextZone();
-    if (!TravelToSpawn(best))
-        return false;
+    // A giver the bot cannot travel to (no path last time) waits its turn too, so
+    // the next search tries the one after it.
     _starterRetry[bestEntry] = now + BOT_QUEST_STARTER_RETRY_MS;
-    return true;
+    return TravelToSpawn(best);
 }
 
-// The quest log is empty and no giver on this map has a quest for the bot: it
-// has outgrown the zone, so it moves on as a player would, to a zone of its level.
+// Nothing in the quest log is worth doing and no giver on this map has a quest for
+// the bot: it has outgrown the zone, so it moves on as a player would, to a zone of
+// its level, and leaves its grey quests behind. A quest ready to hand in at an
+// ender it can reach, or one still worth doing, keeps it here. (Only an empty log
+// counted before: Womijemo, level 14, wandered Mulgore with 20 quests, most of
+// them grey; Banohul held two finished quests whose enders are missing or only in
+// Ragefire Chasm.)
 bool PlayerbotAI::TravelToNextZone()
 {
     if (!_bot || _clientControlled || _bot->GetGroup() || _pendingTeleport.active || IsQuestTesting())
         return false;
+    if (IsHeldInPlace())
+        return false;
     if (_bot->GetMap()->Instanceable() || sPlayerbotMgr->GetQuestTeleportDistance() <= 0.0f)
         return false;
+    std::vector<uint32> leftBehind;
     for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
-        if (_bot->GetQuestSlotQuestId(slot))
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId)
+            continue;
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        if (!quest)
             return false;
+        bool const complete = _bot->GetQuestStatus(questId) == QUEST_STATUS_COMPLETE;
+        if (complete ? CanReachQuestEnder(quest) : IsQuestWorthTaking(quest))
+            return false;
+        leftBehind.push_back(questId);
+    }
 
     uint32 const now = getMSTime();
     if (int32(_nextZoneMs - now) > 0)
@@ -7259,8 +8360,34 @@ bool PlayerbotAI::TravelToNextZone()
     uint32 mapId = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;
     if (!BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z))
-        return false;
+    {
+        // Below the level zone moves start at (or with no zone of its level): back
+        // to the hearth, when that is somewhere else. Dipope, level 3, wandered
+        // the Hinterlands for hours with nothing to do.
+        if (_bot->GetMapId() == _bot->m_homebindMapId
+            && _bot->GetExactDist2d(_bot->m_homebindX, _bot->m_homebindY) <= BOT_HEARTH_HOME_RANGE)
+            return false;
+        mapId = _bot->m_homebindMapId;
+        x = _bot->m_homebindX;
+        y = _bot->m_homebindY;
+        z = _bot->m_homebindZ;
+    }
 
+    for (uint32 questId : leftBehind)
+        AbandonQuest(questId);
+    _starterRetry.clear();
+    if (TravelToBreadcrumbBoard())
+    {
+        SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left here: going to a quest board.",
+            _bot->GetName().c_str(), uint32(_bot->getLevel()));
+        return true;
+    }
+    if (PlanFlight(mapId, x, y, z))
+    {
+        SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left here: flying to (%.1f, %.1f, %.1f).",
+            _bot->GetName().c_str(), uint32(_bot->getLevel()), x, y, z);
+        return true;
+    }
     ClearTravelDestination();
     _pendingTeleport.mapId = mapId;
     _pendingTeleport.x = x;
@@ -7268,9 +8395,59 @@ bool PlayerbotAI::TravelToNextZone()
     _pendingTeleport.z = z;
     _pendingTeleport.active = true;
     _starterRetry.clear();
-    SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests left on map %u: moving to map %u (%.1f, %.1f, %.1f).",
-        _bot->GetName().c_str(), uint32(_bot->getLevel()), _bot->GetMapId(), mapId, x, y, z);
+    SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left on map %u (%u grey dropped): "
+        "moving to map %u (%.1f, %.1f, %.1f).", _bot->GetName().c_str(), uint32(_bot->getLevel()), _bot->GetMapId(),
+        uint32(leftBehind.size()), mapId, x, y, z);
     return true;
+}
+
+bool PlayerbotAI::TravelToBreadcrumbBoard()
+{
+    QuestRelations const* relations = sObjectMgr->GetGOQuestRelationMap();
+    if (!relations || !sBotSpawnIndex->IsLoaded())
+        return false;
+
+    uint32 bestEntry = 0;
+    BotSpawn best;
+    bool bestSameMap = false;
+    float bestDist = 0.0f;
+    for (auto const& relation : *relations)
+    {
+        uint32 const entry = relation.first;
+        uint32 const questId = relation.second;
+        if (entry == bestEntry || _boardTrips[entry] >= BOT_BOARD_MAX_TRIPS)
+            continue;
+        GameObjectTemplate const* goInfo = sObjectMgr->GetGameObjectTemplate(entry);
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        if (!goInfo || goInfo->type != GAMEOBJECT_TYPE_QUESTGIVER || !quest)
+            continue;
+        if (_bot->GetQuestStatus(questId) != QUEST_STATUS_NONE || IsQuestAbandoned(questId) || !IsQuestWorthTaking(quest)
+            || !_bot->CanTakeQuest(quest, false) || !_bot->CanAddQuest(quest, false) || !CanReachQuestEnder(quest))
+            continue;
+
+        BotSpawn spawn;
+        if (!sBotSpawnIndex->FindNearest(entry, true, _bot->GetMapId(), _bot->GetPositionX(), _bot->GetPositionY(),
+            _bot->GetPositionZ(), false, spawn, _bot))
+            continue;
+        MapEntry const* map = sMapStore.LookupEntry(spawn.mapId);
+        if (!map || map->Instanceable() || !BotTeleportMaps::CanBotTeleportTo(_bot, spawn.mapId, 0))
+            continue;
+        bool const sameMap = spawn.mapId == _bot->GetMapId();
+        float const dist = sameMap ? _bot->GetExactDist(spawn.x, spawn.y, spawn.z) : 0.0f;
+        if (bestEntry && (bestSameMap > sameMap || (bestSameMap == sameMap && dist >= bestDist)))
+            continue;
+        bestEntry = entry;
+        best = spawn;
+        bestSameMap = sameMap;
+        bestDist = dist;
+    }
+    if (!bestEntry)
+        return false;
+
+    ++_boardTrips[bestEntry];
+    SF_LOG_DEBUG("modules", "[mod-playerbots] %s goes to quest board %u on map %u (%.1f, %.1f, %.1f).",
+        _bot->GetName().c_str(), bestEntry, best.mapId, best.x, best.y, best.z);
+    return TravelToSpawn(best);
 }
 
 void PlayerbotAI::ReleasePracticeCombat()
@@ -7636,7 +8813,7 @@ bool PlayerbotAI::PartyNeedsRest() const
             return false;
         float const hp = member->GetMaxHealth()
             ? (100.0f * float(member->GetHealth()) / float(member->GetMaxHealth())) : 100.0f;
-        if (hp < sPlayerbotMgr->GetRestHealthPct())
+        if (hp < (member == _bot ? RestHealthThreshold() : sPlayerbotMgr->GetRestHealthPct()))
             return true;
         if (member->GetMaxPower(POWER_MANA) > 0)
         {
@@ -7851,7 +9028,7 @@ bool PlayerbotAI::HandleRest()
 
     float const hpPct = HealthPct();
     float const manaPct = ManaPct();
-    bool const needHp = hpPct < sPlayerbotMgr->GetRestHealthPct();
+    bool const needHp = hpPct < RestHealthThreshold();
     bool const needMana = UsesMana() && manaPct < sPlayerbotMgr->GetRestManaPct();
     bool const lowResources = needHp || needMana;
     bool const nearlyFull = hpPct >= 98.0f && (!UsesMana() || manaPct >= 98.0f);

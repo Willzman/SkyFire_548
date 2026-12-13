@@ -1,0 +1,178 @@
+zone,guid,entry,name,map,x,y,z,path_id,why
+Redridge Mountains,90006,428,Dire Condor,0,-9665.8,-2651.4,71.3,900060,legs still blocked by buildings or the ground after lifting 6 times
+Dragonblight,100210,26925,Wyrmrest Temple Drake,571,3452.1,334.4,128.0,1002100,legs still blocked by buildings or the ground after lifting 6 times
+Shadowglen,138113,48624,Wisp,1,10208.6,689.8,1372.1,1381130,legs still blocked by buildings or the ground after lifting 6 times
+Shadowglen,138205,48624,Wisp,1,10395.7,787.6,1327.6,1382050,legs still blocked by buildings or the ground after lifting 6 times
+Teldrassil,138672,48624,Wisp,1,9846.0,875.8,1318.5,1386720,legs still blocked by buildings or the ground after lifting 6 times
+Teldrassil,138782,48624,Wisp,1,9679.4,973.1,1312.8,1387820,legs still blocked by buildings or the ground after lifting 6 times
+Teldrassil,138783,48624,Wisp,1,9678.8,974.9,1307.4,1387830,legs still blocked by buildings or the ground after lifting 6 times
+Teldrassil,138988,48624,Wisp,1,9481.6,745.3,1252.8,1389880,legs still blocked by buildings or the ground after lifting 6 times
+Darnassus,139357,51371,Darnassus Hippogryph Rider,1,9960.4,2370.5,1389.5,1393570,legs still blocked by buildings or the ground after lifting 6 times
+Darnassus,139546,51371,Darnassus Hippogryph Rider,1,10094.0,2384.7,1355.9,1395460,legs still blocked by buildings or the ground after lifting 6 times
+Dun Morogh,143525,51383,Ironforge Gryphon Rider,0,-4935.1,-934.8,514.3,1435250,legs still blocked by buildings or the ground after lifting 6 times
+Ashenvale,177915,34160,Watch Wind Rider,1,3022.2,-403.5,190.8,1779150,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,181748,50496,Oasis Moth,1,-11436.8,-1109.8,6.2,1817480,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,182948,50496,Oasis Moth,1,-9310.8,-479.9,125.0,1829480,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,183139,50496,Oasis Moth,1,-10514.6,-1198.2,45.5,1831390,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,183212,50496,Oasis Moth,1,-11171.7,-1106.7,11.1,1832120,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,184558,50496,Oasis Moth,1,-9700.7,-1426.0,89.1,1845580,legs still blocked by buildings or the ground after lifting 6 times
+Icecrown Citadel,200887,37528,Spire Frostwyrm (Ambient),631,-409.4,2075.1,416.7,2008870,legs still blocked by buildings or the ground after lifting 6 times
+Tirisfal Glades,205586,51384,Forsaken Bat,0,1598.0,262.5,-16.4,2055860,legs still blocked by buildings or the ground after lifting 6 times
+Stonetalon Mountains,213855,34886,Kalimdor Eagle,1,1391.7,1493.6,117.4,2138550,legs still blocked by buildings or the ground after lifting 6 times
+Stonetalon Mountains,214597,34886,Kalimdor Eagle,1,1392.2,679.5,180.1,2145970,legs still blocked by buildings or the ground after lifting 6 times
+Northern Stranglethorn,217468,49928,Crimson Moth,0,-12189.9,-62.5,28.8,2174680,legs still blocked by buildings or the ground after lifting 6 times
+The Cape of Stranglethorn,218085,1713,Elder Shadowmaw Panther,0,-12811.1,155.5,20.5,2180850,legs still blocked by buildings or the ground after lifting 6 times
+Grim Batol,222188,48523,Battered Red Drake,670,-698.2,-424.9,293.1,2221880,legs still blocked by buildings or the ground after lifting 6 times
+Deepholm,228259,49847,Fungal Moth,646,609.4,-780.9,147.7,2282590,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1108020,45503,Vermillion Sentinel,0,-3172.2,-4064.0,411.3,11080200,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1108063,45503,Vermillion Sentinel,0,-3088.6,-4010.5,411.3,11080630,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1136139,49683,Wildhammer Stormtalon,0,-2804.7,-6407.2,268.4,11361390,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1136207,49683,Wildhammer Stormtalon,0,-2829.0,-6414.0,217.1,11362070,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1136208,49683,Wildhammer Stormtalon,0,-2812.2,-6401.9,226.4,11362080,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1136212,49683,Wildhammer Stormtalon,0,-2706.1,-6522.6,259.2,11362120,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1136216,49683,Wildhammer Stormtalon,0,-2812.2,-6401.9,226.4,11362160,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1136220,49683,Wildhammer Stormtalon,0,-2829.0,-6414.0,217.1,11362200,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1136223,49683,Wildhammer Stormtalon,0,-2706.1,-6522.6,259.2,11362230,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1136230,49683,Wildhammer Stormtalon,0,-2832.5,-6504.3,221.1,11362300,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1136233,49683,Wildhammer Stormtalon,0,-2719.1,-6399.1,259.2,11362330,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,1136237,49683,Wildhammer Stormtalon,0,-2711.7,-6441.0,268.4,11362370,legs still blocked by buildings or the ground after lifting 6 times
+Stormwind City,31390,51348,Stormwind Gryphon Rider,0,-8280.3,1157.2,110.0,51348032,legs still blocked by buildings or the ground after lifting 6 times
+The Lost Isles,8185929,34699,Bomb-Throwing Monkey,648,669.9,3101.5,18.4,81859290,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,8252533,49683,Wildhammer Stormtalon,0,-2730.6,-6524.0,268.4,82525330,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,8252547,49683,Wildhammer Stormtalon,0,-2827.1,-6412.8,217.1,82525470,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,8252548,49683,Wildhammer Stormtalon,0,-2812.9,-6404.1,226.4,82525480,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,8252552,49683,Wildhammer Stormtalon,0,-2704.8,-6519.4,259.2,82525520,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,8252556,49683,Wildhammer Stormtalon,0,-2813.1,-6404.9,226.4,82525560,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,8252560,49683,Wildhammer Stormtalon,0,-2825.6,-6412.0,217.1,82525600,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,8252563,49683,Wildhammer Stormtalon,0,-2705.3,-6521.1,259.2,82525630,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,8252566,49683,Wildhammer Stormtalon,0,-2822.2,-6517.0,221.1,82525660,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,8252569,49683,Wildhammer Stormtalon,0,-2797.0,-6379.9,259.2,82525690,legs still blocked by buildings or the ground after lifting 6 times
+Twilight Highlands,8252573,49683,Wildhammer Stormtalon,0,-2767.1,-6401.5,268.4,82525730,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8268976,41027,Wormwing Screecher,1,5070.3,-2568.2,1454.0,82689760,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8268981,41027,Wormwing Screecher,1,4940.2,-2525.0,1483.6,82689810,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8268983,41027,Wormwing Screecher,1,4964.6,-2501.2,1465.9,82689830,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8268996,41027,Wormwing Screecher,1,4864.3,-2772.1,1521.3,82689960,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8268999,41027,Wormwing Screecher,1,4903.6,-2645.2,1463.9,82689990,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269000,41027,Wormwing Screecher,1,4906.3,-2755.9,1520.0,82690000,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269001,41027,Wormwing Screecher,1,4898.3,-2742.2,1511.7,82690010,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269002,41027,Wormwing Screecher,1,4867.8,-2786.4,1523.4,82690020,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269003,41027,Wormwing Screecher,1,4911.4,-2742.3,1519.9,82690030,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269012,41027,Wormwing Screecher,1,4926.8,-2689.7,1516.8,82690120,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269013,41027,Wormwing Screecher,1,4968.7,-2654.7,1504.5,82690130,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269108,41028,Wormwing Swifttalon,1,4856.0,-2697.5,1473.4,82691080,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269113,41028,Wormwing Swifttalon,1,4869.3,-2778.4,1516.7,82691130,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269116,41028,Wormwing Swifttalon,1,4892.7,-2649.4,1455.1,82691160,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269406,49844,Silky Moth,1,5593.8,-3629.2,1588.7,82694060,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269414,49844,Silky Moth,1,5404.5,-3556.8,1566.5,82694140,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269460,49844,Silky Moth,1,5453.6,-3459.3,1568.6,82694600,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8269476,49844,Silky Moth,1,5573.4,-3637.0,1577.8,82694760,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8270267,52595,Alpine Songbird,1,5288.6,-1429.7,1379.3,82702670,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8270456,52596,Forest Owl,1,5085.1,-1376.4,1372.2,82704560,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8270479,52596,Forest Owl,1,5100.1,-1387.5,1372.2,82704790,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8270480,52596,Forest Owl,1,4868.6,-1527.7,1365.1,82704800,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271051,40708,Falling Boulder,1,4711.7,-2546.3,824.8,82710510,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271052,40708,Falling Boulder,1,4678.4,-2426.1,885.3,82710520,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271053,40708,Falling Boulder,1,4682.3,-2383.3,795.0,82710530,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271055,40708,Falling Boulder,1,4625.7,-2559.8,874.0,82710550,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271056,40708,Falling Boulder,1,4644.5,-2362.9,876.9,82710560,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271057,40708,Falling Boulder,1,4773.4,-2491.0,856.6,82710570,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271058,40708,Falling Boulder,1,4601.5,-2449.4,824.7,82710580,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271059,40708,Falling Boulder,1,4678.2,-2477.0,840.3,82710590,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271060,40708,Falling Boulder,1,4656.9,-2395.0,881.9,82710600,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271061,40708,Falling Boulder,1,4615.2,-2401.6,833.3,82710610,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271063,40708,Falling Boulder,1,4769.0,-2432.9,821.9,82710630,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271065,40708,Falling Boulder,1,4715.5,-2392.2,875.2,82710650,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271066,40708,Falling Boulder,1,4646.9,-2562.5,840.4,82710660,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271075,40708,Falling Boulder,1,4766.7,-2546.8,858.9,82710750,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271083,40708,Falling Boulder,1,4744.8,-2422.1,782.1,82710830,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271088,40708,Falling Boulder,1,4723.1,-2416.4,877.4,82710880,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271092,40708,Falling Boulder,1,4618.6,-2380.9,881.1,82710920,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271096,40708,Falling Boulder,1,4791.4,-2549.8,855.4,82710960,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271097,40708,Falling Boulder,1,4658.4,-2459.7,875.0,82710970,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271099,40708,Falling Boulder,1,4703.3,-2468.0,882.9,82710990,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271101,40708,Falling Boulder,1,4751.0,-2538.7,842.6,82711010,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271115,40708,Falling Boulder,1,4707.9,-2385.9,797.9,82711150,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271116,40708,Falling Boulder,1,4701.7,-2359.2,788.0,82711160,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271117,40708,Falling Boulder,1,4625.0,-2310.6,817.3,82711170,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271118,40708,Falling Boulder,1,4668.2,-2326.3,817.2,82711180,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271132,40708,Falling Boulder,1,4791.4,-2549.7,833.9,82711320,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271146,40708,Falling Boulder,1,4601.6,-2449.4,776.8,82711460,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271148,40708,Falling Boulder,1,4711.7,-2546.3,685.0,82711480,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271149,40708,Falling Boulder,1,4766.7,-2546.8,799.4,82711490,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271185,40708,Falling Boulder,1,4773.1,-2491.2,739.4,82711850,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271190,40708,Falling Boulder,1,4615.2,-2401.6,766.2,82711900,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271205,40708,Falling Boulder,1,4625.0,-2310.6,700.7,82712050,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271208,40708,Falling Boulder,1,4668.2,-2326.3,719.9,82712080,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271210,40708,Falling Boulder,1,4644.6,-2362.9,850.8,82712100,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271212,40708,Falling Boulder,1,4601.6,-2449.4,791.9,82712120,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271217,40708,Falling Boulder,1,4625.1,-2310.6,752.1,82712170,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271219,40708,Falling Boulder,1,4773.2,-2491.1,764.4,82712190,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271223,40708,Falling Boulder,1,4751.0,-2538.7,833.1,82712230,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271224,40708,Falling Boulder,1,4646.9,-2562.5,829.1,82712240,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271225,40708,Falling Boulder,1,4625.7,-2559.8,769.3,82712250,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271228,40708,Falling Boulder,1,4791.4,-2549.7,819.1,82712280,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271231,40708,Falling Boulder,1,4769.0,-2432.9,800.7,82712310,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271233,40708,Falling Boulder,1,4791.4,-2549.8,740.2,82712330,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271250,40708,Falling Boulder,1,4644.6,-2362.9,864.0,82712500,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271267,40708,Falling Boulder,1,4791.4,-2549.8,750.7,82712670,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271273,40708,Falling Boulder,1,4791.4,-2549.7,787.8,82712730,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271310,40708,Falling Boulder,1,4646.9,-2562.5,769.8,82713100,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271312,40708,Falling Boulder,1,4703.3,-2468.0,786.1,82713120,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271313,40708,Falling Boulder,1,4625.7,-2559.8,776.5,82713130,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271314,40708,Falling Boulder,1,4723.1,-2416.4,820.0,82713140,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271315,40708,Falling Boulder,1,4773.0,-2491.2,711.8,82713150,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271317,40708,Falling Boulder,1,4618.6,-2380.9,800.0,82713170,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271318,40708,Falling Boulder,1,4644.6,-2362.9,797.6,82713180,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271319,40708,Falling Boulder,1,4715.5,-2392.2,766.1,82713190,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271320,40708,Falling Boulder,1,4656.9,-2395.1,866.5,82713200,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271322,40708,Falling Boulder,1,4751.1,-2538.7,778.8,82713220,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271323,40708,Falling Boulder,1,4703.3,-2468.0,813.4,82713230,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271324,40708,Falling Boulder,1,4678.4,-2426.1,786.8,82713240,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271326,40708,Falling Boulder,1,4625.0,-2310.6,809.4,82713260,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271328,40708,Falling Boulder,1,4656.9,-2395.1,801.2,82713280,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271329,40708,Falling Boulder,1,4766.7,-2546.8,777.0,82713290,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271331,40708,Falling Boulder,1,4715.4,-2392.2,815.5,82713310,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271333,40708,Falling Boulder,1,4723.1,-2416.4,806.8,82713330,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271335,40708,Falling Boulder,1,4678.5,-2426.1,809.1,82713350,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271336,40708,Falling Boulder,1,4657.0,-2395.0,760.0,82713360,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271338,40708,Falling Boulder,1,4703.3,-2468.0,781.4,82713380,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271339,40708,Falling Boulder,1,4601.5,-2449.4,721.1,82713390,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271342,40708,Falling Boulder,1,4658.4,-2459.7,710.3,82713420,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271344,40708,Falling Boulder,1,4707.9,-2386.0,681.2,82713440,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271346,40708,Falling Boulder,1,4751.1,-2538.7,771.3,82713460,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271347,40708,Falling Boulder,1,4723.1,-2416.4,800.8,82713470,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271348,40708,Falling Boulder,1,4703.3,-2468.0,806.3,82713480,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271350,40708,Falling Boulder,1,4678.4,-2426.1,761.6,82713500,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271353,40708,Falling Boulder,1,4656.9,-2395.0,765.9,82713530,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271354,40708,Falling Boulder,1,4682.3,-2383.2,772.3,82713540,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271356,40708,Falling Boulder,1,4646.9,-2562.5,762.7,82713560,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271358,40708,Falling Boulder,1,4658.4,-2459.7,807.9,82713580,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271359,40708,Falling Boulder,1,4715.4,-2392.2,807.4,82713590,legs still blocked by buildings or the ground after lifting 6 times
+Mount Hyjal,8271362,40708,Falling Boulder,1,4766.7,-2546.8,743.9,82713620,legs still blocked by buildings or the ground after lifting 6 times
+Un'Goro Crater,8367765,9600,Parrot,1,-6920.4,-657.2,-248.7,83677650,legs still blocked by buildings or the ground after lifting 6 times
+Un'Goro Crater,8367811,9600,Parrot,1,-7264.8,-1026.5,-236.0,83678110,legs still blocked by buildings or the ground after lifting 6 times
+Silverpine Forest,9562706,51384,Forsaken Bat,0,1299.8,298.1,-53.5,95627060,legs still blocked by buildings or the ground after lifting 6 times
+Tirisfal Glades,9562707,51384,Forsaken Bat,0,1611.8,255.7,-16.4,95627070,legs still blocked by buildings or the ground after lifting 6 times
+Silverpine Forest,9562708,51384,Forsaken Bat,0,1321.3,338.1,-53.5,95627080,legs still blocked by buildings or the ground after lifting 6 times
+Ashenvale,9564286,49842,Forest Moth,1,1391.8,-2202.0,95.4,95642860,legs still blocked by buildings or the ground after lifting 6 times
+Ashenvale,9564290,49842,Forest Moth,1,3354.3,-362.5,141.7,95642900,legs still blocked by buildings or the ground after lifting 6 times
+Ashenvale,9564292,49842,Forest Moth,1,2440.0,81.8,95.0,95642920,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,9564437,50496,Oasis Moth,1,-9921.1,-1139.2,49.9,95644370,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,9564449,50496,Oasis Moth,1,-9402.9,-871.4,115.2,95644490,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,9564454,50496,Oasis Moth,1,-9939.8,-763.5,107.9,95644540,legs still blocked by buildings or the ground after lifting 6 times
+Razorfen Downs,9564671,44843,Koristrasza,129,2371.5,1044.3,180.9,95646710,legs still blocked by buildings or the ground after lifting 6 times
+Dragonblight,9565335,26933,Wyrmrest Guardian,571,3499.5,200.6,197.3,95653350,legs still blocked by buildings or the ground after lifting 6 times
+Deepholm,9565669,49847,Fungal Moth,646,798.4,-681.8,149.0,95656690,legs still blocked by buildings or the ground after lifting 6 times
+Deepholm,9565675,49847,Fungal Moth,646,1147.1,1862.6,315.7,95656750,legs still blocked by buildings or the ground after lifting 6 times
+Deepholm,9565678,49847,Fungal Moth,646,1169.2,1765.6,305.3,95656780,legs still blocked by buildings or the ground after lifting 6 times
+The Lost Isles,9565727,34699,Bomb-Throwing Monkey,648,667.0,3007.3,36.0,95657270,legs still blocked by buildings or the ground after lifting 6 times
+Pit of Saron,9565822,36896,Stonespine Gargoyle,658,729.5,-37.1,552.7,95658220,legs still blocked by buildings or the ground after lifting 6 times
+Pit of Saron,9565828,36896,Stonespine Gargoyle,658,739.6,-64.0,555.3,95658280,legs still blocked by buildings or the ground after lifting 6 times
+Dragon Soul,9680247,56140,Dream Warden,967,-1687.3,-2462.9,178.4,96802470,legs still blocked by buildings or the ground after lifting 6 times
+Dragon Soul,9680687,57473,Life Warden,967,-1748.9,-2390.2,53.8,96806870,legs still blocked by buildings or the ground after lifting 6 times
+Dragon Soul,9680689,57473,Life Warden,967,-1685.8,-2311.5,98.0,96806890,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,9714378,50496,Oasis Moth,1,-11173.0,-1099.4,11.1,97143780,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,9714383,50496,Oasis Moth,1,-10510.5,-1203.8,45.3,97143830,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,9714475,50496,Oasis Moth,1,-11435.0,-1101.2,6.2,97144750,legs still blocked by buildings or the ground after lifting 6 times
+Uldum,9714876,53516,Essence of Doubt,1,-11221.8,312.0,633.8,97148760,legs still blocked by buildings or the ground after lifting 6 times
+Hour of Twilight,9784955,55913,Champion of Time,940,3566.4,345.0,155.5,97849550,legs still blocked by buildings or the ground after lifting 6 times

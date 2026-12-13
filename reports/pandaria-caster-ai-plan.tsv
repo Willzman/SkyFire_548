@@ -1,0 +1,172 @@
+entry	name	zone	actions	skipped
+26125	Risen Ghoul	Dread Wastes		47468 script/summon/trigger only ([3]) | 47484 script/summon/trigger only ([3]) | 47481 script/summon/trigger only ([3]) | 47482 script/summon/trigger only ([3])
+59310	Teve Dawnchaser	Krasarang Wilds		125801 target [1] effects [134, 200]
+59379	Shao-Tien Surveyor	Vale of Eternal Blossoms	enemy:127487 Rain of Shadow;buff:127486 Shadow Empowerment;buff:86603 Stealth;buff:77806 Stealth;buff:30831 Stealth;enemy:127484 Succumb to Shadows	
+59413	Cousin Mountainmusk	Kun-Lai Summit		125801 target [1] effects [134, 200]
+59576	Clovercatcher	Kun-Lai Summit		114535 target [1, 22] effects [6, 64]
+59578	Grummle Trail Guide	Kun-Lai Summit	enemy:26281 Taunt	86699 target [0, 104] effects [2, 3, 6] | 114516 target [22] effects [6, 90] | 114935 target [22] effects [6, 90]
+59584	Fisherman Haito	Krasarang Wilds		80610 target [25] effects [6]
+59593	Grummle Trail Guide	Kun-Lai Summit	enemy:16509 Rend;enemy:26281 Taunt	114516 target [22] effects [6, 90] | 114935 target [22] effects [6, 90]
+59701	Brother Lintpocket	Kun-Lai Summit		114535 target [1, 22] effects [6, 64]
+59741	Shado-Pan Guardian	Shado-Pan Monastery	enemy:106421 Palm Strike	128304 target [104] effects [2, 98] | 128305 target [104] effects [2, 98]
+59830	Ko-Yan Na	Valley of the Four Winds	buff:79853 Evasion;enemy:79852 Eviscerate;enemy:60842 Expose Armor;enemy:60195 Sinister Strike	79851 target [18] effects [31]
+59831	Jooru Elderblade	Valley of the Four Winds	aoe:79822 Holy Nova;enemy:9734 Holy Smite;buff:48168 Inner Fire	54520 target [77] effects [2] | 11974 target [21] effects [6]
+59839	Xiao	The Jade Forest	enemy:117830 Throw Brew;enemy:102998 Throw Rice	
+59877	Experienced Guide	Kun-Lai Summit	enemy:131652 Fist Smash	
+60090	Cho Cho the Wicked	Kun-Lai Summit	buff:120947 Cho Cho Go Go!;enemy:120951 Stop Trap	
+60139	Wise Ana Wu	Krasarang Wilds		80610 target [25] effects [6]
+60167	Skydancer Shun	Vale of Eternal Blossoms		115913 passive
+60370	Angry Monkey Totem	Kun-Lai Summit	enemy:116472 Eyes of the Idol	
+60536	Dextrous Izissha	Krasarang Wilds	buff:90958 Evasion;aoe:119077 Fluid Like Water;enemy:119078 Still Waters Run Deep	
+60539	Tukka-Tuk	Krasarang Wilds	enemy:119506 Kick You;enemy:119511 Pound You;enemy:119504 Punch You	119510 script/summon/trigger only ([41])
+60540	Huck Wheelbarrow	Krasarang Wilds	enemy:119526 Wheel Punch;enemy:119540 Wheelbarrow Roll	67546 target [1] effects [6, 138] | 119517 target [1] effects [6]
+60544	Thelonius	Krasarang Wilds	charge:119500 Flying Serpent Kick;enemy:119498 Uppercut	119074 target [1] effects [6] | 119018 target [1] effects [6]
+60775	Gnoll Decoy	Kun-Lai Summit	enemy:79721 Explosive Shot	
+60801	Jung Duk	Townlong Steppes	buff:130388 Empowering Flames;buff:128809 Wounded Pride	123851 target [0, 104] effects [58, 64, 144] | 36207 target [25] effects [6] | 127476 target [1] effects [6]
+61010	The Blade	Townlong Steppes	charge:126601 Sword Charge	126596 target [24] effects [2, 6]
+61024	Seething Hatred	Townlong Steppes		127653 script/summon/trigger only ([3])
+61097	Lucky Bluestring	Kun-Lai Summit		118463 utility (Flag Tracking Quest)
+61302	Agitated Seedstealer	Dread Wastes	enemy:120429 Throw Volatile Orb	120416 script/summon/trigger only ([3]) | 120495 target [1, 63] effects [32, 164]
+61557	Slingtail Treeleaper	The Jade Forest	enemy:115062 Throw Spear	120467 script/summon/trigger only ([42])
+61965	Sap Puddle	Siege of Niuzao Temple	aoe:120593 Sap Puddle	
+62123	Dusklight Ranger	Townlong Steppes		129119 target [88] effects [27]
+62143	Dreadspinner Hatchling	Dread Wastes		127811 target [27] effects [6]
+62154	Lin Silentstrike	Kun-Lai Summit		124030 target [106] effects [2]
+62192	Keg Bomb	Townlong Steppes	charge:121010 Keg Bomb	
+62236	Ban Bearheart	Shado-Pan Monastery	buff:58506 Stealth	
+62303	Yalia Sagewhisper	Townlong Steppes		13864 target [21] effects [6]
+62354	Fei Li	Townlong Steppes	buff:79849 Molten Armor	130958 target [21] effects [6]
+62380	Snow Blossom	Townlong Steppes	buff:122950 Frost Armor	130958 target [21] effects [6]
+62466	Ba-Bam	Unga Ingoo		121879 target [63] effects [2, 6] | 121961 target [1] effects [6] | 121870 target [75] effects [32]
+62469	Unga Totem	Unga Ingoo	enemy:121890 Eyes See You	
+62488	Grooka Grooka	Unga Ingoo	enemy:121931 Flamethrower;buff:115006 Hozen Rage;aoe:121484 Ook'em	121935 target [28, 87] effects [2, 27]
+62492	Unga Totemchipper	Unga Ingoo	enemy:9532 Lightning Bolt	121936 script/summon/trigger only ([28])
+62495	Unga Villager	Unga Ingoo	buff:119683 Ook the Village!;enemy:119681 Ooked in the Dook!	
+62535	Cove Shark	Unga Ingoo		3391 target [1] effects [19]
+62546	Protector Yi	Townlong Steppes	charge:97164 Charge;enemy:78660 Devastate;enemy:132169 Storm Bolt;enemy:107570 Storm Bolt;enemy:76622 Sunder Armor;enemy:85240 Sundering Cleave	80983 target [22] effects [6] | 86699 target [0, 104] effects [2, 3, 6]
+62557	Unga Totem	Unga Ingoo	enemy:121890 Eyes See You	
+62569	Rik Rik	Unga Ingoo		122411 target [18, 87] effects [3, 27] | 121966 script/summon/trigger only ([140])
+62588	Kil'ruk the Wind-Reaver	Dread Wastes	buff:131698 Shadow Power	131356 target [1] effects [6]
+62647	Lan Hua	The Jade Forest	enemy:85625 Cleave;aoe:108262 Spinning Kick;aoe:8078 Thunderclap	
+62649	Crimson Peony	The Jade Forest	enemy:130783 Blackout Kick;enemy:130782 Tiger Palm	130767 target [1] effects [6]
+62650	White Orchid	The Jade Forest	selfheal:130770 Healing Mists;enemy:130784 Rising Sun Kick;enemy:130782 Tiger Palm	
+62653	Jade	The Jade Forest	selfheal:130770 Healing Mists;enemy:130784 Rising Sun Kick;enemy:130782 Tiger Palm	
+62655	Zhang Oxfoot	The Jade Forest	enemy:85625 Cleave;aoe:108262 Spinning Kick;aoe:8078 Thunderclap	
+62781	Snow Blossom	Townlong Steppes	enemy:6136 Chilled;enemy:15122 Counterspell;buff:122950 Frost Armor;aoe:15532 Frost Nova;enemy:129032 Frostbolt	13326 target [21] effects [6] | 122814 utility (Blink) | 12611 target [24] effects [2, 6]
+62790	Omnia Priest	Townlong Steppes		13864 target [21] effects [6]
+62802	Taoshi	Townlong Steppes	enemy:79862 Backstab;enemy:79863 Hemorrhage	79864 target [1] effects [5]
+62804	Lao-Chin the Iron Belly	Townlong Steppes	aoe:128846 Clash;aoe:123063 Keg Smash;aoe:128787 Leg Sweep	128885 target [104] effects [2] | 128845 script/summon/trigger only ([3]) | 123055 target [25] effects [10] | 123033 target [72] effects [179]
+62806	Ban Bearheart	Townlong Steppes	enemy:17172 Hex	79927 target [21] effects [6] | 132763 target [1, 87] effects [6, 27] | 90399 target [21] effects [6, 10]
+62825	Yalia Sagewhisper	Townlong Steppes	enemy:17142 Holy Fire;enemy:15238 Holy Smite;enemy:129033 Mind Flay;buff:129035 Pain Suppression;buff:122808 Power Word: Shield;aoe:22884 Psychic Scream	122800 target [21] effects [10] | 13864 target [21] effects [6]
+62834	Snow Blossom	Townlong Steppes	buff:122950 Frost Armor	
+62935	Kama the Beast Tamer	The Veiled Stair		125801 target [1] effects [134, 200]
+62945	Bloodthirsty Prowler	The Jade Forest	enemy:31289 Claw;enemy:129325 Pounce;enemy:24331 Rake	
+62982	Mindbender	Krasarang Wilds	enemy:63619 Shadowcrawl	
+63071	Skeer the Bloodseeker	Dread Wastes	enemy:15284 Cleave;enemy:9080 Hamstring;enemy:57846 Heroic Strike	13730 target [22] effects [6]
+63128	Blackguard Battlemaster	Townlong Steppes	buff:129020 Avatar;aoe:128750 Bladestorm;enemy:60108 Heroic Leap;enemy:60109 Heroic Leap;enemy:32736 Mortal Strike;enemy:123287 Pummel	81219 target [22] effects [6] | 128749 target [1] effects [6]
+63136	Blackguard Brewmaster	Townlong Steppes	aoe:128846 Clash;enemy:123367 Expel Harm;buff:128849 Guard;buff:128828 Healing Spheres;aoe:123063 Keg Smash;aoe:128787 Leg Sweep	128885 target [104] effects [2] | 128845 script/summon/trigger only ([3])
+63357	Greenstone Monk	The Jade Forest	enemy:40505 Cleave;enemy:95826 Shoot	
+63372	Guardian of the Peak	Kun-Lai Summit	enemy:12024 Net;enemy:23337 Shoot	
+63447	Mogu Statue	Kun-Lai Summit	aoe:126232 Crushing Stomp	126235 target [110] effects [3, 31, 64]
+63604	Ban Bearheart	Kun-Lai Summit		79927 target [21] effects [6] | 11986 target [21] effects [10]
+63616	Tenwu of the Red Smoke	Townlong Steppes	buff:130315 Detection	
+63641	Shao-Tien Torturer	Vale of Eternal Blossoms	enemy:127482 Melt Flesh;enemy:127483 Torture Mind	
+63737	Kil'ruk the Wind-Reaver	Dread Wastes		123021 target [96] effects [6]
+63783	Eye of the Empress	Dread Wastes	buff:131698 Shadow Power	124496 target [1] effects [6]
+63812	Apothecary Cheng	Brewmoon Festival		124546 target [38] effects [164]
+63871	Ringtail Bandit	Dread Wastes	buff:127357 Seek and Destroy;buff:127359 Seek and Destroy;buff:127358 Seek and Destroy;buff:124735 Stealin' Some Honey!	
+63904	Lao-Chin the Iron Belly	Townlong Steppes	aoe:128846 Clash;aoe:123063 Keg Smash;aoe:128787 Leg Sweep	128885 target [104] effects [2] | 128845 script/summon/trigger only ([3]) | 123055 target [25] effects [10] | 123033 target [72] effects [179]
+63905	Chao the Voice	Townlong Steppes	buff:107574 Avatar;buff:122990 Battle Stance;buff:7366 Berserker Stance;aoe:120445 Bladestorm;buff:118038 Die by the Sword;enemy:60108 Heroic Leap	81219 target [22] effects [6] | 120442 target [1] effects [6]
+63906	Protector Yi	Townlong Steppes	buff:7164 Defensive Stance;enemy:78660 Devastate;enemy:132169 Storm Bolt;enemy:107570 Storm Bolt;enemy:76622 Sunder Armor;enemy:85240 Sundering Cleave	80983 target [22] effects [6] | 86699 target [0, 104] effects [2, 3, 6]
+63907	Snow Blossom	Townlong Steppes	enemy:6136 Chilled;buff:122950 Frost Armor;aoe:15532 Frost Nova;enemy:23102 Frostbolt;enemy:121547 Polymorph: Sheep	13326 target [21] effects [6] | 125160 utility (Blizzard) | 12557 target [24] effects [2, 6]
+63908	Ban Bearheart	Townlong Steppes	enemy:17172 Hex	79927 target [21] effects [6] | 132763 target [1, 87] effects [6, 27] | 130823 target [21] effects [10] | 11986 target [21] effects [10] | 90399 target [21] effects [6, 10] | 130824 target [21] effects [6, 10]
+63909	Yalia Sagewhisper	Townlong Steppes	enemy:17142 Holy Fire;enemy:15498 Holy Smite	125291 target [63] effects [10] | 122543 target [21] effects [10] | 125293 target [21] effects [10] | 130821 target [21] effects [10] | 13864 target [21] effects [6] | 56332 target [21] effects [6]
+63910	Fei Li	Townlong Steppes	aoe:79857 Blast Wave;enemy:79854 Fireball;enemy:79856 Flamestrike;buff:79849 Molten Armor;enemy:79848 Molten Armor;enemy:121547 Polymorph: Sheep	13326 target [21] effects [6] | 35250 target [24] effects [2, 6]
+63947	Shao-Tien Subjugator	Vale of Eternal Blossoms	enemy:126284 Elemental Destruction;enemy:126277 Forceful Kick;enemy:126261 Subjugate	
+63955	Dog	Dread Wastes		125016 target [25] effects [6]
+63986	Tracker Lang	Vale of Eternal Blossoms		125801 target [1] effects [134, 200]
+63988	Jaul Hsu	Vale of Eternal Blossoms		125801 target [1] effects [134, 200]
+64089	Xuen Shield Bearer	Brewmoon Festival	aoe:125039 Taunt	
+64101	Taijing the Cyclone	Vale of Eternal Blossoms		129002 hidden | 129003 hidden
+64189	Tian Mistweaver	Brewmoon Festival		125125 target [22] effects [6]
+64269	Sha of Doubt Portal	The Jade Forest	buff:125463 Blown Portal	
+64398	Mistweaver Monk	The Jade Forest		125759 target [1, 38] effects [6]
+64434	Grohl Grohl	Kun-Lai Summit		42177 target [1] effects [6]
+64473	Wu Kao Rogue	Townlong Steppes	enemy:30981 Crippling Poison;buff:128919 Evasion;enemy:128918 Eviscerate;enemy:60842 Expose Armor;enemy:128903 Garrote;enemy:128904 Garrote - Silence;buff:128910 Shadowstep	79851 target [18] effects [31]
+64474	Wu Kao Hawkmaster	Townlong Steppes	enemy:128937 Aimed Shot;aoe:128961 Explosive Trap Effect;enemy:80016 Hunter's Mark	128955 script/summon/trigger only ([3]) | 128953 script/summon/trigger only ([50]) | 128951 script/summon/trigger only ([104]) | 80019 target [28] effects [27] | 128952 script/summon/trigger only ([50])
+64480	Pera Firestone	Vale of Eternal Blossoms		11540 script/summon/trigger only ([3]) | 128260 target [1] effects [24] | 128229 script/summon/trigger only ([3]) | 128228 script/summon/trigger only ([3]) | 6668 script/summon/trigger only ([3]) | 11543 script/summon/trigger only ([3]) | 128227 script/summon/trigger only ([3])
+64540	Anduin Wrynn	Kun-Lai Summit		126400 target [25] effects [10]
+64583	Klaxxi Traitor	Dread Wastes	buff:126598 Traitors Mark	127373 target [1, 18] effects [6, 164]
+64584	Dawnchaser Brave	Vale of Eternal Blossoms	enemy:95826 Shoot	
+64587	Horde Peacekeeper	Vale of Eternal Blossoms	aoe:18328 Incapacitating Shout;enemy:19643 Mortal Strike;enemy:81210 Net;enemy:23337 Shoot;enemy:15618 Snap Kick	
+64802	Yakrat	Townlong Steppes	buff:130388 Empowering Flames	
+64852	Jade Sentinel	Kun-Lai Summit		126822 target [110] effects [98, 165]
+64976	Brownie	Vale of Eternal Blossoms	enemy:31279 Swipe	
+65160	Blacktalon Watcher	The Veiled Stair	buff:86603 Stealth	
+65295	Mistweaver Nian	Brewmoon Festival		125125 target [22] effects [6]
+65373	Li Vera	Townlong Steppes	buff:79849 Molten Armor	130958 target [21] effects [6]
+65512	Warlord Gurthan Controller	Dread Wastes	buff:131698 Shadow Power	
+65618	Kil'ruk the Wind-Reaver	Dread Wastes		123021 target [96] effects [6]
+65738	Whitescale Cranefish	Krasarang Wilds	enemy:129307 Thousand Nibbles	
+65739	Bluescale Cranefish	Krasarang Wilds	enemy:129307 Thousand Nibbles	
+65740	Redscale Cranefish	Krasarang Wilds	enemy:129307 Thousand Nibbles	
+65741	Greenscale Cranefish	Krasarang Wilds	enemy:129307 Thousand Nibbles	
+65745	Duyi Edgewater	Krasarang Wilds		129617 script/summon/trigger only ([3])
+65842	Strongarm Medic	The Jade Forest	buff:131067 Inject Toxin;enemy:131068 Inject Toxin	131069 target [21] effects [6]
+65927	Chut Sri Nu	The Jade Forest		129002 hidden | 129697 target [1] effects [6]
+66028	Qua-Ro Whitebrow	The Jade Forest		128228 script/summon/trigger only ([3])
+66101	Monk Trainee	Kun-Lai Summit	enemy:130060 Throw Rock	131507 utility (Try To Ride Vehicle)
+66186	Luckydo	Kun-Lai Summit	buff:130160 Luckydo	
+66191	Luckydo	Kun-Lai Summit	buff:130166 Luckydo	
+66195	Unga Rocket Surgeon	Unga Ingoo	aoe:130205 Rocket Blast	
+66197	Luckydo	Kun-Lai Summit	buff:130180 Luckydo	
+66217	Siat Honeydew	The Jade Forest		129002 hidden | 129697 target [1] effects [6]
+66230	Su Mi	The Jade Forest		125801 target [1] effects [134, 200]
+66241	Hong the Kindly	The Jade Forest		125801 target [1] effects [134, 200]
+66242	Little Tib	Valley of the Four Winds		125801 target [1] effects [134, 200]
+66243	Pan the Kind Hand	The Jade Forest		125801 target [1] effects [134, 200]
+66244	Su the Tamer	Valley of the Four Winds		125801 target [1] effects [134, 200]
+66245	Mount-haver Nik Nik	Vale of Eternal Blossoms		125801 target [1] effects [134, 200]
+66246	Tigermaster Gai-Lin	Townlong Steppes		125801 target [1] effects [134, 200]
+66247	Tigermaster Liu-Do	Townlong Steppes		125801 target [1] effects [134, 200]
+66248	Tigermistress Min-To	Townlong Steppes		125801 target [1] effects [134, 200]
+66249	Rough-rider Kim	Dread Wastes		125801 target [1] effects [134, 200]
+66250	Handler Kla'vik	Dread Wastes		125801 target [1] effects [134, 200]
+66251	Huntress Vael'yrie	Krasarang Wilds		125801 target [1] effects [134, 200]
+66266	Cheung	The Jade Forest		125801 target [1] effects [134, 200]
+66280	Garrosh'ar Peon	The Jade Forest	enemy:15572 Sunder Armor	
+66306	Blacktalon Agent	Valley of the Four Winds	buff:86603 Stealth	
+66633	Ruukti	The Jade Forest	enemy:131145 Bloody Prey;enemy:2649 Growl	131133 target [104] effects [31] | 131235 target [1] effects [5] | 131271 target [87] effects [2] | 131276 script/summon/trigger only ([3]) | 8152 target [1] effects [6] | 93435 target [56] effects [6]
+66687	Spider Egg	Vale of Eternal Blossoms	aoe:131013 Egg Sac Splat	
+66695	Echoweb Hatchling	Valley of the Four Winds	buff:131021 Premature	
+66716	Toothbreaker	Valley of the Four Winds	enemy:745 Web	828 passive
+66717	Beast-Haver Chi Chi	The Jade Forest		125801 target [1] effects [134, 200]
+66721	Piqua	Kun-Lai Summit	buff:581 Winter Wolf	
+66723	Pounder	Dread Wastes		814 passive
+66726	Stormlash	Vale of Eternal Blossoms	aoe:122 Frost Nova	204 passive
+66742	Thunder Hold Fire Effects Bunny - Scorched Ground	The Jade Forest		130423 script/summon/trigger only ([3])
+66755	Shrouded Cetacean	Dread Wastes	enemy:131103 Bite	
+66773	Xaril the Poisoned Mind	Kun-Lai Summit		131340 target [87] effects [27] | 131344 target [87] effects [27]
+66782	Iyyokuk the Lucid	Dread Wastes	enemy:125004 Sonic Blast	
+66788	Sra'thik Subjugate	Dread Wastes		127373 target [1, 18] effects [6, 164]
+66790	Zan'thik Subjugate	Dread Wastes		127373 target [1, 18] effects [6, 164]
+66867	Wild Seahorse	Krasarang Wilds	charge:93497 Bubble Charge	93500 target [1] effects [6] | 93502 target [1] effects [6]
+66901	Succubus	The Jade Forest	aoe:131485 Crack the Whip	131486 target [0, 1, 18] effects [6, 46, 179]
+66926	Diamond	Townlong Steppes		120 target [104] effects [2, 6]
+66932	Akkalou	The Jade Forest		83504 target [1, 87] effects [6, 27] | 11431 target [21] effects [10] | 12160 target [21] effects [6]
+66935	Clamstok	Dread Wastes	enemy:90325 Slam	
+66936	Clawlord Kril'mandar	Krasarang Wilds	enemy:75017 Curse of Doom;buff:81173 Frenzy;enemy:19643 Mortal Strike;enemy:46983 Water Bolt	131587 target [1] effects [5] | 83504 target [1, 87] effects [6, 27] | 11835 target [21] effects [6]
+66938	Odd'nirok	Townlong Steppes	enemy:37054 Water Bolt;enemy:78799 Wave Crash	
+66940	Icy Orb	Townlong Steppes	enemy:131545 Icy Shards	
+66943	Serpent Statue	Kun-Lai Summit		131572 target [25] effects [6]
+66947	Monk Trainee	Kun-Lai Summit		131575 target [25] effects [3, 6]
+66975	Anduin Wrynn	Vale of Eternal Blossoms	aoe:38660 Fear	36052 target [21] effects [6]
+66986	Monk Trainee	Kun-Lai Summit	charge:131656 Roll	
+66998	Jinho the Wind Breaker	Vale of Eternal Blossoms		129002 hidden | 129003 hidden
+67002	Master Angler Ju Lien	Dread Wastes		131728 script/summon/trigger only ([64])
+67009	Monk Trainee	Kun-Lai Summit		131612 target [1] effects [6]
+67021	Monk Trainee	Kun-Lai Summit		131769 target [1] effects [6]
+67066	Monk Trainee	Kun-Lai Summit		131616 script/summon/trigger only ([3]) | 131617 target [1] effects [6]
+67092	Master Chow	Kun-Lai Summit	buff:131962 Slow Fall	131980 target [1, 87] effects [6, 42] | 131957 target [1] effects [164] | 131956 target [1, 87] effects [6, 42]
+67095	Master Yeoh	Kun-Lai Summit	buff:131962 Slow Fall	131980 target [1, 87] effects [6, 42] | 131956 target [1, 87] effects [6, 42] | 131957 target [1] effects [164]
+67199	Arboretum Defender	The Jade Forest	enemy:23337 Shoot;enemy:95826 Shoot	

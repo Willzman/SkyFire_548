@@ -96,6 +96,8 @@ public:
     int GetGearMaxQuality() const { return _gearMaxQuality; }
 
     float GetRestHealthPct() const { return _restHealthPct; }
+    // A bot with no group rests below this health instead (no healer to save it).
+    float GetSoloRestHealthPct() const { return _soloRestHealthPct; }
     float GetRestManaPct() const { return _restManaPct; }
     float GetAlmostFullHealthPct() const { return _almostFullHealthPct; }
     float GetMediumManaPct() const { return _mediumManaPct; }
@@ -108,6 +110,19 @@ public:
     float GetVendorHubMaxDistance() const { return _vendorHubMaxDistance; }
     bool GetQuestAutoPickReward() const { return _questAutoPickReward; }
     bool IsRandomBot(uint64 characterGuid) const { return _randomBots.count(characterGuid) > 0; }
+    // A bot made with .playerbots testbot: plays like a random bot, but is not part
+    // of the pool (no MaxBots slot, no tester-crew slot, never picked for LFG, BG
+    // or an unnamed quest test) and only logs in when told to.
+    bool IsTestBot(uint64 characterGuid) const { return _testBots.count(characterGuid) > 0; }
+
+    // Test bots (.playerbots testbot). cls 0 = any class for the role; role -1 =
+    // any role the class has. mapId/x/y/z/o is where the character first logs in.
+    bool CreateTestBot(bool alliance, uint8 level, uint8 cls, int role, uint32 mapId,
+        float x, float y, float z, float o, std::string* report);
+    bool LoginTestBot(std::string const& name, std::string* report);
+    bool DeleteTestBot(std::string const& name, std::string* report);
+    void ListTestBots(std::vector<std::string>& lines) const;
+    std::string GetTestAccountPrefix() const { return _accountPrefix + "TEST"; }
 
     // Battleground / arena fill next to a queued real player (Playerbots.RandomBotJoinBG / JoinArena).
     bool IsJoinBgEnabled() const { return _joinBg; }
@@ -121,6 +136,7 @@ public:
     // Questing bots teleport to an objective or turn-in farther away than this
     // (or on another map); 0 = walk only, same map only.
     float GetQuestTeleportDistance() const { return _questTeleportDistance; }
+    bool UseFlightPaths() const { return _useFlightPaths; }
     uint32 GetTestObjectiveTimeoutMs() const { return _testObjectiveTimeoutMs; }
     uint32 GetTestMaxConcurrent() const { return _testMaxConcurrent; }
     // Random bots exempt from the activity throttle so they keep playing with no real player around.
@@ -160,6 +176,9 @@ public:
     // teleport: after gear (and relevel), place the bot via TeleportForLevel.
     // teleportFromCommand: true for `.playerbots init … tele` (levels 1–5 go
     // homebind); false for AutoCreate.TeleportOnInit (levels 1–5 stay put).
+    // A spec named like one of another class (Holy, Frost) means that class's spec of the
+    // same name; 0 when the class has none.
+    static uint32 SpecForClass(uint32 specId, uint8 cls);
     void InitializeBot(Player* bot, int roleOverride = -1, uint32 specOverride = 0,
         int maxItemQuality = -1, bool relevel = false, bool teleport = false,
         bool teleportFromCommand = false);
@@ -185,6 +204,12 @@ public:
     // riding/mounts and hunter pets, then repairs. Keeps spec and gear.
     // Alt bots skip the parts their Playerbots.AltMaintenance.* key disables.
     void MaintainBot(Player* bot);
+    // What a player does on reaching a new level, for random bots only
+    // (Playerbots.LevelUp.Maintenance): the spec at 10, talents, glyphs, class
+    // and trainer spells, armor proficiency, riding and mounts, hunter pets.
+    // Gear, enchants, gems, bags and repairs are left to play. Returns true
+    // when it ran.
+    bool MaintainOnLevelUp(Player* bot);
     // Not a random-pool bot and not on a bot (AccountPrefix) account: a real
     // player's character. Nothing changes an alt (init, gear, spec, teleport)
     // unless the player orders it.
@@ -217,7 +242,8 @@ public:
     void GetBotActivityCounts(uint32& full, uint32& slow, uint32& dormant) const;
 
     uint32 GetActiveBotCount() const { return uint32(_bots.size()); }
-    uint32 GetRandomBotCount() const { return uint32(_randomBots.size()); }
+    uint32 GetRandomBotCount() const { return RandomPoolCount(); }
+    uint32 GetTestBotCount() const { return uint32(_testBots.size()); }
     uint32 GetCandidateCount() const { return uint32(_candidates.size()); }
     uint32 GetPendingLoginCount() const { return uint32(_pendingLogins.size()); }
     uint32 GetLoginsPerTick() const { return _loginsPerTick; }
@@ -291,7 +317,18 @@ private:
     };
 
     uint32 PopulateAccount(uint32 accountId, std::vector<PendingBotInit>* pending);
-    bool CreateOneCharacter(uint32 accountId, std::vector<PendingBotInit>* pending);
+    // Overrides for one character (test bots); 0 / -1 = as the AutoCreate settings say.
+    struct BotCreateSpec
+    {
+        int alliance = -1;
+        uint8 level = 0;
+        uint8 cls = 0;
+        int role = -1;
+    };
+    bool CreateOneCharacter(uint32 accountId, std::vector<PendingBotInit>* pending,
+        BotCreateSpec const* spec = nullptr, uint32* guidOut = nullptr);
+    bool IsTestAccount(uint32 accountId) const;
+    uint32 RandomPoolCount() const;
     void InitCreatedBot(PendingBotInit const& pending);
     bool BotNeedsGearInit(Player* bot) const;
 
@@ -356,6 +393,9 @@ private:
     bool _maintenanceCommand = true;
     bool _altMaintenanceSpells = true;
     bool _altMaintenanceTalents = true;
+    bool _levelUpMaintenance = true;
+    bool _levelUpGear = true;
+    int _levelUpGearQuality = 2; // ITEM_QUALITY_UNCOMMON
     bool _altMaintenanceGlyphs = true;
     bool _altMaintenanceMounts = true;
     bool _altMaintenancePet = true;
@@ -373,6 +413,7 @@ private:
 
     // Rest / save-mana numeric thresholds only (enable/disable is co/nc runtime).
     float _restHealthPct = 50.0f;
+    float _soloRestHealthPct = 80.0f;
     float _restManaPct = 50.0f;
     float _almostFullHealthPct = 85.0f; // party holds follow until allies reach this
     float _mediumManaPct = 40.0f;       // mana users must reach this before "ready"
@@ -388,6 +429,7 @@ private:
     uint32 _testerQuestStallMs = 20 * 60 * 1000;
     bool _testerAbandonStalled = true;
     float _questTeleportDistance = 300.0f;
+    bool _useFlightPaths = true;
     uint32 _testObjectiveTimeoutMs = 5 * 60 * 1000;
     uint32 _testMaxConcurrent = 5;
     uint32 _testerActiveBots = 10;
@@ -429,6 +471,9 @@ private:
     std::unordered_map<uint64 /*characterGuid*/, WorldSession*> _bots;
     std::unordered_map<uint64 /*characterGuid*/, PlayerbotAI*> _ai;
     std::unordered_set<uint64 /*characterGuid*/> _randomBots; // subset managed by the pool
+    std::unordered_set<uint64 /*characterGuid*/> _testBots;   // test bots online (also in _randomBots)
+    // Role and spec of a test bot not yet geared, for its first login.
+    std::unordered_map<uint64 /*characterGuid*/, PendingBotInit> _testBotInits;
     std::unordered_set<uint64 /*characterGuid*/> _selfBots;   // real players with cast-only AI
     std::unordered_map<uint64 /*playerGuid*/, uint32> _viewerVisTimers;
 };

@@ -297,7 +297,8 @@ class boss_commander_durand : public CreatureScript
                                 if (Unit* player = SelectTarget(SELECT_TARGET_RANDOM))
                                 {
                                     DoCastAOE(SPELL_DASHING_STRIKE_TARGET);
-                                    DoCast(me, SPELL_DASHING_STRIKE_AURA);
+                                    // No SPELL_DASHING_STRIKE_AURA: it set a vehicle on every enemy within 100 yards and never
+                                    // expired, which made players rideable (upstream SkyFire)
                                     me->CastSpell(player, SPELL_DASHING_STRIKE, false);
                                 }
                                 events.ScheduleEvent(EVENT_DASHING_STRIKE, urand(500, 1000));

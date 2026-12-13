@@ -103,8 +103,10 @@ set(scripts_STAT_SRCS
   Pandaria/HeartOfFear/heart_of_fear.h
   Pandaria/HeartOfFear/instance_heart_of_fear.cpp
   Pandaria/zone_valley_of_the_four_winds.cpp
+  Pandaria/pandaria_madeup_quests.cpp
   Pandaria/zone_wandering_island.cpp
   Pandaria/zone_wandering_island_loa.cpp
+  Pandaria/zone_wandering_island_spells.cpp
   Pandaria/Scenarios/IsleOfThunder/isle_of_thunder.h
   Pandaria/Scenarios/IsleOfThunder/isle_of_thunder.cpp
   Pandaria/Scenarios/IsleOfThunder/thunder_king_citadel.h
@@ -113,6 +115,10 @@ set(scripts_STAT_SRCS
   Pandaria/zone_isle_of_thunder.cpp
   Pandaria/Scenarios/IsleOfThunder/instance_isle_of_thunder.cpp
   Pandaria/Scenarios/IsleOfThunder/instance_thunder_king_citadel.cpp
+  Pandaria/Scenarios/IsleOfThunder/pursuing_the_black_harvest.h
+  Pandaria/Scenarios/IsleOfThunder/pursuing_the_black_harvest.cpp
+  Pandaria/Scenarios/IsleOfThunder/instance_pursuing_the_black_harvest.cpp
+  Pandaria/Scenarios/KrasarangBeach/instance_krasarang_beach.cpp
   Pandaria/Scenarios/BrewingStorm/brewing_storm.h
   Pandaria/Scenarios/BrewingStorm/brewing_storm.cpp
   Pandaria/Scenarios/BrewingStorm/instance_brewing_storm.cpp

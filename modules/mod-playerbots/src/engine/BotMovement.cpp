@@ -33,6 +33,14 @@
 
 namespace BotMovement
 {
+namespace
+{
+    // A door this close to the destination is the one the bot is walking to; this close
+    // to the bot, the one it stands in.
+    float const DOOR_AT_END_DIST = 6.0f;
+    float const DOOR_AT_START_DIST = 4.0f;
+}
+
 bool IsCasting(Player* bot)
 {
     // Skip Auto Shot / wand autorepeat — those are background fire, not a cast.
@@ -168,7 +176,7 @@ bool IsCasting(Player* bot)
         return MovePoint(bot, x, y, z, !airborne);
     }
 
-    bool PathCrossesClosedDoor(Player* bot, float x, float y, float z)
+    bool PathCrossesClosedDoor(Player* bot, float x, float y, float z, uint64* doorGuid)
     {
         if (!bot || !bot->IsInWorld())
             return false;
@@ -178,10 +186,13 @@ bool IsCasting(Player* bot)
         Skyfire::GameObjectInRangeCheck check(bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(), reach);
         Skyfire::GameObjectListSearcher<Skyfire::GameObjectInRangeCheck> searcher(bot, doors, check);
         bot->VisitNearbyGridObject(reach, searcher);
-        doors.remove_if([](GameObject* go)
+        // Not the door the bot is walking to (Jade Mines Rubble as a quest target: Rukud
+        // refused the trip 115 times), nor one it stands in (Ruul Snowhoof's cage).
+        doors.remove_if([&](GameObject* go)
         {
             return go->GetGoType() != GAMEOBJECT_TYPE_DOOR || go->GetGoState() != GOState::GO_STATE_READY
-                || !go->m_model || !go->m_model->isEnabled();
+                || !go->m_model || !go->m_model->isEnabled()
+                || go->GetExactDist(x, y, z) < DOOR_AT_END_DIST || go->GetExactDist2d(bot) < DOOR_AT_START_DIST;
         });
         if (doors.empty())
             return false;
@@ -203,7 +214,11 @@ bool IsCasting(Player* bot)
             {
                 float dist = length;
                 if (door->m_model->intersectRay(ray, dist, true, bot->GetPhaseMask()))
+                {
+                    if (doorGuid)
+                        *doorGuid = door->GetGUID();
                     return true;
+                }
             }
         }
         return false;
@@ -489,7 +504,7 @@ bool IsCasting(Player* bot)
         float destY = end.y;
         float destZ = end.z;
         bot->UpdateAllowedPositionZ(destX, destY, destZ);
-        if (PathCrossesClosedDoor(bot, destX, destY, destZ))
+        if (PathCrossesClosedDoor(bot, destX, destY, destZ, &res.doorGuid))
         {
             res.why = MoveFail::ClosedDoor;
             return false;

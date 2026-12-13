@@ -339,6 +339,14 @@ void CreatureTextMgr::SendNonChatPacket(WorldObject* source, WorldPacket* data, 
 
     switch (range)
     {
+        case TEXT_RANGE_PERSONAL:
+        {
+            if (whisperTarget && whisperTarget->GetTypeId() == TypeID::TYPEID_PLAYER)
+                if (Player const* player = whisperTarget->ToPlayer())
+                    if (player->GetSession())
+                        player->GetSession()->SendPacket(data);
+            return;
+        }
         case TEXT_RANGE_AREA:
         {
             uint32 areaId = source->GetAreaId();

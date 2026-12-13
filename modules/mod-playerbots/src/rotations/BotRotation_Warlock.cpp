@@ -46,6 +46,9 @@ uint32 SelectAffliction(Context const& ctx)
 
     if (WantsCooldowns(ctx))
     {
+        // Infernal shares the Doomguard cooldown and stuns and burns a pack.
+        if (ctx.enemies >= 3 && CanTryCast(bot, 1122))
+            return 1122;
         if (CanTryCast(bot, SUMMON_DOOMGUARD))
             return SUMMON_DOOMGUARD;
         if (CanTryCast(bot, DARK_SOUL_MISERY))
@@ -76,6 +79,9 @@ uint32 SelectAffliction(Context const& ctx)
     if (((shards >= 2 && MyAuraRemains(bot, target, HAUNT) < 3.0f) || shards >= 4) && CanTryCast(bot, HAUNT))
         return HAUNT;
 
+    // Fel Flame only on the move: as a filler it starved the DoTs.
+    if (!bot->IsStopped() && CanTryCast(bot, 77799))
+        return 77799;
     if (CanTryCast(bot, MALEFIC_GRASP))
         return MALEFIC_GRASP;
     if (CanTryCast(bot, DRAIN_LIFE))

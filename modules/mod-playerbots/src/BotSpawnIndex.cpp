@@ -7,9 +7,13 @@
 #include "Creature.h"
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
+#include "GameEventMgr.h"
 #include "Log.h"
 #include "ObjectMgr.h"
+#include "Player.h"
 #include "QuestDef.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 
 #include <algorithm>
 #include <set>
@@ -24,7 +28,10 @@ BotSpawnIndex* BotSpawnIndex::instance()
 void BotSpawnIndex::LoadSpawns(char const* table, RowVec& rows)
 {
     rows.clear();
-    QueryResult result = WorldDatabase.PQuery("SELECT id, map, position_x, position_y, position_z FROM %s", table);
+    // A spawn in several events is listed once per event; each row is judged on its own.
+    QueryResult result = WorldDatabase.PQuery(
+        "SELECT s.id, s.map, s.position_x, s.position_y, s.position_z, s.phaseId, s.phaseGroup, COALESCE(e.eventEntry, 0) "
+        "FROM %s s LEFT JOIN game_event_%s e ON e.guid = s.guid", table, table);
     if (!result)
         return;
 
@@ -38,10 +45,76 @@ void BotSpawnIndex::LoadSpawns(char const* table, RowVec& rows)
         row.spawn.x = fields[2].GetFloat();
         row.spawn.y = fields[3].GetFloat();
         row.spawn.z = fields[4].GetFloat();
+        row.spawn.phaseId = fields[5].GetUInt32();
+        row.spawn.phaseGroup = fields[6].GetUInt32();
+        row.spawn.gameEvent = fields[7].GetInt32();
         rows.push_back(row);
     } while (result->NextRow());
 
     std::stable_sort(rows.begin(), rows.end(), [](Row const& a, Row const& b) { return a.entry < b.entry; });
+}
+
+void BotSpawnIndex::LoadQuestAreaTriggers()
+{
+    _questAreaTriggers.clear();
+    for (uint32 id = 1; id < sAreaTriggerStore.GetNumRows(); ++id)
+        if (sAreaTriggerStore.LookupEntry(id))
+            if (uint32 questId = sObjectMgr->GetQuestForAreaTrigger(id))
+                _questAreaTriggers[questId].push_back(id);
+
+    // Triggers whose SmartAI script runs only for a player on the quest (conditions
+    // source type 22, source id 2): walking in gives the credit or starts the event,
+    // as the King's Command's Stormwind Keep trigger does.
+    QueryResult result = WorldDatabase.Query(
+        "SELECT DISTINCT c.ConditionValue1, c.SourceEntry FROM conditions c "
+        "JOIN areatrigger_scripts s ON s.entry = c.SourceEntry AND s.ScriptName = 'SmartTrigger' "
+        "WHERE c.SourceTypeOrReferenceId = 22 AND c.SourceId = 2 AND c.NegativeCondition = 0 "
+        "AND (c.ConditionTypeOrReference = 9 OR (c.ConditionTypeOrReference = 47 AND (c.ConditionValue2 & 8) <> 0))");
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const triggerId = fields[1].GetUInt32();
+            std::vector<uint32>& triggers = _questAreaTriggers[fields[0].GetUInt32()];
+            if (sAreaTriggerStore.LookupEntry(triggerId)
+                && std::find(triggers.begin(), triggers.end(), triggerId) == triggers.end())
+                triggers.push_back(triggerId);
+        } while (result->NextRow());
+    }
+    SF_LOG_INFO("modules", "[mod-playerbots] BotSpawnIndex: %u quests explored through area triggers.",
+        uint32(_questAreaTriggers.size()));
+}
+
+std::vector<uint32> const& BotSpawnIndex::GetQuestAreaTriggers(uint32 questId) const
+{
+    return Lookup(_questAreaTriggers, questId);
+}
+
+void BotSpawnIndex::LoadQuestSpellClickers()
+{
+    _questSpellClickers.clear();
+    // 9 CONDITION_QUESTTAKEN, 47 CONDITION_QUESTSTATE with the incomplete bit (8).
+    QueryResult result = WorldDatabase.Query(
+        "SELECT DISTINCT c.ConditionValue1, c.SourceGroup FROM conditions c "
+        "WHERE c.SourceTypeOrReferenceId = 18 AND c.NegativeCondition = 0 "
+        "AND (c.ConditionTypeOrReference = 9 OR (c.ConditionTypeOrReference = 47 AND (c.ConditionValue2 & 8) <> 0)) "
+        "AND c.SourceGroup IN (SELECT npc_entry FROM npc_spellclick_spells)");
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            _questSpellClickers[fields[0].GetUInt32()].push_back(fields[1].GetUInt32());
+        } while (result->NextRow());
+    }
+    SF_LOG_INFO("modules", "[mod-playerbots] BotSpawnIndex: %u quests with NPCs to click.",
+        uint32(_questSpellClickers.size()));
+}
+
+std::vector<uint32> const& BotSpawnIndex::GetQuestSpellClickers(uint32 questId) const
+{
+    return Lookup(_questSpellClickers, questId);
 }
 
 void BotSpawnIndex::LoadItemDroppers()
@@ -111,7 +184,7 @@ void BotSpawnIndex::LoadScriptCreditSources()
     QueryResult result = WorldDatabase.Query(
         "SELECT s.entryorguid, s.id, s.link, s.event_type, s.event_param1, s.event_param2, s.action_type, s.action_param1 "
         "FROM smart_scripts s WHERE s.source_type = 0 AND s.entryorguid > 0 AND s.entryorguid IN "
-        "(SELECT entryorguid FROM (SELECT DISTINCT entryorguid FROM smart_scripts WHERE source_type = 0 AND action_type = 33) c)");
+        "(SELECT entryorguid FROM (SELECT DISTINCT entryorguid FROM smart_scripts WHERE source_type = 0 AND action_type IN (11, 33, 85)) c)");
     if (!result)
         return;
 
@@ -139,7 +212,20 @@ void BotSpawnIndex::LoadScriptCreditSources()
     {
         for (ScriptRow const& credit : kv.second)
         {
-            if (credit.actionType != 33 || !credit.actionParam1)
+            // Kill credit given straight (33), or by a spell the script casts (11 cast,
+            // 85 invoker cast) whose effect is a kill credit: General Nazgrim's and
+            // Sky Admiral Rogers' gossips cast the credit for the Pandaria intro.
+            std::vector<uint32> creditEntries;
+            if (credit.actionType == 33 && credit.actionParam1)
+                creditEntries.push_back(credit.actionParam1);
+            else if ((credit.actionType == 11 || credit.actionType == 85) && credit.actionParam1)
+                if (SpellInfo const* spell = sSpellMgr->GetSpellInfo(credit.actionParam1))
+                    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+                        if ((spell->Effects[i].Effect == SPELL_EFFECT_KILL_CREDIT
+                                || spell->Effects[i].Effect == SPELL_EFFECT_KILL_CREDIT2)
+                            && spell->Effects[i].MiscValue > 0)
+                            creditEntries.push_back(uint32(spell->Effects[i].MiscValue));
+            if (creditEntries.empty())
                 continue;
 
             // Walk back through linked rows to the row with a real event.
@@ -173,8 +259,11 @@ void BotSpawnIndex::LoadScriptCreditSources()
                 case 73: source.kind = BotCreditKind::SpellClick; break;
                 default: continue;
             }
-            _scriptCreditSources[credit.actionParam1].push_back(source);
-            ++count;
+            for (uint32 creditEntry : creditEntries)
+            {
+                _scriptCreditSources[creditEntry].push_back(source);
+                ++count;
+            }
         }
     }
 
@@ -187,6 +276,12 @@ void BotSpawnIndex::Load()
     _loaded = false;
     LoadSpawns("creature", _creatures);
     LoadSpawns("gameobject", _gameobjects);
+
+    _areaPhases.clear();
+    if (QueryResult result = WorldDatabase.Query("SELECT DISTINCT PhaseId FROM phase_area"))
+        do
+            _areaPhases.insert(result->Fetch()[0].GetUInt32());
+        while (result->NextRow());
 
     _creatureStarters.clear();
     _creatureStarterEntries.clear();
@@ -213,6 +308,25 @@ void BotSpawnIndex::Load()
 
     LoadItemDroppers();
     LoadScriptCreditSources();
+    LoadQuestAreaTriggers();
+    LoadQuestSpellClickers();
+
+    // Objects that summon a creature when used: their spell's summon effects.
+    _creatureSummoners.clear();
+    for (auto const& [goEntry, info] : *sObjectMgr->GetGameObjectTemplates())
+    {
+        uint32 spellId = 0;
+        if (info.type == GAMEOBJECT_TYPE_SPELLCASTER)
+            spellId = info.spellcaster.spellId;
+        else if (info.type == GAMEOBJECT_TYPE_GOOBER)
+            spellId = info.goober.spellId;
+        SpellInfo const* spell = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (!spell || !HasSpawn(goEntry, true))
+            continue;
+        for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+            if (spell->Effects[i].Effect == SPELL_EFFECT_SUMMON && spell->Effects[i].MiscValue > 0)
+                _creatureSummoners[uint32(spell->Effects[i].MiscValue)].push_back(goEntry);
+    }
     _loaded = true;
 
     SF_LOG_INFO("modules",
@@ -229,8 +343,78 @@ bool BotSpawnIndex::HasSpawn(uint32 entry, bool gameobject) const
     return it != rows.end() && it->entry == entry;
 }
 
+bool BotSpawnIndex::IsPhaseReachable(uint32 phaseId, Player const* viewer) const
+{
+    // 169 is the default phase: a player with no phase sees it (WorldObject::IsPhased).
+    return viewer->IsPhased(phaseId) || _areaPhases.count(phaseId)
+        || (phaseId == 169 && viewer->GetPhases().empty());
+}
+
+bool BotSpawnIndex::IsSpawnUsable(BotSpawn const& spawn, Player const* viewer) const
+{
+    if (spawn.gameEvent)
+    {
+        bool const running = sGameEventMgr->IsActiveEvent(uint16(spawn.gameEvent > 0 ? spawn.gameEvent : -spawn.gameEvent));
+        if (running != (spawn.gameEvent > 0))
+            return false;
+    }
+    if (!viewer)
+        return true;
+    if (spawn.phaseId)
+        return IsPhaseReachable(spawn.phaseId, viewer);
+    if (spawn.phaseGroup)
+    {
+        for (uint32 phase : GetPhasesForGroup(spawn.phaseGroup))
+            if (IsPhaseReachable(phase, viewer))
+                return true;
+        return false;
+    }
+    return true;
+}
+
+uint32 BotSpawnIndex::GetUnseenPhase(BotSpawn const& spawn, Player const* viewer) const
+{
+    auto const seen = [viewer](uint32 phase)
+    {
+        return viewer->IsPhased(phase) || (phase == 169 && viewer->GetPhases().empty());
+    };
+    if (spawn.phaseId)
+        return seen(spawn.phaseId) ? 0 : spawn.phaseId;
+    if (spawn.phaseGroup)
+    {
+        std::set<uint32> const& phases = GetPhasesForGroup(spawn.phaseGroup);
+        for (uint32 phase : phases)
+            if (seen(phase))
+                return 0;
+        return phases.empty() ? 0 : *phases.begin();
+    }
+    return 0;
+}
+
+uint32 BotSpawnIndex::GetBlockingPhase(uint32 entry, bool gameobject, Player const* viewer) const
+{
+    if (!viewer)
+        return 0;
+    RowVec const& rows = gameobject ? _gameobjects : _creatures;
+    auto it = std::lower_bound(rows.begin(), rows.end(), entry,
+        [](Row const& row, uint32 value) { return row.entry < value; });
+    for (; it != rows.end() && it->entry == entry; ++it)
+    {
+        BotSpawn const& spawn = it->spawn;
+        // Out of the world for its game event: not a phase matter.
+        if (!IsSpawnUsable(spawn, nullptr) || IsSpawnUsable(spawn, viewer))
+            continue;
+        if (spawn.phaseId)
+            return spawn.phaseId;
+        std::set<uint32> const& phases = GetPhasesForGroup(spawn.phaseGroup);
+        if (!phases.empty())
+            return *phases.begin();
+    }
+    return 0;
+}
+
 bool BotSpawnIndex::FindNearest(uint32 entry, bool gameobject, uint32 mapId, float x, float y, float z,
-    bool sameMapOnly, BotSpawn& out) const
+    bool sameMapOnly, BotSpawn& out, Player const* viewer, uint32 preferMapId) const
 {
     RowVec const& rows = gameobject ? _gameobjects : _creatures;
     auto it = std::lower_bound(rows.begin(), rows.end(), entry,
@@ -238,23 +422,27 @@ bool BotSpawnIndex::FindNearest(uint32 entry, bool gameobject, uint32 mapId, flo
 
     bool found = false;
     bool foundSameMap = false;
-    bool foundOpenWorld = false;
+    // Off the bot's map: 2 the preferred map (where the quest is played), 1 the open
+    // world, 0 an instance. Sky Admiral Rogers stands on the Skyfire (map 0) and in
+    // Pandaria (870); a bot in Kalimdor took the first row, Pandaria's (#429).
+    uint8 foundRank = 0;
     float bestD2 = 0.0f;
     for (; it != rows.end() && it->entry == entry; ++it)
     {
         BotSpawn const& spawn = it->spawn;
+        if (viewer && !IsSpawnUsable(spawn, viewer))
+            continue;
         if (spawn.mapId != mapId)
         {
-            // A spawn out in the world is worth more than one inside an instance.
-            if (!sameMapOnly && !foundSameMap && (!found || !foundOpenWorld))
+            if (!sameMapOnly && !foundSameMap)
             {
                 MapEntry const* map = sMapStore.LookupEntry(spawn.mapId);
-                bool const openWorld = map && !map->Instanceable();
-                if (!found || openWorld)
+                uint8 const rank = spawn.mapId == preferMapId ? 2 : (map && !map->Instanceable()) ? 1 : 0;
+                if (!found || rank > foundRank)
                 {
                     out = spawn;
                     found = true;
-                    foundOpenWorld = openWorld;
+                    foundRank = rank;
                 }
             }
             continue;
@@ -312,4 +500,9 @@ std::vector<BotCreditSource> const& BotSpawnIndex::GetScriptCreditSources(uint32
 std::vector<uint32> const& BotSpawnIndex::GetItemContainers(uint32 itemId) const
 {
     return Lookup(_itemContainers, itemId);
+}
+
+std::vector<uint32> const& BotSpawnIndex::GetCreatureSummoners(uint32 creatureEntry) const
+{
+    return Lookup(_creatureSummoners, creatureEntry);
 }

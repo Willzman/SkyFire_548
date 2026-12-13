@@ -418,66 +418,6 @@ class npc_greenstone_village_terror : public CreatureScript
         }
 };
 
-// Belligerent Blossom 61183
-class npc_greenstone_belligerent_blossom : public CreatureScript
-{
-    public:
-        npc_greenstone_belligerent_blossom() : CreatureScript("npc_greenstone_terror") { }
-
-        enum iEvents
-        {
-            EVENT_POLLEN_PUFF = 1,
-        };
-
-        enum iSpells
-        {
-            SPELL_POLLEN_PUFF = 118819,
-        };
-
-        struct npc_greenstone_belligerent_blossomAI : public greenstone_village_pillager_typeAI
-        {
-            npc_greenstone_belligerent_blossomAI(Creature* creature) : greenstone_village_pillager_typeAI(creature) { }
-
-            EventMap events;
-
-            void Reset() override
-            {
-                events.Reset();
-            }
-
-            void EnterCombat(Unit* /*who*/) override
-            {
-                events.ScheduleEvent(EVENT_POLLEN_PUFF, urand(3 * IN_MILLISECONDS, 8 * IN_MILLISECONDS));
-            }
-
-            void UpdateAI(uint32 diff) override
-            {
-                if (!UpdateVictim())
-                    return;
-
-                events.Update(diff);
-
-                if (me->HasUnitState(UNIT_STATE_CASTING))
-                    return;
-
-                while (uint32 eventId = events.ExecuteEvent())
-                {
-                    if (eventId == EVENT_POLLEN_PUFF)
-                    {
-                        DoCast(me, SPELL_POLLEN_PUFF);
-                        events.ScheduleEvent(EVENT_POLLEN_PUFF, urand(3 * IN_MILLISECONDS, 8 * IN_MILLISECONDS));
-                    }
-                    break;
-                }
-            }
-        };
-
-        CreatureAI* GetAI(Creature* creature) const override
-        {
-            return new npc_greenstone_belligerent_blossomAI(creature);
-        }
-};
-
 // Cursed Brew 62637
 class npc_greenstone_village_cursed_brew : public CreatureScript
 {
@@ -1296,7 +1236,6 @@ void AddSC_greenstone_village()
     new npc_greenstone_pillager_base();
     new npc_greenstone_wily_woodling();
     new npc_greenstone_village_terror();
-    new npc_greenstone_belligerent_blossom();
     new npc_greenstone_village_cursed_brew();
     new npc_greenstone_cursed_jade();
     new npc_greenstone_village_brewmaster_tzu();
