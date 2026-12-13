@@ -898,50 +898,6 @@ class spell_monk_touch_of_death : public SpellScriptLoader
 
 
 
-/*
-// Spinning Crane Kick - 107270
-class spell_monk_spinning_crane_kick : public SpellScriptLoader
-{
-    public:
-    spell_monk_spinning_crane_kick() : SpellScriptLoader("spell_monk_spinning_crane_kick")
-    { }
-
-    class spell_monk_spinning_crane_kick_SpellScript : public SpellScript
-    {
-        PrepareSpellScript(spell_monk_spinning_crane_kick_SpellScript);
-
-        bool Validate(SpellInfo const* spell)
-        {
-            if (!sSpellMgr->GetSpellInfo(SPELL_MONK_SPINNING_CRANE_KICK))
-                return false;
-            return true;
-        }
-
-        void HandleOnCast()
-        {
-            if (Unit* caster = GetCaster())
-            {
-                std::list<Unit*> targets;
-                Skyfire::AnyUnfriendlyUnitInObjectRangeCheck u_check(caster, caster, 8.0f);
-                Skyfire::UnitListSearcher<Skyfire::AnyUnfriendlyUnitInObjectRangeCheck> searcher(caster, targets, u_check);
-                caster->VisitNearbyObject(8.0f, searcher);
-                if (targets.size() >= 3)
-                    caster->CastSpell(caster, SPELL_MONK_SPINNING_CRANE_KICK_ENERGIZE, true);
-            }
-        }
-
-        void Register()
-        {
-            OnCast += SpellCastFn(spell_monk_spinning_crane_kick_SpellScript::HandleOnCast);
-        }
-    };
-
-    SpellScript* GetSpellScript() const
-    {
-        return new spell_monk_spinning_crane_kick_SpellScript();
-    }
-};
-*/
 #define maxStack 10
 
 // Tigereye Brew - 116740
@@ -1232,420 +1188,121 @@ enum ManaTea
     SPELL_MONK_PLUS_ONE_MANA_TEA = 123760
 };
 
-/*
-// Renewing Mist - 119611
-class spell_monk_renewing_mist : public SpellScriptLoader
+// Transcendence (ported from Legends of Azeroth Pandaria 5.4.8, GPL v2). Upstream's version used
+// a Player::GetTransSpirit() that no longer exists and was commented out, so the spirit was a bare
+// summon and Transcendence: Transfer (a dummy spell) did nothing.
+enum TranscendenceSpells
 {
-    public:
-    spell_monk_renewing_mist() : SpellScriptLoader("spell_monk_renewing_mist")
-    { }
-
-    class spell_monk_renewing_mist_SpellScript : public SpellScript
-    {
-        PrepareSpellScript(spell_monk_renewing_mist_SpellScript);
-
-        void HandleOnHit()
-        {
-            if (Player* _player = GetCaster()->ToPlayer())
-            {
-                std::list<Unit*> playerList;
-                std::list<Creature*> tempList;
-                std::list<Creature*> statueList;
-                Creature* statue;
-
-                _player->GetPartyMembers(playerList);
-
-                if (playerList.size() > 1)
-                {
-                    playerList.sort(Skyfire::HealthPctOrderPred());
-                    playerList.resize(1);
-                }
-
-                _player->GetCreatureListWithEntryInGrid(tempList, CREATURE_SERPENT_ID, 100.0f);
-                _player->GetCreatureListWithEntryInGrid(statueList, CREATURE_SERPENT_ID, 100.0f);
-
-                // Remove other players jade statue
-                for (std::list<Creature*>::iterator i = tempList.begin(); i != tempList.end(); ++i)
-                {
-                    Unit* owner = (*i)->GetOwner();
-                    if (owner && owner == _player && (*i)->IsSummon())
-                        continue;
-
-                    statueList.remove((*i));
-                }
-
-                for (auto itr : playerList)
-                {
-                    if (statueList.size() == 1)
-                    {
-                        for (auto itrBis : statueList)
-                            statue = itrBis;
-
-                        if (statue && (statue->IsPet() || statue->IsGuardian()))
-                        {
-                            if (statue->GetOwner() && statue->GetOwner()->GetGUID() == _player->GetGUID())
-                            {
-                                _player->AddAura(SPELL_MONK_RENEWING_MIST_HOT, itr);
-                                _player->CastSpell(itr, SPELL_MONK_RENEWING_MIST_JUMP_AURA, true);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        void Register()
-        {
-            OnHit += SpellHitFn(spell_monk_renewing_mist_SpellScript::HandleOnHit);
-        }
-    };
-
-    SpellScript* GetSpellScript() const
-    {
-        return new spell_monk_renewing_mist_SpellScript();
-    }
-
-    class spell_monk_renewing_mist_AuraScript : public AuraScript
-    {
-        PrepareAuraScript(spell_monk_renewing_mist_AuraScript);
-
-        uint32 update;
-        uint8  spreadCount;
-
-        bool Validate(SpellInfo const* /*spell)
-        {
-            update = 0;
-            spreadCount = 1;
-
-            if (!sSpellMgr->GetSpellInfo(119611))
-                return false;
-            return true;
-        }
-
-        void OnUpdate(uint32 diff, AuraEffect* aurEff)
-        {
-            update += diff;
-
-            if (update >= 2500)
-            {
-                if (GetCaster())
-                    if (Player* _player = GetCaster()->ToPlayer())
-                        _player->CastSpell(_player, SPELL_MONK_UPLIFT_ALLOWING_CAST, true);
-
-                update = 0;
-            }
-        }
-
-        void OnTick(AuraEffect const* aurEff)
-        {
-            if (Unit* caster = GetCaster())
-            {
-                if (Player* _player = caster->ToPlayer())
-                {
-                    Player* target = GetTarget()->ToPlayer();
-                    Unit* newTarget;
-
-                    if (!target)
-                        return;
-
-                    if (target->HasAura(SPELL_MONK_RENEWING_MIST_JUMP_AURA, _player->GetGUID()))
-                    {
-                        if (_player->HasAura(SPELL_MONK_GLYPH_OF_RENEWING_MIST))
-                            newTarget = target->GetNextRandomRaidMemberOrPet(40.0f);
-                        else
-                            newTarget = target->GetNextRandomRaidMemberOrPet(20.0f);
-
-                        if (!newTarget)
-                            return;
-
-                        if (Aura* renewingMistJump = target->GetAura(SPELL_MONK_RENEWING_MIST_JUMP_AURA, _player->GetGUID()))
-                        {
-                            if (renewingMistJump->GetCharges() > 1)
-                            {
-                                renewingMistJump->DropCharge();
-
-                                // Spreads Renewing Mists 3 times maximum
-                                if (Aura* renewingMistHot = target->GetAura(SPELL_MONK_RENEWING_MIST_HOT, _player->GetGUID()))
-                                    _player->AddAura(SPELL_MONK_RENEWING_MIST_HOT, newTarget);
-                            }
-                            else
-                            {
-                                target->RemoveAura(SPELL_MONK_RENEWING_MIST_JUMP_AURA, _player->GetGUID());
-
-                                // Spreads Renewing Mists 3 times maximum
-                                if (Aura* renewingMistHot = target->GetAura(SPELL_MONK_RENEWING_MIST_HOT, _player->GetGUID()))
-                                    _player->AddAura(SPELL_MONK_RENEWING_MIST_HOT, newTarget);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        void HandleRemove(AuraEffect const* /*aurEff, AuraEffectHandleModes mode)
-        {
-            if (GetCaster())
-            {
-                if (Aura* uplift = GetCaster()->GetAura(SPELL_MONK_UPLIFT_ALLOWING_CAST, GetCaster()->GetGUID()))
-                    GetCaster()->RemoveAura(SPELL_MONK_UPLIFT_ALLOWING_CAST, GetCaster()->GetGUID());
-
-                if (GetCaster()->HasAura(SPELL_MONK_ITEM_2_S12_MISTWEAVER))
-                {
-                    AuraRemoveMode removeMode = GetTargetApplication()->GetRemoveMode();
-                    if (removeMode == AURA_REMOVE_BY_EXPIRE)
-                    {
-                        GetCaster()->CastSpell(GetCaster(), SPELL_MONK_MANA_TEA_STACKS, true);
-                        GetCaster()->CastSpell(GetCaster(), SPELL_MONK_PLUS_ONE_MANA_TEA, true);
-                    }
-                }
-            }
-        }
-
-        void Register() OVERRIDE
-        {
-            OnEffectPeriodic += AuraEffectPeriodicFn(spell_monk_renewing_mist_AuraScript::OnTick, EFFECT_0, SPELL_AURA_PERIODIC_HEAL);
-            OnEffectUpdatePeriodic += AuraEffectUpdatePeriodicFn(spell_monk_renewing_mist_AuraScript::Update, EFFECT_0, SPELL_AURA_PERIODIC_HEAL);
-            OnEffectRemove += AuraEffectApplyFn(spell_monk_renewing_mist_AuraScript::HandleRemove, EFFECT_0, SPELL_AURA_PERIODIC_HEAL, AURA_EFFECT_HANDLE_REAL);
-        }
-    };
-
-    AuraScript* GetAuraScript() const OVERRIDE
-    {
-        return new spell_monk_renewing_mist_AuraScript();
-    }
+    NPC_TRANSCENDENCE_SPIRIT                = 54569,
+    SPELL_TRANSCENDENCE_CLONE_TARGET        = 119051,
+    SPELL_TRANSCENDENCE_CLONE_TRIGGER       = 119052,
+    SPELL_TRANSCENDENCE_CLONE_VISUAL        = 119053,
 };
 
-// Healing Sphere 115460
-class spell_monk_healing_sphere : public SpellScriptLoader
-{
-    public:
-    spell_monk_healing_sphere() : SpellScriptLoader("spell_monk_healing_sphere")
-    { }
-
-    class spell_monk_healing_sphere_SpellScript : public SpellScript
-    {
-        PrepareSpellScript(spell_monk_healing_sphere_SpellScript);
-
-        void Sphere(SpellEffIndex /*eff)
-        {
-            int32 count = GetCaster()->CountAreaTrigger(SPELL_MONK_HEALING_SPHERE);
-            if (count >= 3)
-            {
-                std::list<AreaTrigger*> sphereList;
-                GetCaster()->GetAreaTriggerList(sphereList, SPELL_MONK_HEALING_SPHERE);
-                if (!sphereList.empty())
-                {
-                    sphereList.sort(Skyfire::AreaTriggerDurationPctOrderPred());
-                    for (auto itr : sphereList)
-                    {
-                        AreaTrigger* sphere = itr;
-                        sphere->SetDuration(0);
-                        break;
-                    }
-                }
-            }
-        }
-
-        void Register()
-        {
-            OnEffectHit += SpellEffectFn(spell_monk_healing_sphere_SpellScript::Sphere, EFFECT_0, SPELL_EFFECT_CREATE_AREATRIGGER);
-        }
-    };
-
-    SpellScript* GetSpellScript() const
-    {
-        return new spell_monk_healing_sphere_SpellScript();
-    }
-};
-*/
-/*######
-## npc_transcendence_spirit -- 54569
-######*/
-/*
-enum TranscendenceSpiritSpells
-{
-    SPELL_SPAWN_TRANS = 102141,
-    SPELL_INITIALIZE_IMAGES = 102284,
-    SPELL_CLONE_CASTER = 119051,
-    SPELL_VISUAL_SPIRIT = 119053,
-    SPELL_MEDITATE = 124416,
-    SPELL_ROOT_FOR_EVER = 31366
-};
-
-enum transcendenceActions
-{
-    ACTION_TELEPORT = 1
-};
-
-class npc_transcendence_spirit : public CreatureScript
-{
-    public:
-    npc_transcendence_spirit() : CreatureScript("npc_transcendence_spirit")
-    { }
-
-    struct npc_transcendence_spiritAI : public ScriptedAI
-    {
-        npc_transcendence_spiritAI(Creature* c) : ScriptedAI(c)
-        {
-            me->SetReactState(REACT_PASSIVE);
-        }
-
-        void JustDied(Unit* who) override
-        {
-            if (me->GetOwner() && me->GetOwner()->GetTypeId() == TYPEID_PLAYER)
-                me->GetOwner()->ToPlayer()->SetTransSpirit(NULL);
-        }
-
-        void EnterCombat(Unit* /*who*) override
-        { }
-        void AttackStart(Unit* /*who*) override
-        { }
-
-        void Reset() override
-        {
-            if (!me->HasAura(SPELL_MEDITATE))
-                me->AddAura(SPELL_MEDITATE, me);
-        }
-
-        void CorpseRemoved(uint32& /*respawnDelay*) override
-        {
-            if (me->GetOwner() && me->GetOwner()->GetTypeId() == TYPEID_PLAYER)
-                me->GetOwner()->ToPlayer()->SetTransSpirit(NULL);
-        }
-
-        void IsSummonedBy(Unit* owner) override
-        {
-            if (owner && owner->GetTypeId() == TYPEID_PLAYER)
-            {
-                owner->ToPlayer()->SetTransSpirit(me);
-            }
-            else
-                me->DespawnOrUnsummon();
-        }
-    };
-
-    CreatureAI* GetAI(Creature *creature) const
-    {
-        return new npc_transcendence_spiritAI(creature);
-    }
-};
-
-// 102141 - Transcendence
+// 101643 - Transcendence
 class spell_monk_transcendence : public SpellScriptLoader
 {
     public:
-    spell_monk_transcendence() : SpellScriptLoader("spell_monk_transcendence")
-    { }
+    spell_monk_transcendence() : SpellScriptLoader("spell_monk_transcendence") { }
 
     class spell_monk_transcendence_SpellScript : public SpellScript
     {
         PrepareSpellScript(spell_monk_transcendence_SpellScript);
 
-        void Despawn()
+        // Only one spirit at a time.
+        void RemoveOldSpirit()
         {
-            if (Player* player = GetCaster()->ToPlayer())
-                if (Creature* spirit = player->GetTransSpirit())
-                    spirit->DespawnOrUnsummon();
+            std::list<TempSummon*> spirits;
+            GetCaster()->GetSummons(spirits, NPC_TRANSCENDENCE_SPIRIT);
+            for (TempSummon* spirit : spirits)
+                spirit->UnSummon();
         }
 
-        void Visualize()
+        // The triggered summon (102141) is in place by now: make it look like the monk.
+        void HandleCast()
         {
-            if (Player* player = GetCaster()->ToPlayer())
-            {
-                if (Creature* spirit = player->GetTransSpirit())
-                {
-                    player->CastSpell(spirit, SPELL_CLONE_CASTER);
-                    spirit->AddAura(SPELL_VISUAL_SPIRIT, spirit);
-                    spirit->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NON_ATTACKABLE);
-                    spirit->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_ATTACKABLE_1);
-                    spirit->CastSpell(spirit, SPELL_MEDITATE);
-                    spirit->AddAura(SPELL_ROOT_FOR_EVER, spirit);
-                }
-            }
+            Unit* caster = GetCaster();
+            std::list<TempSummon*> spirits;
+            caster->GetSummons(spirits, NPC_TRANSCENDENCE_SPIRIT);
+            if (spirits.empty())
+                return;
+
+            TempSummon* spirit = spirits.back();
+            spirit->SetUInt64Value(UNIT_FIELD_DEMON_CREATOR, caster->GetGUID());
+            spirit->SetUInt64Value(UNIT_FIELD_CREATED_BY, caster->GetGUID());
+            spirit->SetReactState(REACT_PASSIVE);
+            caster->CastSpell(spirit, SPELL_TRANSCENDENCE_CLONE_TARGET, true);
+            spirit->CastSpell(spirit, SPELL_TRANSCENDENCE_CLONE_TRIGGER, true);
+            spirit->CastSpell(spirit, SPELL_TRANSCENDENCE_CLONE_VISUAL, true);
         }
 
-        void Register()
+        void Register() OVERRIDE
         {
-            BeforeCast += SpellCastFn(spell_monk_transcendence_SpellScript::Despawn);
-            AfterCast += SpellCastFn(spell_monk_transcendence_SpellScript::Visualize);
+            BeforeCast += SpellCastFn(spell_monk_transcendence_SpellScript::RemoveOldSpirit);
+            AfterCast += SpellCastFn(spell_monk_transcendence_SpellScript::HandleCast);
         }
     };
 
-    SpellScript* GetSpellScript() const
+    SpellScript* GetSpellScript() const OVERRIDE
     {
         return new spell_monk_transcendence_SpellScript();
     }
 };
 
-// 119996 - Transcendence Transfer
+// 119996 - Transcendence: Transfer
 class spell_monk_transcendence_transfer : public SpellScriptLoader
 {
     public:
-    spell_monk_transcendence_transfer() : SpellScriptLoader("spell_monk_transcendence_transfer")
-    { }
+    spell_monk_transcendence_transfer() : SpellScriptLoader("spell_monk_transcendence_transfer") { }
 
     class spell_monk_transcendence_transfer_SpellScript : public SpellScript
     {
         PrepareSpellScript(spell_monk_transcendence_transfer_SpellScript);
 
+        TempSummon* GetSpirit()
+        {
+            std::list<TempSummon*> spirits;
+            GetCaster()->GetSummons(spirits, NPC_TRANSCENDENCE_SPIRIT);
+            return spirits.empty() ? NULL : spirits.back();
+        }
+
         SpellCastResult CheckCast()
         {
-            if (GetCaster() && GetCaster()->ToPlayer())
-            {
-                Player* player = GetCaster()->ToPlayer();
-                if (Creature* spirit = player->GetTransSpirit())
-                {
-                    float distance = 40.0f;
-
-                    if (player->GetExactDist2d(spirit->GetPositionX(), spirit->GetPositionY()) <= distance)
-                        return SpellCastResult::SPELL_CAST_OK;
-                    else if (player->GetExactDist2d(spirit->GetPositionX(), spirit->GetPositionY()) >= distance)
-                        return SPELL_FAILED_OUT_OF_RANGE;
-                }
-                else
-                    return SPELL_FAILED_NO_PET;
-            }
-
-            return SPELL_FAILED_DONT_REPORT;
+            TempSummon* spirit = GetSpirit();
+            if (!spirit)
+                return SpellCastResult::SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
+            if (GetCaster()->GetDistance(spirit) > 40.0f)
+                return SpellCastResult::SPELL_FAILED_OUT_OF_RANGE;
+            return SpellCastResult::SPELL_CAST_OK;
         }
 
-        void Cast()
+        // Body and spirit swap places.
+        void HandleCast()
         {
-            if (GetCaster() && GetCaster()->ToPlayer())
-            {
-                Player* player = GetCaster()->ToPlayer();
+            TempSummon* spirit = GetSpirit();
+            if (!spirit)
+                return;
 
-                if (Creature* spirit = player->GetTransSpirit())
-                {
-                    float distance = 40.0f;
-                    if (player->GetExactDist2d(spirit->GetPositionX(), spirit->GetPositionY()) <= distance)
-                    {
-                        float petX, petY, petZ;
-                        uint32 petMapId;
-                        spirit->GetPosition(petX, petY, petZ);
-                        petMapId = spirit->GetMapId();
-
-                        spirit->DespawnOrUnsummon();
-                        player->TeleportTo(petMapId, petX, petY, petZ, 0.0f);
-                        player->CastSpell(player, SPELL_SPAWN_TRANS);
-                    }
-                }
-            }
+            Unit* caster = GetCaster();
+            Position casterPos, spiritPos;
+            caster->GetPosition(&casterPos);
+            spirit->GetPosition(&spiritPos);
+            caster->NearTeleportTo(spiritPos.GetPositionX(), spiritPos.GetPositionY(), spiritPos.GetPositionZ(), spiritPos.GetOrientation(), true);
+            spirit->NearTeleportTo(casterPos.GetPositionX(), casterPos.GetPositionY(), casterPos.GetPositionZ(), casterPos.GetOrientation());
         }
 
-        void Register()
+        void Register() OVERRIDE
         {
-            OnCast += SpellCastFn(spell_monk_transcendence_transfer_SpellScript::Cast);
             OnCheckCast += SpellCheckCastFn(spell_monk_transcendence_transfer_SpellScript::CheckCast);
+            OnCast += SpellCastFn(spell_monk_transcendence_transfer_SpellScript::HandleCast);
         }
     };
 
-    SpellScript* GetSpellScript() const
+    SpellScript* GetSpellScript() const OVERRIDE
     {
         return new spell_monk_transcendence_transfer_SpellScript();
     }
 };
-*/
 
 
 
@@ -1844,62 +1501,6 @@ enum Serpent
 
 
 
-/*
-enum Fists
-{
-    SPELL_MONK_FISTS_OF_FURY_VISUAL = 123154
-};
-
-// Fists of Fury (stun effect) - 120086
-class spell_monk_fists_of_fury_stun : public SpellScriptLoader
-{
-    public:
-    spell_monk_fists_of_fury_stun() : SpellScriptLoader("spell_monk_fists_of_fury_stun")
-    { }
-
-    class spell_monk_fists_of_fury_stun_SpellScript : public SpellScript
-    {
-        PrepareSpellScript(spell_monk_fists_of_fury_stun_SpellScript);
-
-        void RemoveInvalidTargets(std::list<WorldObject*>& targets)
-        {
-            targets.remove_if(Skyfire::UnitAuraCheck(true, GetSpellInfo()->Id));
-        }
-
-        void Register()
-        {
-            OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_monk_fists_of_fury_stun_SpellScript::RemoveInvalidTargets, EFFECT_0, TARGET_UNIT_CONE_ENEMY_24);
-        }
-    };
-
-    SpellScript* GetSpellScript() const
-    {
-        return new spell_monk_fists_of_fury_stun_SpellScript();
-    }
-
-    class spell_monk_fists_of_fury_stun_AuraScript : public AuraScript
-    {
-        PrepareAuraScript(spell_monk_fists_of_fury_stun_AuraScript);
-
-        void OnRemove(AuraEffect const* /*aurEff*, AuraEffectHandleModes /*mode*)
-        {
-            if (Player* _player = GetTarget()->ToPlayer())
-                if (_player->HasAura(SPELL_MONK_FISTS_OF_FURY_VISUAL))
-                    _player->RemoveAura(SPELL_MONK_FISTS_OF_FURY_VISUAL);
-        }
-
-        void Register()
-        {
-            OnEffectRemove += AuraEffectRemoveFn(spell_monk_fists_of_fury_stun_AuraScript::OnRemove, EFFECT_0, SPELL_EFFECT_APPLY_AURA, AURA_EFFECT_HANDLE_REAL);
-        }
-    };
-
-    AuraScript* GetAuraScript() const
-    {
-        return new spell_monk_fists_of_fury_stun_AuraScript();
-    }
-};
-*/
 enum Grapple
 {
     SPELL_MONK_GRAPPLE_WEAPON_TANK_UPGRADE = 123232,
@@ -2358,129 +1959,6 @@ class spell_monk_spinning_fire_blossom : public SpellScriptLoader
     {
         return new spell_monk_spinning_fire_blossom_SpellScript();
     }
-};
-/*
-enum ThunderTea
-{
-    SPELL_MONK_THUNDER_FOCUS_TEA = 116680
-};
-
-
-// Called by Uplift - 116670 and Uplift - 130316
-// Thunder Focus Tea - 116680
-class spell_monk_thunder_focus_tea : public SpellScriptLoader
-{
-    public:
-    spell_monk_thunder_focus_tea() : SpellScriptLoader("spell_monk_thunder_focus_tea")
-    { }
-
-    class spell_monk_thunder_focus_tea_SpellScript : public SpellScript
-    {
-        PrepareSpellScript(spell_monk_thunder_focus_tea_SpellScript)
-
-            void FilterTargets(std::list<WorldObject*>& unitList)
-        {
-            unitList.remove_if(Skyfire::UnitAuraCheck(false, SPELL_MONK_RENEWING_MIST_HOT, GetCaster()->GetGUID()));
-        }
-
-        void HandleOnHit()
-        {
-            if (Player* _player = GetCaster()->ToPlayer())
-            {
-                if (Unit* target = GetHitUnit())
-                {
-                    if (_player->HasAura(SPELL_MONK_THUNDER_FOCUS_TEA))
-                    {
-                        std::list<Unit*> groupList;
-
-                        _player->GetPartyMembers(groupList);
-
-                        for (auto itr : groupList)
-                            if (Aura* renewingMistGroup = itr->GetAura(SPELL_MONK_RENEWING_MIST_HOT, _player->GetGUID()))
-                                renewingMistGroup->RefreshDuration();
-
-                        _player->RemoveAura(SPELL_MONK_THUNDER_FOCUS_TEA);
-                    }
-                }
-            }
-        }
-
-        void Register()
-        {
-            OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_monk_thunder_focus_tea_SpellScript::FilterTargets, EFFECT_1, TARGET_UNIT_CASTER_AREA_RAID);
-            OnHit += SpellHitFn(spell_monk_thunder_focus_tea_SpellScript::HandleOnHit);
-        }
-    };
-
-    SpellScript* GetSpellScript() const
-    {
-        return new spell_monk_thunder_focus_tea_SpellScript();
-    }
-};
-*/
-// Glyph of Mana Tea - 115294
-class spell_monk_glyph_of_mana_tea : public SpellScriptLoader
-{
-    public:
-    spell_monk_glyph_of_mana_tea() : SpellScriptLoader("spell_monk_glyph_of_mana_tea")
-    { }
-
-    class spell_monk_glyph_of_mana_tea_SpellScript : public SpellScript
-    {
-        PrepareSpellScript(spell_monk_glyph_of_mana_tea_SpellScript);
-
-        SpellModifier* spellMod;
-
-        void HandleBeforeCast()
-        {
-            if (Player* _player = GetCaster()->ToPlayer())
-            {
-                int32 stacks = 0;
-
-                if (Aura* manaTeaStacks = _player->GetAura(SPELL_MONK_MANA_TEA_STACKS))
-                    stacks = manaTeaStacks->GetStackAmount();
-
-                int32 newDuration = stacks * IN_MILLISECONDS;
-
-                spellMod = new SpellModifier();
-                spellMod->op = SPELLMOD_DURATION;
-                spellMod->type = SPELLMOD_FLAT;
-                spellMod->spellId = SPELL_MONK_MANA_TEA_STACKS;
-                spellMod->value = newDuration;
-                spellMod->mask [1] = 0x200000;
-                spellMod->mask [2] = 0x1;
-
-                _player->AddSpellMod(spellMod, true);
-            }
-        }
-
-        void HandleOnHit()
-        {
-            if (GetCaster())
-            {
-                if (Aura* manaTea = GetCaster()->GetAura(SPELL_MONK_MANA_TEA_STACKS))
-                {
-                    if (manaTea->GetStackAmount() > 1)
-                        manaTea->SetStackAmount(manaTea->GetStackAmount() - 1);
-                    else
-                        GetCaster()->RemoveAura(SPELL_MONK_MANA_TEA_STACKS);
-                }
-            }
-        }
-
-        void HandleAfterCast()
-        {
-            if (Player* _player = GetCaster()->ToPlayer())
-                _player->AddSpellMod(spellMod, false);
-        }
-
-        void Register()
-        {
-            OnHit += SpellHitFn(spell_monk_glyph_of_mana_tea_SpellScript::HandleOnHit);
-            BeforeCast += SpellCastFn(spell_monk_glyph_of_mana_tea_SpellScript::HandleBeforeCast);
-            AfterCast += SpellCastFn(spell_monk_glyph_of_mana_tea_SpellScript::HandleAfterCast);
-        }
-    };
 };
 
 // Mana Tea - 115294
@@ -6432,11 +5910,9 @@ void AddSC_monk_spell_scripts()
     new spell_monk_disable();
     new spell_monk_dampen_harm();
 
-    //new spell_monk_fists_of_fury_stun();
     new spell_monk_grapple_weapon();
-    //new npc_transcendence_spirit();
-    //new spell_monk_transcendence();
-    //new spell_monk_transcendence_transfer();
+    new spell_monk_transcendence();
+    new spell_monk_transcendence_transfer();
     new spell_monk_serpents_zeal();
     new spell_monk_diffuse_magic();
     new spell_monk_guard();
@@ -6447,11 +5923,9 @@ void AddSC_monk_spell_scripts()
     new spell_monk_crackling_jade_lightning();
     new spell_monk_spinning_fire_blossom_damage();
     new spell_monk_spinning_fire_blossom();
-    //new spell_monk_thunder_focus_tea();
     new spell_monk_mana_tea();
     new spell_monk_enveloping_mist();
     new spell_monk_surging_mist();
-    //new spell_monk_renewing_mist();
     new spell_monk_zen_sphere();
     new spell_monk_zen_sphere_hot();
     new spell_monk_chi_burst();
