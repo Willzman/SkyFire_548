@@ -14,6 +14,7 @@ Comment:  Spirit of Olum: Player Teleporter to Seer Kanai Teleport after defeati
 #include "ScriptedGossip.h"
 #include "black_temple.h"
 #include "Player.h"
+#include "SpellScript.h"
 
 enum Spells
 {
@@ -198,7 +199,126 @@ public:
     }
 };
 
+// ########################################################
+// Angered Soul Fragment (23398)
+// Ported from TrinityCore 3.3.5 (black_temple.cpp, GPL v2): out of combat it keeps turning
+// invisible and showing again; in combat it casts Anger once its victim is in melee range,
+// and Anger ends it.
+// ########################################################
+
+enum AngeredSoulFragment
+{
+    SPELL_GREATER_INVISIBILITY       = 41253,
+    SPELL_ANGER                      = 41986,
+
+    EVENT_FRAGMENT_INVISIBLE         = 10,
+    EVENT_FRAGMENT_VISIBLE           = 11,
+    EVENT_FRAGMENT_ANGER             = 12
+};
+
+class npc_angered_soul_fragment : public CreatureScript
+{
+public:
+    npc_angered_soul_fragment() : CreatureScript("npc_angered_soul_fragment") { }
+
+    struct npc_angered_soul_fragmentAI : public ScriptedAI
+    {
+        npc_angered_soul_fragmentAI(Creature* creature) : ScriptedAI(creature) { }
+
+        void Reset() OVERRIDE
+        {
+            events.Reset();
+            events.ScheduleEvent(EVENT_FRAGMENT_INVISIBLE, 1000);
+        }
+
+        void EnterCombat(Unit* /*who*/) OVERRIDE
+        {
+            me->RemoveAurasDueToSpell(SPELL_GREATER_INVISIBILITY);
+            events.Reset();
+            events.ScheduleEvent(EVENT_FRAGMENT_ANGER, 1000);
+        }
+
+        void UpdateAI(uint32 diff) OVERRIDE
+        {
+            events.Update(diff);
+
+            while (uint32 eventId = events.ExecuteEvent())
+            {
+                switch (eventId)
+                {
+                    case EVENT_FRAGMENT_INVISIBLE:
+                        DoCast(me, SPELL_GREATER_INVISIBILITY);
+                        // On retail it shows again now and then; no sniffed aura update, so timed as in TrinityCore
+                        events.ScheduleEvent(EVENT_FRAGMENT_VISIBLE, urand(5000, 10000));
+                        events.ScheduleEvent(EVENT_FRAGMENT_INVISIBLE, urand(15000, 25000));
+                        break;
+                    case EVENT_FRAGMENT_VISIBLE:
+                        me->RemoveAurasDueToSpell(SPELL_GREATER_INVISIBILITY);
+                        break;
+                    case EVENT_FRAGMENT_ANGER:
+                    {
+                        Unit* victim = me->GetVictim();
+                        if (victim && me->IsWithinMeleeRange(victim))
+                            DoCast(me, SPELL_ANGER);
+                        else
+                            events.ScheduleEvent(EVENT_FRAGMENT_ANGER, 1000);
+                        break;
+                    }
+                    default:
+                        break;
+                }
+            }
+
+            if (!UpdateVictim())
+                return;
+
+            if (me->HasUnitState(UNIT_STATE_CASTING))
+                return;
+
+            DoMeleeAttackIfReady();
+        }
+
+    private:
+        EventMap events;
+    };
+
+    CreatureAI* GetAI(Creature* creature) const OVERRIDE
+    {
+        return new npc_angered_soul_fragmentAI(creature);
+    }
+};
+
+// 41986 - Anger: the fragment is spent once it lashes out
+class spell_soul_fragment_anger : public SpellScriptLoader
+{
+public:
+    spell_soul_fragment_anger() : SpellScriptLoader("spell_soul_fragment_anger") { }
+
+    class spell_soul_fragment_anger_SpellScript : public SpellScript
+    {
+        PrepareSpellScript(spell_soul_fragment_anger_SpellScript);
+
+        void HandleKill()
+        {
+            if (Creature* caster = GetCaster()->ToCreature())
+                caster->DespawnOrUnsummon(200);
+        }
+
+        void Register() OVERRIDE
+        {
+            AfterCast += SpellCastFn(spell_soul_fragment_anger_SpellScript::HandleKill);
+        }
+    };
+
+    SpellScript* GetSpellScript() const OVERRIDE
+    {
+        return new spell_soul_fragment_anger_SpellScript();
+    }
+};
+
 void AddSC_black_temple()
 {
     new npc_wrathbone_flayer();
+    new npc_angered_soul_fragment();
+    new spell_soul_fragment_anger();
 }
