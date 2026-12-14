@@ -125,8 +125,6 @@ namespace Farsight
         void StopHttp();
         void Collect(uint32 diff);
         void RunPathJobs();
-        void RunUnitsJob(PathJob& job, Player* player);
-        std::pair<int, std::string> QueueJob(std::shared_ptr<PathJob> const& job);
 
         struct PathJob
         {
@@ -140,6 +138,8 @@ namespace Farsight
         };
         std::mutex _pathLock;
         std::deque<std::shared_ptr<PathJob>> _pathJobs;
+        void RunUnitsJob(PathJob& job, Player* player);
+        std::pair<int, std::string> QueueJob(std::shared_ptr<PathJob> const& job);
         void EvaluateBudget();
         void ApplyLevel();
         void Disable(std::string reason);
