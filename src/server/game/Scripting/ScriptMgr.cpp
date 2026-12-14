@@ -1516,6 +1516,13 @@ void ScriptMgr::OnDamage(Unit* attacker, Unit* victim, uint32& damage)
     FOREACH_SCRIPT(UnitScript)->OnDamage(attacker, victim, damage);
 }
 
+void ScriptMgr::OnCombatLog(Unit* source, Unit* target, CombatLogEntry const& entry)
+{
+    if (!source || !target)
+        return;
+    FOREACH_SCRIPT(UnitScript)->OnCombatLog(source, target, entry);
+}
+
 void ScriptMgr::ModifyPeriodicDamageAurasTick(Unit* target, Unit* attacker, uint32& damage)
 {
     FOREACH_SCRIPT(UnitScript)->ModifyPeriodicDamageAurasTick(target, attacker, damage);

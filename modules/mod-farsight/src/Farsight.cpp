@@ -120,7 +120,13 @@ namespace Farsight
     Core::Core() : _http(HttpServer::Callbacks{
         [this] { return HealthJson(); },
         [this](uint64_t since, size_t limit) { return EventsJson(since, limit); },
-        [this](std::string_view query) { return PathJson(query); } })
+        [this](std::string_view query) { return PathJson(query); },
+        [this](std::string_view path, std::string_view query)
+        {
+            if (!Active())
+                return std::pair<int, std::string>{ 503, R"({"error":"mod-farsight is not active"})" };
+            return _combat.Handle(path, query, _combatEnabled.load());
+        } })
     {
         _revision = _HASH;
         _branch = _BRANCH;
@@ -146,6 +152,7 @@ namespace Farsight
         cfg.spellCastEvents = sConfigMgr->GetBoolDefault("Farsight.SpellCastEvents", false);
         cfg.botAccountPrefixes = SplitList(sConfigMgr->GetStringDefault("Farsight.BotAccountPrefixes", "RNDBOT,AHBOT"));
         cfg.testerBotAccountPrefix = Upper(sConfigMgr->GetStringDefault("Farsight.TesterBotAccountPrefix", "RNDBOTTEST"));
+        cfg.combatLog = sConfigMgr->GetBoolDefault("Farsight.CombatLog.Enable", false);
 
         bool const httpChanged = cfg.bindIp != _cfg.bindIp || cfg.port != _cfg.port || cfg.token != _cfg.token
             || cfg.maxClients != _cfg.maxClients;
@@ -154,6 +161,9 @@ namespace Farsight
         _realm = realmID;
         _events.SetCapacity(_cfg.eventBufferSize);
         _spellCastEvents = _cfg.spellCastEvents;
+        _combatEnabled = _cfg.combatLog;
+        if (!_cfg.combatLog)
+            _combat.Clear();
         {
             std::lock_guard<std::mutex> guard(_accountLock);
             _accountFlags.clear();

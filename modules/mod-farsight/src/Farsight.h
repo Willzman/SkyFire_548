@@ -21,6 +21,7 @@
 #define MOD_FARSIGHT_H
 
 #include "Define.h"
+#include "FarsightCombat.h"
 #include "FarsightEvents.h"
 #include "FarsightHttp.h"
 #include "FarsightJson.h"
@@ -58,6 +59,7 @@ namespace Farsight
         bool spellCastEvents = false;
         std::vector<std::string> botAccountPrefixes;
         std::string testerBotAccountPrefix;
+        bool combatLog = false;
     };
 
     struct AccountFlags
@@ -86,6 +88,8 @@ namespace Farsight
 
         // GET /v1/path (io thread): a navmesh path for an online character, computed by the world thread.
         std::pair<int, std::string> PathJson(std::string_view query);
+
+        CombatLog& Combat() { return _combat; }
 
         // Adds one event: {"v":1,"kind":"event","seq":..,"t":..,"realm":..,"type":..,<fields>}.
         template<class Fields>
@@ -144,6 +148,8 @@ namespace Farsight
         std::atomic<uint64> _hookNs{ 0 };
 
         EventBuffer _events;
+        CombatLog _combat;
+        std::atomic<bool> _combatEnabled{ false };
         HttpServer _http;
 
         // World thread only.
