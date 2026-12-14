@@ -341,7 +341,7 @@ namespace
 
         // .fstest power [all|<name>] [amount]: the character's power set to amount (raw value: rage and
         // runic power count tenths), or to its maximum when no amount is given. "all" (the default) fills
-        // every power the character has.
+        // every power the character has. .fstest power show reports them without changing anything.
         static bool HandlePower(ChatHandler* handler, char const* args)
         {
             Player* player = RemoteState::Instance().TestPlayer(handler);
@@ -351,6 +351,9 @@ namespace
             std::string which = "all";
             ss >> which;
             which = Upper(which);
+            bool const show = which == "SHOW";               // report only: the spell audit reads a spell's cost
+            if (show)
+                which = "ALL";
             int32 amount = -1;
             if (!(ss >> amount))
                 amount = -1;
@@ -374,9 +377,10 @@ namespace
                 }
                 int32 max = player->GetMaxPower(p.power);
                 int32 value = amount < 0 ? max : std::min(amount, max);
-                if (p.power == POWER_ECLIPSE && amount < 0)
+                if ((p.power == POWER_ECLIPSE && amount < 0) || show)
                     value = player->GetPower(p.power);           // eclipse runs -100..100: leave it unless asked
-                player->SetPower(p.power, value);
+                if (!show)
+                    player->SetPower(p.power, value);
                 out << " " << p.name << "=" << player->GetPower(p.power) << "/" << max;
                 any = true;
             }

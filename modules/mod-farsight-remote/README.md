@@ -33,7 +33,7 @@ character that types them, so Farsight's spell audit can test spells that need e
 runic power, chi, holy power or combo points (`.cheat power` only skips taking the cost; `Spell::CheckPower`
 still wants the resource). Power names: mana, rage, focus, energy, runicpower, soulshards, eclipse,
 holypower, chi, shadoworbs, embers, demonicfury, arcanecharges; no amount means the maximum (raw values:
-rage and runic power count tenths). Combo points go on the selected creature.
+rage and runic power count tenths); `.fstest power show` only reports them. Combo points go on the selected creature.
 
 They work only with `FarsightRemote.TestCommands.Enable = 1` (Development; leave it off on Stable), only for
 characters on the accounts in `FarsightRemote.TestCommands.Accounts`, and only on the character itself.
