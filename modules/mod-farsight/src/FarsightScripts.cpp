@@ -291,8 +291,26 @@ public:
     }
 };
 
+// Combat log capture for the Farsight test runner: does nothing unless a capture is running
+// (Farsight.CombatLog.Enable = 1 and GET /v1/combat/start).
+class farsight_unit_script : public UnitScript
+{
+public:
+    farsight_unit_script() : UnitScript("farsight_unit_script") { }
+
+    void OnCombatLog(Unit* source, Unit* target, CombatLogEntry const& entry) override
+    {
+        Core& core = Core::Instance();
+        if (!core.Combat().Running() || !core.Active())
+            return;
+        ScopedCost farsightCost(core);
+        core.Combat().Record(source, target, entry);
+    }
+};
+
 void AddSC_mod_farsight()
 {
     new farsight_world_script();
     new farsight_player_script();
+    new farsight_unit_script();
 }

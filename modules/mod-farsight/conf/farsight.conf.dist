@@ -85,6 +85,17 @@ Farsight.MaxClients = 8
 
 Farsight.SpellCastEvents = 0
 
+#
+#    Farsight.CombatLog.Enable
+#        Description: Lets the Farsight test runner capture the combat log of its test
+#                     characters (GET /v1/combat/start, /v1/combat/stop): damage, healing
+#                     and misses per spell, for at most 20 characters and their pets, only
+#                     while a capture runs. Turn it on for the DEV realm only.
+#        Default:     0 - (Off)
+#                     1 - (On)
+
+Farsight.CombatLog.Enable = 0
+
 #    Farsight.BotAccountPrefixes
 #        Description: Comma-separated account-name prefixes whose characters are
 #                     flagged as bots (playerbots' Playerbots.RandomBots.AccountPrefix

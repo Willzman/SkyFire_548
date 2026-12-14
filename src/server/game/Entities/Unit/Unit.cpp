@@ -2085,6 +2085,18 @@ void Unit::SendSpellNonMeleeDamageLog(SpellNonMeleeDamage* log)
     data << uint32(log->SpellID);
 
     SendMessageToSet(&data, true);
+
+    CombatLogEntry entry;
+    entry.kind = CombatLogEntry::DAMAGE;
+    entry.spellId = log->SpellID;
+    entry.schoolMask = log->schoolMask;
+    entry.amount = log->damage;
+    entry.over = overkill > 0 ? uint32(overkill) : 0;
+    entry.absorb = log->absorb;
+    entry.resist = log->resist;
+    entry.block = log->blocked;
+    entry.critical = (log->HitInfo & SPELL_HIT_TYPE_CRIT) != 0;
+    sScriptMgr->OnCombatLog(log->attacker, log->target, entry);
 }
 
 void Unit::SendSpellNonMeleeDamageLog(Unit* target, uint32 SpellID, uint32 Damage, SpellSchoolMask damageSchoolMask, uint32 AbsorbedDamage, uint32 Resist, bool PhysicalDamage, uint32 Blocked, bool CriticalHit)
@@ -2188,6 +2200,24 @@ void Unit::SendPeriodicAuraLog(SpellPeriodicAuraLogInfo* pInfo)
     data.WriteGuidBytes(TargetGUID, 0, 2);
     data.WriteGuidBytes(CasterGUID, 6);
     SendMessageToSet(&data, true);
+
+    AuraType const auraType = aura->GetAuraType();
+    bool const isDamage = auraType == SPELL_AURA_PERIODIC_DAMAGE || auraType == SPELL_AURA_PERIODIC_DAMAGE_PERCENT;
+    bool const isHeal = auraType == SPELL_AURA_PERIODIC_HEAL || auraType == SPELL_AURA_OBS_MOD_HEALTH;
+    if (isDamage || isHeal)
+    {
+        CombatLogEntry entry;
+        entry.kind = isDamage ? CombatLogEntry::DAMAGE : CombatLogEntry::HEAL;
+        entry.spellId = aura->GetId();
+        entry.schoolMask = aura->GetSpellInfo()->GetSchoolMask();
+        entry.amount = pInfo->damage;
+        entry.over = pInfo->overDamage;
+        entry.absorb = pInfo->absorb;
+        entry.resist = pInfo->resist;
+        entry.critical = pInfo->critical;
+        entry.periodic = true;
+        sScriptMgr->OnCombatLog(aura->GetCaster(), this, entry);
+    }
 }
 
 void Unit::SendSpellMiss(Unit* target, uint32 spellID, SpellMissInfo missInfo)
@@ -2207,6 +2237,12 @@ void Unit::SendSpellMiss(Unit* target, uint32 spellID, SpellMissInfo missInfo)
     data << uint32(spellID);
     data.WriteGuidBytes(GetGUID(), 3, 7, 5);
     SendMessageToSet(&data, true);
+
+    CombatLogEntry entry;
+    entry.kind = CombatLogEntry::MISS;
+    entry.spellId = spellID;
+    entry.missInfo = uint32(missInfo);
+    sScriptMgr->OnCombatLog(this, target, entry);
 }
 
 void Unit::SendSpellDamageResist(Unit* target, uint32 spellId)
@@ -2325,6 +2361,29 @@ void Unit::SendAttackStateUpdate(CalcDamageInfo* damageInfo)
     data << uint32(buff.size());
     data.append(buff);
     SendMessageToSet(&data, true);
+
+    CombatLogEntry entry;
+    entry.schoolMask = damageInfo->damageSchoolMask;
+    entry.attackType = uint8(damageInfo->attackType);
+    entry.amount = damageInfo->damage;
+    entry.over = overkill > 0 ? uint32(overkill) : 0;
+    entry.absorb = damageInfo->absorb;
+    entry.resist = damageInfo->resist;
+    entry.block = damageInfo->blocked_amount;
+    entry.critical = (damageInfo->HitInfo & HITINFO_CRITICALHIT) != 0;
+    if (damageInfo->HitInfo & HITINFO_MISS)
+        entry.missInfo = SPELL_MISS_MISS;
+    else switch (damageInfo->TargetState)
+    {
+        case VictimState::VICTIMSTATE_DODGE:   entry.missInfo = SPELL_MISS_DODGE;   break;
+        case VictimState::VICTIMSTATE_PARRY:   entry.missInfo = SPELL_MISS_PARRY;   break;
+        case VictimState::VICTIMSTATE_EVADE:   entry.missInfo = SPELL_MISS_EVADE;   break;
+        case VictimState::VICTIMSTATE_IMMUNE:  entry.missInfo = SPELL_MISS_IMMUNE;  break;
+        case VictimState::VICTIMSTATE_DEFLECT: entry.missInfo = SPELL_MISS_DEFLECT; break;
+        default: break;
+    }
+    entry.kind = entry.missInfo ? CombatLogEntry::MISS : CombatLogEntry::DAMAGE;
+    sScriptMgr->OnCombatLog(damageInfo->attacker, damageInfo->target, entry);
 }
 
 void Unit::SendAttackStateUpdate(uint32 HitInfo, Unit* target, uint8 /*SwingType*/, SpellSchoolMask damageSchoolMask, uint32 Damage, uint32 AbsorbDamage, uint32 Resist, VictimState TargetState, uint32 BlockedAmount)
@@ -3244,6 +3303,16 @@ int32 Unit::HealBySpell(Unit* victim, SpellInfo const* spellInfo, uint32 addHeal
 
     int32 gain = DealHeal(victim, addHealth);
     SendHealSpellLog(GetObjectGUID(), victim->GetObjectGUID(), spellInfo->Id, addHealth, uint32(addHealth - gain), absorb, critical);
+
+    CombatLogEntry entry;
+    entry.kind = CombatLogEntry::HEAL;
+    entry.spellId = spellInfo->Id;
+    entry.schoolMask = spellInfo->GetSchoolMask();
+    entry.amount = addHealth;
+    entry.over = uint32(addHealth - gain);
+    entry.absorb = absorb;
+    entry.critical = critical;
+    sScriptMgr->OnCombatLog(this, victim, entry);
     return gain;
 }
 

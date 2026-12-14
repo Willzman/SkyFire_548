@@ -68,6 +68,25 @@ struct OutdoorPvPData;
 
 #define VISIBLE_RANGE       166.0f                          //MAX visible range (size of grid)
 
+// One line of the combat log, as the client is told it (see Unit::Send*Log). For UnitScript::OnCombatLog.
+struct CombatLogEntry
+{
+    enum Kind : uint8 { DAMAGE = 0, HEAL = 1, MISS = 2 };
+
+    Kind kind = DAMAGE;
+    uint32 spellId = 0;      // 0: melee / ranged auto attack (see attackType)
+    uint32 schoolMask = 0;
+    uint32 amount = 0;       // damage dealt or healing done (overheal included), after absorb/resist/block
+    uint32 over = 0;         // overkill or overheal
+    uint32 absorb = 0;
+    uint32 resist = 0;
+    uint32 block = 0;
+    uint32 missInfo = 0;     // MISS: a SpellMissInfo value
+    uint8 attackType = 0;    // spellId 0: WeaponAttackType
+    bool critical = false;
+    bool periodic = false;
+};
+
 struct TSpellSummary
 {
     uint8 Targets;                                          // set of enum SelectTarget
@@ -391,6 +410,9 @@ public:
 
     // Called when a unit deals damage to another unit
     virtual void OnDamage(Unit* /*attacker*/, Unit* /*victim*/, uint32& /*damage*/) { }
+
+    // Called for each combat log line sent to clients (damage, heal, miss), with the spell. Read-only.
+    virtual void OnCombatLog(Unit* /*source*/, Unit* /*target*/, CombatLogEntry const& /*entry*/) { }
 
     // Called when DoT's Tick Damage is being Dealt
     virtual void ModifyPeriodicDamageAurasTick(Unit* /*target*/, Unit* /*attacker*/, uint32& /*damage*/) { }
@@ -1145,6 +1167,7 @@ public: /* Initialization */
     /* UnitScript */
     void OnHeal(Unit* healer, Unit* reciever, uint32& gain);
     void OnDamage(Unit* attacker, Unit* victim, uint32& damage);
+    void OnCombatLog(Unit* source, Unit* target, CombatLogEntry const& entry);
     void ModifyPeriodicDamageAurasTick(Unit* target, Unit* attacker, uint32& damage);
     void ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage);
     void ModifySpellDamageTaken(Unit* target, Unit* attacker, int32& damage);

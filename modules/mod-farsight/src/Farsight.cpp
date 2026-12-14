@@ -39,6 +39,7 @@
 #include <list>
 #include <sstream>
 #include <unordered_set>
+#include <vector>
 
 namespace Farsight
 {
@@ -120,7 +121,14 @@ namespace Farsight
     Core::Core() : _http(HttpServer::Callbacks{
         [this] { return HealthJson(); },
         [this](uint64_t since, size_t limit) { return EventsJson(since, limit); },
-        [this](std::string_view query) { return PathJson(query); } })
+        [this](std::string_view query) { return PathJson(query); },
+        [this](std::string_view query) { return UnitsJson(query); },
+        [this](std::string_view path, std::string_view query)
+        {
+            if (!Active())
+                return std::pair<int, std::string>{ 503, R"({"error":"mod-farsight is not active"})" };
+            return _combat.Handle(path, query, _combatEnabled.load());
+        } })
     {
         _revision = _HASH;
         _branch = _BRANCH;
@@ -146,6 +154,7 @@ namespace Farsight
         cfg.spellCastEvents = sConfigMgr->GetBoolDefault("Farsight.SpellCastEvents", false);
         cfg.botAccountPrefixes = SplitList(sConfigMgr->GetStringDefault("Farsight.BotAccountPrefixes", "RNDBOT,AHBOT"));
         cfg.testerBotAccountPrefix = Upper(sConfigMgr->GetStringDefault("Farsight.TesterBotAccountPrefix", "RNDBOTTEST"));
+        cfg.combatLog = sConfigMgr->GetBoolDefault("Farsight.CombatLog.Enable", false);
 
         bool const httpChanged = cfg.bindIp != _cfg.bindIp || cfg.port != _cfg.port || cfg.token != _cfg.token
             || cfg.maxClients != _cfg.maxClients;
@@ -154,6 +163,9 @@ namespace Farsight
         _realm = realmID;
         _events.SetCapacity(_cfg.eventBufferSize);
         _spellCastEvents = _cfg.spellCastEvents;
+        _combatEnabled = _cfg.combatLog;
+        if (!_cfg.combatLog)
+            _combat.Clear();
         {
             std::lock_guard<std::mutex> guard(_accountLock);
             _accountFlags.clear();
@@ -302,6 +314,28 @@ namespace Farsight
             return { 400, R"j({"error":"need guid (character low guid), x, y, z; optional sx, sy, sz (start)"})j" };
         job->guid = uint32(g);
         job->hasSrc = PathParam(query, "sx", job->sx) && PathParam(query, "sy", job->sy) && PathParam(query, "sz", job->sz);
+        return QueueJob(job);
+    }
+
+    std::pair<int, std::string> Core::UnitsJson(std::string_view query)
+    {
+        if (!Active())
+            return { 503, R"({"error":"mod-farsight is not active"})" };
+        auto job = std::make_shared<PathJob>();
+        job->units = true;
+        float g = 0, e = 0, r = 50;
+        if (!PathParam(query, "guid", g) || g < 1 || g > 4294967295.0f)
+            return { 400, R"j({"error":"need guid (character low guid); optional entry, radius (yards, max 200)"})j" };
+        job->guid = uint32(g);
+        if (PathParam(query, "entry", e) && e > 0 && e < 16777216.0f)
+            job->entry = uint32(e);
+        PathParam(query, "radius", r);
+        job->radius = std::clamp(r, 1.0f, 200.0f);
+        return QueueJob(job);
+    }
+
+    std::pair<int, std::string> Core::QueueJob(std::shared_ptr<PathJob> const& job)
+    {
         std::future<std::pair<int, std::string>> result = job->done.get_future();
         {
             std::lock_guard<std::mutex> guard(_pathLock);
@@ -337,6 +371,11 @@ namespace Farsight
                 job->done.set_value({ 404, R"({"error":"character not online"})" });
                 continue;
             }
+            if (job->units)
+            {
+                RunUnitsJob(*job, player);
+                continue;
+            }
             PathGenerator path(player);
             bool const ok = job->hasSrc
                 ? path.CalculatePath(job->sx, job->sy, job->sz, job->x, job->y, job->z, false)
@@ -369,6 +408,57 @@ namespace Farsight
             w.EndObject();
             job->done.set_value({ 200, std::move(out) });
         }
+    }
+
+    // World thread: creatures around the character, nearest first (at most 100). Read-only.
+    void Core::RunUnitsJob(PathJob& job, Player* player)
+    {
+        std::list<Creature*> found;
+        if (job.entry)
+            player->GetCreatureListWithEntryInGrid(found, job.entry, job.radius);
+        else
+        {
+            std::list<Unit*> units;
+            Skyfire::AnyUnitInObjectRangeCheck check(player, job.radius);
+            Skyfire::UnitListSearcher<Skyfire::AnyUnitInObjectRangeCheck> searcher(player, units, check);
+            player->VisitNearbyObject(job.radius, searcher);
+            for (Unit* u : units)
+                if (Creature* c = u->ToCreature())
+                    found.push_back(c);
+        }
+        std::vector<std::pair<float, Creature*>> list;
+        for (Creature* c : found)
+            if (c->IsInWorld() && c->InSamePhase(player))
+                list.emplace_back(player->GetDistance(c), c);
+        std::sort(list.begin(), list.end(), [](auto const& a, auto const& b) { return a.first < b.first; });
+        if (list.size() > 100)
+            list.resize(100);
+        std::string out;
+        out.reserve(256 + list.size() * 200);
+        JsonWriter w(out);
+        w.BeginObject();
+        w.Key("map").Value(player->GetMapId());
+        w.Key("instance").Value(player->GetInstanceId());
+        w.Key("units").BeginArray();
+        for (auto const& [dist, c] : list)
+        {
+            w.BeginObject();
+            w.Key("guid").Value(uint64(c->GetGUID()));
+            w.Key("entry").Value(c->GetEntry());
+            w.Key("spawn").Value(c->GetDBTableGUIDLow());
+            w.Key("name").Value(c->GetName());
+            w.Key("pos").BeginArray().Value(double(c->GetPositionX()), 2).Value(double(c->GetPositionY()), 2)
+                .Value(double(c->GetPositionZ()), 2).EndArray();
+            w.Key("dist").Value(double(dist), 1);
+            w.Key("alive").Value(c->IsAlive());
+            w.Key("hp_pct").Value(double(c->GetHealthPct()), 1);
+            w.Key("in_combat").Value(c->IsInCombat());
+            w.Key("boss").Value(c->IsDungeonBoss() || c->isWorldBoss());
+            w.EndObject();
+        }
+        w.EndArray();
+        w.EndObject();
+        job.done.set_value({ 200, std::move(out) });
     }
 
     void Core::Update(uint32 diff)

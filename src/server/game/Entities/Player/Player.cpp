@@ -5396,6 +5396,18 @@ void Player::DeleteFromDB(uint64 playerguid, uint32 accountId, bool updateRealmC
             stmt->setUInt32(0, guid);
             trans->Append(stmt);
 
+            // per-character tables the statements above don't cover (rows were left behind, and a
+            // later .pdump load with the same guid failed on them)
+            static char const* const leftoverTables[] =
+            {
+                "character_currency", "character_cuf_profiles", "character_stats",
+                "character_queststatus_weekly", "character_queststatus_monthly", "character_queststatus_seasonal",
+                "character_research_digsites", "character_research_history", "character_research_projects",
+                "character_battleground_random", "lfg_data"
+            };
+            for (char const* table : leftoverTables)
+                trans->PAppend("DELETE FROM %s WHERE guid = %u", table, guid);
+
             stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_PLAYER_BGDATA);
             stmt->setUInt32(0, guid);
             trans->Append(stmt);

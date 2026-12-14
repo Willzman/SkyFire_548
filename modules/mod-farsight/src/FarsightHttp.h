@@ -27,6 +27,10 @@ namespace Farsight
             std::function<std::string(uint64_t since, size_t limit)> events; // GET /v1/events
             // GET /v1/path: status code and body. Answered by the world thread (the io thread waits).
             std::function<std::pair<int, std::string>(std::string_view query)> path;
+            // GET /v1/units: live creatures near a character. Answered by the world thread.
+            std::function<std::pair<int, std::string>(std::string_view query)> units;
+            // GET /v1/combat, /v1/combat/start, /v1/combat/stop (combat log capture for tests).
+            std::function<std::pair<int, std::string>(std::string_view path, std::string_view query)> combat;
         };
 
         explicit HttpServer(Callbacks callbacks);

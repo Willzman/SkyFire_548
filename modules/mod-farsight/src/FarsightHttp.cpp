@@ -492,9 +492,21 @@ namespace Farsight
         if (path == "/v1/stream")
             return MakeResponse(req, http::status::upgrade_required, R"({"error":"use a WebSocket"})");
 
+        if ((path == "/v1/combat" || path == "/v1/combat/start" || path == "/v1/combat/stop") && callbacks.combat)
+        {
+            auto [status, body] = callbacks.combat(path, query);
+            return MakeResponse(req, http::status(status), body);
+        }
+
         if (path == "/v1/path" && callbacks.path)
         {
             auto [status, body] = callbacks.path(query);
+            return MakeResponse(req, http::status(status), body);
+        }
+
+        if (path == "/v1/units" && callbacks.units)
+        {
+            auto [status, body] = callbacks.units(query);
             return MakeResponse(req, http::status(status), body);
         }
 

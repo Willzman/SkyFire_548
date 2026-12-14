@@ -21,6 +21,7 @@
 #define MOD_FARSIGHT_H
 
 #include "Define.h"
+#include "FarsightCombat.h"
 #include "FarsightEvents.h"
 #include "FarsightHttp.h"
 #include "FarsightJson.h"
@@ -58,6 +59,7 @@ namespace Farsight
         bool spellCastEvents = false;
         std::vector<std::string> botAccountPrefixes;
         std::string testerBotAccountPrefix;
+        bool combatLog = false;
     };
 
     struct AccountFlags
@@ -86,6 +88,11 @@ namespace Farsight
 
         // GET /v1/path (io thread): a navmesh path for an online character, computed by the world thread.
         std::pair<int, std::string> PathJson(std::string_view query);
+        // GET /v1/units (io thread): live creatures near an online character (their in-map guids, which in
+        // instances differ from the DB spawn guid), from the world thread. Same queue as /v1/path.
+        std::pair<int, std::string> UnitsJson(std::string_view query);
+
+        CombatLog& Combat() { return _combat; }
 
         // Adds one event: {"v":1,"kind":"event","seq":..,"t":..,"realm":..,"type":..,<fields>}.
         template<class Fields>
@@ -122,12 +129,17 @@ namespace Farsight
         struct PathJob
         {
             uint32 guid = 0;
+            bool units = false;          // GET /v1/units: creatures around the character instead of a path
+            uint32 entry = 0;
+            float radius = 0;
             bool hasSrc = false;
             float sx = 0, sy = 0, sz = 0, x = 0, y = 0, z = 0;
             std::promise<std::pair<int, std::string>> done;
         };
         std::mutex _pathLock;
         std::deque<std::shared_ptr<PathJob>> _pathJobs;
+        void RunUnitsJob(PathJob& job, Player* player);
+        std::pair<int, std::string> QueueJob(std::shared_ptr<PathJob> const& job);
         void EvaluateBudget();
         void ApplyLevel();
         void Disable(std::string reason);
@@ -144,6 +156,8 @@ namespace Farsight
         std::atomic<uint64> _hookNs{ 0 };
 
         EventBuffer _events;
+        CombatLog _combat;
+        std::atomic<bool> _combatEnabled{ false };
         HttpServer _http;
 
         // World thread only.
