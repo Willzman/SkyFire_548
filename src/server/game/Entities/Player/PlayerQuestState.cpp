@@ -661,6 +661,55 @@ void Player::IncompleteQuest(uint32 quest_id)
     }
 }
 
+// spell_area auras that start or end with this quest (phases, invisibility detection): cast the ones that
+// now fit, remove the ones that no longer do. An aura that one row casts is never removed by another row
+// of the same spell (back-to-back ranges), as TrinityCore's Player::SendQuestUpdate does.
+static void UpdateQuestSpellAreas(Player* player, uint32 quest_id)
+{
+    SpellAreaForQuestMapBounds startBounds = sSpellMgr->GetSpellAreaForQuestMapBounds(quest_id);
+    SpellAreaForQuestMapBounds endBounds = sSpellMgr->GetSpellAreaForQuestEndMapBounds(quest_id);
+    if (startBounds.first == startBounds.second && endBounds.first == endBounds.second)
+        return;
+
+    uint32 zone = 0, area = 0;
+    player->GetZoneAndAreaId(zone, area);
+
+    std::set<uint32> toCast, toRemove;
+    for (SpellAreaForQuestMapBounds const& bounds : { startBounds, endBounds })
+        for (SpellAreaForQuestMap::const_iterator itr = bounds.first; itr != bounds.second; ++itr)
+        {
+            if (itr->second->IsFitToRequirements(player, zone, area))
+            {
+                if (itr->second->autocast)
+                    toCast.insert(itr->second->spellId);
+            }
+            else
+                toRemove.insert(itr->second->spellId);
+        }
+
+    for (uint32 spellId : toCast)
+    {
+        toRemove.erase(spellId);
+        if (!player->HasAura(spellId))
+            player->CastSpell(player, spellId, true);
+    }
+
+    for (uint32 spellId : toRemove)
+    {
+        // another row of the same spell for this zone or area (or all areas) may still give it
+        bool keep = false;
+        for (uint32 id : { zone, area, uint32(0) })
+        {
+            SpellAreaForAreaMapBounds areaBounds = sSpellMgr->GetSpellAreaForAreaMapBounds(id);
+            for (SpellAreaForAreaMap::const_iterator itr = areaBounds.first; itr != areaBounds.second && !keep; ++itr)
+                if (itr->second->spellId == spellId && itr->second->IsFitToRequirements(player, zone, area))
+                    keep = true;
+        }
+        if (!keep)
+            player->RemoveAurasDueToSpell(spellId);
+    }
+}
+
 void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, bool announce)
 {
     //this THING should be here to protect code from quest, which cast on player far teleport as a reward
@@ -822,6 +871,8 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, 
     RemoveActiveQuest(quest_id);
     m_RewardedQuests.insert(quest_id);
     m_RewardedQuestsSave[quest_id] = true;
+    // phases and other spell_area auras that start or end with this quest being rewarded
+    UpdateQuestSpellAreas(this, quest_id);
     // StoreNewItem, mail reward, etc. save data directly to the database
     // to prevent exploitable data desynchronisation we save the quest status to the database too
     // (to prevent rewarding this quest another time while rewards were already given out)
@@ -1449,29 +1500,7 @@ void Player::SetQuestStatus(uint32 quest_id, QuestStatus status)
         m_QuestStatusSave[quest_id] = true;
     }
 
-    uint32 zone = 0, area = 0;
-
-    SpellAreaForQuestMapBounds saBounds = sSpellMgr->GetSpellAreaForQuestMapBounds(quest_id);
-    if (saBounds.first != saBounds.second)
-    {
-        GetZoneAndAreaId(zone, area);
-
-        for (SpellAreaForAreaMap::const_iterator itr = saBounds.first; itr != saBounds.second; ++itr)
-            if (itr->second->autocast && itr->second->IsFitToRequirements(this, zone, area))
-                if (!HasAura(itr->second->spellId))
-                    CastSpell(this, itr->second->spellId, true);
-    }
-
-    saBounds = sSpellMgr->GetSpellAreaForQuestEndMapBounds(quest_id);
-    if (saBounds.first != saBounds.second)
-    {
-        if (!zone || !area)
-            GetZoneAndAreaId(zone, area);
-
-        for (SpellAreaForAreaMap::const_iterator itr = saBounds.first; itr != saBounds.second; ++itr)
-            if (!itr->second->IsFitToRequirements(this, zone, area))
-                RemoveAurasDueToSpell(itr->second->spellId);
-    }
+    UpdateQuestSpellAreas(this, quest_id);
 
     UpdateForQuestWorldObjects();
     UpdatePhasing();
@@ -1508,6 +1537,7 @@ void Player::RemoveRewardedQuest(uint32 quest_id)
     {
         m_RewardedQuests.erase(rewItr);
         m_RewardedQuestsSave[quest_id] = false;
+        UpdateQuestSpellAreas(this, quest_id);
     }
 }
 
