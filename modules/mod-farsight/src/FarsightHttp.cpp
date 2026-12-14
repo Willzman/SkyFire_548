@@ -504,6 +504,12 @@ namespace Farsight
             return MakeResponse(req, http::status(status), body);
         }
 
+        if (path == "/v1/units" && callbacks.units)
+        {
+            auto [status, body] = callbacks.units(query);
+            return MakeResponse(req, http::status(status), body);
+        }
+
         return MakeResponse(req, http::status::not_found, R"({"error":"not found"})");
     }
 
