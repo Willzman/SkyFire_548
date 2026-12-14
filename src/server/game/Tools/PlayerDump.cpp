@@ -11,7 +11,7 @@
 #include "UpdateFields.h"
 #include "World.h"
 
-#define DUMP_TABLE_COUNT 30
+#define DUMP_TABLE_COUNT 38
 
 namespace CharacterDumpFields = Skyfire::PlayerDump::CharacterFields;
 namespace PetDumpFields = Skyfire::PlayerDump::PetFields;
@@ -43,6 +43,13 @@ static DumpTable dumpTables[DUMP_TABLE_COUNT] =
     { "character_pet_declinedname",       DTT_PET_DECLINEDNAME },
     { "character_queststatus",            DTT_CHAR_TABLE },
     { "character_queststatus_rewarded",   DTT_CHAR_TABLE },
+    { "character_queststatus_objective",  DTT_CHAR_TABLE },
+    { "character_queststatus_daily",      DTT_CHAR_TABLE },
+    { "character_queststatus_weekly",     DTT_CHAR_TABLE },
+    { "character_queststatus_monthly",    DTT_CHAR_TABLE },
+    { "character_queststatus_seasonal",   DTT_CHAR_TABLE },
+    { "character_research_history",       DTT_CHAR_TABLE },
+    { "character_research_projects",      DTT_CHAR_TABLE },
     { "character_reputation",             DTT_CHAR_TABLE },
     { "character_skills",                 DTT_CHAR_TABLE },
     { "character_spell",                  DTT_CHAR_TABLE },
@@ -50,6 +57,7 @@ static DumpTable dumpTables[DUMP_TABLE_COUNT] =
     { "character_spell_cooldown",         DTT_CHAR_TABLE },
     { "character_talent",                 DTT_CHAR_TABLE },
     { "item_instance",                    DTT_ITEM       },
+    { "item_instance_transmog",           DTT_ITEM_TRANSMOG },
     { "mail",                             DTT_MAIL       },
     { "mail_items",                       DTT_MAIL_ITEM  },
     { "pet_aura",                         DTT_PET_TABLE  },
@@ -267,6 +275,7 @@ bool PlayerDumpWriter::DumpTable(std::string& dump, uint32 guid, char const* tab
     {
         case DTT_ITEM:      fieldname = "guid";      guids = &items; break;
         case DTT_ITEM_GIFT: fieldname = "item_guid"; guids = &items; break;
+        case DTT_ITEM_TRANSMOG: fieldname = "itemGuid"; guids = &items; break;
         case DTT_PET:       fieldname = "owner";                     break;
         case DTT_PET_DECLINEDNAME:
                             fieldname = "owner";                     break;
@@ -398,7 +407,7 @@ void fixNULLfields(std::string& line)
 DumpReturn PlayerDumpReader::LoadDump(std::string const& file, uint32 account, std::string name, uint32 guid)
 {
     uint32 charcount = AccountMgr::GetCharactersCount(account);
-    if (charcount >= 10)
+    if (charcount >= sWorld->getIntConfig(WorldIntConfigs::CONFIG_CHARACTERS_PER_REALM))
         return DUMP_TOO_MANY_CHARS;
 
     FILE* fin = fopen(file.c_str(), "r");
@@ -618,6 +627,12 @@ DumpReturn PlayerDumpReader::LoadDump(std::string const& file, uint32 account, s
                     ROLLBACK(DUMP_FILE_BROKEN);
                 if (!changeGuid(line, 2, items, sObjectMgr->_hiItemGuid))
                     ROLLBACK(DUMP_FILE_BROKEN);             // character_gifts.item_guid update
+                break;
+            }
+            case DTT_ITEM_TRANSMOG:
+            {
+                if (!changeGuid(line, 1, items, sObjectMgr->_hiItemGuid))
+                    ROLLBACK(DUMP_FILE_BROKEN);             // item_instance_transmog.itemGuid update
                 break;
             }
             case DTT_PET:
