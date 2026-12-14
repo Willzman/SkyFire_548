@@ -26,6 +26,18 @@ The character must also be in the world, alive and out of combat.
 Who may start a remote session, and on which realm, is decided by Farsight's backend (real players on
 their own accounts on Stable; test player accounts on Development).
 
+## Test commands (Development only)
+
+`.fstest power [all|<name>] [amount]` and `.fstest combo [count]` set the power and combo points of the
+character that types them, so Farsight's spell audit can test spells that need energy, rage, focus,
+runic power, chi, holy power or combo points (`.cheat power` only skips taking the cost; `Spell::CheckPower`
+still wants the resource). Power names: mana, rage, focus, energy, runicpower, soulshards, eclipse,
+holypower, chi, shadoworbs, embers, demonicfury, arcanecharges; no amount means the maximum (raw values:
+rage and runic power count tenths). Combo points go on the selected creature.
+
+They work only with `FarsightRemote.TestCommands.Enable = 1` (Development; leave it off on Stable), only for
+characters on the accounts in `FarsightRemote.TestCommands.Accounts`, and only on the character itself.
+
 ## Core changes
 
 - `ScriptMgr`: `ServerScript::OnRemoteAuctioneer` and `OnRemoteMailbox`.

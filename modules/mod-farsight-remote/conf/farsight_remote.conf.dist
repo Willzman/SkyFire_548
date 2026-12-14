@@ -49,3 +49,22 @@ FarsightRemote.AuctioneerHorde = 162041
 #        Default:     "RNDBOT,AHBOT"
 
 FarsightRemote.BotAccountPrefixes = "RNDBOT,AHBOT"
+
+#    FarsightRemote.TestCommands.Enable
+#        Description: Turn on the .fstest command (Development realm only): sets the
+#                     power (energy, rage, focus, runic power, chi, holy power...)
+#                     and combo points of the character that types it, so the spell
+#                     audit can test spells that need a resource. It works only for
+#                     characters on the accounts in FarsightRemote.TestCommands.Accounts,
+#                     and only on the character itself. Leave it off on Stable.
+#        Default:     0 - (Off)
+#                     1 - (On)
+
+FarsightRemote.TestCommands.Enable = 0
+
+#    FarsightRemote.TestCommands.Accounts
+#        Description: Farsight's own test accounts (comma separated) whose
+#                     characters may use .fstest.
+#        Default:     "FARSIGHT,FARSIGHT2,FARSIGHT3"
+
+FarsightRemote.TestCommands.Accounts = "FARSIGHT,FARSIGHT2,FARSIGHT3"
