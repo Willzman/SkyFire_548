@@ -36,6 +36,7 @@ enum DumpTableType
     //    -> item_text
 
     DTT_ITEM_GIFT,      // <- item guids                    // character_gifts
+    DTT_ITEM_TRANSMOG,  // <- item guids                    // item_instance_transmog
 
     DTT_PET,            //    -> pet guids collection       // character_pet
     DTT_PET_DECLINEDNAME, // <- pet guids                   // character_pet_declinedname
