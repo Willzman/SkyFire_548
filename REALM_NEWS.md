@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-16
+
+- Gilneas: Lorna Crowley's camp at Stormglen is there again, so Liberation Day, Push Them Out and The Battle for Gilneas City can be taken and handed in.
+
 ## 2026-12-14
 
 - Training dummies keep your damage-over-time effects and bleeds until they run out, instead of dropping them after the first tick (or at once).
