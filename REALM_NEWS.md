@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-14
+
+- Training dummies keep your damage-over-time effects and bleeds until they run out, instead of dropping them after the first tick (or at once).
+
 ## 2026-12-13
 
 - Stable realm: the Farsight website has a new Remote page. Sign in with your own account to use the Auction House, take your mail, chat in guild chat and answer calendar invites without being in game. Your character stays where it is.

@@ -1636,8 +1636,25 @@ public:
             despawnTimer = 15000;
         }
 
+        // Auras players put on the dummy (DoTs, debuffs). While one is there the dummy doesn't evade: evading
+        // removes every aura, which dropped DoTs after their first tick, or as they landed (a bleed with no
+        // direct hit leaves the rooted dummy with no victim, and UpdateVictim evades at once).
+        bool HasPlayerAuras() const
+        {
+            for (Unit::AuraApplicationMap::value_type const& app : me->GetAppliedAuras())
+                if (IS_PLAYER_GUID(app.second->GetBase()->GetCasterGUID()))
+                    return true;
+            return false;
+        }
+
         void EnterEvadeMode() OVERRIDE
         {
+            if (HasPlayerAuras())
+            {
+                resetTimer = 5000;
+                return;
+            }
+
             if (!_EnterEvadeMode())
                 return;
 
