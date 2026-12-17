@@ -1076,8 +1076,16 @@ bool SpellInfo::IsBreakingStealth() const
 
 bool SpellInfo::IsRangedWeaponSpell() const
 {
-    return (SpellFamilyName == SPELLFAMILY_HUNTER && !(SpellFamilyFlags[1] & 0x10000000)) // for 53352, cannot find better way
-        || (EquippedItemSubClassMask & ITEM_SUBCLASS_MASK_WEAPON_RANGED);
+    if (SpellFamilyName == SPELLFAMILY_HUNTER && !(SpellFamilyFlags[1] & 0x10000000)) // for 53352, cannot find better way
+        return true;
+
+    // -1 means the spell needs no weapon (no SpellEquippedItems row): every bit is set, so it would match the
+    // ranged mask, and attack power spells such as Crackling Jade Lightning, Icy Touch or Exorcism would use
+    // ranged attack power (0 for most classes). Only ranged-class spells count then (as LoA does).
+    if (EquippedItemSubClassMask == -1)
+        return DmgClass == SPELL_DAMAGE_CLASS_RANGED;
+
+    return (EquippedItemSubClassMask & ITEM_SUBCLASS_MASK_WEAPON_RANGED) != 0;
 }
 
 bool SpellInfo::IsAutoRepeatRangedSpell() const

@@ -12,6 +12,7 @@ merged: what players will notice, not how it was done.
 - Draenei: Gift of the Naaru heals for 20% of the caster's health over 15 seconds again, as its tooltip says (it healed about half).
 - Class passives and forms with many parts now work in full: Protection paladins' Judgment costs 40% less, Frost Presence shortens stuns and fears, Holy Insight's healing bonus and Demonology Metamorphosis's demon abilities apply.
 - Warlocks: Hellfire and Demonology's Immolation Aura now burn the enemies around you, not only yourself.
+- Monks, paladins and death knights: spells that grow with attack power now use all of it. Crackling Jade Lightning, Chi Wave, Zen Sphere, Healing Sphere, Icy Touch, Death Coil, Howling Blast, Exorcism, Consecration and others hit or heal much harder (they used the ranged attack power, which is half or nothing for these classes).
 - Gilneas: Lorna Crowley's camp at Stormglen is there again, so Liberation Day, Push Them Out and The Battle for Gilneas City can be taken and handed in.
 
 ## 2026-12-14
