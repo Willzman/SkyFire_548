@@ -1787,35 +1787,13 @@ class spell_gen_gift_of_naaru : public SpellScriptLoader
         {
             PrepareAuraScript(spell_gen_gift_of_naaru_AuraScript);
 
-            void CalculateAmount(AuraEffect const* aurEff, int32& amount, bool& /*canBeRecalculated*/)
+            // 5.4.8: "Heals the target for 20% of the caster's total health over 15 sec": each tick heals
+            // the effect's base points (4) as a percent of the caster's maximum health, as in LoA. The
+            // 3.3.5 formula (1.885 x spell power or 1.1 x attack power, over the ticks) healed about half.
+            void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& /*canBeRecalculated*/)
             {
-                if (!GetCaster())
-                    return;
-
-                float heal = 0.0f;
-                switch (GetSpellInfo()->SpellFamilyName)
-                {
-                    case SPELLFAMILY_MAGE:
-                    case SPELLFAMILY_WARLOCK:
-                    case SPELLFAMILY_PRIEST:
-                        heal = 1.885f * float(GetCaster()->SpellBaseDamageBonusDone(GetSpellInfo()->GetSchoolMask()));
-                        break;
-                    case SPELLFAMILY_PALADIN:
-                    case SPELLFAMILY_SHAMAN:
-                        heal = std::max(1.885f * float(GetCaster()->SpellBaseDamageBonusDone(GetSpellInfo()->GetSchoolMask())), 1.1f * float(GetCaster()->GetTotalAttackPowerValue(WeaponAttackType::BASE_ATTACK)));
-                        break;
-                    case SPELLFAMILY_WARRIOR:
-                    case SPELLFAMILY_HUNTER:
-                    case SPELLFAMILY_DEATHKNIGHT:
-                        heal = 1.1f * float(std::max(GetCaster()->GetTotalAttackPowerValue(WeaponAttackType::BASE_ATTACK), GetCaster()->GetTotalAttackPowerValue(WeaponAttackType::RANGED_ATTACK)));
-                        break;
-                    case SPELLFAMILY_GENERIC:
-                    default:
-                        break;
-                }
-
-                int32 healTick = floor(heal / aurEff->GetTotalTicks());
-                amount += int32(std::max(healTick, 0));
+                if (Unit* caster = GetCaster())
+                    amount = int32(CalculatePct(caster->GetMaxHealth(), GetSpellInfo()->Effects[EFFECT_0].BasePoints));
             }
 
             void Register() OVERRIDE

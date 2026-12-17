@@ -9,6 +9,7 @@ merged: what players will notice, not how it was done.
 ## 2026-12-16
 
 - Haste now gives damage-over-time and heal-over-time spells their extra tick once you have enough of it, instead of making them end early.
+- Draenei: Gift of the Naaru heals for 20% of the caster's health over 15 seconds again, as its tooltip says (it healed about half).
 - Gilneas: Lorna Crowley's camp at Stormglen is there again, so Liberation Day, Push Them Out and The Battle for Gilneas City can be taken and handed in.
 
 ## 2026-12-14
