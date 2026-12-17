@@ -28,7 +28,10 @@ enum UnexpectedResults
 
     // Creatures
     NPC_GHARZUL                     = 15958,
-    NPC_ANGERSHADE                  = 15656
+    NPC_ANGERSHADE                  = 15656,
+
+    // Factions
+    FACTION_EVENT                   = 232       // hostile to the summons (21), friendly to players
 };
 
 class npc_apprentice_mirveda : public CreatureScript
@@ -42,9 +45,11 @@ public:
         {
             CAST_AI(npc_apprentice_mirveda::npc_apprentice_mirvedaAI, creature->AI())->Summon = true;
             CAST_AI(npc_apprentice_mirveda::npc_apprentice_mirvedaAI, creature->AI())->PlayerGUID = player->GetGUID();
-            // she is immune to NPCs outside the event (unit_flags 0x200): the summons must be able to attack her
-            // (TrinityCore 3.3.5 SmartAI 1540201/1540202 removes the flag on accept and adds it back after)
+            // outside the event she is immune to NPCs (unit_flags 0x200) and her faction (1604) is not hostile to
+            // the summons' (21): during it the summons must be able to attack her (TrinityCore 3.3.5 SmartAI
+            // 1540201/1540202: faction 232 and no immunity on accept, both put back after)
             creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
+            creature->setFaction(FACTION_EVENT);
         }
         return true;
     }
@@ -58,18 +63,29 @@ public:
     {
         npc_apprentice_mirvedaAI(Creature* creature) : ScriptedAI(creature), Summons(me) { }
 
-        uint32 KillCount;
-        uint64 PlayerGUID;
-        bool Summon;
+        uint32 KillCount = 0;
+        uint64 PlayerGUID = 0;
+        bool Summon = false;
+        uint32 EventTimer = 0;
         SummonList Summons;
 
+        // Reset() also runs on every evade (between two attackers, or after the last one dies): the event runs on
+        // until its three attackers are dead, she dies, or the failsafe timer ends it
         void Reset() OVERRIDE
+        {
+            if (!PlayerGUID)
+                EndEvent();
+        }
+
+        void EndEvent()
         {
             KillCount = 0;
             PlayerGUID = 0;
-            Summons.DespawnAll();
             Summon = false;
+            EventTimer = 0;
+            Summons.DespawnAll();
             me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
+            me->RestoreFaction();
         }
 
         void EnterCombat(Unit* /*who*/)OVERRIDE { }
@@ -83,7 +99,16 @@ public:
         void SummonedCreatureDespawn(Creature* summoned) OVERRIDE
         {
             Summons.Despawn(summoned);
-            ++KillCount;
+        }
+
+        void SummonedCreatureDies(Creature* /*summoned*/, Unit* /*killer*/) OVERRIDE
+        {
+            if (!PlayerGUID || ++KillCount < 3)
+                return;
+
+            if (Player* player = ObjectAccessor::GetPlayer(*me, PlayerGUID))
+                player->CompleteQuest(QUEST_UNEXPECTED_RESULT);
+            EndEvent();     // the corpses still despawn on their own (TEMPSUMMON_CORPSE_DESPAWN)
         }
 
         void JustDied(Unit* /*killer*/) OVERRIDE
@@ -91,27 +116,30 @@ public:
             if (PlayerGUID)
                 if (Player* player = ObjectAccessor::GetPlayer(*me, PlayerGUID))
                     player->FailQuest(QUEST_UNEXPECTED_RESULT);
+            EndEvent();
         }
 
-        void UpdateAI(uint32 /*diff*/) OVERRIDE
+        void UpdateAI(uint32 diff) OVERRIDE
         {
-            if (KillCount >= 3 && PlayerGUID)
-            {
-                if (Player* player = ObjectAccessor::GetPlayer(*me, PlayerGUID))
-                    player->CompleteQuest(QUEST_UNEXPECTED_RESULT);
-                // the event is over: immune to NPCs again, ready for the next player
-                KillCount = 0;
-                PlayerGUID = 0;
-                me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
-            }
-
             if (Summon)
             {
                 me->SummonCreature(NPC_GHARZUL, 8745, -7134.32f, 35.22f, 0, TempSummonType::TEMPSUMMON_CORPSE_DESPAWN, 4000);
                 me->SummonCreature(NPC_ANGERSHADE, 8745, -7134.32f, 35.22f, 0, TempSummonType::TEMPSUMMON_CORPSE_DESPAWN, 4000);
                 me->SummonCreature(NPC_ANGERSHADE, 8745, -7134.32f, 35.22f, 0, TempSummonType::TEMPSUMMON_CORPSE_DESPAWN, 4000);
                 Summon = false;
+                EventTimer = 3 * MINUTE * IN_MILLISECONDS;   // as TrinityCore's 180 s summons
             }
+
+            if (EventTimer)
+            {
+                if (EventTimer <= diff)
+                    EndEvent();     // nobody finished it: ready for the next player (the quest stays incomplete)
+                else
+                    EventTimer -= diff;
+            }
+
+            if (UpdateVictim())
+                DoMeleeAttackIfReady();
         }
     };
 };
