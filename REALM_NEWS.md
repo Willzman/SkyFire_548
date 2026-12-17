@@ -11,6 +11,7 @@ merged: what players will notice, not how it was done.
 - Training dummies keep your damage-over-time effects and bleeds until they run out, instead of dropping them after the first tick (or at once).
 - Death Knights: Darion Mograine and the rest of Acherus and the Ebon Hold no longer disappear after Victory At Death's Breach!, so the starting quest chain can be finished. The Scarlet Enclave now changes as the story moves on.
 - Gilneas: Prince Liam Greymane in Duskhaven and Lord Godfrey at Greymane Manor now show up, and the next quest's NPC no longer vanishes when you hand in a quest, so the whole Worgen story can be played through.
+- Handing in a quest now changes the world around you on the spot (new NPCs and phases appear, old ones go), instead of only after you leave the area.
 
 ## 2026-12-13
 
