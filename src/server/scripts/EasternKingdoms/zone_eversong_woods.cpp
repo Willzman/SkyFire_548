@@ -42,6 +42,9 @@ public:
         {
             CAST_AI(npc_apprentice_mirveda::npc_apprentice_mirvedaAI, creature->AI())->Summon = true;
             CAST_AI(npc_apprentice_mirveda::npc_apprentice_mirvedaAI, creature->AI())->PlayerGUID = player->GetGUID();
+            // she is immune to NPCs outside the event (unit_flags 0x200): the summons must be able to attack her
+            // (TrinityCore 3.3.5 SmartAI 1540201/1540202 removes the flag on accept and adds it back after)
+            creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
         }
         return true;
     }
@@ -66,6 +69,7 @@ public:
             PlayerGUID = 0;
             Summons.DespawnAll();
             Summon = false;
+            me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
         }
 
         void EnterCombat(Unit* /*who*/)OVERRIDE { }
@@ -92,8 +96,14 @@ public:
         void UpdateAI(uint32 /*diff*/) OVERRIDE
         {
             if (KillCount >= 3 && PlayerGUID)
+            {
                 if (Player* player = ObjectAccessor::GetPlayer(*me, PlayerGUID))
                     player->CompleteQuest(QUEST_UNEXPECTED_RESULT);
+                // the event is over: immune to NPCs again, ready for the next player
+                KillCount = 0;
+                PlayerGUID = 0;
+                me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
+            }
 
             if (Summon)
             {
