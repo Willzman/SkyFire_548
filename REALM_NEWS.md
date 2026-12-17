@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-17
+
+- Death knights: The Lich King now waits in Acherus to give An End To All Things..., and Prince Valanar gives Behind Scarlet Lines, so the starting chain goes on to the end.
+
 ## 2026-12-16
 
 - Haste now gives damage-over-time and heal-over-time spells their extra tick once you have enough of it, instead of making them end early.
