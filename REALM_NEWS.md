@@ -9,6 +9,7 @@ merged: what players will notice, not how it was done.
 ## 2026-12-14
 
 - Training dummies keep your damage-over-time effects and bleeds until they run out, instead of dropping them after the first tick (or at once).
+- Death Knights: Darion Mograine and the rest of Acherus and the Ebon Hold no longer disappear after Victory At Death's Breach!, so the starting quest chain can be finished. The Scarlet Enclave now changes as the story moves on.
 
 ## 2026-12-13
 
