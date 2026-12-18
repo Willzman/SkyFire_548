@@ -1429,6 +1429,7 @@ public:
 
     void GiveXP(uint32 xp, Unit* victim, float group_rate = 1.0f);
     void GiveLevel(uint8 level);
+    void LearnPlateMailIfDue();
 
     void InitStatsForLevel(bool reapplyMods = false);
     // Drops spells of the class's other specializations
