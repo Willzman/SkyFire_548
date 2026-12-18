@@ -6,6 +6,11 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-18
+
+- Dual wielding: 692 one-hand axes, maces, swords, daggers and fist weapons that could only go in one hand now fit either hand, as their tooltip says.
+- Glyph of Black Ice is listed with the Hunter glyphs in the Auction House, not the Monk ones.
+
 ## 2026-12-17
 
 - Wandering Isle: Zhao-Ren now shows up at the Temple of Five Dawns during Battle for the Skies, so he can be shot down and the quest finished.
