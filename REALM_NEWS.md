@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-17
 
+- Death knights: Orithos the Sky Darkener at Death's Breach no longer wanders off into the nearby battle, so Tonight We Dine in Havenshire can be taken and handed in.
 - Death knights: during Where Kings Walk, King Varian and the rest of Stormwind no longer vanish, so the quest can be handed in.
 - Eversong Woods: in Unexpected Results, the Angershades now attack Apprentice Mirveda along with Gharsul, so defending her completes the quest.
 - Death knights: The Lich King now waits in Acherus to give An End To All Things..., and Prince Valanar gives Behind Scarlet Lines, so the starting chain goes on to the end.
