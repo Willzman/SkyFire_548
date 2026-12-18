@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-18
 
+- Swiftmend, Conflagrate, Judgment, Hammer of Wrath, Denounce, Censure and a few other class spells now gain the right amount from spell power (Swiftmend, Conflagrate and Judgment got none before).
 - NPC greetings and battle cries (Edna Mullby and Marda Weller in Stormwind, the Dreadmaul and Mo'grosh ogres, Griftah, Karaaz and others) now say your name, class or race instead of a raw "$c".
 - Warriors and paladins whose level was raised while offline now get Plate Mail when they log in.
 - Dual wielding: 692 one-hand axes, maces, swords, daggers and fist weapons that could only go in one hand now fit either hand, as their tooltip says.
