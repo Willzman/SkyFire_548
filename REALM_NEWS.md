@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-18
 
+- Warriors and paladins whose level was raised while offline now get Plate Mail when they log in.
 - Dual wielding: 692 one-hand axes, maces, swords, daggers and fist weapons that could only go in one hand now fit either hand, as their tooltip says.
 - Glyph of Black Ice is listed with the Hunter glyphs in the Auction House, not the Monk ones.
 
