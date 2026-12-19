@@ -1526,8 +1526,10 @@ public:
             if (!hunter)
                 return;
 
-            float weaponDamage = hunter->GetWeaponDamageRange(WeaponAttackType::RANGED_ATTACK, WeaponDamageRange::MAXDAMAGE);
-            SetEffectValue(GetSpellInfo()->Effects[effIndex].CalcValue(hunter) + int32(weaponDamage * 0.5f));
+            // 5.4.8 client (Kill Command 34026's tooltip): 1.5 * (83381 m1 + 0.938 * the hunter's ranged attack power).
+            // The pet's damage auras (Master of Beasts mastery, ...) apply afterwards like any pet spell.
+            float rangedAttackPower = hunter->GetTotalAttackPowerValue(WeaponAttackType::RANGED_ATTACK);
+            SetEffectValue(int32(1.5f * (GetSpellInfo()->Effects[effIndex].CalcValue(hunter) + 0.938f * rangedAttackPower)));
         }
 
         void HandleOnHit()
