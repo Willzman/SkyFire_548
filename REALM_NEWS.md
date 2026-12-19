@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-19
+
+- Hunters: Kill Command now hits as hard as its tooltip says (it scales with your ranged attack power). Paladins: Sacred Shield's absorb now matches its tooltip (it grows with your healing power, and the Holy version absorbs more).
+
 ## 2026-12-18
 
 - Swiftmend, Conflagrate, Judgment, Hammer of Wrath, Denounce, Censure and a few other class spells now gain the right amount from spell power (Swiftmend, Conflagrate and Judgment got none before). Swiftmend also heals for its own amount again and no longer uses up your Rejuvenation or Regrowth.
