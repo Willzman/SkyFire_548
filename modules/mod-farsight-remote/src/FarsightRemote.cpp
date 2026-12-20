@@ -464,7 +464,7 @@ namespace
                 }
                 player->UpdateGroundPositionZ(x, y, z);
                 TempSummon* d = player->SummonCreature(46647, x, y, z, player->GetAngle(x, y) + float(M_PI),
-                                                       TEMPSUMMON_TIMED_DESPAWN, 180000);
+                                                       TempSummonType::TEMPSUMMON_TIMED_DESPAWN, 180000);
                 if (!d)
                     continue;
                 if (kind == "friend")
