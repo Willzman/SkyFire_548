@@ -468,7 +468,13 @@ namespace
                 if (!d)
                     continue;
                 if (kind == "friend")
+                {
+                    // the player's faction, and PvP rules as a player's pet has: a player may only assist a
+                    // creature under PvP rules or with CREATURE_TYPEFLAGS_PARTY_MEMBER/AID_PLAYERS
+                    // (Unit::_IsValidAssistTarget), which the training dummy doesn't have
                     d->setFaction(player->getFaction());
+                    d->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PVP_ATTACKABLE);
+                }
                 d->SetMaxHealth(1000000);
                 d->SetHealth(uint32(1000000 * pct / 100));
                 out << " " << d->GetGUID();

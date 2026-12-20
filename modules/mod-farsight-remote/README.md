@@ -37,8 +37,9 @@ rage and runic power count tenths); `.fstest power show` only reports them. Comb
 
 `.fstest dummy <enemy|friend> [count 1-5] [health % 1-100]` summons temporary training dummies (entry 46647, gone
 after 3 minutes) in a ring 3 yards around the selected creature (or in front of the character), with 1,000,000
-max health at that percent; `friend` puts them on the character's faction, so heals can target them. It prints
-their guids. `.fstest health <percent>` sets the selected creature's health (a maximum under 1,000 becomes
+max health at that percent (the dummy's own script may put it back to full when it resets); `friend` puts them
+on the character's faction and under PvP rules, as a player's pet (a player can only heal creatures under PvP
+rules or flagged as party members or player aids), so heals can target them. It prints their guids. `.fstest health <percent>` sets the selected creature's health (a maximum under 1,000 becomes
 1,000,000 first; the training dummies have 2), for "target below 20% health" spells. Farsight's spell audit
 uses both.
 
