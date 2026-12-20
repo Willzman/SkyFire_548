@@ -35,6 +35,13 @@ still wants the resource). Power names: mana, rage, focus, energy, runicpower, s
 holypower, chi, shadoworbs, embers, demonicfury, arcanecharges; no amount means the maximum (raw values:
 rage and runic power count tenths); `.fstest power show` only reports them. Combo points go on the selected creature.
 
+`.fstest dummy <enemy|friend> [count 1-5] [health % 1-100]` summons temporary training dummies (entry 46647, gone
+after 3 minutes) in a ring 3 yards around the selected creature (or in front of the character), with 1,000,000
+max health at that percent; `friend` puts them on the character's faction, so heals can target them. It prints
+their guids. `.fstest health <percent>` sets the selected creature's health (a maximum under 1,000 becomes
+1,000,000 first; the training dummies have 2), for "target below 20% health" spells. Farsight's spell audit
+uses both.
+
 They work only with `FarsightRemote.TestCommands.Enable = 1` (Development; leave it off on Stable), only for
 characters on the accounts in `FarsightRemote.TestCommands.Accounts`, and only on the character itself.
 
