@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-20
+
+- Fixed a server freeze that could hit when the Darkmoon Deathmatch ended while someone was in Borean Tundra. A few Northrend and Shattrath NPCs no longer react to unrelated world events.
+
 ## 2026-12-19
 
 - Hunters: Kill Command now hits as hard as its tooltip says (it scales with your ranged attack power). Paladins: Sacred Shield's absorb now matches its tooltip (it grows with your healing power, and the Holy version absorbs more).
