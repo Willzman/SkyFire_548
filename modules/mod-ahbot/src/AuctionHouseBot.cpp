@@ -2585,42 +2585,27 @@ void AuctionHouseBot::CleanupBotMail()
 
     // Dummy listing characters should not keep auction mail. Keep expired-item
     // returns only when ReturnExpiredAuctionItemsToBot is enabled (subject field 3 = AUCTION_EXPIRED).
-    QueryResult mailResult;
-    if (ReturnExpiredAuctionItemsToBot)
-        mailResult = CharacterDatabase.PQuery(
-            "SELECT id FROM mail WHERE receiver IN (%s) AND NOT (messageType = 2 AND SUBSTRING_INDEX(SUBSTRING_INDEX(subject, ':', 3), ':', -1) = '3')",
-            AHCharactersGUIDsForQuery.c_str());
-    else
-        mailResult = CharacterDatabase.PQuery(
-            "SELECT id FROM mail WHERE receiver IN (%s)",
-            AHCharactersGUIDsForQuery.c_str());
+    //
+    // Delete with joins instead of building "IN (<every mail id>)" lists: those went
+    // through PQuery's fixed MAX_QUERY_LEN buffer, so a large backlog (57k expired
+    // auctions at once) truncated the query, MySQL rejected it and the server aborted
+    // on every start (#829). These statements stay the same size however much mail
+    // there is. They run in order inside one transaction: items, attachments, mail.
+    std::string const keepExpired = ReturnExpiredAuctionItemsToBot
+        ? " AND NOT (m.messageType = 2 AND SUBSTRING_INDEX(SUBSTRING_INDEX(m.subject, ':', 3), ':', -1) = '3')"
+        : "";
 
-    if (mailResult)
+    QueryResult pending = CharacterDatabase.PQuery("SELECT COUNT(*) FROM mail m WHERE m.receiver IN (%s)%s",
+        AHCharactersGUIDsForQuery.c_str(), keepExpired.c_str());
+
+    if (pending && pending->Fetch()[0].GetUInt64() > 0)
     {
-        std::string mailIds;
-        bool first = true;
-        do
-        {
-            if (!first)
-                mailIds += ",";
-            first = false;
-            mailIds += std::to_string(mailResult->Fetch()[0].GetUInt32());
-        } while (mailResult->NextRow());
-
         SQLTransaction trans = CharacterDatabase.BeginTransaction();
-
-        QueryResult mailItems = CharacterDatabase.PQuery(
-            "SELECT item_guid FROM mail_items WHERE mail_id IN (%s)", mailIds.c_str());
-        if (mailItems)
-        {
-            do
-            {
-                Item::DeleteFromDB(trans, mailItems->Fetch()[0].GetUInt32());
-            } while (mailItems->NextRow());
-        }
-
-        trans->PAppend("DELETE FROM mail_items WHERE mail_id IN (%s)", mailIds.c_str());
-        trans->PAppend("DELETE FROM mail WHERE id IN (%s)", mailIds.c_str());
+        trans->PAppend("DELETE ii FROM item_instance ii JOIN mail_items mi ON mi.item_guid = ii.guid JOIN mail m ON m.id = mi.mail_id "
+            "WHERE m.receiver IN (%s)%s", AHCharactersGUIDsForQuery.c_str(), keepExpired.c_str());
+        trans->PAppend("DELETE mi FROM mail_items mi JOIN mail m ON m.id = mi.mail_id WHERE m.receiver IN (%s)%s",
+            AHCharactersGUIDsForQuery.c_str(), keepExpired.c_str());
+        trans->PAppend("DELETE m FROM mail m WHERE m.receiver IN (%s)%s", AHCharactersGUIDsForQuery.c_str(), keepExpired.c_str());
         CharacterDatabase.CommitTransaction(trans);
     }
 
