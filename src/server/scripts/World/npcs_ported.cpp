@@ -517,13 +517,15 @@ class mob_aisa_pre_balon_event : public CreatureScript
 public:
     mob_aisa_pre_balon_event() : CreatureScript("mob_aisa_pre_balon_event") { }
 
-    bool OnQuestAccept(Player* player, Creature* creature, Quest const* quest) override
+    bool OnQuestAccept(Player* /*player*/, Creature* creature, Quest const* quest) override
     {
+        // "Hop in." The player then clicks Shang Xi's Hot Air Balloon (55918, upstream's npc_hot_air_balloon),
+        // which seats them with Ji and Aysa and flies the Shen-zin Su route (npc_hot_air_balloon_vehicle).
+        // LoA casts 95247 here instead (its spell script summons the balloon), but we have no such script:
+        // the aura alone put the player in phase 399 with no balloon and hid the quest ender (#795).
         if (quest->GetQuestId() == 29791)
             sCreatureTextMgr->SendChat(creature, 1);
 
-        creature->CastSpell(player, 95247, true);
-        player->CastSpell(player, 95247, true);
         return true;
     }
 
