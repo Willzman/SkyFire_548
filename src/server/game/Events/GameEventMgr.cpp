@@ -1702,20 +1702,36 @@ void GameEventMgr::RunSmartAIScripts(uint16 event_id, bool activate)
 {
     //! Iterate over every supported source type (creature and gameobject)
     //! Not entirely sure how this will affect units in non-loaded grids.
+    //! Only copy the GUIDs while holding the object store locks: the AI hooks
+    //! can look objects up through ObjectAccessor, which takes the same
+    //! (non-recursive) lock and would deadlock the world thread.
+    std::vector<uint64> creatureGuids;
     {
         SF_SHARED_GUARD readGuard(*HashMapHolder<Creature>::GetLock());
         HashMapHolder<Creature>::MapType const& m = ObjectAccessor::GetCreatures();
+        creatureGuids.reserve(m.size());
         for (HashMapHolder<Creature>::MapType::const_iterator iter = m.begin(); iter != m.end(); ++iter)
             if (iter->second->IsInWorld())
-                iter->second->AI()->sOnGameEvent(activate, event_id);
+                creatureGuids.push_back(iter->first);
     }
+    for (uint64 guid : creatureGuids)
+        if (Creature* creature = HashMapHolder<Creature>::Find(guid))
+            if (creature->IsInWorld() && creature->AI())
+                creature->AI()->sOnGameEvent(activate, event_id);
+
+    std::vector<uint64> gameObjectGuids;
     {
         SF_SHARED_GUARD readGuard(*HashMapHolder<GameObject>::GetLock());
         HashMapHolder<GameObject>::MapType const& m = ObjectAccessor::GetGameObjects();
+        gameObjectGuids.reserve(m.size());
         for (HashMapHolder<GameObject>::MapType::const_iterator iter = m.begin(); iter != m.end(); ++iter)
             if (iter->second->IsInWorld())
-                iter->second->AI()->OnGameEvent(activate, event_id);
+                gameObjectGuids.push_back(iter->first);
     }
+    for (uint64 guid : gameObjectGuids)
+        if (GameObject* go = HashMapHolder<GameObject>::Find(guid))
+            if (go->IsInWorld() && go->AI())
+                go->AI()->OnGameEvent(activate, event_id);
 }
 
 uint16 GameEventMgr::GetEventIdForQuest(Quest const* quest) const

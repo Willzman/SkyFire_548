@@ -3405,11 +3405,22 @@ void Player::GiveLevel(uint8 level)
             learnSpell(*iter, true);
     }
 
-    if (getLevel() >= 40)
-        if (HasSpell(119811) && !HasSpell(750)) // Warior/Paladin/DK Mail Armor
-            learnSpell(750, true); // Plate Armor
+    LearnPlateMailIfDue();
 
     sScriptMgr->OnPlayerLevelChanged(this, oldLevel);
+}
+
+void Player::LearnPlateMailIfDue()
+{
+    // Warriors, paladins and death knights (they know Mail, 119811) get Plate Mail (750) at level 40. Also checked at
+    // login: a level set outside GiveLevel (.character level on an offline character) never got it (#642)
+    if (getLevel() < 40 || !HasSpell(119811) || HasSpell(750))
+        return;
+
+    if (!IsInWorld())                                   // loading: sent with the initial spells
+        addSpell(750, true, true, true, false);
+    else
+        learnSpell(750, true);
 }
 
 void Player::LearnSpecialization(uint32 specializationId)
@@ -13372,6 +13383,7 @@ bool Player::LoadFromDB(uint32 guid, SQLQueryHolder* holder)
     // after spell and quest load
     InitTalentForLevel();
     learnDefaultSpells();
+    LearnPlateMailIfDue();
     RemoveSpecializationSpells();
     UpdateGrimoireOfServiceSpells();
 

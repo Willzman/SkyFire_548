@@ -681,7 +681,7 @@ protected:
         uint64 timeDelay;
         SpellMissInfo missCondition : 8;
         SpellMissInfo reflectResult : 8;
-        uint8  effectMask : 8;
+        uint32 effectMask;
         bool   processed : 1;
         bool   alive : 1;
         bool   crit : 1;
@@ -689,14 +689,14 @@ protected:
         int32  damage;
     };
     std::list<TargetInfo> m_UniqueTargetInfo;
-    uint8 m_channelTargetEffectMask;                        // Mask req. alive targets
+    uint32 m_channelTargetEffectMask;                        // Mask req. alive targets
 
     // Gameobjects and corpses share non-unit hit packet and delay records.
     struct GOTargetInfo
     {
         uint64 targetGUID;
         uint64 timeDelay;
-        uint8  effectMask : 8;
+        uint32 effectMask;
         bool   processed : 1;
     };
     std::list<GOTargetInfo> m_UniqueGOTargetInfo;
@@ -704,7 +704,7 @@ protected:
     struct ItemTargetInfo
     {
         Item* item;
-        uint8 effectMask;
+        uint32 effectMask;
     };
     std::list<ItemTargetInfo> m_UniqueItemInfo;
 
@@ -783,7 +783,7 @@ protected:
     SpellInfo const* m_triggeredByAuraSpell;
 
     bool m_skipCheck;
-    uint8 m_auraScaleMask;
+    uint32 m_auraScaleMask;
     PathGenerator m_preGeneratedPath;
 
     typedef std::map<uint32, SpellLogHelper> LogHelperMap;

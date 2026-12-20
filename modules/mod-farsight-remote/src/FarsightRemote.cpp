@@ -19,6 +19,7 @@
 */
 
 #include "AccountMgr.h"
+#include "Chat.h"
 #include "Config.h"
 #include "Creature.h"
 #include "HMAC.h"
@@ -49,12 +50,27 @@ namespace
         uint32 allianceAuctioneer = 0;
         uint32 hordeAuctioneer = 0;
         std::vector<std::string> botPrefixes;
+        bool testCommands = false;                       // .fstest (Development only)
+        std::vector<std::string> testAccounts;
     };
 
     std::string Upper(std::string s)
     {
         std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return char(std::toupper(c)); });
         return s;
+    }
+
+    std::vector<std::string> UpperList(std::string const& list)
+    {
+        std::vector<std::string> out;
+        std::stringstream ss(list);
+        for (std::string item; std::getline(ss, item, ',');)
+        {
+            item.erase(std::remove_if(item.begin(), item.end(), [](unsigned char c) { return std::isspace(c); }), item.end());
+            if (!item.empty())
+                out.push_back(Upper(item));
+        }
+        return out;
     }
 
     std::string ResolveConfigPath()
@@ -85,13 +101,10 @@ namespace
             cfg.allowedAddress = sConfigMgr->GetStringDefault("FarsightRemote.AllowedAddress", "127.0.0.1");
             cfg.allianceAuctioneer = uint32(sConfigMgr->GetIntDefault("FarsightRemote.AuctioneerAlliance", 31018));
             cfg.hordeAuctioneer = uint32(sConfigMgr->GetIntDefault("FarsightRemote.AuctioneerHorde", 162041));
-            std::stringstream ss(sConfigMgr->GetStringDefault("FarsightRemote.BotAccountPrefixes", "RNDBOT,AHBOT"));
-            for (std::string item; std::getline(ss, item, ',');)
-            {
-                item.erase(std::remove_if(item.begin(), item.end(), [](unsigned char c) { return std::isspace(c); }), item.end());
-                if (!item.empty())
-                    cfg.botPrefixes.push_back(Upper(item));
-            }
+            cfg.botPrefixes = UpperList(sConfigMgr->GetStringDefault("FarsightRemote.BotAccountPrefixes", "RNDBOT,AHBOT"));
+            cfg.testCommands = sConfigMgr->GetBoolDefault("FarsightRemote.TestCommands.Enable", false);
+            cfg.testAccounts = UpperList(sConfigMgr->GetStringDefault("FarsightRemote.TestCommands.Accounts",
+                "FARSIGHT,FARSIGHT2,FARSIGHT3"));
 
             if (cfg.enable)
             {
@@ -118,8 +131,31 @@ namespace
             _cfg = cfg;
             if (!cfg.enable)
                 _flagged.clear();
-            SF_LOG_INFO("modules", "[mod-farsight-remote] %s (auctioneers: Alliance %u, Horde %u).",
-                cfg.enable ? "On" : "Off", cfg.allianceAuctioneer, cfg.hordeAuctioneer);
+            SF_LOG_INFO("modules", "[mod-farsight-remote] %s (auctioneers: Alliance %u, Horde %u); test commands %s.",
+                cfg.enable ? "On" : "Off", cfg.allianceAuctioneer, cfg.hordeAuctioneer, cfg.testCommands ? "on" : "off");
+        }
+
+        // The player typing a .fstest command, if it may use one: test commands on, and the player's own
+        // account is one of Farsight's test accounts. Otherwise nullptr, with the reason sent to the handler.
+        Player* TestPlayer(ChatHandler* handler)
+        {
+            RemoteConfig cfg;
+            {
+                std::lock_guard<std::mutex> lock(_mutex);
+                cfg = _cfg;
+            }
+            WorldSession* session = handler->GetSession();
+            Player* player = session ? session->GetPlayer() : nullptr;
+            std::string account;
+            if (!cfg.testCommands)
+                handler->SendSysMessage("fstest: test commands are off on this realm (FarsightRemote.TestCommands.Enable).");
+            else if (!player || !AccountMgr::GetName(session->GetAccountId(), account)
+                || std::find(cfg.testAccounts.begin(), cfg.testAccounts.end(), Upper(account)) == cfg.testAccounts.end())
+                handler->SendSysMessage("fstest: only Farsight's test characters may use this, on themselves.");
+            else
+                return player;
+            handler->SetSentErrorMessage(true);
+            return nullptr;
         }
 
         // CMSG_AUTH_SESSION, read in the same order as WorldSocket::HandleAuthSession.
@@ -271,8 +307,121 @@ namespace
     };
 }
 
+namespace
+{
+    struct PowerName { char const* name; Powers power; };
+    PowerName const PowerNames[] =
+    {
+        { "mana", POWER_MANA }, { "rage", POWER_RAGE }, { "focus", POWER_FOCUS }, { "energy", POWER_ENERGY },
+        { "runicpower", POWER_RUNIC_POWER }, { "soulshards", POWER_SOUL_SHARDS }, { "eclipse", POWER_ECLIPSE },
+        { "holypower", POWER_HOLY_POWER }, { "chi", POWER_CHI }, { "shadoworbs", POWER_SHADOW_ORBS },
+        { "embers", POWER_BURNING_EMBERS }, { "demonicfury", POWER_DEMONIC_FURY }, { "arcanecharges", POWER_ARCANE_CHARGES },
+    };
+
+    // Development-only helpers for Farsight's test characters (the spell audit): .cheat power skips taking
+    // a spell's cost, but Spell::CheckPower still wants the resource there, and finishers want combo points.
+    class FarsightTestCommandScript : public CommandScript
+    {
+    public:
+        FarsightTestCommandScript() : CommandScript("mod_farsight_test_commands") { }
+
+        std::vector<ChatCommand> GetCommands() const override
+        {
+            static std::vector<ChatCommand> fstest =
+            {
+                { "power", rbac::RBAC_PERM_COMMAND_GM, false, &HandlePower, "", },
+                { "combo", rbac::RBAC_PERM_COMMAND_GM, false, &HandleCombo, "", },
+            };
+            static std::vector<ChatCommand> table =
+            {
+                { "fstest", rbac::RBAC_PERM_COMMAND_GM, false, nullptr, "", fstest },
+            };
+            return table;
+        }
+
+        // .fstest power [all|<name>] [amount]: the character's power set to amount (raw value: rage and
+        // runic power count tenths), or to its maximum when no amount is given. "all" (the default) fills
+        // every power the character has. .fstest power show reports them without changing anything.
+        static bool HandlePower(ChatHandler* handler, char const* args)
+        {
+            Player* player = RemoteState::Instance().TestPlayer(handler);
+            if (!player)
+                return false;
+            std::stringstream ss(args ? args : "");
+            std::string which = "all";
+            ss >> which;
+            which = Upper(which);
+            bool const show = which == "SHOW";               // report only: the spell audit reads a spell's cost
+            if (show)
+                which = "ALL";
+            int32 amount = -1;
+            if (!(ss >> amount))
+                amount = -1;
+
+            std::ostringstream out;
+            out << "fstest power:";
+            bool any = false;
+            for (PowerName const& p : PowerNames)
+            {
+                if (which != "ALL" && Upper(p.name) != which)
+                    continue;
+                if (player->GetPowerIndex(p.power) == MAX_POWERS)
+                {
+                    if (which != "ALL")
+                    {
+                        handler->PSendSysMessage("fstest: %s has no %s.", player->GetName().c_str(), p.name);
+                        handler->SetSentErrorMessage(true);
+                        return false;
+                    }
+                    continue;
+                }
+                int32 max = player->GetMaxPower(p.power);
+                int32 value = amount < 0 ? max : std::min(amount, max);
+                if ((p.power == POWER_ECLIPSE && amount < 0) || show)
+                    value = player->GetPower(p.power);           // eclipse runs -100..100: leave it unless asked
+                if (!show)
+                    player->SetPower(p.power, value);
+                out << " " << p.name << "=" << player->GetPower(p.power) << "/" << max;
+                any = true;
+            }
+            if (!any)
+            {
+                handler->PSendSysMessage("fstest: unknown power '%s' (all, mana, rage, focus, energy, runicpower, "
+                    "soulshards, eclipse, holypower, chi, shadoworbs, embers, demonicfury, arcanecharges).", which.c_str());
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
+            handler->SendSysMessage(out.str().c_str());
+            return true;
+        }
+
+        // .fstest combo [count]: count (default 5) combo points on the selected creature.
+        static bool HandleCombo(ChatHandler* handler, char const* args)
+        {
+            Player* player = RemoteState::Instance().TestPlayer(handler);
+            if (!player)
+                return false;
+            int32 count = (args && *args) ? atoi(args) : 5;
+            Unit* target = player->GetSelectedUnit();
+            if (!target || target == player || count < 0 || count > 5)
+            {
+                handler->SendSysMessage("fstest: select a creature first; count 0-5.");
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
+            if (player->GetComboTarget() == target->GetGUID())
+                player->AddComboPoints(target, int8(count - player->GetComboPoints()));
+            else if (count)
+                player->AddComboPoints(target, int8(count));
+            handler->PSendSysMessage("fstest combo: %u on %s.", uint32(player->GetComboPoints()), target->GetName().c_str());
+            return true;
+        }
+    };
+}
+
 void AddSC_mod_farsight_remote()
 {
     new FarsightRemoteWorldScript();
     new FarsightRemoteServerScript();
+    new FarsightTestCommandScript();
 }

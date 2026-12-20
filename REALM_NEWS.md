@@ -6,6 +6,50 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-20
+
+- The auction house bot's returned mail is cleared safely now, however much piles up. A big pile of expired auctions used to crash the realm on every start.
+- Fixed a server freeze that could hit when the Darkmoon Deathmatch ended while someone was in Borean Tundra. A few Northrend and Shattrath NPCs no longer react to unrelated world events.
+
+## 2026-12-19
+
+- The Jade Forest: "Attention" can be completed. Instructor Xann calls out "Left!" or "Right!" and marks those training bags; hit a marked bag.
+- Azuremyst Isle: healing a Draenei Youngling with Gift of the Naaru lets you take "A Hearty Thanks!" from it again.
+- The Wandering Isle: after accepting Aysa's balloon quest, Shang Xi's Hot Air Balloon takes you around Shen-zin Su again, and the quest can be handed in.
+- Hunters: Kill Command now hits as hard as its tooltip says (it scales with your ranged attack power). Paladins: Sacred Shield's absorb now matches its tooltip (it grows with your healing power, and the Holy version absorbs more).
+
+## 2026-12-18
+
+- Swiftmend, Conflagrate, Judgment, Hammer of Wrath, Denounce, Censure and a few other class spells now gain the right amount from spell power (Swiftmend, Conflagrate and Judgment got none before). Swiftmend also heals for its own amount again and no longer uses up your Rejuvenation or Regrowth.
+- NPC greetings and battle cries (Edna Mullby and Marda Weller in Stormwind, the Dreadmaul and Mo'grosh ogres, Griftah, Karaaz and others) now say your name, class or race instead of a raw "$c".
+- Warriors and paladins whose level was raised while offline now get Plate Mail when they log in.
+- Dual wielding: 692 one-hand axes, maces, swords, daggers and fist weapons that could only go in one hand now fit either hand, as their tooltip says.
+- Glyph of Black Ice is listed with the Hunter glyphs in the Auction House, not the Monk ones.
+
+## 2026-12-17
+
+- Wandering Isle: Zhao-Ren now shows up at the Temple of Five Dawns during Battle for the Skies, so he can be shot down and the quest finished.
+- Death knights: Orithos the Sky Darkener at Death's Breach no longer wanders off into the nearby battle, so Tonight We Dine in Havenshire can be taken and handed in.
+- Death knights: during Where Kings Walk, King Varian and the rest of Stormwind no longer vanish, so the quest can be handed in.
+- Eversong Woods: in Unexpected Results, the Angershades now attack Apprentice Mirveda along with Gharsul, so defending her completes the quest.
+- Death knights: The Lich King now waits in Acherus to give An End To All Things..., and Prince Valanar gives Behind Scarlet Lines, so the starting chain goes on to the end.
+
+## 2026-12-16
+
+- Haste now gives damage-over-time and heal-over-time spells their extra tick once you have enough of it, instead of making them end early.
+- Draenei: Gift of the Naaru heals for 20% of the caster's health over 15 seconds again, as its tooltip says (it healed about half).
+- Class passives and forms with many parts now work in full: Protection paladins' Judgment costs 40% less, Frost Presence shortens stuns and fears, Holy Insight's healing bonus and Demonology Metamorphosis's demon abilities apply.
+- Warlocks: Hellfire and Demonology's Immolation Aura now burn the enemies around you, not only yourself.
+- Monks, paladins and death knights: spells that grow with attack power now use all of it. Crackling Jade Lightning, Chi Wave, Zen Sphere, Healing Sphere, Icy Touch, Death Coil, Howling Blast, Exorcism, Consecration and others hit or heal much harder (they used the ranged attack power, which is half or nothing for these classes).
+- Gilneas: Lorna Crowley's camp at Stormglen is there again, so Liberation Day, Push Them Out and The Battle for Gilneas City can be taken and handed in.
+
+## 2026-12-14
+
+- Training dummies keep your damage-over-time effects and bleeds until they run out, instead of dropping them after the first tick (or at once).
+- Death Knights: Darion Mograine and the rest of Acherus and the Ebon Hold no longer disappear after Victory At Death's Breach!, so the starting quest chain can be finished. The Scarlet Enclave now changes as the story moves on.
+- Gilneas: Prince Liam Greymane in Duskhaven and Lord Godfrey at Greymane Manor now show up, and the next quest's NPC no longer vanishes when you hand in a quest, so the whole Worgen story can be played through.
+- Handing in a quest now changes the world around you on the spot (new NPCs and phases appear, old ones go), instead of only after you leave the area.
+
 ## 2026-12-13
 
 - Stable realm: the Farsight website has a new Remote page. Sign in with your own account to use the Auction House, take your mail, chat in guild chat and answer calendar invites without being in game. Your character stays where it is.

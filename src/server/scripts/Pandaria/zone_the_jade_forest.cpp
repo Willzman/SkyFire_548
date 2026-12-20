@@ -4484,8 +4484,186 @@ class spell_reverse_cast_ride_seat_1 : public SpellScript
     }
 };
 
+/*######
+## Quest 29624 "Attention" (Instructor Xann, Tian Monastery training arena)
+## Xann calls out "Left!" or "Right!" while a player near her has the quest; the bags on that side of their
+## row get the client's Left/Right Bag Aura, and a hit on a marked bag counts as a destroyed Training Bag.
+## No reference core has this event, so its timing and texts are our own (the quest text gives the calls).
+######*/
+
+enum XannAttention
+{
+    QUEST_PERFECTION                = 29623,
+    QUEST_ATTENTION                 = 29624,
+    NPC_TRAINING_BAG                = 55183,
+    SPELL_PERFECTION_SPELL_BAR      = 102646,
+    SPELL_LEFT_BAG_AURA             = 103080,
+    SPELL_RIGHT_BAG_AURA            = 103082,
+    SAY_XANN_FORMATION              = 0,
+    SAY_XANN_LEFT                   = 1,
+    SAY_XANN_RIGHT                  = 2,
+};
+
+// 1 if the bag hangs left of its row's middle, -1 if right, 0 for the middle bag. "Left" is as seen by a
+// player standing in front of the row (the bags face their students), so along the bag's orientation - pi/2.
+static int32 GetTrainingBagSide(Creature* bag, std::list<Creature*> const& bags)
+{
+    float o = bag->GetHomePosition().GetOrientation();
+    float cx = 0.0f, cy = 0.0f;
+    uint32 count = 0;
+    for (Creature* other : bags)
+    {
+        float diff = std::fabs(Position::NormalizeOrientation(other->GetHomePosition().GetOrientation() - o));
+        if ((diff < 0.1f || diff > 2 * float(M_PI) - 0.1f) && bag->GetHomePosition().GetExactDist2d(&other->GetHomePosition()) < 15.0f)
+        {
+            cx += other->GetHomePosition().GetPositionX();
+            cy += other->GetHomePosition().GetPositionY();
+            ++count;
+        }
+    }
+    if (count < 2)
+        return 0;
+
+    float offset = (bag->GetHomePosition().GetPositionX() - cx / count) * std::cos(o - float(M_PI) / 2)
+                 + (bag->GetHomePosition().GetPositionY() - cy / count) * std::sin(o - float(M_PI) / 2);
+    return offset > 1.0f ? 1 : (offset < -1.0f ? -1 : 0);
+}
+
+class npc_instructor_xann : public CreatureScript
+{
+public:
+    npc_instructor_xann() : CreatureScript("npc_instructor_xann") { }
+
+    bool OnQuestAccept(Player* player, Creature* creature, Quest const* quest) OVERRIDE
+    {
+        // was SmartAI: say the formation line and give the Perfection power bar
+        if (quest->GetQuestId() == QUEST_PERFECTION)
+        {
+            creature->AI()->Talk(SAY_XANN_FORMATION);
+            creature->CastSpell(player, SPELL_PERFECTION_SPELL_BAR, false);
+        }
+        return false;
+    }
+
+    struct npc_instructor_xannAI : public ScriptedAI
+    {
+        npc_instructor_xannAI(Creature* creature) : ScriptedAI(creature) { }
+
+        uint32 callTimer = 3000;
+        bool marked = false;
+
+        void UpdateAI(uint32 diff) OVERRIDE
+        {
+            if (callTimer > diff)
+            {
+                callTimer -= diff;
+                return;
+            }
+            callTimer = 7000;
+
+            bool anyone = false;
+            std::list<Player*> players;
+            me->GetPlayerListInGrid(players, 120.0f);
+            for (Player* player : players)
+                if (player->GetQuestStatus(QUEST_ATTENTION) == QUEST_STATUS_INCOMPLETE)
+                    anyone = true;
+
+            if (!anyone && !marked)
+                return;
+
+            std::list<Creature*> bags;
+            me->GetCreatureListWithEntryInGrid(bags, NPC_TRAINING_BAG, 150.0f);
+            for (Creature* bag : bags)
+            {
+                bag->RemoveAurasDueToSpell(SPELL_LEFT_BAG_AURA);
+                bag->RemoveAurasDueToSpell(SPELL_RIGHT_BAG_AURA);
+            }
+            marked = false;
+            if (!anyone)
+                return;
+
+            bool left = urand(0, 1) == 0;
+            Talk(left ? SAY_XANN_LEFT : SAY_XANN_RIGHT);
+            for (Creature* bag : bags)
+                if (bag->IsAlive() && GetTrainingBagSide(bag, bags) == (left ? 1 : -1))
+                    bag->CastSpell(bag, left ? SPELL_LEFT_BAG_AURA : SPELL_RIGHT_BAG_AURA, true);
+            marked = true;
+        }
+    };
+
+    CreatureAI* GetAI(Creature* creature) const OVERRIDE
+    {
+        return new npc_instructor_xannAI(creature);
+    }
+};
+
+// Training Bag (55183): a training dummy (never dies, stays rooted) that gives the "Attention" credit when hit
+// while Xann has marked it. The mark is then cleared, so each credit needs a new call.
+class npc_xann_training_bag : public CreatureScript
+{
+public:
+    npc_xann_training_bag() : CreatureScript("npc_xann_training_bag") { }
+
+    struct npc_xann_training_bagAI : public ScriptedAI
+    {
+        npc_xann_training_bagAI(Creature* creature) : ScriptedAI(creature)
+        {
+            SetCombatMovement(false);
+        }
+
+        uint32 resetTimer = 5000;
+
+        void Reset() OVERRIDE
+        {
+            me->SetFacingTo(me->GetHomePosition().GetOrientation());
+            me->AddUnitState(UNIT_STATE_ROOT);
+            me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_STUNNED);
+            me->SetFullHealth();
+            resetTimer = 5000;
+        }
+
+        void DamageTaken(Unit* doneBy, uint32& damage) OVERRIDE
+        {
+            resetTimer = 5000;
+            if (damage >= me->GetHealth())
+                damage = me->GetHealth() > 1 ? me->GetHealth() - 1 : 0;
+
+            Player* player = doneBy ? doneBy->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
+            if (!player || player->GetQuestStatus(QUEST_ATTENTION) != QUEST_STATUS_INCOMPLETE)
+                return;
+            if (!me->HasAura(SPELL_LEFT_BAG_AURA) && !me->HasAura(SPELL_RIGHT_BAG_AURA))
+                return;
+
+            me->RemoveAurasDueToSpell(SPELL_LEFT_BAG_AURA);
+            me->RemoveAurasDueToSpell(SPELL_RIGHT_BAG_AURA);
+            player->KilledMonsterCredit(NPC_TRAINING_BAG);
+        }
+
+        void UpdateAI(uint32 diff) OVERRIDE
+        {
+            if (!me->HasUnitState(UNIT_STATE_ROOT))
+                me->AddUnitState(UNIT_STATE_ROOT);
+
+            if (!UpdateVictim())
+                return;
+
+            if (resetTimer <= diff)
+                EnterEvadeMode();
+            else
+                resetTimer -= diff;
+        }
+    };
+
+    CreatureAI* GetAI(Creature* creature) const OVERRIDE
+    {
+        return new npc_xann_training_bagAI(creature);
+    }
+};
+
 void AddSC_jade_forest()
 {
+    new npc_instructor_xann();
+    new npc_xann_training_bag();
     // Rare mobs
     new npc_kor_nas_nightsavage();
     new npc_mister_ferocious();

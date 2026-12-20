@@ -2436,8 +2436,17 @@ uint16 Map::GetAreaFlag(float x, float y, float z, bool* isOutdoors, TerrainSwap
         areaflag = atEntry->m_AreaBit;
     else
     {
-        if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y, GetTerrainMapId(x, y, swaps)))
+        uint32 const terrainMapId = GetTerrainMapId(x, y, swaps);
+        if (GridMap* gmap = const_cast<Map*>(this)->GetGrid(x, y, terrainMapId))
+        {
             areaflag = gmap->getArea(x, y);
+            // a terrain swap's tiles can have no area where the map's own tile has one (Gilneas 638 over
+            // Stormglen: no area, so zone 0 and none of Gilneas' phases): take the area from the map's own tile
+            if (terrainMapId != GetId() && !sAreaStore.LookupEntry(areaflag))
+                if (GridMap* own = const_cast<Map*>(this)->GetGrid(x, y))
+                    if (sAreaStore.LookupEntry(own->getArea(x, y)))
+                        areaflag = own->getArea(x, y);
+        }
         // this used while not all *.map files generated (instances)
         else
             areaflag = GetAreaFlagByMapId(i_mapEntry->MapID);

@@ -124,6 +124,8 @@ enum PaladinSpells
     SPELL_PALADIN_PVP_HOLY_4P_BONUS              = 131665,
     SPELL_PALADIN_PVP_HOLY_4P_ENERGIZE           = 141462,
     SPELL_PALADIN_SACRED_SHIELD_ABSORB           = 65148,
+    SPELL_PALADIN_SACRED_SHIELD                  = 20925,
+    SPELL_PALADIN_SACRED_SHIELD_HOLY             = 148039,
     SPELL_PALADIN_SANCTIFIED_WRATH               = 114232,
     SPELL_PALADIN_SANCTIFIED_WRATH_TALENT        = 53376,
     SPELL_PALADIN_SHIELD_OF_GLORY                = 138242,
@@ -1030,8 +1032,21 @@ public:
 
         void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& /*canBeRecalculated*/)
         {
-            if (Unit* caster = GetCaster())
-                amount = int32(30 + caster->SpellBaseDamageBonusDone(SPELL_SCHOOL_MASK_HOLY) * 1.17f);
+            Unit* caster = GetCaster();
+            if (!caster)
+                return;
+
+            // 5.4.8 client tooltips: 20925 absorbs ${$m1+0.819*$SPH}, the Holy version 148039 ${$m1+1.17*$SPH}
+            // ($m1 scales with level, $SPH is spell healing power). Use the one the caster has on this target.
+            uint32 sourceId = GetUnitOwner()->HasAura(SPELL_PALADIN_SACRED_SHIELD_HOLY, caster->GetGUID())
+                ? SPELL_PALADIN_SACRED_SHIELD_HOLY : SPELL_PALADIN_SACRED_SHIELD;
+            SpellInfo const* source = sSpellMgr->GetSpellInfo(sourceId);
+            if (!source)
+                return;
+
+            float const coefficient = sourceId == SPELL_PALADIN_SACRED_SHIELD_HOLY ? 1.17f : 0.819f;
+            amount = source->Effects[EFFECT_0].CalcValue(caster)
+                + int32(caster->SpellBaseHealingBonusDone(SPELL_SCHOOL_MASK_HOLY) * coefficient);
         }
 
         void Register() OVERRIDE

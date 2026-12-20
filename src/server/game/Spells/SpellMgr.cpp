@@ -3245,6 +3245,15 @@ void SpellMgr::LoadSpellInfoCorrections()
             case 42730: // Woe Strike
                 spellInfo->Effects[EFFECT_1].TriggerSpell = 42739;
                 break;
+            case 1949:   // Hellfire: effect 0 is a periodic dummy whose trigger spell is Hellfire Effect (5857), the
+                         // damage to nearby enemies (tooltip: $5857s1 every second); nothing handled the dummy, as in LoA
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_PERIODIC_TRIGGER_SPELL;
+                break;
+            case 104025: // Immolation Aura (Metamorphosis): the same periodic dummy with no trigger spell; the tooltip
+                         // deals $5857s1 to nearby enemies every second, as in LoA
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_PERIODIC_TRIGGER_SPELL;
+                spellInfo->Effects[EFFECT_0].TriggerSpell = 5857;
+                break;
             case 59735: // Woe Strike
                 spellInfo->Effects[EFFECT_1].TriggerSpell = 59736;
                 break;
