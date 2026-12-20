@@ -118,7 +118,7 @@ public:
     // Test bots (.playerbots testbot). cls 0 = any class for the role; role -1 =
     // any role the class has. mapId/x/y/z/o is where the character first logs in.
     bool CreateTestBot(bool alliance, uint8 level, uint8 cls, int role, uint32 mapId,
-        float x, float y, float z, float o, std::string* report);
+        float x, float y, float z, float o, std::string* report, uint8 race = 0);
     bool LoginTestBot(std::string const& name, std::string* report);
     bool DeleteTestBot(std::string const& name, std::string* report);
     void ListTestBots(std::vector<std::string>& lines) const;
@@ -139,6 +139,7 @@ public:
     bool UseFlightPaths() const { return _useFlightPaths; }
     uint32 GetTestObjectiveTimeoutMs() const { return _testObjectiveTimeoutMs; }
     uint32 GetTestMaxConcurrent() const { return _testMaxConcurrent; }
+    uint32 GetTestNamedBotWaitMs() const { return _testNamedBotWaitMs; }
     // Random bots exempt from the activity throttle so they keep playing with no real player around.
     bool IsTesterActiveBot(uint64 characterGuid) const { return _testerActive.count(characterGuid) > 0; }
 
@@ -324,6 +325,7 @@ private:
         uint8 level = 0;
         uint8 cls = 0;
         int role = -1;
+        uint8 race = 0;   // 0: rolled for the faction and class
     };
     bool CreateOneCharacter(uint32 accountId, std::vector<PendingBotInit>* pending,
         BotCreateSpec const* spec = nullptr, uint32* guidOut = nullptr);
@@ -432,6 +434,7 @@ private:
     bool _useFlightPaths = true;
     uint32 _testObjectiveTimeoutMs = 5 * 60 * 1000;
     uint32 _testMaxConcurrent = 5;
+    uint32 _testNamedBotWaitMs = 180 * 1000;
     uint32 _testerActiveBots = 10;
     std::unordered_set<uint64> _testerActive;
 

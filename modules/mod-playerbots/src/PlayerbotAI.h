@@ -255,6 +255,18 @@ public:
     // Empty when the quest is for this bot's side: its race may take it and at
     // least one creature that starts it is not hostile to the bot. Else why not.
     std::string QuestSideRefusal(Quest const* quest) const;
+    // `.playerbots test quest <id> <test bot> prep`: rewards every earlier quest of the chain the bot can take
+    // (PrevQuestId, other quests' NextQuestId and NextQuestIdChain, one per exclusive group), sets the level to
+    // the quest's, refreshes the phases and teleports the bot to the starter. World thread. False with *note
+    // when it cannot; else *note says what was done.
+    bool PrepareTestChain(uint32 questId, std::string* note);
+    // A named test bot that is busy: resurrected, taken out of combat, taken out of an instance. Returns what
+    // was done (empty: nothing to do, or only waiting helps: a flight, a teleport). World thread.
+    std::string ReadyForTest();
+    // Non-empty when an objective can only be credited by a core script or spell: its creature has no
+    // spawn a bot can fight (none, or only invisible triggers), no kill credit, SmartAI or summon source, no
+    // spell click, and the quest gives no item to use. 14098's Evacuation Facing Marker (opened doors).
+    static std::string ScriptOnlyCredit(Quest const* quest);
     // Drops a running test without a result.
     void CancelQuestTest();
     // World thread: carries out a teleport TravelToSpawn asked for.
@@ -699,6 +711,11 @@ private:
     // First unfinished objective, described for a result or finding. supported is
     // false when a bot cannot work on it (use an object, cast a spell, explore).
     std::string DescribeOpenObjective(Quest const* quest, bool& supported, uint32& objectId) const;
+    // "Market Homes Evacuated 0/3; ..." for a test result.
+    std::string TestObjectiveCounts(Quest const* quest) const;
+    // Frees bag slots (grey items first, then the cheapest non-quest items) until the quest's reward fits;
+    // the quest's own items stay. Returns how many stacks were destroyed.
+    uint32 MakeRewardRoom(Quest const* quest, uint32 reward);
     // Creature entries worth killing for the bot's open kill and item objectives.
     void CollectQuestKillEntries(std::unordered_set<uint32>& out) const;
     // Nearest place to work on an open objective of the quest.

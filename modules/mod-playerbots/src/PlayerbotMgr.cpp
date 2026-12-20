@@ -226,6 +226,8 @@ void PlayerbotMgr::LoadConfig()
     _testObjectiveTimeoutMs = uint32(std::max(30, sConfigMgr->GetIntDefault("Playerbots.Tester.ObjectiveTimeout", 300)))
         * IN_MILLISECONDS;
     _testMaxConcurrent = uint32(std::max(1, sConfigMgr->GetIntDefault("Playerbots.Tester.MaxConcurrentTests", 5)));
+    _testNamedBotWaitMs = uint32(std::max(10, sConfigMgr->GetIntDefault("Playerbots.Tester.NamedBotWait", 180)))
+        * IN_MILLISECONDS;
 
     _activityEnabled = sConfigMgr->GetBoolDefault("Playerbots.Activity.Enable", true);
     _activityActiveRange = sConfigMgr->GetFloatDefault("Playerbots.Activity.ActiveRange", 0.0f);
@@ -4257,11 +4259,24 @@ bool PlayerbotMgr::CreateOneCharacter(uint32 accountId, std::vector<PendingBotIn
 
     uint8 cls = 0;
     uint8 race = 0;
-    for (int attempt = 0; attempt < 20 && !race; ++attempt)
+    if (spec && spec->race)
     {
-        cls = spec && spec->cls ? spec->cls : PickClassForRole(role);
-        race = PickRaceForClassFaction(cls, alliance);
+        // A chosen race (testbot add ... worgen): a class it can be, the asked one or one for the role.
+        for (int attempt = 0; attempt < 40 && !race; ++attempt)
+        {
+            cls = spec->cls ? spec->cls : PickClassForRole(role);
+            if (sObjectMgr->GetPlayerInfo(spec->race, cls))
+                race = spec->race;
+            else if (spec->cls)
+                break;
+        }
     }
+    else
+        for (int attempt = 0; attempt < 20 && !race; ++attempt)
+        {
+            cls = spec && spec->cls ? spec->cls : PickClassForRole(role);
+            race = PickRaceForClassFaction(cls, alliance);
+        }
 
     if (!race || !cls)
     {
@@ -4369,7 +4384,7 @@ uint32 PlayerbotMgr::RandomPoolCount() const
 }
 
 bool PlayerbotMgr::CreateTestBot(bool alliance, uint8 level, uint8 cls, int role, uint32 mapId,
-    float x, float y, float z, float o, std::string* report)
+    float x, float y, float z, float o, std::string* report, uint8 race)
 {
     auto fail = [report](std::string const& why) -> bool
     {
@@ -4405,12 +4420,14 @@ bool PlayerbotMgr::CreateTestBot(bool alliance, uint8 level, uint8 cls, int role
     spec.level = level;
     spec.cls = cls;
     spec.role = role;
+    spec.race = race;
     std::vector<PendingBotInit> pending;
     uint32 guidLow = 0;
     if (!CreateOneCharacter(accountId, &pending, &spec, &guidLow) || pending.empty())
     {
         AccountMgr::DeleteAccount(accountId);
-        return fail("Could not create the character (no race of that faction for the class?).");
+        return fail(race ? "Could not create the character (that race can't be that class?)."
+            : "Could not create the character (no race of that faction for the class?).");
     }
     CharacterDatabase.Wait();
 

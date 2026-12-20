@@ -717,6 +717,16 @@ Playerbots.Tester.AbandonStalledQuests = 1
 Playerbots.Tester.ObjectiveTimeout = 300
 
 #
+#    Playerbots.Tester.NamedBotWait
+#        Description: Directed tests on a named bot (`.playerbots test quest <id> <bot>`):
+#                     seconds to wait for it to be ready. A dead bot is resurrected and
+#                     one in combat or in an instance is taken out of it at once; a
+#                     flight or teleport is waited for. After this it is SKIPPED.
+#        Default:     180
+
+Playerbots.Tester.NamedBotWait = 180
+
+#
 #    Playerbots.Tester.MaxConcurrentTests
 #        Description: Directed tests running at the same time, one bot each.
 #        Default:     5

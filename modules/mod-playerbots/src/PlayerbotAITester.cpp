@@ -38,6 +38,7 @@
 #include "World.h"
 #include "WorldSession.h"
 #include "CellImpl.h"
+#include <functional>
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 
@@ -1772,6 +1773,9 @@ void PlayerbotAI::FinishQuestTest(BotTestOutcome outcome, std::string const& mes
     result.message = message;
     result.seconds = getMSTimeDiff(_test.startedMs, getMSTime()) / IN_MILLISECONDS;
     result.requester = _test.requester;
+    // Where it ended and how far the objectives got (a hand-in failure after 50/50 is not a broken quest).
+    result.step = GetTestStepName();
+    result.objectives = TestObjectiveCounts(sObjectMgr->GetQuestTemplate(_test.questId));
 
     CancelQuestTest();
     sBotTestMgr->Report(result);
@@ -1818,6 +1822,7 @@ bool PlayerbotAI::BeginTestStep(TestStep step, std::string& failure)
         {
             // Handed in from the quest log, with the player as the quest giver.
             uint32 const reward = BestRewardItem(quest);
+            MakeRewardRoom(quest, reward);
             if (_bot->CanRewardQuest(quest, reward, false))
             {
                 _bot->RewardQuest(quest, reward, _bot, true);
@@ -2084,6 +2089,8 @@ bool PlayerbotAI::UpdateQuestTest(uint32 elapsed)
         return true;
     }
 
+    // Full bags fail the hand-in after every objective is done (13560 with 50/50): make room first.
+    MakeRewardRoom(quest, BestRewardItem(quest));
     if (!TurnInQuest(quest, giver))
     {
         std::string reason = "the quest stayed in the log";
@@ -2100,4 +2107,300 @@ bool PlayerbotAI::UpdateQuestTest(uint32 elapsed)
 
     FinishQuestTest(BotTestOutcome::Pass, std::string());
     return true;
+}
+
+// ---------------------------------------------------------------------------
+// Test setup and reporting (mod-tester-playerbots#4)
+// ---------------------------------------------------------------------------
+
+std::string PlayerbotAI::ScriptOnlyCredit(Quest const* quest)
+{
+    if (!quest || !sBotSpawnIndex->IsLoaded())
+        return std::string();
+    // An item the quest gives (or needs as a source) may be what credits it: the bot uses quest items.
+    if (quest->GetSrcItemId())
+        return std::string();
+    for (uint8 i = 0; i < QUEST_SOURCE_ITEM_IDS_COUNT; ++i)
+        if (quest->RequiredSourceItemId[i])
+            return std::string();
+    if (!sBotSpawnIndex->GetQuestSpellClickers(quest->GetQuestId()).empty())
+        return std::string();
+
+    for (QuestObjective const* objective : quest->m_questObjectives)
+    {
+        if (!objective || objective->Type != QUEST_OBJECTIVE_TYPE_NPC || objective->ObjectId <= 0)
+            continue;
+        uint32 const entry = uint32(objective->ObjectId);
+        CreatureTemplate const* info = sObjectMgr->GetCreatureTemplate(entry);
+        if (!info)
+            continue;
+        // A creature a bot can fight or talk to: its spawns count. An invisible trigger that can't be
+        // selected and has no script of its own is only ever credited by something else.
+        bool const marker = (info->flags_extra & CREATURE_FLAG_EXTRA_TRIGGER)
+            || (info->unit_flags & UNIT_FLAG_NOT_SELECTABLE);
+        if (info->ScriptID || !info->AIName.empty())
+            continue;
+        if (!marker && sBotSpawnIndex->HasSpawn(entry, false))
+            continue;
+        if (!sBotSpawnIndex->GetKillCreditSources(entry).empty()
+            || !sBotSpawnIndex->GetScriptCreditSources(entry).empty()
+            || !sBotSpawnIndex->GetCreatureSummoners(entry).empty())
+            continue;
+        std::ostringstream out;
+        out << EntryLabel(entry, false) << " x" << ObjectiveNeed(objective);
+        return out.str();
+    }
+    return std::string();
+}
+
+std::string PlayerbotAI::ReadyForTest()
+{
+    if (!_bot || !_bot->IsInWorld() || _clientControlled || _bot->IsBeingTeleported())
+        return std::string();
+    std::vector<std::string> done;
+    if (!_bot->IsAlive())
+    {
+        _bot->ResurrectPlayer(1.0f);
+        _bot->SpawnCorpseBones();
+        done.push_back("resurrected");
+    }
+    if (_bot->IsInCombat() || !_bot->getAttackers().empty())
+    {
+        _bot->AttackStop();
+        _bot->CombatStop(true);
+        _bot->getHostileRefManager().deleteReferences();
+        ClearForcedTarget();
+        done.push_back("taken out of combat");
+    }
+    if (_bot->GetMap()->Instanceable())
+    {
+        _bot->TeleportTo(_bot->m_homebindMapId, _bot->m_homebindX, _bot->m_homebindY, _bot->m_homebindZ,
+            _bot->GetOrientation());
+        done.push_back("teleported out of the instance to its home");
+    }
+    std::string out;
+    for (std::string const& what : done)
+        out += (out.empty() ? "" : ", ") + what;
+    return out;
+}
+
+bool PlayerbotAI::PrepareTestChain(uint32 questId, std::string* note)
+{
+    auto fail = [note](std::string const& why)
+    {
+        if (note)
+            *note = why;
+        return false;
+    };
+    Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+    if (!quest)
+        return fail("no such quest");
+    if (!_bot || !_bot->IsInWorld() || _clientControlled)
+        return fail("not a bot that can run tests");
+    if (!sPlayerbotMgr->IsTestBot(_bot->GetGUID()))
+        return fail("prep changes the bot's quest history, so it is for test bots only (.playerbots testbot add)");
+    if (IsQuestTesting())
+        return fail("already running a test");
+    std::string const side = QuestSideRefusal(quest);
+    if (!side.empty())
+        return fail(side);
+
+    // Every earlier quest of the chain this bot could have done, earliest first: PrevQuestId, quests whose
+    // NextQuestId or NextQuestIdChain lead here; one quest per exclusive group; other races' and classes'
+    // variants left out.
+    std::vector<uint32> order;
+    std::unordered_set<uint32> seen;
+    std::unordered_set<int32> groups;
+    std::function<void(Quest const*, uint32)> walk = [&](Quest const* q, uint32 depth)
+    {
+        if (depth > 80 || order.size() >= 200)
+            return;
+        std::vector<uint32> prevs;
+        for (int32 prev : q->prevQuests)
+            if (prev > 0)
+                prevs.push_back(uint32(prev));
+        for (uint32 prev : q->prevChainQuests)
+            prevs.push_back(prev);
+        for (uint32 prev : prevs)
+        {
+            if (seen.count(prev) || prev == questId)
+                continue;
+            Quest const* p = sObjectMgr->GetQuestTemplate(prev);
+            if (!p)
+                continue;
+            if (p->GetRequiredRaces() && !(p->GetRequiredRaces() & _bot->getRaceMask()))
+                continue;
+            if (p->GetRequiredClasses() && !(p->GetRequiredClasses() & _bot->getClassMask()))
+                continue;
+            if (p->GetExclusiveGroup() > 0 && groups.count(p->GetExclusiveGroup()))
+                continue;
+            if (DisableMgr::IsDisabledFor(DISABLE_TYPE_QUEST, prev, nullptr))
+                continue;
+            seen.insert(prev);
+            if (p->GetExclusiveGroup() > 0)
+                groups.insert(p->GetExclusiveGroup());
+            walk(p, depth + 1);
+            order.push_back(prev);
+        }
+    };
+    walk(quest, 0);
+
+    // The quest itself starts fresh.
+    if (_bot->FindQuestSlot(questId) < MAX_QUEST_LOG_SIZE)
+        AbandonQuest(questId);
+    _bot->RemoveRewardedQuest(questId);
+    _abandonedQuests.erase(questId);
+    _placedUntilMs = 0;
+
+    uint32 level = std::max<uint32>(1, quest->GetMinLevel());
+    level = std::min<uint32>(level, uint32(sWorld->getIntConfig(WorldIntConfigs::CONFIG_MAX_PLAYER_LEVEL)));
+    if (_bot->getLevel() < level)
+    {
+        _bot->GiveLevel(uint8(level));
+        _bot->SetUInt32Value(PLAYER_FIELD_XP, 0);
+        sPlayerbotMgr->InitializeBot(_bot);
+    }
+
+    uint32 rewarded = 0;
+    for (uint32 id : order)
+    {
+        if (_bot->IsQuestRewarded(id))
+            continue;
+        Quest const* q = sObjectMgr->GetQuestTemplate(id);
+        if (_bot->FindQuestSlot(id) < MAX_QUEST_LOG_SIZE)
+            AbandonQuest(id);
+        uint32 const reward = BestRewardItem(q);
+        MakeRewardRoom(q, reward);
+        // As a player hands it in: reward items, spells and the quest's phase changes (spell_area).
+        _bot->RewardQuest(q, reward, _bot, false);
+        ++rewarded;
+    }
+    _bot->UpdatePhasing();
+    _bot->UpdateAreaDependentAuras(_bot->GetAreaId());
+
+    std::ostringstream out;
+    out << "rewarded " << rewarded << " earlier quest(s)";
+    if (order.size() != rewarded)
+        out << " (" << (order.size() - rewarded) << " already done)";
+    out << ", level " << uint32(_bot->getLevel());
+
+    uint32 entry = 0;
+    bool isObject = false;
+    bool anyRelation = false;
+    bool allHostile = false;
+    uint32 blockedPhase = 0;
+    BotSpawn spawn;
+    if (FindQuestGiverSpawn(quest, false, entry, isObject, spawn, anyRelation, &allHostile, &blockedPhase))
+    {
+        ClearTravelDestination();
+        _pendingTeleport.active = false;
+        TryDismount();
+        if (BotTeleportMaps::TeleportToSpawn(_bot, spawn.mapId, spawn.x, spawn.y, spawn.z))
+            out << ", teleported to " << EntryLabel(entry, isObject) << " (map " << spawn.mapId << ')';
+        else
+            out << ", could not teleport to " << EntryLabel(entry, isObject);
+        if (blockedPhase)
+            out << " (its spawn is in phase " << blockedPhase << ", not yet seen by the bot)";
+    }
+    else
+        out << ", no starter spawn to teleport to";
+    if (note)
+        *note = out.str();
+    return true;
+}
+
+std::string PlayerbotAI::TestObjectiveCounts(Quest const* quest) const
+{
+    if (!quest || !_bot)
+        return std::string();
+    uint16 const slot = _bot->FindQuestSlot(quest->GetQuestId());
+    std::ostringstream out;
+    for (QuestObjective const* objective : quest->m_questObjectives)
+    {
+        if (!objective)
+            continue;
+        uint32 have = 0;
+        std::string what = objective->Description;
+        switch (objective->Type)
+        {
+            case QUEST_OBJECTIVE_TYPE_ITEM:
+                have = _bot->GetItemCount(objective->ObjectId, true);
+                if (what.empty())
+                    if (ItemTemplate const* item = sObjectMgr->GetItemTemplate(objective->ObjectId))
+                        what = item->Name1;
+                break;
+            case QUEST_OBJECTIVE_TYPE_NPC:
+            case QUEST_OBJECTIVE_TYPE_GO:
+            case QUEST_OBJECTIVE_TYPE_NPC_INTERACT:
+                if (slot < MAX_QUEST_LOG_SIZE)
+                    have = _bot->GetQuestSlotCounter(slot, objective->Index);
+                if (what.empty())
+                    what = EntryLabel(uint32(objective->ObjectId), objective->Type == QUEST_OBJECTIVE_TYPE_GO);
+                break;
+            default:
+                if (slot < MAX_QUEST_LOG_SIZE)
+                    have = _bot->GetQuestSlotCounter(slot, objective->Index);
+                if (what.empty())
+                    what = "objective " + std::to_string(objective->Index);
+                break;
+        }
+        uint32 const need = ObjectiveNeed(objective);
+        out << (out.tellp() ? "; " : "") << what << ' ' << std::min(have, need) << '/' << need;
+    }
+    return out.str();
+}
+
+uint32 PlayerbotAI::MakeRewardRoom(Quest const* quest, uint32 reward)
+{
+    if (!quest || !_bot || _bot->CanRewardQuest(quest, reward, false))
+        return 0;
+    // Missing quest items are not a matter of room.
+    if (!_bot->CanRewardQuest(quest, false))
+        return 0;
+
+    std::unordered_set<uint32> keep;
+    for (QuestObjective const* objective : quest->m_questObjectives)
+        if (objective && objective->Type == QUEST_OBJECTIVE_TYPE_ITEM)
+            keep.insert(uint32(objective->ObjectId));
+    for (uint8 i = 0; i < QUEST_SOURCE_ITEM_IDS_COUNT; ++i)
+        if (quest->RequiredSourceItemId[i])
+            keep.insert(quest->RequiredSourceItemId[i]);
+    if (quest->GetSrcItemId())
+        keep.insert(quest->GetSrcItemId());
+
+    uint32 destroyed = 0;
+    while (destroyed < 12 && !_bot->CanRewardQuest(quest, reward, false))
+    {
+        Item* worst = nullptr;
+        uint64 worstScore = 0;
+        auto consider = [&](Item* item)
+        {
+            if (!item || item->IsNotEmptyBag() || item->IsBag())
+                return;
+            ItemTemplate const* proto = item->GetTemplate();
+            if (!proto || keep.count(proto->ItemId) || proto->StartQuest || proto->Class == ITEM_CLASS_QUEST
+                || proto->Bonding == BIND_QUEST_ITEM || proto->Bonding == BIND_QUEST_ITEM1)
+                return;
+            uint64 const score = (uint64(proto->Quality) << 40) + uint64(proto->SellPrice) * item->GetCount();
+            if (!worst || score < worstScore)
+            {
+                worst = item;
+                worstScore = score;
+            }
+        };
+        for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+            consider(_bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+        for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+            if (Bag* pBag = _bot->GetBagByPos(bag))
+                for (uint32 slot = 0; slot < pBag->GetBagSize(); ++slot)
+                    consider(_bot->GetItemByPos(bag, uint8(slot)));
+        if (!worst)
+            break;
+        _bot->DestroyItem(worst->GetBagSlot(), worst->GetSlot(), true);
+        ++destroyed;
+    }
+    if (destroyed)
+        SF_LOG_INFO("modules", "[mod-playerbots] %s destroyed %u item(s) to make room for the reward of quest %u.",
+            _bot->GetName().c_str(), destroyed, quest->GetQuestId());
+    return destroyed;
 }
