@@ -13,6 +13,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-19
 
+- Azuremyst Isle: healing a Draenei Youngling with Gift of the Naaru lets you take "A Hearty Thanks!" from it again.
 - The Wandering Isle: after accepting Aysa's balloon quest, Shang Xi's Hot Air Balloon takes you around Shen-zin Su again, and the quest can be handed in.
 - Hunters: Kill Command now hits as hard as its tooltip says (it scales with your ranged attack power). Paladins: Sacred Shield's absorb now matches its tooltip (it grows with your healing power, and the Holy version absorbs more).
 
