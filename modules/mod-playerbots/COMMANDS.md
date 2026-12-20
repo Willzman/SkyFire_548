@@ -27,12 +27,12 @@ Whisper replies with a short ack. Party/raid orders apply silently (no spam).
 | `.playerbots findings types` | The finding type names usable as a filter. |
 | `.playerbots findings go <id>` | Teleport yourself to where the finding was first met. |
 | `.playerbots findings clear <id\|all>` | Delete one finding, or all of them (e.g. after a fix; it comes back if a bot meets it again). |
-| `.playerbots test quest <id> [<bot>]` | Have a bot play one quest from its starter to the turn-in and report PASS / FAIL / SKIPPED. |
+| `.playerbots test quest <id> [<bot> [prep]]` | Have a bot play one quest from its starter to the turn-in and report PASS / FAIL / SKIPPED. `prep` (test bots only): first reward the chain's earlier quests, set the quest's level, refresh the phases and teleport to the starter, so a test can start partway through a phased chain (Gilneas, Kezan). |
 | `.playerbots test zone [<zone id>]` | Queue every solo quest of a zone (your own zone when left out). |
 | `.playerbots test status` | Queued and running tests, and the pass / fail / skipped counts since startup. |
-| `.playerbots test results [fail]` | The last 20 results, or the last 20 failures. |
+| `.playerbots test results [fail]` | The last 20 results, or the last 20 failures, with the result id, the objective counts, the bot and the seconds. |
 | `.playerbots test stop` | Drop the queue and abort the running tests. |
-| `.playerbots testbot add <alliance\|horde> <level> [<class>] [tank\|healer\|dps] [here\|<tele name>]` | Make one bot for a test, on its own `<AccountPrefix>TEST<n>` account, at that level, logged in at a `.tele` location (`here` = your position, in game only; the faction capital when left out), geared and specced there. It plays like a random bot but is outside the pool: no `MaxBots` or tester-crew slot, never picked for LFG or battleground fill or for an unnamed `test quest`, and only logs in when told. Name it in `test quest <id> <bot>`. |
+| `.playerbots testbot add <alliance\|horde> <level> [<race>] [<class>] [tank\|healer\|dps] [here\|<tele name>]` | Race: human, dwarf, nightelf, gnome, draenei, worgen, orc, undead, tauren, troll, goblin, bloodelf, pandaren (neutral below level 10, else the faction's); a race of the other faction is refused. Make one bot for a test, on its own `<AccountPrefix>TEST<n>` account, at that level, logged in at a `.tele` location (`here` = your position, in game only; the faction capital when left out), geared and specced there. It plays like a random bot but is outside the pool: no `MaxBots` or tester-crew slot, never picked for LFG or battleground fill or for an unnamed `test quest`, and only logs in when told. Name it in `test quest <id> <bot>`. |
 | `.playerbots testbot list` | The test bots, their level, class, place and whether they are online. |
 | `.playerbots testbot login <name>` | Log a test bot in again (after a restart they stay offline). |
 | `.playerbots testbot remove <name>` | Log the test bot out and delete it with its account. |
@@ -81,8 +81,22 @@ result names the step that failed, for example
   something a bot cannot do.
 * Zone runs go lowest quest first, so a chain is walked in order by the bot that
   did the previous step. Group, dungeon, raid and PvP quests are left out.
-* Failures are also stored as findings. Results themselves are kept in memory
-  until the server restarts.
+* Failures are also stored as findings. Every result is also a row in the
+  characters DB table `playerbots_test_results` (id, quest, outcome, bot, step,
+  objective counts, message, seconds, queued and ended times; the newest 20,000),
+  so results outlive a restart and tools can wait for them (Farsight's
+  `farsight bots test`).
+* The result says how far the test got: `{Greymist Kill Credit Bunny 50/50}`
+  after a hand-in failure is not a broken quest.
+* Before a hand-in the bot makes room for the reward: grey items first, then the
+  cheapest items no quest needs are destroyed.
+* A named bot that is dead, in combat or in an instance is resurrected or taken
+  out of it; a flight or teleport is waited for, up to
+  `Playerbots.Tester.NamedBotWait` seconds (180).
+* An objective only a core script or spell can credit (an invisible trigger NPC
+  with no kill credit, SmartAI, summon, spell click or quest item source, such as
+  14098's Evacuation Facing Marker) is `SKIPPED` at once with
+  `script-only credit: ...`, instead of running into the timeout.
 
 ### Resetting the bot pool (e.g. all level 80 epic)
 

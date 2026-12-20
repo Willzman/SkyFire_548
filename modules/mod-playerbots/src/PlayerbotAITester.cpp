@@ -1775,7 +1775,11 @@ void PlayerbotAI::FinishQuestTest(BotTestOutcome outcome, std::string const& mes
     result.requester = _test.requester;
     // Where it ended and how far the objectives got (a hand-in failure after 50/50 is not a broken quest).
     result.step = GetTestStepName();
-    result.objectives = TestObjectiveCounts(sObjectMgr->GetQuestTemplate(_test.questId));
+    // After a hand-in the quest has left the log and its counters read 0.
+    if (outcome != BotTestOutcome::Pass || _bot->FindQuestSlot(_test.questId) < MAX_QUEST_LOG_SIZE)
+        result.objectives = TestObjectiveCounts(sObjectMgr->GetQuestTemplate(_test.questId));
+    else
+        result.objectives = "all done";
 
     CancelQuestTest();
     sBotTestMgr->Report(result);

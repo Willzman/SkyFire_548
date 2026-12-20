@@ -796,12 +796,53 @@ bool PlayerbotAI::UseCreditSource(Creature* npc, QuestInteractTarget const& targ
     }
 }
 
+bool PlayerbotAI::HandleQuestPetSpells()
+{
+    Guardian* pet = _bot->GetGuardianPet();
+    if (!pet || !pet->IsInWorld() || !pet->IsAlive() || !pet->GetCharmInfo())
+        return false;
+    uint32 const now = getMSTime();
+    if (_petSpellNextMs && now < _petSpellNextMs)
+        return false;
+
+    std::unordered_set<uint32> kills;
+    CollectQuestKillEntries(kills);
+    Creature* hidden = nullptr;
+    for (uint32 entry : kills)
+    {
+        Creature* c = pet->FindNearestCreature(entry, 30.0f, true);
+        if (c && (c->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NON_ATTACKABLE) || !_bot->CanSeeOrDetect(c)))
+        {
+            hidden = c;
+            break;
+        }
+    }
+    if (!hidden)
+        return false;
+
+    for (uint8 i = 0; i < MAX_UNIT_ACTION_BAR_INDEX; ++i)
+    {
+        UnitActionBarEntry const* button = pet->GetCharmInfo()->GetActionBarEntry(i);
+        if (!button || !button->IsActionBarForSpell() || !button->GetAction())
+            continue;
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(button->GetAction());
+        if (!info || info->IsPassive())
+            continue;
+        pet->CastSpell(hidden, info->Id, false);
+        _petSpellNextMs = now + 6 * IN_MILLISECONDS;
+        return true;
+    }
+    return false;
+}
+
 bool PlayerbotAI::HandleQuestObjects()
 {
     if (!_bot || _clientControlled || !_bot->IsAlive())
         return false;
     if (_bot->IsInCombat() || !_bot->getAttackers().empty() || BotMovement::IsCasting(_bot))
         return false;
+    if (HandleQuestPetSpells())
+        return true;
 
     std::vector<QuestInteractTarget> targets;
     CollectQuestInteractTargets(targets);

@@ -84,7 +84,7 @@ All start with `.playerbots` and need GM permission.
 | `findings types` | The type names you can filter by. |
 | `findings go <id>` | Teleport yourself to where a finding was first met. |
 | `findings clear <id\|all>` | Delete one finding or all of them. A finding comes back if a bot meets it again. |
-| `test quest <id> [<bot>]` | A bot plays the quest from its starter to the turn-in and reports `PASS`, `FAIL` or `SKIPPED`. |
+| `test quest <id> [<bot> [prep]]` | A bot plays the quest from its starter to the turn-in and reports `PASS`, `FAIL` or `SKIPPED`. `prep` (test bots) starts it partway through its chain. Results are kept in `playerbots_test_results`. |
 | `test zone [<zone id>]` | Queue every solo quest of a zone (your own zone when left out). |
 | `test status` | Queued and running tests, and the totals since startup. |
 | `test results [fail]` | The last 20 results, or the last 20 failures. |
