@@ -2127,7 +2127,9 @@ std::string PlayerbotAI::ScriptOnlyCredit(Quest const* quest)
     for (uint8 i = 0; i < QUEST_SOURCE_ITEM_IDS_COUNT; ++i)
         if (quest->RequiredSourceItemId[i])
             return std::string();
-    if (!sBotSpawnIndex->GetQuestSpellClickers(quest->GetQuestId()).empty())
+    // Spell clicks and area triggers the bot knows how to use may be what credits a marker.
+    if (!sBotSpawnIndex->GetQuestSpellClickers(quest->GetQuestId()).empty()
+        || !sBotSpawnIndex->GetQuestAreaTriggers(quest->GetQuestId()).empty())
         return std::string();
 
     for (QuestObjective const* objective : quest->m_questObjectives)
