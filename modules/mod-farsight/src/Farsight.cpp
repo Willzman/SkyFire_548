@@ -7,6 +7,7 @@
 #include "FarsightSnapshot.h"
 
 #include "AccountMgr.h"
+#include "Bag.h"
 #include "CellImpl.h"
 #include "Config.h"
 #include "Creature.h"
@@ -128,7 +129,8 @@ namespace Farsight
             if (!Active())
                 return std::pair<int, std::string>{ 503, R"({"error":"mod-farsight is not active"})" };
             return _combat.Handle(path, query, _combatEnabled.load());
-        } })
+        },
+        [this](std::string_view query) { return PlayerJson(query); } })
     {
         _revision = _HASH;
         _branch = _BRANCH;
@@ -334,6 +336,42 @@ namespace Farsight
         return QueueJob(job);
     }
 
+    std::pair<int, std::string> Core::PlayerJson(std::string_view query)
+    {
+        if (!Active())
+            return { 503, R"({"error":"mod-farsight is not active"})" };
+        auto job = std::make_shared<PathJob>();
+        job->player = true;
+        float g = 0;
+        if (!PathParam(query, "guid", g) || g < 1 || g > 4294967295.0f)
+            return { 400, R"j({"error":"need guid (character low guid); optional quests=<id>,<id>,... (at most 50)"})j" };
+        job->guid = uint32(g);
+        // quests=1,2,3
+        size_t pos = 0;
+        while (pos < query.size())
+        {
+            size_t const amp = query.find('&', pos);
+            std::string_view kv = query.substr(pos, amp == std::string_view::npos ? std::string_view::npos : amp - pos);
+            if (kv.substr(0, 7) == "quests=")
+            {
+                std::string const list(kv.substr(7));
+                std::stringstream ss(list);
+                std::string item;
+                while (std::getline(ss, item, ',') && job->quests.size() < 50)
+                {
+                    char* end = nullptr;
+                    unsigned long const id = std::strtoul(item.c_str(), &end, 10);
+                    if (!item.empty() && end && *end == '\0' && id > 0 && id < 1000000)
+                        job->quests.push_back(uint32(id));
+                }
+            }
+            if (amp == std::string_view::npos)
+                break;
+            pos = amp + 1;
+        }
+        return QueueJob(job);
+    }
+
     std::pair<int, std::string> Core::QueueJob(std::shared_ptr<PathJob> const& job)
     {
         std::future<std::pair<int, std::string>> result = job->done.get_future();
@@ -374,6 +412,11 @@ namespace Farsight
             if (job->units)
             {
                 RunUnitsJob(*job, player);
+                continue;
+            }
+            if (job->player)
+            {
+                RunPlayerJob(*job, player);
                 continue;
             }
             PathGenerator path(player);
@@ -454,6 +497,99 @@ namespace Farsight
             w.Key("hp_pct").Value(double(c->GetHealthPct()), 1);
             w.Key("in_combat").Value(c->IsInCombat());
             w.Key("boss").Value(c->IsDungeonBoss() || c->isWorldBoss());
+            w.EndObject();
+        }
+        w.EndArray();
+        w.EndObject();
+        job.done.set_value({ 200, std::move(out) });
+    }
+
+    // World thread: the character's own live values, as the server uses them right now (gear, buffs, talents,
+    // auras, "spell power from attack power" and the like), plus what it carries. Read-only.
+    void Core::RunPlayerJob(PathJob& job, Player* player)
+    {
+        std::string out;
+        out.reserve(4096);
+        JsonWriter w(out);
+        auto item = [&w](Item const* it, uint8 bag, uint8 slot)
+        {
+            w.BeginObject();
+            w.Key("bag").Value(bag);
+            w.Key("slot").Value(slot);
+            w.Key("item").Value(it->GetEntry());
+            w.Key("guid").Value(it->GetGUIDLow());
+            w.Key("count").Value(it->GetCount());
+            w.Key("durability").Value(it->GetUInt32Value(ITEM_FIELD_DURABILITY));
+            w.EndObject();
+        };
+        w.BeginObject();
+        w.Key("guid").Value(player->GetGUIDLow());
+        w.Key("name").Value(player->GetName());
+        w.Key("level").Value(uint32(player->getLevel()));
+        w.Key("class").Value(uint32(player->getClass()));
+        w.Key("spec").Value(uint32(player->GetTalentSpecialization()));
+        w.Key("map").Value(player->GetMapId());
+        w.Key("in_combat").Value(player->IsInCombat());
+
+        w.Key("stats").BeginObject();
+        static char const* const statNames[MAX_STATS] = { "strength", "agility", "stamina", "intellect", "spirit" };
+        for (uint8 i = STAT_STRENGTH; i < MAX_STATS; ++i)
+            w.Key(statNames[i]).Value(double(player->GetStat(Stats(i))), 1);
+        w.Key("max_hp").Value(player->GetMaxHealth());
+        w.Key("armor").Value(player->GetArmor());
+        w.Key("attack_power").Value(double(player->GetTotalAttackPowerValue(BASE_ATTACK)), 1);
+        w.Key("ranged_attack_power").Value(double(player->GetTotalAttackPowerValue(RANGED_ATTACK)), 1);
+        w.Key("spell_power").BeginObject();   // SpellBaseDamageBonusDone per school (what spell coefficients scale)
+        static char const* const schools[MAX_SPELL_SCHOOL] = { "physical", "holy", "fire", "nature", "frost", "shadow", "arcane" };
+        for (uint8 i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
+            w.Key(schools[i]).Value(player->SpellBaseDamageBonusDone(SpellSchoolMask(1 << i)));
+        w.EndObject();
+        w.Key("spell_healing").Value(player->SpellBaseHealingBonusDone(SPELL_SCHOOL_MASK_ALL));
+        w.Key("damage_done_pct").BeginObject();  // PLAYER_FIELD_MOD_DAMAGE_DONE_PERCENT per school (1.0 = none)
+        for (uint8 i = SPELL_SCHOOL_NORMAL; i < MAX_SPELL_SCHOOL; ++i)
+            w.Key(schools[i]).Value(double(player->GetFloatValue(PLAYER_FIELD_MOD_DAMAGE_DONE_PERCENT + i)), 4);
+        w.EndObject();
+        w.Key("healing_done_pct").Value(double(player->GetFloatValue(PLAYER_FIELD_MOD_HEALING_PERCENT)), 4);
+        w.Key("crit_pct").Value(double(player->GetFloatValue(PLAYER_FIELD_CRIT_PERCENTAGE)), 2);
+        w.Key("ranged_crit_pct").Value(double(player->GetFloatValue(PLAYER_FIELD_RANGED_CRIT_PERCENTAGE)), 2);
+        w.Key("spell_crit_pct").Value(double(player->GetFloatValue(PLAYER_FIELD_SPELL_CRIT_PERCENTAGE + SPELL_SCHOOL_HOLY)), 2);
+        w.Key("mastery").Value(double(player->GetFloatValue(PLAYER_FIELD_MASTERY)), 2);
+        w.Key("mod_casting_speed").Value(double(player->GetFloatValue(UNIT_FIELD_MOD_CASTING_SPEED)), 4);
+        w.Key("mod_spell_haste").Value(double(player->GetFloatValue(UNIT_FIELD_MOD_SPELL_HASTE)), 4);
+        w.Key("mod_haste").Value(double(player->GetFloatValue(UNIT_FIELD_MOD_HASTE)), 4);
+        w.Key("mod_ranged_haste").Value(double(player->GetFloatValue(UNIT_FIELD_MOD_RANGED_HASTE)), 4);
+        w.Key("sp_from_ap_pct").Value(player->GetInt32Value(PLAYER_FIELD_OVERRIDE_SPELL_POWER_BY_APPERCENT));
+        w.Key("ap_from_sp_pct").Value(double(player->GetFloatValue(PLAYER_FIELD_OVERRIDE_APBY_SPELL_POWER_PERCENT)), 2);
+        w.EndObject();
+
+        w.Key("equipment").BeginArray();
+        for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+            if (Item const* it = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                item(it, INVENTORY_SLOT_BAG_0, slot);
+        w.EndArray();
+        // bag 255 = the backpack (slots 23-38), bags 19-22 = the equipped bags' own slots (their slots 0-35):
+        // how CMSG_USE_ITEM and the other item packets address an item
+        w.Key("bags").BeginArray();
+        for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+            if (Item const* it = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                item(it, INVENTORY_SLOT_BAG_0, slot);
+        for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+            if (Bag const* b = player->GetBagByPos(bag))
+                for (uint32 slot = 0; slot < b->GetBagSize(); ++slot)
+                    if (Item const* it = b->GetItemByPos(uint8(slot)))
+                        item(it, bag, uint8(slot));
+        w.EndArray();
+
+        w.Key("quests").BeginArray();
+        static char const* const statusNames[] = { "none", "complete", "unavailable", "incomplete", "available", "failed", "rewarded" };
+        for (uint32 id : job.quests)
+        {
+            QuestStatus const st = player->GetQuestStatus(id);
+            bool const rewarded = player->IsQuestRewarded(id);
+            w.BeginObject();
+            w.Key("id").Value(id);
+            w.Key("status").Value(uint32(st) < 7 ? statusNames[uint32(st)] : "?");
+            w.Key("rewarded").Value(rewarded);
             w.EndObject();
         }
         w.EndArray();
