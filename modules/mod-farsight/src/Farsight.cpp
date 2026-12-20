@@ -537,8 +537,8 @@ namespace Farsight
             w.Key(statNames[i]).Value(double(player->GetStat(Stats(i))), 1);
         w.Key("max_hp").Value(player->GetMaxHealth());
         w.Key("armor").Value(player->GetArmor());
-        w.Key("attack_power").Value(double(player->GetTotalAttackPowerValue(BASE_ATTACK)), 1);
-        w.Key("ranged_attack_power").Value(double(player->GetTotalAttackPowerValue(RANGED_ATTACK)), 1);
+        w.Key("attack_power").Value(double(player->GetTotalAttackPowerValue(WeaponAttackType::BASE_ATTACK)), 1);
+        w.Key("ranged_attack_power").Value(double(player->GetTotalAttackPowerValue(WeaponAttackType::RANGED_ATTACK)), 1);
         w.Key("spell_power").BeginObject();   // SpellBaseDamageBonusDone per school (what spell coefficients scale)
         static char const* const schools[MAX_SPELL_SCHOOL] = { "physical", "holy", "fire", "nature", "frost", "shadow", "arcane" };
         for (uint8 i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
