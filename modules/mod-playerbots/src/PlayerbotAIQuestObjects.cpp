@@ -42,6 +42,8 @@ namespace
     float const QUEST_OBJECT_RANGE = 40.0f;
     // An object or NPC just used is left alone this long (cast bars, respawn, scripted events).
     uint32 const QUEST_OBJECT_RETRY_MS = 10 * IN_MILLISECONDS;
+    // An object that credits each player once is left alone this long after a use.
+    uint32 const QUEST_OBJECT_ONCE_MS = 15 * MINUTE * IN_MILLISECONDS;
     // Uses in a row that changed nothing before the entry is given up on.
     uint8 const QUEST_OBJECT_MAX_TRIES = 4;
     uint8 const QUEST_OBJECT_GIVEN_UP = 0xFF;
@@ -168,6 +170,24 @@ void PlayerbotAI::CollectQuestInteractTargets(std::vector<QuestInteractTarget>& 
             target.entry = clicker;
             target.scripted = true;
             target.kind = BotCreditKind::SpellClick;
+            out.push_back(target);
+        }
+
+        // Objects that open only to the quest (goober data1): their script gives the credit
+        // (Merchant Square Doors: a citizen flees, Market Homes Evacuated is credited).
+        for (uint32 goober : sBotSpawnIndex->GetQuestGoobers(questId))
+        {
+            bool objective = false;
+            for (QuestObjective const* o : quest->m_questObjectives)
+                if (o && o->Type == QUEST_OBJECTIVE_TYPE_GO && uint32(o->ObjectId) == goober)
+                    objective = true;
+            if (objective)
+                continue;
+            QuestInteractTarget target;
+            target.questId = questId;
+            target.entry = goober;
+            target.gameobject = true;
+            target.once = true;
             out.push_back(target);
         }
 
@@ -866,11 +886,27 @@ bool PlayerbotAI::HandleQuestObjects()
         WorldObject* object = nullptr;
         if (target.gameobject)
         {
-            GameObject* go = _bot->FindNearestGameObject(target.entry, QUEST_OBJECT_RANGE);
-            // A spellcaster has no quest of its own to activate for (Bad Corn summons the quest's mob).
-            if (go && go->isSpawned() && go->getLootState() == LootState::GO_READY
-                && (go->ActivateToQuest(_bot) || go->GetGoType() == GAMEOBJECT_TYPE_SPELLCASTER))
-                object = go;
+            // The nearest usable one that is not waiting out a retry (an object used once
+            // already, a door that credits each player once).
+            std::list<GameObject*> objects;
+            _bot->GetGameObjectListWithEntryInGrid(objects, target.entry, QUEST_OBJECT_RANGE);
+            float nearest = QUEST_OBJECT_RANGE;
+            for (GameObject* go : objects)
+            {
+                // A spellcaster has no quest of its own to activate for (Bad Corn summons the quest's mob).
+                if (!go->isSpawned() || go->getLootState() != LootState::GO_READY
+                    || !(go->ActivateToQuest(_bot) || go->GetGoType() == GAMEOBJECT_TYPE_SPELLCASTER))
+                    continue;
+                auto const used = _questObjectRetry.find(go->GetGUID());
+                if (used != _questObjectRetry.end() && int32(used->second - now) > 0)
+                    continue;
+                float const d = _bot->GetDistance(go);
+                if (d < nearest)
+                {
+                    nearest = d;
+                    object = go;
+                }
+            }
         }
         else
             object = _bot->FindNearestCreature(target.entry, QUEST_OBJECT_RANGE, true);
@@ -958,7 +994,8 @@ bool PlayerbotAI::HandleQuestObjects()
     bool const done = bestTarget.gameobject ? UseQuestObject(best->ToGameObject())
         : bestTarget.scripted ? UseCreditSource(best->ToCreature(), bestTarget, state.tries)
         : TalkToQuestNpc(best->ToCreature(), bestTarget.questId, state.tries);
-    _questObjectRetry[best->GetGUID()] = now + (cast ? QUEST_CAST_RETRY_MS : QUEST_OBJECT_RETRY_MS);
+    _questObjectRetry[best->GetGUID()] = now + (cast ? QUEST_CAST_RETRY_MS
+        : bestTarget.once ? QUEST_OBJECT_ONCE_MS : QUEST_OBJECT_RETRY_MS);
     if (!done)
         return false;
 

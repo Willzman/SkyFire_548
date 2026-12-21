@@ -110,6 +110,9 @@ public:
     // NPCs that are clicked (npc_spellclick_spells) while on the quest, from the
     // quest conditions of their click (conditions source type 18).
     std::vector<uint32> const& GetQuestSpellClickers(uint32 questId) const;
+    // Spawned goobers (type 10) whose data1 names the quest: usable only while on it, and
+    // using one is what its script credits (Merchant Square Doors, 14098).
+    std::vector<uint32> const& GetQuestGoobers(uint32 questId) const;
 
 private:
     BotSpawnIndex() = default;
@@ -142,6 +145,7 @@ private:
     EntryMap _creatureSummoners;
     EntryMap _questAreaTriggers;
     EntryMap _questSpellClickers;
+    EntryMap _questGoobers;
     EntryMap _killCreditSources;
     std::unordered_map<uint32, std::vector<BotCreditSource>> _scriptCreditSources;
     // Phases some area puts a player in (`phase_area`), so a spawn in one is

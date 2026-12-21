@@ -901,6 +901,10 @@ bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
                 }
     }
 
+    // Objects that open only to the quest and credit it through their script (Merchant Square Doors).
+    for (uint32 goober : sBotSpawnIndex->GetQuestGoobers(quest->GetQuestId()))
+        entries.push_back(std::make_pair(goober, true));
+
     // On another continent than every spawn: the one on the quest giver's map,
     // where the quest is played (#429).
     uint32 preferMap = UINT32_MAX;
@@ -2129,7 +2133,8 @@ std::string PlayerbotAI::ScriptOnlyCredit(Quest const* quest)
             return std::string();
     // Spell clicks and area triggers the bot knows how to use may be what credits a marker.
     if (!sBotSpawnIndex->GetQuestSpellClickers(quest->GetQuestId()).empty()
-        || !sBotSpawnIndex->GetQuestAreaTriggers(quest->GetQuestId()).empty())
+        || !sBotSpawnIndex->GetQuestAreaTriggers(quest->GetQuestId()).empty()
+        || !sBotSpawnIndex->GetQuestGoobers(quest->GetQuestId()).empty())
         return std::string();
 
     for (QuestObjective const* objective : quest->m_questObjectives)

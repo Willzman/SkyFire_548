@@ -765,6 +765,9 @@ private:
         uint32 param2 = 0;
         // A quest item whose spell wants the creature within this range (0: the usual cast range).
         float range = 0.0f;
+        // An object that credits each player once (a Merchant Square Door): after a use the
+        // bot goes on to the next one of the entry instead of trying the same one again.
+        bool once = false;
     };
     struct QuestInteractTries
     {
