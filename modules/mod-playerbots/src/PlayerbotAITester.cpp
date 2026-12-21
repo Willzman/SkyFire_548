@@ -2256,7 +2256,49 @@ bool PlayerbotAI::PrepareTestChain(uint32 questId, std::string* note)
     };
     walk(quest, 0);
 
-    // The quest itself starts fresh.
+    // The quest itself starts fresh, and so do the later quests of its chain: the core
+    // refuses a quest whose next chain quest is done or in the log, and their phases would
+    // hide the quest's NPCs (Kibur had all of Gilneas done when 14093 was tested again).
+    std::vector<uint32> later;
+    {
+        std::unordered_set<uint32> seen{ questId };
+        std::vector<uint32> todo{ questId };
+        ObjectMgr::QuestMap const& all = sObjectMgr->GetQuestTemplates();
+        while (!todo.empty() && later.size() < 80)
+        {
+            uint32 const id = todo.back();
+            todo.pop_back();
+            std::vector<uint32> next;
+            if (Quest const* q = sObjectMgr->GetQuestTemplate(id))
+                if (q->GetNextQuestInChain())
+                    next.push_back(q->GetNextQuestInChain());
+            for (auto const& kv : all)
+                if (kv.second->GetPrevQuestId() == int32(id))
+                    next.push_back(kv.first);
+            for (uint32 n : next)
+                if (seen.insert(n).second)
+                {
+                    later.push_back(n);
+                    todo.push_back(n);
+                }
+        }
+    }
+    uint32 undone = 0;
+    for (uint32 id : later)
+    {
+        bool touched = false;
+        if (_bot->FindQuestSlot(id) < MAX_QUEST_LOG_SIZE)
+        {
+            AbandonQuest(id);
+            touched = true;
+        }
+        if (_bot->IsQuestRewarded(id))
+        {
+            _bot->RemoveRewardedQuest(id);
+            touched = true;
+        }
+        undone += touched ? 1 : 0;
+    }
     if (_bot->FindQuestSlot(questId) < MAX_QUEST_LOG_SIZE)
         AbandonQuest(questId);
     _bot->RemoveRewardedQuest(questId);
@@ -2293,6 +2335,8 @@ bool PlayerbotAI::PrepareTestChain(uint32 questId, std::string* note)
     out << "rewarded " << rewarded << " earlier quest(s)";
     if (order.size() != rewarded)
         out << " (" << (order.size() - rewarded) << " already done)";
+    if (undone)
+        out << ", " << undone << " later quest(s) undone";
     out << ", level " << uint32(_bot->getLevel());
 
     uint32 entry = 0;
