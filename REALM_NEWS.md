@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-20
 
+- Gilneas, From the Shadows: a hidden Bloodfang Lurker caught by an area spell now shows itself and can be hit back, instead of attacking while untouchable.
 - The auction house bot's returned mail is cleared safely now, however much piles up. A big pile of expired auctions used to crash the realm on every start.
 - Fixed a server freeze that could hit when the Darkmoon Deathmatch ended while someone was in Borean Tundra. A few Northrend and Shattrath NPCs no longer react to unrelated world events.
 
