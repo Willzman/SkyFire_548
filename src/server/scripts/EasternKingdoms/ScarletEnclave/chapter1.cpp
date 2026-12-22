@@ -590,10 +590,26 @@ enum Spells_Salanar
     SPELL_EFFECT_OVERTAKE             = 52349
 };
 
+enum Misc_Salanar
+{
+    SAY_SALANAR_IMPRESSIVE            = 0,
+    NPC_SALANAR_REALM_OF_SHADOWS      = 28788,
+    QUEST_INTO_REALM_OF_SHADOWS       = 12687
+};
+
 class npc_salanar_the_horseman : public CreatureScript
 {
 public:
     npc_salanar_the_horseman() : CreatureScript("npc_salanar_the_horseman") { }
+
+    // "Salanar, I must return to the Realm of Shadows." (menu 9739, its only option)
+    bool OnGossipSelect(Player* player, Creature* /*creature*/, uint32 /*sender*/, uint32 /*action*/) OVERRIDE
+    {
+        player->CLOSE_GOSSIP_MENU();
+        if (player->GetQuestStatus(QUEST_INTO_REALM_OF_SHADOWS) == QUEST_STATUS_INCOMPLETE)
+            player->CastSpell(player, SPELL_REALM_OF_SHADOWS, true);
+        return true;
+    }
 
     CreatureAI* GetAI(Creature* creature) const OVERRIDE
     {
@@ -637,9 +653,10 @@ public:
                     if (Player* player = charmer->ToPlayer())
                     {
                         // for quest Into the Realm of Shadows(12687)
-                        if (me->GetEntry() == 28788 && player->GetQuestStatus(12687) == QUEST_STATUS_INCOMPLETE)
+                        if (me->GetEntry() == NPC_SALANAR_REALM_OF_SHADOWS && player->GetQuestStatus(QUEST_INTO_REALM_OF_SHADOWS) == QUEST_STATUS_INCOMPLETE)
                         {
-                            player->GroupEventHappens(12687, me);
+                            player->GroupEventHappens(QUEST_INTO_REALM_OF_SHADOWS, me);
+                            Talk(SAY_SALANAR_IMPRESSIVE);
                             charmer->RemoveAurasDueToSpell(SPELL_EFFECT_OVERTAKE);
                             if (Creature* creature = who->ToCreature())
                             {
