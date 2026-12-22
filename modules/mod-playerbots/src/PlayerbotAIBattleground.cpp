@@ -91,11 +91,17 @@ namespace
         uint32 stand[2];
         uint32 trigger[2];
         uint32 dropped[2];
+        float hide[2][3][3]; // where its carrier waits while the own flag is away
     };
+    // Hiding places from mod-playerbots (Warsong Gulch) and LoA-Pandaria-Playerbots (Twin Peaks).
     FlagMap const FLAG_MAPS[] =
     {
-        { MAP_WARSONG_GULCH, { 10, 11 }, { 3646, 3647 }, { 179785, 179786 } },
-        { MAP_TWIN_PEAKS,    {  8,  9 }, { 5904, 5905 }, { 179785, 179786 } },
+        { MAP_WARSONG_GULCH, { 10, 11 }, { 3646, 3647 }, { 179785, 179786 },
+            { { { 1529.2f, 1456.5f, 353.0f }, { 1540.3f, 1476.0f, 352.7f }, { 1495.8f, 1466.8f, 352.4f } },
+              { { 926.1f, 1460.6f, 346.1f }, { 925.2f, 1458.1f, 356.0f }, { 924.9f, 1423.7f, 345.5f } } } },
+        { MAP_TWIN_PEAKS,    {  8,  9 }, { 5904, 5905 }, { 179785, 179786 },
+            { { { 2101.1f, 183.7f, 43.7f }, { 2112.0f, 173.1f, 43.7f }, { 2114.4f, 213.1f, 43.7f } },
+              { { 1596.5f, 334.9f, 1.4f }, { 1594.7f, 354.1f, 1.6f }, { 1576.0f, 362.7f, 1.9f } } } },
     };
 
     FlagMap const* FlagMapFor(uint32 mapId)
@@ -150,6 +156,11 @@ namespace
     {
         return GUID_LOPART(bot->GetGUID()) % 3;
     }
+
+    // Power-ups, see Buff_Entries.
+    float const POWER_UP_RANGE = 25.0f;
+    float const POWER_UP_CARRIER_RANGE = 12.0f;
+    uint32 const POWER_UP_CHECK = 1500;
 
     // Who carries a flag of the battleground (either team's, or Eye of the Storm's).
     bool IsBgFlagCarrier(Battleground* bg, uint64 guid)
@@ -250,6 +261,12 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
     if (TryLeaveEyePlatform(bg))
         return true;
 
+    // A power-up on the way, before sitting down to eat.
+    if (!bg->isArena() && !BotMovement::IsCasting(_bot)
+        && (IsBgFlagCarrier(bg, _bot->GetGUID()) || (!_bot->IsInCombat() && _bot->getAttackers().empty()))
+        && TakePowerUp(bg, elapsed))
+        return true;
+
     // A flag carrier runs for home even when hit.
     if (!bg->isArena() && HandleBgFlagCarrier(bg, elapsed))
         return true;
@@ -337,6 +354,55 @@ bool PlayerbotAI::BgHold()
 {
     _bgHold = true;
     return false;
+}
+
+bool PlayerbotAI::TakePowerUp(Battleground* bg, uint32 elapsed)
+{
+    bool const carrier = IsBgFlagCarrier(bg, _bot->GetGUID());
+    auto useful = [&](GameObject* go)
+    {
+        if (!IsUp(go) || std::fabs(go->GetPositionZ() - _bot->GetPositionZ()) > 6.0f
+            || _bot->GetDistance(go) > (carrier ? POWER_UP_CARRIER_RANGE : POWER_UP_RANGE))
+            return false;
+        switch (go->GetEntry())
+        {
+            case BG_OBJECTID_SPEEDBUFF_ENTRY:
+                return carrier; // the others ride
+            case BG_OBJECTID_REGENBUFF_ENTRY:
+                return _bot->GetHealthPct() < 60.0f || (_bot->GetMaxPower(POWER_MANA) > 0
+                    && _bot->GetPower(POWER_MANA) * 100 < _bot->GetMaxPower(POWER_MANA) * 40);
+            case BG_OBJECTID_BERSERKERBUFF_ENTRY:
+                return !carrier && !BotRotation::IsHealerSpec(_bot); // it raises the damage taken as well
+            default:
+                return false;
+        }
+    };
+
+    GameObject* target = _powerUpGuid ? bg->GetBgMap()->GetGameObject(_powerUpGuid) : nullptr;
+    if (!target || !useful(target))
+    {
+        target = nullptr;
+        _powerUpGuid = 0;
+        _powerUpCheckMs += elapsed;
+        if (_powerUpCheckMs < POWER_UP_CHECK)
+            return false;
+        _powerUpCheckMs = 0;
+        for (uint32 const entry : Buff_Entries)
+        {
+            std::list<GameObject*> found;
+            _bot->GetGameObjectListWithEntryInGrid(found, entry, POWER_UP_RANGE);
+            for (GameObject* go : found)
+                if (useful(go) && (!target || _bot->GetDistance(go) < _bot->GetDistance(target)))
+                    target = go;
+        }
+        if (!target)
+            return false;
+        _powerUpGuid = target->GetGUID();
+    }
+    // A trap: it goes off when someone steps on it.
+    if (_bot->GetExactDist2d(target->GetPositionX(), target->GetPositionY()) < 1.0f)
+        return false;
+    return BgMoveTo(target->GetPositionX(), target->GetPositionY(), target->GetPositionZ(), elapsed);
 }
 
 bool PlayerbotAI::BgMoveTo(float x, float y, float z, uint32 elapsed)
@@ -514,6 +580,20 @@ bool PlayerbotAI::HandleBgFlagCarrier(Battleground* bg, uint32 elapsed)
         AreaTriggerEntry const* trigger = sAreaTriggerStore.LookupEntry(fm->trigger[team]);
         if (!trigger)
             return false;
+        // The own flag is away, so there is nothing to score: wait out of sight, where the
+        // others can guard him, rather than in the open on the stand.
+        if (!IsUp(BgObject(bg, fm->stand[team])))
+        {
+            float const* const spot = fm->hide[team][GUID_LOPART(guid) % 3];
+            if (_bot->GetExactDist(spot[0], spot[1], spot[2]) > 3.0f)
+            {
+                BotRotation::TryCarrierActions(_bot);
+                return BgMoveTo(spot[0], spot[1], spot[2], elapsed);
+            }
+            if (!_bot->IsInCombat())
+                BotMovement::StopAndIdle(_bot);
+            return !_bot->IsInCombat();
+        }
         // No client to report the trigger: the bot steps in itself.
         if (IsInsideAreaTrigger(trigger))
         {
@@ -559,8 +639,16 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
 {
     TeamId const team = BgTeamOf(_bot);
     TeamId const foe = team == TEAM_ALLIANCE ? TEAM_HORDE : TEAM_ALLIANCE;
-    uint32 const role = BgRole(_bot);
+    uint32 role = BgRole(_bot);
     uint32 const mapId = bg->GetMapId();
+    if (FlagMapFor(mapId))
+    {
+        // Who defends depends on how the team plays; of the others half go with the carrier.
+        uint32 teamSize = 0;
+        uint32 const slot = BgTeamSlot(teamSize);
+        uint32 const defenders = BotBgTeam::DefendersInTen(BotBgCalls::StyleOf(_bot));
+        role = slot * 10 < defenders * teamSize ? 0 : 1 + slot % 2;
+    }
 
     // A flag on the ground nearby: return the own one, pick up the enemy's.
     auto takeDroppedFlag = [&](uint32 entry) -> bool

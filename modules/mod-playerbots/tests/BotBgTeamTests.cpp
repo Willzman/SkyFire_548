@@ -112,6 +112,16 @@ int main()
         CHECK(At(bots, i) == 3);
     std::vector<Bot> none;
     Plan(bases, none);
+    // How the team plays: more or fewer sentries, never fewer than one.
+    Base quiet;
+    quiet.owner = Owner::Ours;
+    CHECK(Wanted(quiet, 15, Style::Offensive) == 1);
+    CHECK(Wanted(quiet, 15) == 2);
+    CHECK(Wanted(quiet, 15, Style::Defensive) == 3);
+    quiet.enemies = 2;
+    CHECK(Wanted(quiet, 15, Style::Offensive) == 3);
+    CHECK(DefendersInTen(Style::Offensive) < DefendersInTen(Style::Defensive));
+
     Plan({}, bots);
 
     // Calls.

@@ -2904,6 +2904,15 @@ bool PlayerbotAI::HandleCombat()
                     _chaseGuid = target->GetGUID();
             return true;
         }
+        // A player at a tower or a banner: round it, onto him, and the spells work again.
+        // For a hunter or a mage swinging is as good as doing nothing.
+        if (!casting && IsInPvpMap() && BotMayMove()
+            && _bot->GetExactDist2d(target->GetPositionX(), target->GetPositionY()) > 1.0f)
+        {
+            if (_bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != POINT_MOTION_TYPE)
+                BotMovement::MoveTo(_bot, target->GetPositionX(), target->GetPositionY(), target->GetPositionZ());
+            return true;
+        }
         if (!casting)
         {
             if (!_bot->IsStopped())

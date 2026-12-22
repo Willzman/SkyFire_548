@@ -100,6 +100,9 @@ namespace
         uint32 lastPlan = 0;
         std::map<uint64, int> plan;
         std::vector<Base> bases;
+        // Half the teams play it balanced.
+        BotBgTeam::Style style = std::array{ BotBgTeam::Style::Balanced, BotBgTeam::Style::Balanced,
+            BotBgTeam::Style::Offensive, BotBgTeam::Style::Defensive }[urand(0, 3)];
 
         int calledBase = -1;
         bool answered = true;
@@ -240,7 +243,7 @@ namespace
             }
         }
 
-        BotBgTeam::Plan(state.bases, bots);
+        BotBgTeam::Plan(state.bases, bots, state.style);
         state.plan.clear();
         for (BotBgTeam::Bot const& planned : bots)
             state.plan[planned.guid] = planned.base;
@@ -288,6 +291,12 @@ namespace
             return;
         }
     }
+}
+
+BotBgTeam::Style BotBgCalls::StyleOf(Player const* bot)
+{
+    std::lock_guard<std::mutex> guard(stateLock);
+    return StateOf(bot).style;
 }
 
 int BotBgCalls::BaseFor(Player* bot, Battleground* bg, std::vector<Base>& bases)
@@ -425,11 +434,20 @@ void BotBgCalls::Speak(Player* bot)
 
 std::string BotBgCalls::Describe(Battleground* bg)
 {
-    BaseMap const* map = BaseMapFor(bg->GetMapId());
-    if (!map || !bg->FindBgMap())
+    if (!bg->FindBgMap())
         return "";
     std::lock_guard<std::mutex> guard(stateLock);
-    std::string text = ", bases (A there/sent, H there/sent)";
+    std::string text;
+    for (uint32 team : { 0u, 1u })
+    {
+        auto const state = states.find(uint64(bg->GetInstanceID()) << 1 | team);
+        if (state != states.end())
+            text += std::string(team ? ", H " : ", A ") + BotBgTeam::Name(state->second.style);
+    }
+    BaseMap const* map = BaseMapFor(bg->GetMapId());
+    if (!map)
+        return text;
+    text += ", bases (A there/sent, H there/sent)";
     for (size_t n = 0; n < map->sites.size(); ++n)
     {
         text += std::string(n ? ", " : " ") + map->sites[n].name;

@@ -22,6 +22,20 @@
 
 namespace BotBgTeam
 {
+    // How a team plays this match (idea from mod-playerbots): no two matches alike.
+    enum class Style { Balanced, Offensive, Defensive };
+
+    inline char const* Name(Style style)
+    {
+        return style == Style::Offensive ? "offensive" : style == Style::Defensive ? "defensive" : "balanced";
+    }
+
+    // Flag maps: how many in ten stay at the own flag.
+    inline unsigned DefendersInTen(Style style)
+    {
+        return style == Style::Offensive ? 2 : style == Style::Defensive ? 5 : 3;
+    }
+
     enum class Owner { Neutral, Ours, OursSoon, Theirs, TheirsSoon };
 
     struct Base
@@ -48,12 +62,18 @@ namespace BotBgTeam
     inline bool Holding(Base const& base) { return base.owner == Owner::Ours || base.owner == Owner::OursSoon; }
 
     // How many the base should have. Quiet bases get a sentry, attacked ones enough to win.
-    inline unsigned Wanted(Base const& base, unsigned team)
+    inline unsigned Wanted(Base const& base, unsigned team, Style style = Style::Balanced)
     {
         unsigned const most = std::max(2u, team / 2);
         unsigned wanted = 0;
         if (Holding(base))
+        {
             wanted = base.enemies ? base.enemies + 1 : (base.owner == Owner::OursSoon || team >= 12 ? 2u : 1u);
+            if (!base.enemies && style == Style::Offensive)
+                wanted = 1;
+            if (style == Style::Defensive)
+                ++wanted;
+        }
         else if (base.owner == Owner::TheirsSoon)
             wanted = std::max(3u, base.enemies + 1); // just lost: it can still be taken back
         if (base.called)
@@ -75,7 +95,7 @@ namespace BotBgTeam
 
     // Gives every bot a base. Nearest first, and a bot stays with its base unless another
     // needs it: a team that turns round at every report defends nothing.
-    inline void Plan(std::vector<Base> const& bases, std::vector<Bot>& bots)
+    inline void Plan(std::vector<Base> const& bases, std::vector<Bot>& bots, Style style = Style::Balanced)
     {
         if (bases.empty())
             return;
@@ -122,7 +142,7 @@ namespace BotBgTeam
             [&](size_t a, size_t b) { return Priority(bases[a]) < Priority(bases[b]); });
         for (size_t base : order)
         {
-            unsigned const wanted = Wanted(bases[base], team);
+            unsigned const wanted = Wanted(bases[base], team, style);
             send(base, wanted > bases[base].players ? wanted - bases[base].players : 0);
         }
 

@@ -502,6 +502,8 @@ private:
     // Gear set fully swapped in: 1 PvP, 0 PvE, -1 not settled yet.
     int8 _gearSetPvp = -1;
     uint32 _gearSetRetryMs = 0;
+    uint64 _powerUpGuid = 0;
+    uint32 _powerUpCheckMs = 0;
     uint8 _gearSetTries = 0;
     // Automatic bag upgrades: requested by a new item, else every Playerbots.AutoEquip.Interval.
     bool _equipUpgradesPending = true;
@@ -748,6 +750,8 @@ private:
     // The map's objective (flags, banners, towers). True when it used this tick.
     bool HandleBgObjective(Battleground* bg, uint32 elapsed);
     bool BgHold();
+    // Runs to a power-up nearby that is of use: speed, restoration, berserking.
+    bool TakePowerUp(Battleground* bg, uint32 elapsed);
     bool _bgHold = false; // this tick: on its post
     uint32 _controlLostMs = 0; // stunned, feared or confused for this long
     // Carrying a flag: take it home. True when it used this tick.

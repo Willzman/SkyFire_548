@@ -31,6 +31,9 @@ namespace BotBgCalls
     // Where a player of the team asked for help lately on a map without bases.
     bool CalledTo(Player const* bot, float& x, float& y, float& z);
 
+    // How the bot's team plays this match.
+    BotBgTeam::Style StyleOf(Player const* bot);
+
     // Flag maps: "they have our flag" and the like, when it changes. Called by the bots.
     void WatchFlags(Player* bot, Battleground* bg);
 
