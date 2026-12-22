@@ -28,6 +28,27 @@ BattlegroundAV::BattlegroundAV() : m_Mine_Timer(0), m_MaxLevel(0)
 
 BattlegroundAV::~BattlegroundAV() { }
 
+GameObject* BattlegroundAV::GetNodeBanner(BG_AV_Nodes node)
+{
+    if (uint32(node) >= BG_AV_NODES_MAX || m_Nodes[node].State == POINT_DESTROYED || !FindBgMap())
+        return NULL;
+    uint32 const object = GetObjectThroughNode(node);
+    return object < BgObjects.size() ? GetBgMap()->GetGameObject(BgObjects[object]) : NULL;
+}
+
+uint64 BattlegroundAV::GetLeaderGuid(TeamId team, bool captain) const
+{
+    if (team != TEAM_ALLIANCE && team != TEAM_HORDE)
+        return 0;
+    uint32 const info = team == TEAM_ALLIANCE ? (captain ? AV_NPC_A_CAPTAIN : AV_NPC_A_BOSS)
+        : (captain ? AV_NPC_H_CAPTAIN : AV_NPC_H_BOSS);
+    uint32 const entry = BG_AV_CreatureInfo[info][0];
+    for (uint32 slot = 0; slot < AV_STATICCPLACE_MAX; ++slot)
+        if (BG_AV_StaticCreatureInfo[uint32(BG_AV_StaticCreaturePos[slot][4])][0] == entry)
+            return AV_CPLACE_MAX + slot < BgCreatures.size() ? BgCreatures[AV_CPLACE_MAX + slot] : 0;
+    return 0;
+}
+
 uint16 BattlegroundAV::GetBonusHonor(uint8 kills) /// @todo move this function to Battleground.cpp (needs to find a way to get m_MaxLevel)
 {
     return Skyfire::Honor::hk_honor_at_level(m_MaxLevel, kills);

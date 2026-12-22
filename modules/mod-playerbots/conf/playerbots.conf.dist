@@ -147,6 +147,20 @@ Playerbots.RandomBotJoinBG = 0
 Playerbots.RandomBotJoinBG.MaxPerTeam = 15
 
 #
+#    Playerbots.RandomBotJoinBG.ExtraBots
+#        Description: When the online random bots are too few for the player's level
+#                     bracket, log in up to this many more, only for the
+#                     battleground: they are made the first time (accounts
+#                     <AccountPrefix>BG<level><A|H><n>), geared for their level,
+#                     gain no experience, and log out 2 minutes after nobody needs
+#                     them. They do not count toward RandomBots.MaxBots, and work
+#                     with RandomBots.Enable = 0 too (bots for battlegrounds only).
+#        Default:     60 (160 at most)
+#                     0 - (Only the random bots that are online)
+
+Playerbots.RandomBotJoinBG.ExtraBots = 60
+
+#
 #    Playerbots.RandomBotGuilds.Count
 #        Description: Guilds random bots form per faction. A random bot without a
 #                     guild joins one of its faction's bot guilds with room, or

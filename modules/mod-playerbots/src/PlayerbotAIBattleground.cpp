@@ -6,8 +6,9 @@
 *
 * Bots wait for the gates, then play the map's objective where they know it
 * (flags in Warsong Gulch and Twin Peaks; bases in Arathi Basin and the Battle
-* for Gilneas; towers and the flag in Eye of the Storm), and otherwise go for
-* the nearest enemy player and fight. The goals follow LoA-Pandaria-Playerbots'
+* for Gilneas; towers and the flag in Eye of the Storm; graveyards, towers, the
+* captain and the general in Alterac Valley), and otherwise go for the nearest
+* enemy player and fight. The goals follow LoA-Pandaria-Playerbots'
 * BattleGroundTactics (GPL v2), but the bot walks with mmaps instead of fixed
 * routes and reads the map's state from the battleground's own objects.
 * A bot that dies in a battleground releases to its graveyard and gets up
@@ -16,8 +17,11 @@
 */
 
 #include "PlayerbotAI.h"
+#include "BotAlteracValley.h"
 #include "engine/BotMovement.h"
 #include "Battleground.h"
+#include "Battlegrounds/Zones/BattlegroundAV.h"
+#include "Creature.h"
 #include "DBCStores.h"
 #include "GameObject.h"
 #include "Map.h"
@@ -36,6 +40,16 @@ namespace
     uint32 const PVP_ADVANCE_INTERVAL = 3 * IN_MILLISECONDS;
     uint32 const BG_RELEASE_MS = 5 * IN_MILLISECONDS;
     uint32 const BG_REVIVE_MS = 30 * IN_MILLISECONDS;
+    // Farther than this the bot rides.
+    float const BG_MOUNT_DIST = 80.0f;
+    uint32 const BG_MOUNT_RETRY_MS = 20 * IN_MILLISECONDS;
+
+    // Alterac Valley: where the attackers gather before a captain or general, how close
+    // they then go before the fight starts, and how many it takes.
+    float const AV_LEADER_GATHER_DIST = 60.0f;
+    float const AV_LEADER_PULL_DIST = 30.0f;
+    uint32 const AV_CAPTAIN_ATTACKERS = 4;
+    uint32 const AV_GENERAL_ATTACKERS = 8;
 
     Battleground* BattlegroundOf(Player const* bot)
     {
@@ -47,6 +61,7 @@ namespace
 
     enum BgObjectiveMap : uint32
     {
+        MAP_ALTERAC_VALLEY  = 30,
         MAP_WARSONG_GULCH   = 489,
         MAP_ARATHI_BASIN    = 529,
         MAP_EYE_OF_STORM    = 566,
@@ -269,8 +284,121 @@ bool PlayerbotAI::BgMoveTo(float x, float y, float z, uint32 elapsed)
         && _bot->GetMotionMaster()->GetCurrentMovementGeneratorType() == POINT_MOTION_TYPE)
         return true;
     _pvpAdvanceMs = 0;
+
+    // A long way: ride. Never with a flag, mounting drops it.
+    Battleground* bg = BattlegroundOf(_bot);
+    if (bg && !bg->isArena() && !IsBgFlagCarrier(bg, _bot->GetGUID()) && _bot->GetExactDist(x, y, z) > BG_MOUNT_DIST
+        && int32(getMSTime() - _bgMountRetryMs) >= 0 && !_bot->IsMounted())
+    {
+        _bgMountRetryMs = getMSTime() + BG_MOUNT_RETRY_MS;
+        if (TryMount(BotMountKind::SwiftGround))
+            return true;
+    }
+
     BotMovement::MoveTo(_bot, x, y, z);
     return true;
+}
+
+uint32 PlayerbotAI::BgTeamSlot(uint32& teamSize) const
+{
+    uint32 slot = 0;
+    teamSize = 0;
+    Map::PlayerList const& players = _bot->GetMap()->GetPlayers();
+    for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
+    {
+        Player* player = itr->GetSource();
+        if (!player || player->GetBGTeam() != _bot->GetBGTeam())
+            continue;
+        ++teamSize;
+        if (player->GetGUID() < _bot->GetGUID())
+            ++slot;
+    }
+    return slot;
+}
+
+bool PlayerbotAI::HandleAlteracValley(Battleground* bg, uint32 elapsed)
+{
+    BattlegroundAV* av = static_cast<BattlegroundAV*>(bg);
+    bool const alliance = BgTeamOf(_bot) == TEAM_ALLIANCE;
+    TeamId const foe = alliance ? TEAM_HORDE : TEAM_ALLIANCE;
+    uint32 const team = _bot->GetBGTeam();
+
+    BotAlteracValley::Nodes nodes;
+    static_assert(BotAlteracValley::NODES == BG_AV_NODES_MAX, "Alterac Valley nodes changed");
+    for (uint32 n = 0; n < BG_AV_NODES_MAX; ++n)
+    {
+        BG_AV_NodeInfo const* info = av->GetNodeInfo(n);
+        BotAlteracValley::Node& node = nodes[n];
+        node.distance = _bot->GetExactDist(BG_AV_ObjectPos[n][0], BG_AV_ObjectPos[n][1], BG_AV_ObjectPos[n][2]);
+        if (info->State == POINT_DESTROYED)
+            node.todo = BotAlteracValley::Todo::Nothing;
+        else if (info->State == POINT_ASSAULTED)
+        {
+            if (info->Owner == team)
+                node.todo = BotAlteracValley::Todo::Hold;
+            else if (info->TotalOwner == team)
+                node.todo = BotAlteracValley::Todo::Recapture;
+            else
+                node.todo = info->TotalOwner ? BotAlteracValley::Todo::Nothing : BotAlteracValley::Todo::Take;
+        }
+        else
+            node.todo = info->Owner == team ? BotAlteracValley::Todo::Guard : BotAlteracValley::Todo::Take;
+        if (n >= BG_AV_NODES_DUNBALDAR_SOUTH && info->State == POINT_DESTROYED)
+            node.destroyed = true;
+    }
+
+    uint32 teamSize = 0;
+    uint32 const slot = BgTeamSlot(teamSize);
+    int const goal = BotAlteracValley::Select(nodes, alliance, slot, teamSize, av->IsCaptainAlive(foe));
+
+    if (goal == BotAlteracValley::GOAL_CAPTAIN || goal == BotAlteracValley::GOAL_GENERAL)
+    {
+        bool const captain = goal == BotAlteracValley::GOAL_CAPTAIN;
+        uint32 const place = foe == TEAM_ALLIANCE ? (captain ? AV_CPLACE_TRIGGER16 : AV_CPLACE_TRIGGER17)
+            : (captain ? AV_CPLACE_TRIGGER18 : AV_CPLACE_TRIGGER19);
+        float x = BG_AV_CreaturePos[place][0], y = BG_AV_CreaturePos[place][1], z = BG_AV_CreaturePos[place][2];
+        Creature* leader = _bot->GetMap()->GetCreature(av->GetLeaderGuid(foe, captain));
+        if (leader && leader->IsAlive())
+            leader->GetPosition(x, y, z);
+
+        if (_bot->GetExactDist(x, y, z) > AV_LEADER_GATHER_DIST)
+            return BgMoveTo(x, y, z, elapsed);
+
+        // Not alone: wait for the others, unless they are at it already.
+        uint32 near = 0;
+        Map::PlayerList const& players = _bot->GetMap()->GetPlayers();
+        for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
+            if (Player* player = itr->GetSource())
+                if (player->IsAlive() && player->GetBGTeam() == team
+                    && player->GetExactDist(x, y, z) <= AV_LEADER_GATHER_DIST + 10.0f)
+                    ++near;
+        uint32 const enough = std::min(captain ? AV_CAPTAIN_ATTACKERS : AV_GENERAL_ATTACKERS, std::max<uint32>(teamSize / 3, 1));
+        if (near < enough && !(leader && leader->IsInCombat()))
+        {
+            BotMovement::StopAndIdle(_bot);
+            return false; // rests, heals and fights players meanwhile
+        }
+
+        if (!leader || _bot->GetExactDist(x, y, z) > AV_LEADER_PULL_DIST || !_bot->IsWithinLOSInMap(leader))
+            return BgMoveTo(x, y, z, elapsed);
+        if (GetForcedTarget() != leader)
+            SetForcedTarget(leader);
+        return false;
+    }
+
+    if (goal < 0)
+        return false;
+
+    BotAlteracValley::Node const& node = nodes[goal];
+    if (node.todo == BotAlteracValley::Todo::Take || node.todo == BotAlteracValley::Todo::Recapture)
+        if (GameObject* banner = av->GetNodeBanner(BG_AV_Nodes(goal)))
+            if (IsUp(banner))
+                return BgUseObject(banner, elapsed);
+
+    // Ours: stand by it and fight what comes.
+    if (node.distance <= 12.0f)
+        return false;
+    return BgMoveTo(BG_AV_ObjectPos[goal][0], BG_AV_ObjectPos[goal][1], BG_AV_ObjectPos[goal][2], elapsed);
 }
 
 // Walks to a battleground object and uses it: a locked one (banner, Netherstorm flag)
@@ -376,6 +504,9 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
                 return BgUseObject(go, elapsed);
         return false;
     };
+
+    if (mapId == MAP_ALTERAC_VALLEY)
+        return HandleAlteracValley(bg, elapsed);
 
     if (FlagMap const* fm = FlagMapFor(mapId))
     {

@@ -1561,6 +1561,15 @@ public:
 
     uint32 GetPrematureWinner() OVERRIDE;
 
+    /* Read-only state of the objectives (playerbots) */
+    BG_AV_NodeInfo const* GetNodeInfo(uint32 node) const { return node < BG_AV_NODES_MAX ? &m_Nodes[node] : NULL; }
+    // The banner to click at a node now; NULL when it is destroyed.
+    GameObject* GetNodeBanner(BG_AV_Nodes node);
+    // Vanndar and Drek'Thar, or the captains Balinda and Galvangar.
+    uint64 GetLeaderGuid(TeamId team, bool captain) const;
+    bool IsCaptainAlive(TeamId team) const { return team < BG_TEAMS_COUNT && m_CaptainAlive[team]; }
+    int32 GetReinforcements(TeamId team) const { return team < BG_TEAMS_COUNT ? m_Team_Scores[team] : 0; }
+
 private:
     void PostUpdateImpl(uint32 diff) OVERRIDE;
 
