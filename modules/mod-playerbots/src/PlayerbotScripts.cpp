@@ -31,6 +31,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <sstream>
 #include <vector>
 
@@ -1025,6 +1026,12 @@ public:
     // Basin, 7 Eye of the Storm, 108 Twin Peaks, 120 Battle for Gilneas.
     static bool HandlePlayerbotBgCommand(ChatHandler* handler, char const* args)
     {
+        if (args && !std::strcmp(args, "status"))
+        {
+            for (std::string const& line : BotBattlegrounds::Status())
+                handler->SendSysMessage(line.c_str());
+            return true;
+        }
         std::istringstream in(args ? args : "");
         uint32 type = 0;
         uint32 level = 0;
@@ -1034,7 +1041,7 @@ public:
             minutes = 30;
         if (!type || !level)
         {
-            handler->SendSysMessage("Usage: .playerbots bg <battleground type id> <level> [minutes]");
+            handler->SendSysMessage("Usage: .playerbots bg <battleground type id> <level> [minutes] | .playerbots bg status");
             handler->SetSentErrorMessage(true);
             return false;
         }

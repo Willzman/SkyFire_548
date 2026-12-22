@@ -18,6 +18,7 @@
 #include "Define.h"
 
 #include <string>
+#include <vector>
 
 class Battleground;
 
@@ -28,6 +29,9 @@ namespace BotBattlegrounds
     // of a battleground for `minutes`, as if a real player were queued. Returns an
     // error, or an empty string.
     std::string Force(uint32 bgTypeId, uint32 level, uint32 minutes);
+    // One line per battleground bots play in (.playerbots bg status): players, score and
+    // the state of the objectives.
+    std::vector<std::string> Status();
     // A battleground the GM test command is filling: its bots stay awake with no
     // real player there.
     bool IsForcedBattleground(Battleground const* bg);
