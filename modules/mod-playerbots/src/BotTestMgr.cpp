@@ -6,6 +6,7 @@
 #include "BotTestMgr.h"
 #include "BotFindings.h"
 #include "Chat.h"
+#include "DatabaseEnv.h"
 #include "DisableMgr.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
@@ -18,6 +19,7 @@
 #include "WorldSession.h"
 
 #include <algorithm>
+#include <ctime>
 #include <sstream>
 
 namespace
@@ -30,6 +32,10 @@ namespace
     // A quest only a busy bot of its side can take (random bots grind, so they are
     // often in combat) waits this long for it once nothing else runs.
     uint32 const BUSY_BOT_WAIT = 10 * MINUTE * IN_MILLISECONDS;
+    // playerbots_test_results keeps this many rows.
+    uint32 const KEEP_ROWS = 20000;
+
+    uint32 Now() { return uint32(time(nullptr)); }
 
     // Group, dungeon, raid and PvP quests are not something one bot can finish.
     bool IsSoloQuest(Quest const* quest)
@@ -69,7 +75,79 @@ char const* BotTestMgr::OutcomeName(BotTestOutcome outcome)
     }
 }
 
-bool BotTestMgr::QueueQuest(uint32 questId, uint64 requesterGuid, uint64 botGuid)
+void BotTestMgr::Load()
+{
+    // One row per finished test, so results outlive a restart and tools (Farsight) can wait for them.
+    CharacterDatabase.DirectExecute(
+        "CREATE TABLE IF NOT EXISTS `playerbots_test_results` ("
+        "  `id` INT UNSIGNED NOT NULL,"
+        "  `quest` INT UNSIGNED NOT NULL,"
+        "  `outcome` VARCHAR(8) NOT NULL,"
+        "  `bot` VARCHAR(12) NOT NULL DEFAULT '',"
+        "  `step` VARCHAR(16) NOT NULL DEFAULT '',"
+        "  `objectives` VARCHAR(255) NOT NULL DEFAULT '',"
+        "  `message` VARCHAR(512) NOT NULL DEFAULT '',"
+        "  `seconds` INT UNSIGNED NOT NULL DEFAULT 0,"
+        "  `queued` INT UNSIGNED NOT NULL DEFAULT 0,"
+        "  `ended` INT UNSIGNED NOT NULL DEFAULT 0,"
+        "  PRIMARY KEY (`id`),"
+        "  KEY `quest` (`quest`)"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    std::lock_guard<std::mutex> guard(_lock);
+    _results.clear();
+    _nextId = 1;
+    if (QueryResult result = CharacterDatabase.PQuery(
+        "SELECT id, quest, outcome, bot, step, objectives, message, seconds, queued, ended FROM playerbots_test_results "
+        "ORDER BY id DESC LIMIT %u", uint32(MAX_RESULTS)))
+    {
+        std::vector<BotTestResult> rows;
+        do
+        {
+            Field* f = result->Fetch();
+            BotTestResult r;
+            r.id = f[0].GetUInt32();
+            r.questId = f[1].GetUInt32();
+            std::string const outcome = f[2].GetString();
+            r.outcome = outcome == "PASS" ? BotTestOutcome::Pass : outcome == "FAIL" ? BotTestOutcome::Fail
+                : BotTestOutcome::Skipped;
+            r.bot = f[3].GetString();
+            r.step = f[4].GetString();
+            r.objectives = f[5].GetString();
+            r.message = f[6].GetString();
+            r.seconds = f[7].GetUInt32();
+            r.queuedAt = f[8].GetUInt32();
+            r.endedAt = f[9].GetUInt32();
+            _nextId = std::max(_nextId, r.id + 1);
+            rows.push_back(r);
+        } while (result->NextRow());
+        _results.assign(rows.rbegin(), rows.rend());
+    }
+    SF_LOG_INFO("modules", "[mod-playerbots] BotTestMgr: %u earlier test result(s), next id %u.",
+        uint32(_results.size()), _nextId);
+}
+
+void BotTestMgr::Save(BotTestResult const& result)
+{
+    std::string bot = result.bot, step = result.step, objectives = result.objectives, message = result.message;
+    if (objectives.size() > 255)
+        objectives.resize(255);
+    if (message.size() > 512)
+        message.resize(512);
+    CharacterDatabase.EscapeString(bot);
+    CharacterDatabase.EscapeString(step);
+    CharacterDatabase.EscapeString(objectives);
+    CharacterDatabase.EscapeString(message);
+    CharacterDatabase.PExecute(
+        "INSERT INTO playerbots_test_results (id, quest, outcome, bot, step, objectives, message, seconds, queued, ended) "
+        "VALUES (%u, %u, '%s', '%s', '%s', '%s', '%s', %u, %u, %u)", result.id, result.questId,
+        OutcomeName(result.outcome), bot.c_str(), step.c_str(), objectives.c_str(), message.c_str(), result.seconds,
+        result.queuedAt, result.endedAt);
+    if (result.id > KEEP_ROWS && result.id % 100 == 0)
+        CharacterDatabase.PExecute("DELETE FROM playerbots_test_results WHERE id <= %u", result.id - KEEP_ROWS);
+}
+
+bool BotTestMgr::QueueQuest(uint32 questId, uint64 requesterGuid, uint64 botGuid, bool prep)
 {
     if (!sObjectMgr->GetQuestTemplate(questId) || _queue.size() >= MAX_QUEUE)
         return false;
@@ -83,6 +161,9 @@ bool BotTestMgr::QueueQuest(uint32 questId, uint64 requesterGuid, uint64 botGuid
     job.questId = questId;
     job.requester = requesterGuid;
     job.botGuid = botGuid;
+    job.prep = prep && botGuid;
+    job.queuedAt = Now();
+    _queuedInfo[questId] = std::make_pair(job.queuedAt, std::string());
     _queue.push_back(job);
     return true;
 }
@@ -129,6 +210,25 @@ uint32 BotTestMgr::CountRunning() const
 
 bool BotTestMgr::Dispatch(Queued& job)
 {
+    Quest const* quest = sObjectMgr->GetQuestTemplate(job.questId);
+    if (!quest)
+        return false;
+
+    // An objective only a core script or spell credits: no bot can do it, so say so now instead of
+    // running until the objective timeout (mod-tester-playerbots#4, item 7).
+    std::string const scriptOnly = PlayerbotAI::ScriptOnlyCredit(quest);
+    if (!scriptOnly.empty())
+    {
+        BotTestResult result;
+        result.questId = job.questId;
+        result.requester = job.requester;
+        result.step = "objectives";
+        result.message = "objectives: script-only credit: " + scriptOnly
+            + " (a core script or spell gives it; nothing a bot can kill, use or talk to)";
+        Report(result);
+        return true;
+    }
+
     if (job.botGuid)
     {
         BotTestResult result;
@@ -140,11 +240,42 @@ bool BotTestMgr::Dispatch(Queued& job)
             result.message = "the bot is not online";
         else
         {
-            // The chosen bot is busy (flying, fighting, dead): wait for it.
-            std::string const busy = ai->IsQuestTesting() ? std::string("already running a test") : ai->TestBusyReason();
+            std::string busy = ai->IsQuestTesting() ? std::string("already running a test") : ai->TestBusyReason();
+            // A named bot is the one the GM wants: take it out of what it is doing (once), so the test runs
+            // instead of being skipped (mod-tester-playerbots#4, item 6). A flight or teleport is waited for.
+            if (!busy.empty() && !job.readied && !ai->IsQuestTesting())
+            {
+                job.readied = true;
+                std::string const done = ai->ReadyForTest();
+                if (!done.empty())
+                {
+                    job.prepNote += (job.prepNote.empty() ? "" : "; ") + done;
+                    _queuedInfo[job.questId].second = job.prepNote;
+                    job.lastError = busy + " (" + done + ")";
+                    return false;
+                }
+            }
             if (!busy.empty())
             {
                 job.lastError = busy;
+                return false;
+            }
+            if (job.prep && !job.prepped)
+            {
+                job.prepped = true;
+                std::string note;
+                if (!ai->PrepareTestChain(job.questId, &note))
+                {
+                    result.message = "prep: " + note;
+                    if (ai->GetBot())
+                        result.bot = ai->GetBot()->GetName();
+                    Report(result);
+                    return true;
+                }
+                job.prepNote += (job.prepNote.empty() ? "" : "; ") + note;
+                _queuedInfo[job.questId].second = job.prepNote;
+                // The bot is teleported to the starter now; the test starts once that is done.
+                job.lastError = "prep: " + note;
                 return false;
             }
             if (ai->StartQuestTest(job.questId, job.requester, true, &result.message))
@@ -157,9 +288,6 @@ bool BotTestMgr::Dispatch(Queued& job)
         return true;
     }
 
-    Quest const* quest = sObjectMgr->GetQuestTemplate(job.questId);
-    if (!quest)
-        return false;
     job.lastError.clear();
     job.lastErrorRank = -1;
     job.sideBotBusy = false;
@@ -252,8 +380,11 @@ void BotTestMgr::Update(uint32 diff)
             continue;
         }
 
+        // A named bot is waited for (up to Playerbots.Tester.NamedBotWait), whatever else runs.
         // While other tests run, a chain quest may just be waiting for its predecessor.
-        if (running)
+        if (itr->botGuid)
+            itr->waitedMs += elapsed;
+        else if (running)
             itr->waitedMs = 0;
         else if (itr->sideBotBusy && itr->busyWaitMs < BUSY_BOT_WAIT)
         {
@@ -263,14 +394,25 @@ void BotTestMgr::Update(uint32 diff)
         else
             itr->waitedMs += elapsed;
 
-        if (itr->waitedMs >= NO_BOT_TIMEOUT)
+        if (itr->waitedMs >= (itr->botGuid ? sPlayerbotMgr->GetTestNamedBotWaitMs() : NO_BOT_TIMEOUT))
         {
             BotTestResult result;
             result.questId = itr->questId;
             result.requester = itr->requester;
-            result.message = "no idle random bot can take it";
+            std::ostringstream msg;
+            uint32 const waited = Now() - itr->queuedAt;
+            if (itr->botGuid)
+            {
+                std::string name;
+                sObjectMgr->GetPlayerNameByGUID(itr->botGuid, name);
+                result.bot = name;
+                msg << "the named bot was not ready after " << waited << "s";
+            }
+            else
+                msg << "no idle random bot can take it (waited " << waited << "s)";
             if (!itr->lastError.empty())
-                result.message += ": " + itr->lastError;
+                msg << ": " << itr->lastError;
+            result.message = msg.str();
             Announce(result);
             itr = _queue.erase(itr);
             continue;
@@ -304,10 +446,20 @@ void BotTestMgr::Report(BotTestResult const& result)
     _reported.push_back(result);
 }
 
-void BotTestMgr::Announce(BotTestResult const& result)
+void BotTestMgr::Announce(BotTestResult result)
 {
+    result.endedAt = Now();
+    auto const info = _queuedInfo.find(result.questId);
+    if (info != _queuedInfo.end())
+    {
+        result.queuedAt = info->second.first;
+        if (!info->second.second.empty())
+            result.message += (result.message.empty() ? "" : " ") + std::string("[") + info->second.second + "]";
+        _queuedInfo.erase(info);
+    }
     {
         std::lock_guard<std::mutex> guard(_lock);
+        result.id = _nextId++;
         _results.push_back(result);
         if (_results.size() > MAX_RESULTS)
             _results.pop_front();
@@ -319,14 +471,18 @@ void BotTestMgr::Announce(BotTestResult const& result)
         }
     }
 
+    Save(result);
+
     Quest const* quest = sObjectMgr->GetQuestTemplate(result.questId);
     std::ostringstream line;
-    line << "[bot test] quest " << result.questId;
+    line << "[bot test #" << result.id << "] quest " << result.questId;
     if (quest)
         line << " '" << quest->GetTitle() << '\'';
     line << ": " << OutcomeName(result.outcome);
     if (!result.message.empty())
         line << " - " << result.message;
+    if (!result.objectives.empty())
+        line << " {" << result.objectives << '}';
     if (!result.bot.empty())
         line << " (" << result.bot << ", " << result.seconds << "s)";
 

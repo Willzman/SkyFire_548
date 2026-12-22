@@ -117,6 +117,11 @@ std::vector<uint32> const& BotSpawnIndex::GetQuestSpellClickers(uint32 questId) 
     return Lookup(_questSpellClickers, questId);
 }
 
+std::vector<uint32> const& BotSpawnIndex::GetQuestGoobers(uint32 questId) const
+{
+    return Lookup(_questGoobers, questId);
+}
+
 void BotSpawnIndex::LoadItemDroppers()
 {
     _itemDroppers.clear();
@@ -313,8 +318,11 @@ void BotSpawnIndex::Load()
 
     // Objects that summon a creature when used: their spell's summon effects.
     _creatureSummoners.clear();
+    _questGoobers.clear();
     for (auto const& [goEntry, info] : *sObjectMgr->GetGameObjectTemplates())
     {
+        if (info.type == GAMEOBJECT_TYPE_GOOBER && info.goober.questId > 0 && HasSpawn(goEntry, true))
+            _questGoobers[uint32(info.goober.questId)].push_back(goEntry);
         uint32 spellId = 0;
         if (info.type == GAMEOBJECT_TYPE_SPELLCASTER)
             spellId = info.spellcaster.spellId;

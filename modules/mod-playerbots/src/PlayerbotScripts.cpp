@@ -243,6 +243,7 @@ public:
         sBotVendorHubs->Load();
         sBotPreferredMounts->Load();
         sBotFindings->Load();
+        sBotTestMgr->Load();
     }
 
     void OnUpdate(uint32 diff) override
@@ -1058,8 +1059,8 @@ public:
         return true;
     }
 
-    // .playerbots test quest <id> [bot] | zone [id] | status | results [fail] | stop
-    // .playerbots testbot add <alliance|horde> <level> [class] [tank|healer|dps] [here|<tele name>]
+    // .playerbots test quest <id> [bot [prep]] | zone [id] | status | results [fail] | stop
+    // .playerbots testbot add <alliance|horde> <level> [race] [class] [tank|healer|dps] [here|<tele name>]
     // .playerbots testbot list | login <name> | remove <name>
     // A single bot for a test, on its own account, outside the random pool.
     static bool HandlePlayerbotTestbotCommand(ChatHandler* handler, char const* args)
@@ -1078,7 +1079,7 @@ public:
             [](unsigned char c) { return char(std::tolower(c)); });
         auto usage = [handler]() -> bool
         {
-            handler->SendSysMessage("Usage: .playerbots testbot add <alliance|horde> <level> [class] [tank|healer|dps] [here|<tele name>]");
+            handler->SendSysMessage("Usage: .playerbots testbot add <alliance|horde> <level> [race] [class] [tank|healer|dps] [here|<tele name>]");
             handler->SendSysMessage("       .playerbots testbot list | login <name> | remove <name>");
             handler->SetSentErrorMessage(true);
             return false;
@@ -1128,7 +1129,16 @@ public:
             { "rogue", CLASS_ROGUE }, { "priest", CLASS_PRIEST }, { "shaman", CLASS_SHAMAN },
             { "mage", CLASS_MAGE }, { "warlock", CLASS_WARLOCK }, { "monk", CLASS_MONK }, { "druid", CLASS_DRUID },
         };
+        // Races by name; "pandaren" is neutral below level 10 (the Wandering Isle), else the faction's.
+        static std::pair<char const*, uint8> const races[] =
+        {
+            { "human", RACE_HUMAN }, { "dwarf", RACE_DWARF }, { "nightelf", RACE_NIGHTELF }, { "gnome", RACE_GNOME },
+            { "draenei", RACE_DRAENEI }, { "worgen", RACE_WORGEN }, { "orc", RACE_ORC }, { "undead", RACE_UNDEAD_PLAYER },
+            { "forsaken", RACE_UNDEAD_PLAYER }, { "tauren", RACE_TAUREN }, { "troll", RACE_TROLL },
+            { "goblin", RACE_GOBLIN }, { "bloodelf", RACE_BLOODELF }, { "pandaren", RACE_PANDAREN_NEUTRAL },
+        };
         uint8 cls = 0;
+        uint8 race = 0;
         int role = -1;
         std::string place;
         std::string word;
@@ -1144,6 +1154,12 @@ public:
                     cls = c.second;
                     known = true;
                 }
+            for (auto const& r : races)
+                if (lower == r.first)
+                {
+                    race = r.second;
+                    known = true;
+                }
             if (lower == "tank")
                 role = 0, known = true; // tank
             else if (lower == "healer" || lower == "heal")
@@ -1152,6 +1168,19 @@ public:
                 role = 2, known = true; // dps (PlayerbotMgr.cpp BotRole order)
             if (!known)
                 place = place.empty() ? word : place + " " + word;
+        }
+
+        if (race == RACE_PANDAREN_NEUTRAL && level >= 10)
+            race = alliance ? RACE_PANDAREN_ALLIANCE : RACE_PANDAREN_HORDE;
+        if (race && race != RACE_PANDAREN_NEUTRAL)
+        {
+            bool const raceAlliance = ((1 << (race - 1)) & RACEMASK_ALLIANCE) != 0;
+            if (raceAlliance != alliance)
+            {
+                handler->PSendSysMessage("That race is not %s.", alliance ? "Alliance" : "Horde");
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
         }
 
         uint32 mapId = 0;
@@ -1190,7 +1219,7 @@ public:
         }
 
         std::string report;
-        if (!sPlayerbotMgr->CreateTestBot(alliance, uint8(std::min<uint32>(level, 255)), cls, role, mapId, x, y, z, o, &report))
+        if (!sPlayerbotMgr->CreateTestBot(alliance, uint8(std::min<uint32>(level, 255)), cls, role, mapId, x, y, z, o, &report, race))
         {
             handler->PSendSysMessage("%s", report.c_str());
             handler->SetSentErrorMessage(true);
@@ -1213,7 +1242,8 @@ public:
         std::string action;
         std::string first;
         std::string second;
-        in >> action >> first >> second;
+        std::string third;
+        in >> action >> first >> second >> third;
 
         Player* issuer = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
         uint64 const issuerGuid = issuer ? issuer->GetGUID() : 0;
@@ -1224,7 +1254,7 @@ public:
             Quest const* quest = questId ? sObjectMgr->GetQuestTemplate(questId) : nullptr;
             if (!quest)
             {
-                handler->SendSysMessage("Usage: .playerbots test quest <quest id> [bot name]");
+                handler->SendSysMessage("Usage: .playerbots test quest <quest id> [bot name [prep]]");
                 handler->SetSentErrorMessage(true);
                 return false;
             }
@@ -1243,7 +1273,14 @@ public:
                 }
             }
 
-            if (!sBotTestMgr->QueueQuest(questId, issuerGuid, botGuid))
+            bool const prep = third == "prep";
+            if (prep && !sPlayerbotMgr->IsTestBot(botGuid))
+            {
+                handler->SendSysMessage("prep changes the bot's quest history: name a test bot (.playerbots testbot add).");
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
+            if (!sBotTestMgr->QueueQuest(questId, issuerGuid, botGuid, prep))
             {
                 handler->PSendSysMessage("Quest %u is disabled or already queued.", questId);
                 handler->SetSentErrorMessage(true);
@@ -1288,8 +1325,10 @@ public:
                 if (failsOnly && itr->outcome != BotTestOutcome::Fail)
                     continue;
                 Quest const* quest = sObjectMgr->GetQuestTemplate(itr->questId);
-                handler->PSendSysMessage("%s quest %u '%s'%s%s", BotTestMgr::OutcomeName(itr->outcome), itr->questId,
-                    quest ? quest->GetTitle().c_str() : "?", itr->message.empty() ? "" : " - ", itr->message.c_str());
+                handler->PSendSysMessage("#%u %s quest %u '%s'%s%s%s%s%s (%s, %us)", itr->id, BotTestMgr::OutcomeName(itr->outcome),
+                    itr->questId, quest ? quest->GetTitle().c_str() : "?", itr->message.empty() ? "" : " - ", itr->message.c_str(),
+                    itr->objectives.empty() ? "" : " {", itr->objectives.c_str(), itr->objectives.empty() ? "" : "}",
+                    itr->bot.empty() ? "-" : itr->bot.c_str(), itr->seconds);
                 ++shown;
             }
             if (!shown)

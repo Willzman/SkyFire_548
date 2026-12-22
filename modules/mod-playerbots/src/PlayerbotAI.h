@@ -255,6 +255,18 @@ public:
     // Empty when the quest is for this bot's side: its race may take it and at
     // least one creature that starts it is not hostile to the bot. Else why not.
     std::string QuestSideRefusal(Quest const* quest) const;
+    // `.playerbots test quest <id> <test bot> prep`: rewards every earlier quest of the chain the bot can take
+    // (PrevQuestId, other quests' NextQuestId and NextQuestIdChain, one per exclusive group), sets the level to
+    // the quest's, refreshes the phases and teleports the bot to the starter. World thread. False with *note
+    // when it cannot; else *note says what was done.
+    bool PrepareTestChain(uint32 questId, std::string* note);
+    // A named test bot that is busy: resurrected, taken out of combat, taken out of an instance. Returns what
+    // was done (empty: nothing to do, or only waiting helps: a flight, a teleport). World thread.
+    std::string ReadyForTest();
+    // Non-empty when an objective can only be credited by a core script or spell: its creature has no
+    // spawn a bot can fight (none, or only invisible triggers), no kill credit, SmartAI or summon source, no
+    // spell click, and the quest gives no item to use. 14098's Evacuation Facing Marker (opened doors).
+    static std::string ScriptOnlyCredit(Quest const* quest);
     // Drops a running test without a result.
     void CancelQuestTest();
     // World thread: carries out a teleport TravelToSpawn asked for.
@@ -573,6 +585,7 @@ private:
     uint32 _stillMs = 0;
     // Where a GM command put the bot, and until when (getMSTime()) it stays near it.
     uint32 _placedUntilMs = 0;
+    uint32 _petSpellNextMs = 0;
     uint32 _placedMapId = 0;
     float _placedX = 0.0f;
     float _placedY = 0.0f;
@@ -699,6 +712,11 @@ private:
     // First unfinished objective, described for a result or finding. supported is
     // false when a bot cannot work on it (use an object, cast a spell, explore).
     std::string DescribeOpenObjective(Quest const* quest, bool& supported, uint32& objectId) const;
+    // "Market Homes Evacuated 0/3; ..." for a test result.
+    std::string TestObjectiveCounts(Quest const* quest) const;
+    // Frees bag slots (grey items first, then the cheapest non-quest items) until the quest's reward fits;
+    // the quest's own items stay. Returns how many stacks were destroyed.
+    uint32 MakeRewardRoom(Quest const* quest, uint32 reward);
     // Creature entries worth killing for the bot's open kill and item objectives.
     void CollectQuestKillEntries(std::unordered_set<uint32>& out) const;
     // Nearest place to work on an open objective of the quest.
@@ -747,6 +765,9 @@ private:
         uint32 param2 = 0;
         // A quest item whose spell wants the creature within this range (0: the usual cast range).
         float range = 0.0f;
+        // An object that credits each player once (a Merchant Square Door): after a use the
+        // bot goes on to the next one of the entry instead of trying the same one again.
+        bool once = false;
     };
     struct QuestInteractTries
     {
@@ -761,6 +782,9 @@ private:
     void CollectQuestInteractTargets(std::vector<QuestInteractTarget>& out) const;
     // Walks to the nearest of them and uses it. True when it used this tick.
     bool HandleQuestObjects();
+    // A quest pet's action bar spells (the Gilnean Mastiff's Attack Lurker, 14204): cast when an objective
+    // creature within 30 yards can't be attacked yet (stealthed, non-attackable), as a player clicks the button.
+    bool HandleQuestPetSpells();
     // Quest items used anywhere in the quest's area (no creature to aim them at).
     bool HandleQuestItemPlacement();
     void NoteQuestItemPlaced(SpellInfo const* spell, uint32 now);
