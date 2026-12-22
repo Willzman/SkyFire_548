@@ -32,6 +32,7 @@
 #include "SpellMgr.h"
 #include "WorldSession.h"
 #include <algorithm>
+#include <cmath>
 
 namespace
 {
@@ -218,11 +219,27 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
     if (!bg->isArena() && HandleBgFlagCarrier(bg, elapsed))
         return true;
 
+    // An Alterac Valley leader left far behind (a death, a chase) is no longer the target.
+    if (bg->GetMapId() == MAP_ALTERAC_VALLEY && _forcedTargetGuid)
+    {
+        Unit* forced = GetForcedTarget();
+        if (forced && forced->GetTypeId() == TYPEID_UNIT && _bot->GetDistance(forced) > AV_LEADER_GATHER_DIST)
+        {
+            ClearForcedTarget();
+            if (_bot->GetVictim() == forced)
+                _bot->AttackStop();
+        }
+    }
+
     if (_bot->IsInCombat() || !_bot->getAttackers().empty() || NeedsRestPublic() || BotMovement::IsCasting(_bot))
         return false;
 
+    _bgHold = false;
     if (!bg->isArena() && HandleBgObjective(bg, elapsed))
         return true;
+    // On its post, or at a leader: do not run off to the nearest player.
+    if (_bgHold)
+        return false;
 
     Unit* enemy = SelectPvpTarget(100000.0f);
     if (!enemy || _bot->GetDistance(enemy) <= PVP_ENGAGE_RANGE)
@@ -275,6 +292,14 @@ bool PlayerbotAI::TryLeaveEyePlatform(Battleground* bg)
     if (moveType != POINT_MOTION_TYPE)
         BotMovement::MoveTo(_bot, edgeX, edgeY, edgeZ);
     return true;
+}
+
+// The bot is where it has to be. It fights and rests from here; false, so the rest of
+// the AI step runs.
+bool PlayerbotAI::BgHold()
+{
+    _bgHold = true;
+    return false;
 }
 
 bool PlayerbotAI::BgMoveTo(float x, float y, float z, uint32 elapsed)
@@ -376,14 +401,14 @@ bool PlayerbotAI::HandleAlteracValley(Battleground* bg, uint32 elapsed)
         if (near < enough && !(leader && leader->IsInCombat()))
         {
             BotMovement::StopAndIdle(_bot);
-            return false; // rests, heals and fights players meanwhile
+            return BgHold(); // rests, heals and fights players meanwhile
         }
 
         if (!leader || _bot->GetExactDist(x, y, z) > AV_LEADER_PULL_DIST || !_bot->IsWithinLOSInMap(leader))
             return BgMoveTo(x, y, z, elapsed);
         if (GetForcedTarget() != leader)
             SetForcedTarget(leader);
-        return false;
+        return BgHold();
     }
 
     if (goal < 0)
@@ -395,9 +420,13 @@ bool PlayerbotAI::HandleAlteracValley(Battleground* bg, uint32 elapsed)
             if (IsUp(banner))
                 return BgUseObject(banner, elapsed);
 
-    // Ours: stand by it and fight what comes.
-    if (node.distance <= 12.0f)
-        return false;
+    // Ours: stand by it (not in the banner, which blocks the line of sight) and fight what comes.
+    if (node.distance <= 12.0f && std::fabs(BG_AV_ObjectPos[goal][2] - _bot->GetPositionZ()) < 4.0f)
+    {
+        if (_bot->GetMotionMaster()->GetCurrentMovementGeneratorType() == POINT_MOTION_TYPE)
+            BotMovement::StopAndIdle(_bot);
+        return BgHold();
+    }
     return BgMoveTo(BG_AV_ObjectPos[goal][0], BG_AV_ObjectPos[goal][1], BG_AV_ObjectPos[goal][2], elapsed);
 }
 
@@ -527,7 +556,7 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
                     if (carrier->IsInWorld() && carrier->GetMap() == _bot->GetMap())
                     {
                         if (_bot->GetDistance(carrier) <= 10.0f)
-                            return false;
+                            return BgHold();
                         return BgMoveTo(carrier->GetPositionX(), carrier->GetPositionY(), carrier->GetPositionZ(), elapsed);
                     }
 
@@ -540,6 +569,8 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
         GameObject* ownStand = BgObject(bg, fm->stand[team]);
         if (role == 0 && ownStand && _bot->GetDistance(ownStand) > 20.0f)
             return BgMoveTo(ownStand->GetPositionX(), ownStand->GetPositionY(), ownStand->GetPositionZ(), elapsed);
+        if (role == 0 && ownStand)
+            return BgHold();
         return false;
     }
 
@@ -575,7 +606,7 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
         {
             GameObject* go = guard.front();
             if (_bot->GetDistance(go) <= 15.0f)
-                return false;
+                return BgHold();
             return BgMoveTo(go->GetPositionX(), go->GetPositionY(), go->GetPositionZ(), elapsed);
         }
         if (!take.empty())
@@ -613,7 +644,7 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
             [this](GameObject* a, GameObject* b) { return _bot->GetDistance(a) < _bot->GetDistance(b); });
         GameObject* cap = towers[std::min<size_t>(role == 2 ? 1 : 0, towers.size() - 1)];
         if (_bot->GetDistance(cap) <= 10.0f)
-            return false;
+            return BgHold();
         return BgMoveTo(cap->GetPositionX(), cap->GetPositionY(), cap->GetPositionZ(), elapsed);
     }
     return false;

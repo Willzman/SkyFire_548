@@ -745,6 +745,8 @@ private:
     bool HandleBattlegroundDeath(uint32 diff);
     // The map's objective (flags, banners, towers). True when it used this tick.
     bool HandleBgObjective(Battleground* bg, uint32 elapsed);
+    bool BgHold();
+    bool _bgHold = false; // this tick: on its post
     // Carrying a flag: take it home. True when it used this tick.
     bool HandleBgFlagCarrier(Battleground* bg, uint32 elapsed);
     bool BgMoveTo(float x, float y, float z, uint32 elapsed);
