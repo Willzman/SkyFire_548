@@ -501,6 +501,8 @@ private:
     uint32 _strandedCheckTimer = 0;
     // Gear set fully swapped in: 1 PvP, 0 PvE, -1 not settled yet.
     int8 _gearSetPvp = -1;
+    uint32 _gearSetRetryMs = 0;
+    uint8 _gearSetTries = 0;
     // Automatic bag upgrades: requested by a new item, else every Playerbots.AutoEquip.Interval.
     bool _equipUpgradesPending = true;
     // Level-up upkeep due; true at login so a bot that levelled before it existed catches up.

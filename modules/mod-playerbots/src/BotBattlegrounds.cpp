@@ -21,6 +21,8 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "BotBgCalls.h"
+#include "BotGearSets.h"
+#include "Item.h"
 #include "rotations/BotRotation_Pvp.h"
 #include "PlayerbotMgr.h"
 #include "SharedDefines.h"
@@ -658,6 +660,14 @@ std::vector<std::string> BotBattlegrounds::Status(bool details)
         << " escapes, " << fights.freed << " freed; broke free " << fights.classBreaks << " times with a class spell, "
         << fights.trinkets << " with a trinket.";
     lines.push_back(fought.str());
+    auto wearsPvp = [](Player* player)
+    {
+        uint32 pieces = 0;
+        for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+            if (Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                pieces += BotGearSets::IsPvpItem(item->GetTemplate());
+        return pieces >= 8;
+    };
     for (Battleground* bg : matches)
     {
         std::ostringstream out;
@@ -719,14 +729,16 @@ std::vector<std::string> BotBattlegrounds::Status(bool details)
                 healing[side] += itr->second->HealingDone;
                 each << " " << player->GetName() << "(" << (side == TEAM_ALLIANCE ? "A " : "H ") << uint32(player->getClass())
                     << "/" << player->GetTalentSpecialization(player->GetActiveSpec()) << " " << itr->second->KillingBlows << "/"
-                    << itr->second->Deaths << " " << itr->second->DamageDone / 1000 << "k " << itr->second->HealingDone / 1000 << "k)";
+                    << itr->second->Deaths << " " << itr->second->DamageDone / 1000 << "k " << itr->second->HealingDone / 1000 << "k "
+                    << uint32(player->GetAverageItemLevel()) << (wearsPvp(player) ? " pvp" : " raid") << " "
+                    << int32(player->GetTotalAuraMultiplier(SPELL_AURA_MOD_HEALING_PCT) * 100.0f) << "%)";
             }
         out << ", kills A " << kills[TEAM_ALLIANCE] << " H " << kills[TEAM_HORDE] << ", deaths A " << deaths[TEAM_ALLIANCE]
             << " H " << deaths[TEAM_HORDE] << ", damage A " << damage[TEAM_ALLIANCE] / 1000 << "k H " << damage[TEAM_HORDE] / 1000
             << "k, healing A " << healing[TEAM_ALLIANCE] / 1000 << "k H " << healing[TEAM_HORDE] / 1000 << "k";
         lines.push_back(out.str());
         if (details)
-            lines.push_back("Players (side class/spec kills/deaths damage healing):" + each.str());
+            lines.push_back("Players (side class/spec kills/deaths damage healing, item level and set worn, healing taken):" + each.str());
     }
     return lines;
 }
