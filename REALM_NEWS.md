@@ -6,6 +6,11 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-21
+
+- Death Knights: "Into the Realm of Shadows" can be completed. The Dark Riders and their Deathchargers are in the Realm of Shadows now, not out in the normal world, and Salanar can send you back there if you need to return.
+- Death Knights: Scarlet Crusaders no longer attack Death's Breach long before the final battle, so Salanar the Horseman is free to talk.
+
 ## 2026-12-20
 
 - Gilneas, From the Shadows: a hidden Bloodfang Lurker caught by an area spell now shows itself and can be hit back, instead of attacking while untouchable.
