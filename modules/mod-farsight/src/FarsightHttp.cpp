@@ -510,6 +510,12 @@ namespace Farsight
             return MakeResponse(req, http::status(status), body);
         }
 
+        if (path == "/v1/player" && callbacks.player)
+        {
+            auto [status, body] = callbacks.player(query);
+            return MakeResponse(req, http::status(status), body);
+        }
+
         return MakeResponse(req, http::status::not_found, R"({"error":"not found"})");
     }
 

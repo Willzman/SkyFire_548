@@ -28,6 +28,7 @@
 #include "Opcodes.h"
 #include "Player.h"
 #include "ScriptMgr.h"
+#include "TemporarySummon.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include "WorldSocket.h"
@@ -35,6 +36,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <mutex>
 #include <sstream>
 #include <unordered_map>
@@ -331,6 +333,8 @@ namespace
             {
                 { "power", rbac::RBAC_PERM_COMMAND_GM, false, &HandlePower, "", },
                 { "combo", rbac::RBAC_PERM_COMMAND_GM, false, &HandleCombo, "", },
+                { "dummy", rbac::RBAC_PERM_COMMAND_GM, false, &HandleDummy, "", },
+                { "health", rbac::RBAC_PERM_COMMAND_GM, false, &HandleHealth, "", },
             };
             static std::vector<ChatCommand> table =
             {
@@ -414,6 +418,91 @@ namespace
             else if (count)
                 player->AddComboPoints(target, int8(count));
             handler->PSendSysMessage("fstest combo: %u on %s.", uint32(player->GetComboPoints()), target->GetName().c_str());
+            return true;
+        }
+
+        // .fstest dummy <enemy|friend> [count] [health %]: summon count (1-5) training dummies (46647: rooted,
+        // they never die) for 3 minutes, in a ring 3 yards around the selected creature (or 5 yards in front of
+        // the character). friend: on the character's faction, so heals can target it. Each gets 1,000,000 max
+        // health at the given percent (default 100; 15 for "below 20%" spells). Prints their guids.
+        static bool HandleDummy(ChatHandler* handler, char const* args)
+        {
+            Player* player = RemoteState::Instance().TestPlayer(handler);
+            if (!player)
+                return false;
+            std::stringstream ss(args ? args : "");
+            std::string kind, a1, a2;
+            ss >> kind >> a1 >> a2;
+            int32 const count = a1.empty() ? 1 : atoi(a1.c_str());
+            int32 const pct = a2.empty() ? 100 : atoi(a2.c_str());
+            if ((kind != "enemy" && kind != "friend") || count < 1 || count > 5 || pct < 1 || pct > 100)
+            {
+                handler->SendSysMessage("fstest: .fstest dummy <enemy|friend> [count 1-5] [health % 1-100]");
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
+            Unit* center = player->GetSelectedUnit();
+            if (!center || center == player)
+                center = nullptr;
+            float cx, cy, cz;
+            if (center)
+                center->GetPosition(cx, cy, cz);
+            else
+                player->GetClosePoint(cx, cy, cz, player->GetObjectSize(), 5.0f);
+            std::ostringstream out;
+            out << "fstest dummy:";
+            for (int32 i = 0; i < count; ++i)
+            {
+                float const angle = float(i) * 2.0f * float(M_PI) / float(count);
+                float x = center ? cx + 3.0f * std::cos(angle) : cx;
+                float y = center ? cy + 3.0f * std::sin(angle) : cy;
+                float z = cz;
+                if (!center && i)
+                {
+                    x += 2.0f * std::cos(angle);
+                    y += 2.0f * std::sin(angle);
+                }
+                player->UpdateGroundPositionZ(x, y, z);
+                TempSummon* d = player->SummonCreature(46647, x, y, z, player->GetAngle(x, y) + float(M_PI),
+                                                       TempSummonType::TEMPSUMMON_TIMED_DESPAWN, 180000);
+                if (!d)
+                    continue;
+                if (kind == "friend")
+                {
+                    // the player's faction, and PvP rules as a player's pet has: a player may only assist a
+                    // creature under PvP rules or with CREATURE_TYPEFLAGS_PARTY_MEMBER/AID_PLAYERS
+                    // (Unit::_IsValidAssistTarget), which the training dummy doesn't have
+                    d->setFaction(player->getFaction());
+                    d->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PVP_ATTACKABLE);
+                }
+                d->SetMaxHealth(1000000);
+                d->SetHealth(uint32(1000000 * pct / 100));
+                out << " " << d->GetGUID();
+            }
+            handler->SendSysMessage(out.str().c_str());
+            return true;
+        }
+
+        // .fstest health <percent>: the selected creature's health set to percent of its maximum (a maximum under
+        // 1,000 is raised to 1,000,000 first: the training dummies have 2). For "target below 20%" spells.
+        static bool HandleHealth(ChatHandler* handler, char const* args)
+        {
+            Player* player = RemoteState::Instance().TestPlayer(handler);
+            if (!player)
+                return false;
+            int32 const pct = (args && *args) ? atoi(args) : 0;
+            Creature* target = player->GetSelectedUnit() ? player->GetSelectedUnit()->ToCreature() : nullptr;
+            if (!target || pct < 1 || pct > 100)
+            {
+                handler->SendSysMessage("fstest: select a creature first; percent 1-100.");
+                handler->SetSentErrorMessage(true);
+                return false;
+            }
+            if (target->GetMaxHealth() < 1000)
+                target->SetMaxHealth(1000000);
+            target->SetHealth(uint32(uint64(target->GetMaxHealth()) * pct / 100));
+            handler->PSendSysMessage("fstest health: %s at %u of %u.", target->GetName().c_str(), target->GetHealth(),
+                                     target->GetMaxHealth());
             return true;
         }
     };

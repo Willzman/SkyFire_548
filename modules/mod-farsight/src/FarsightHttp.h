@@ -31,6 +31,8 @@ namespace Farsight
             std::function<std::pair<int, std::string>(std::string_view query)> units;
             // GET /v1/combat, /v1/combat/start, /v1/combat/stop (combat log capture for tests).
             std::function<std::pair<int, std::string>(std::string_view path, std::string_view query)> combat;
+            // GET /v1/player: one online character's live stats, bags and quest state. Answered by the world thread.
+            std::function<std::pair<int, std::string>(std::string_view query)> player;
         };
 
         explicit HttpServer(Callbacks callbacks);
