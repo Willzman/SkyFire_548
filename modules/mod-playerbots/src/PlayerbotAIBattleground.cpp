@@ -684,9 +684,9 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
         if (takeDroppedFlag(fm->dropped[team]) || takeDroppedFlag(fm->dropped[foe]))
             return true;
 
-        // A player nearby asked for help.
+        // A player asked for help.
         float callX, callY, callZ;
-        if (role != 0 && BotBgCalls::CalledTo(_bot, callX, callY, callZ))
+        if (BotBgCalls::CalledTo(_bot, callX, callY, callZ))
         {
             if (_bot->GetExactDist(callX, callY, callZ) <= 12.0f)
                 return BgHold();

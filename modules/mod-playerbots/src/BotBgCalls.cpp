@@ -366,7 +366,21 @@ bool BotBgCalls::CalledTo(Player const* bot, float& x, float& y, float& z)
     x = state.callX;
     y = state.callY;
     z = state.callZ;
-    if (bot->GetExactDist(x, y, z) > 120.0f)
+
+    // The three nearest come, however far; one in a fight counts as further away.
+    auto cost = [&](Player const* mate) { return mate->GetExactDist(x, y, z) + (mate->IsInCombat() ? 80.0f : 0.0f); };
+    float const mine = cost(bot);
+    unsigned nearer = 0;
+    Map::PlayerList const& players = bot->GetMap()->GetPlayers();
+    for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
+        if (Player* mate = itr->GetSource())
+            if (mate != bot && mate->IsAlive() && mate->GetBGTeam() == bot->GetBGTeam() && !IsRealPlayer(mate)
+                && !BotRotation::CarriesFlag(mate))
+            {
+                float const other = cost(mate);
+                nearer += other < mine || (other == mine && mate->GetGUID() < bot->GetGUID());
+            }
+    if (nearer >= 3)
         return false;
     if (!state.answered && sPlayerbotMgr->BattlegroundChat())
         Say(state, bot->GetGUID(), "omw");
