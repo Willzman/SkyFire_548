@@ -628,7 +628,7 @@ std::string BotBattlegrounds::Force(uint32 bgTypeId, uint32 level, uint32 minute
     return "";
 }
 
-std::vector<std::string> BotBattlegrounds::Status()
+std::vector<std::string> BotBattlegrounds::Status(bool details)
 {
     std::vector<uint64> guids;
     sPlayerbotMgr->GetBotGuids(guids);
@@ -706,7 +706,27 @@ std::vector<std::string> BotBattlegrounds::Status()
         else if (!bg->isArena())
             out << ", score A " << bg->GetTeamScore(TEAM_ALLIANCE) << " H " << bg->GetTeamScore(TEAM_HORDE)
                 << BotBgCalls::Describe(bg);
+        uint64 kills[BG_TEAMS_COUNT] = { 0, 0 }, deaths[BG_TEAMS_COUNT] = { 0, 0 }, damage[BG_TEAMS_COUNT] = { 0, 0 },
+            healing[BG_TEAMS_COUNT] = { 0, 0 };
+        std::ostringstream each;
+        for (auto itr = bg->GetPlayerScoresBegin(); itr != bg->GetPlayerScoresEnd(); ++itr)
+            if (Player* player = ObjectAccessor::FindPlayer(itr->first))
+            {
+                uint32 const side = player->GetBGTeam() == ALLIANCE ? TEAM_ALLIANCE : TEAM_HORDE;
+                kills[side] += itr->second->KillingBlows;
+                deaths[side] += itr->second->Deaths;
+                damage[side] += itr->second->DamageDone;
+                healing[side] += itr->second->HealingDone;
+                each << " " << player->GetName() << "(" << (side == TEAM_ALLIANCE ? "A " : "H ") << uint32(player->getClass())
+                    << "/" << player->GetTalentSpecialization(player->GetActiveSpec()) << " " << itr->second->KillingBlows << "/"
+                    << itr->second->Deaths << " " << itr->second->DamageDone / 1000 << "k " << itr->second->HealingDone / 1000 << "k)";
+            }
+        out << ", kills A " << kills[TEAM_ALLIANCE] << " H " << kills[TEAM_HORDE] << ", deaths A " << deaths[TEAM_ALLIANCE]
+            << " H " << deaths[TEAM_HORDE] << ", damage A " << damage[TEAM_ALLIANCE] / 1000 << "k H " << damage[TEAM_HORDE] / 1000
+            << "k, healing A " << healing[TEAM_ALLIANCE] / 1000 << "k H " << healing[TEAM_HORDE] / 1000 << "k";
         lines.push_back(out.str());
+        if (details)
+            lines.push_back("Players (side class/spec kills/deaths damage healing):" + each.str());
     }
     return lines;
 }

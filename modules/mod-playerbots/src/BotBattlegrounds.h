@@ -31,7 +31,7 @@ namespace BotBattlegrounds
     std::string Force(uint32 bgTypeId, uint32 level, uint32 minutes);
     // One line per battleground bots play in (.playerbots bg status): players, score and
     // the state of the objectives.
-    std::vector<std::string> Status();
+    std::vector<std::string> Status(bool details = false);
     // A battleground the GM test command is filling: its bots stay awake with no
     // real player there.
     bool IsForcedBattleground(Battleground const* bg);
