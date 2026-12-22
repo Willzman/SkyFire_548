@@ -41,6 +41,8 @@ against the 5.4.8 core.
   Bases are planned as a team, and bots listen to the battleground chat: "inc farm",
   "3 lm", "def mine" or "help" brings some of them for half a minute. They call out
   attacks themselves (`Playerbots.BattlegroundChat`).
+  They use the power-ups, hide a flag carrier who cannot score yet, and each team
+  rolls a style for the match: balanced, offensive or defensive.
 
 Not done yet: the Isle of Conquest and the newer battlegrounds' objectives (bots go for
 the nearest player there), raid finder, boss mechanics, and quests that need an item used or an area
