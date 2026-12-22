@@ -328,12 +328,12 @@ bool BotBgCalls::Hear(Player* from, std::string const& text)
     state.calledBase = call.base;
     if (map && call.base < 0)
     {
-        // "help": the base the player stands at.
-        float best = 80.0f;
+        // "help": the base nearest to the player.
+        float best = 0.0f;
         for (size_t n = 0; n < state.bases.size(); ++n)
         {
             float const dist = from->GetExactDist2d(state.bases[n].x, state.bases[n].y);
-            if (dist < best)
+            if (state.calledBase < 0 || dist < best)
             {
                 best = dist;
                 state.calledBase = int(n);
@@ -421,6 +421,36 @@ void BotBgCalls::Speak(Player* bot)
         ChatHandler::BuildChatPacket(data, ChatMsg::CHAT_MSG_INSTANCE, Language::LANG_UNIVERSAL, bot, nullptr, text);
         group->BroadcastPacket(&data, false);
     }
+}
+
+std::string BotBgCalls::Describe(Battleground* bg)
+{
+    BaseMap const* map = BaseMapFor(bg->GetMapId());
+    if (!map || !bg->FindBgMap())
+        return "";
+    std::lock_guard<std::mutex> guard(stateLock);
+    std::string text = ", bases (A there/sent, H there/sent)";
+    for (size_t n = 0; n < map->sites.size(); ++n)
+    {
+        text += std::string(n ? ", " : " ") + map->sites[n].name;
+        for (uint32 team : { 0u, 1u })
+        {
+            auto const state = states.find(uint64(bg->GetInstanceID()) << 1 | team);
+            if (state == states.end() || n >= state->second.bases.size())
+                continue;
+            Base const& base = state->second.bases[n];
+            unsigned there = 0, sent = 0;
+            for (auto const& entry : bg->GetPlayers())
+                if (Player* player = ObjectAccessor::FindPlayer(entry.first))
+                    there += player->IsAlive() && (player->GetBGTeam() == HORDE) == (team == 1)
+                        && player->GetExactDist2d(base.x, base.y) <= BASE_RADIUS;
+            for (auto const& planned : state->second.plan)
+                sent += planned.second == int(n);
+            text += (team ? " H" : " A") + std::to_string(there) + "/" + std::to_string(sent)
+                + (base.owner == Owner::Ours ? "*" : base.owner == Owner::OursSoon ? "+" : "");
+        }
+    }
+    return text;
 }
 
 void BotBgCalls::Cleanup()

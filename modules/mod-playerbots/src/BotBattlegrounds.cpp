@@ -704,7 +704,8 @@ std::vector<std::string> BotBattlegrounds::Status()
             }
         }
         else if (!bg->isArena())
-            out << ", score A " << bg->GetTeamScore(TEAM_ALLIANCE) << " H " << bg->GetTeamScore(TEAM_HORDE);
+            out << ", score A " << bg->GetTeamScore(TEAM_ALLIANCE) << " H " << bg->GetTeamScore(TEAM_HORDE)
+                << BotBgCalls::Describe(bg);
         lines.push_back(out.str());
     }
     return lines;

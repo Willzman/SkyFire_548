@@ -37,6 +37,9 @@ namespace BotBgCalls
     // Sends the lines that are due (a person needs a moment to type).
     void Speak(Player* bot);
 
+    // Who is at which base, for `.playerbots bg status` (* held, + being taken).
+    std::string Describe(Battleground* bg);
+
     // Forgets matches that are over. World thread.
     void Cleanup();
 }
