@@ -28,8 +28,14 @@ against the 5.4.8 core.
   path through and spells that never cast. Run a quest or a whole zone on
   demand and report pass or fail with the step that failed.
 
-Not done yet: battleground objectives (bots brawl, they do not carry flags),
-raid finder, boss mechanics, and quests that need an item used or an area
+* **Battlegrounds**: fill the one you queue for, at your level range, and play its
+  objectives: flags, bases, and in Alterac Valley graveyards, towers, captains and
+  generals. Bots for this are made and logged in as needed
+  (`Playerbots.RandomBotJoinBG`, `Playerbots.RandomBotJoinBG.ExtraBots`), also with
+  the random bots switched off.
+
+Not done yet: the Isle of Conquest and the newer battlegrounds' objectives (bots go for
+the nearest player there), raid finder, boss mechanics, and quests that need an item used or an area
 explored. See [PORT_BACKLOG.md](PORT_BACKLOG.md).
 
 ## Install

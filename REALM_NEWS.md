@@ -8,6 +8,9 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-21
 
+- Bots fill the battleground you queue for at any level: if there are too few in your level range, new ones are made and logged in, and leave again afterwards.
+- Alterac Valley bots play for the win: they take graveyards, burn towers and kill the captains and the general.
+- Bots told to defend a base or flag stay there instead of running to the nearest enemy.
 - Bots without a guild can sign your guild charter: offer it to them as you would to a player.
 - Bots in a battleground no longer jump across the map to their group leader.
 - Fixed a server crash that a few Siege of Orgrimmar and Throne of Thunder trinkets could cause when they went off.
