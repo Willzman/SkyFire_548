@@ -19,6 +19,7 @@
 
 #include "PlayerbotAI.h"
 #include "BotAlteracValley.h"
+#include "BotBgCalls.h"
 #include "BotPvp.h"
 #include "PlayerbotMgr.h"
 #include "engine/BotMovement.h"
@@ -233,6 +234,9 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
         _bgCastGuid = 0;
         return true;
     }
+
+    if (!bg->isArena())
+        BotBgCalls::Speak(_bot);
 
     // A banner or flag cast runs to its end: the rotation must not cut it short.
     if (_bgCastGuid)
@@ -572,8 +576,18 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
 
     if (FlagMap const* fm = FlagMapFor(mapId))
     {
+        BotBgCalls::WatchFlags(_bot, bg);
         if (takeDroppedFlag(fm->dropped[team]) || takeDroppedFlag(fm->dropped[foe]))
             return true;
+
+        // A player nearby asked for help.
+        float callX, callY, callZ;
+        if (role != 0 && BotBgCalls::CalledTo(_bot, callX, callY, callZ))
+        {
+            if (_bot->GetExactDist(callX, callY, callZ) <= 12.0f)
+                return BgHold();
+            return BgMoveTo(callX, callY, callZ, elapsed);
+        }
 
         // An enemy has the own flag: everyone but the defenders hunts the carrier.
         if (uint64 const thief = bg->GetFlagPickerGUID(team))
@@ -609,46 +623,38 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
 
     if (mapId == MAP_ARATHI_BASIN || mapId == MAP_GILNEAS)
     {
-        uint32 const ownBanner = team == TEAM_ALLIANCE ? BANNER_ALLIANCE : BANNER_HORDE;
-        uint32 const ownAssault = team == TEAM_ALLIANCE ? BANNER_CONTESTED_ALLIANCE : BANNER_CONTESTED_HORDE;
-        uint32 const foeBanner = team == TEAM_ALLIANCE ? BANNER_HORDE : BANNER_ALLIANCE;
-        uint32 const foeAssault = team == TEAM_ALLIANCE ? BANNER_CONTESTED_HORDE : BANNER_CONTESTED_ALLIANCE;
+        std::vector<BotBgTeam::Base> bases;
+        int const mine = BotBgCalls::BaseFor(_bot, bg, bases);
+        if (mine < 0)
+            return false;
+        BotBgTeam::Base const& base = bases[mine];
 
-        // Banners to click (neutral, the enemy's, the enemy's assaults on ours) and
-        // banners to guard (ours, our assaults in progress).
-        std::vector<GameObject*> take, guard;
+        // The banner that is up there now (neutral, either team's, being taken).
+        GameObject* banner = nullptr;
         for (uint64 const objGuid : bg->BgObjects)
         {
-            if (!objGuid)
-                continue;
-            GameObject* go = bg->GetBgMap()->GetGameObject(objGuid);
-            if (!IsUp(go))
+            GameObject* go = objGuid ? bg->GetBgMap()->GetGameObject(objGuid) : nullptr;
+            if (!IsUp(go) || go->GetExactDist2d(base.x, base.y) > 20.0f)
                 continue;
             uint32 const entry = go->GetEntry();
-            if (IsNeutralBanner(entry) || entry == foeBanner || entry == foeAssault)
-                take.push_back(go);
-            else if (entry == ownBanner || entry == ownAssault)
-                guard.push_back(go);
+            if (IsNeutralBanner(entry) || (entry >= BANNER_ALLIANCE && entry <= BANNER_CONTESTED_HORDE))
+                banner = go;
         }
-        auto byDistance = [this](GameObject* a, GameObject* b) { return _bot->GetDistance(a) < _bot->GetDistance(b); };
-        std::sort(take.begin(), take.end(), byDistance);
-        std::sort(guard.begin(), guard.end(), byDistance);
-
-        // Defenders hold the nearest base we have, while there is one.
-        if (role == 0 && !guard.empty())
+        if (!banner)
+            return false;
+        float const dist = _bot->GetDistance(banner);
+        // Hold: near the banner, where nobody takes it unseen.
+        if (BotBgTeam::Holding(base))
         {
-            GameObject* go = guard.front();
-            if (_bot->GetDistance(go) <= 15.0f)
+            if (dist <= 12.0f)
                 return BgHold();
-            return BgMoveTo(go->GetPositionX(), go->GetPositionY(), go->GetPositionZ(), elapsed);
+            return BgMoveTo(banner->GetPositionX(), banner->GetPositionY(), banner->GetPositionZ(), elapsed);
         }
-        if (!take.empty())
-        {
-            // Attackers split between the two nearest, so they do not all run to one.
-            GameObject* go = take[std::min<size_t>(role == 2 ? 1 : 0, take.size() - 1)];
-            return BgUseObject(go, elapsed);
-        }
-        return false;
+        // Fight for it first: a banner cast ends with the first hit. The nearest bot tries
+        // all the same while the others keep the enemies busy.
+        if (dist <= 40.0f && SelectPvpTarget(30.0f) && !IsNearestMateTo(banner))
+            return BgHold();
+        return BgUseObject(banner, elapsed);
     }
 
     if (mapId == MAP_EYE_OF_STORM || mapId == MAP_EYE_OF_STORM_RATED)
@@ -661,26 +667,29 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
         if (role == 1 && !bg->GetFlagPickerGUID() && IsUp(stand))
             return BgUseObject(stand, elapsed);
 
-        // Towers are taken by standing at them: go to one the team does not hold.
-        uint32 const own = team == TEAM_ALLIANCE ? EY_OBJECT_A_BANNER : EY_OBJECT_H_BANNER;
-        std::vector<GameObject*> towers;
-        for (uint32 tower = 0; tower < 4; ++tower)
-        {
-            if (IsUp(BgObject(bg, own + tower * 3)))
-                continue;
-            if (GameObject* cap = BgObject(bg, EY_OBJECT_TOWER_CAP + tower))
-                towers.push_back(cap);
-        }
-        if (towers.empty())
+        // Towers are taken and kept by standing at them.
+        std::vector<BotBgTeam::Base> bases;
+        int const mine = BotBgCalls::BaseFor(_bot, bg, bases);
+        GameObject* cap = mine < 0 ? nullptr : BgObject(bg, EY_OBJECT_TOWER_CAP + uint32(mine));
+        if (!cap)
             return false;
-        std::sort(towers.begin(), towers.end(),
-            [this](GameObject* a, GameObject* b) { return _bot->GetDistance(a) < _bot->GetDistance(b); });
-        GameObject* cap = towers[std::min<size_t>(role == 2 ? 1 : 0, towers.size() - 1)];
         if (_bot->GetDistance(cap) <= 10.0f)
             return BgHold();
         return BgMoveTo(cap->GetPositionX(), cap->GetPositionY(), cap->GetPositionZ(), elapsed);
     }
     return false;
+}
+
+bool PlayerbotAI::IsNearestMateTo(GameObject const* go) const
+{
+    float const mine = _bot->GetDistance(go);
+    Map::PlayerList const& players = _bot->GetMap()->GetPlayers();
+    for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
+        if (Player* player = itr->GetSource())
+            if (player != _bot && player->IsAlive() && player->GetBGTeam() == _bot->GetBGTeam()
+                && player->GetDistance(go) < mine)
+                return false;
+    return true;
 }
 
 bool PlayerbotAI::HandleBattlegroundDeath(uint32 diff)

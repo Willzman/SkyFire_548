@@ -20,6 +20,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "BotBgCalls.h"
 #include "rotations/BotRotation_Pvp.h"
 #include "PlayerbotMgr.h"
 #include "SharedDefines.h"
@@ -568,6 +569,7 @@ void BotBattlegrounds::Update(uint32 diff)
     if (updateTimer < UPDATE_INTERVAL)
         return;
     updateTimer = 0;
+    BotBgCalls::Cleanup();
 
     std::vector<uint64> guids;
     sPlayerbotMgr->GetBotGuids(guids);

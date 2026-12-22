@@ -757,6 +757,7 @@ private:
     // Alterac Valley: graveyards, towers, the captain and the general (BotAlteracValley.h).
     bool HandleAlteracValley(Battleground* bg, uint32 elapsed);
     bool BgUseObject(GameObject* go, uint32 elapsed);
+    bool IsNearestMateTo(GameObject const* go) const;
     // Strand of the Ancients, on foot and in a demolisher or cannon (PlayerbotAIStrand.cpp).
     bool HandleStrand(Battleground* bg, uint32 elapsed);
     bool UpdateStrandVehicle();
