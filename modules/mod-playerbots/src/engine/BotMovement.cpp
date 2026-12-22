@@ -14,6 +14,7 @@
 #include "GridNotifiersImpl.h"
 #include "MotionMaster.h"
 #include "MoveSpline.h"
+#include "MoveSplineInit.h"
 #include "Object.h"
 #include "PathGenerator.h"
 #include "Player.h"
@@ -420,7 +421,7 @@ bool IsCasting(Player* bot)
     // First stretch of a route too long for one smoothed path: follow the
     // navmesh corner points (cheap, and good for much longer routes) and stop
     // kLegLength yards along them.
-    static bool FirstLegOfLongPath(Player* bot, float x, float y, float z, G3D::Vector3& leg)
+    static bool FirstLegOfLongPath(Unit* bot, float x, float y, float z, G3D::Vector3& leg)
     {
         float constexpr kLegLength = 150.0f;
 
@@ -519,6 +520,55 @@ bool IsCasting(Player* bot)
         bot->GetMotionMaster()->Clear();
         bot->GetMotionMaster()->MovePoint(1, destX, destY, destZ, true);
         return true;
+    }
+
+    bool Drive(Unit* vehicle, float x, float y, float z)
+    {
+        vehicle->UpdateAllowedPositionZ(x, y, z);
+        PathGenerator path(vehicle);
+        bool ok = path.CalculatePath(x, y, z);
+        G3D::Vector3 end = path.GetActualEndPosition();
+        if (ok && (path.GetPathType() & (PATHFIND_NOPATH | PATHFIND_SHORT)))
+        {
+            ok = FirstLegOfLongPath(vehicle, x, y, z, end);
+            if (ok)
+            {
+                PathGenerator leg(vehicle);
+                ok = leg.CalculatePath(end.x, end.y, end.z) && !(leg.GetPathType() & (PATHFIND_NOPATH | PATHFIND_SHORT));
+                end = leg.GetActualEndPosition();
+            }
+        }
+        if (!ok)
+            return false;
+        vehicle->SetWalk(false);
+        vehicle->GetMotionMaster()->Clear();
+        vehicle->GetMotionMaster()->MovePoint(1, end.x, end.y, end.z, true);
+        return true;
+    }
+
+    void MoveStraight(Unit* mover, float x, float y, float z)
+    {
+        float constexpr kStride = 3.0f;
+
+        G3D::Vector3 const start(mover->GetPositionX(), mover->GetPositionY(), mover->GetPositionZ());
+        G3D::Vector3 const end(x, y, z);
+        unsigned const strides = std::max(1u, unsigned(std::ceil((end - start).magnitude() / kStride)));
+        Movement::PointsArray points;
+        points.push_back(start);
+        for (unsigned i = 1; i <= strides; ++i)
+        {
+            G3D::Vector3 point = start.lerp(end, float(i) / float(strides));
+            mover->UpdateAllowedPositionZ(point.x, point.y, point.z);
+            points.push_back(point);
+        }
+        G3D::Vector3 const& last = points.back();
+        mover->SetWalk(false);
+        mover->GetMotionMaster()->Clear();
+        mover->GetMotionMaster()->MovePoint(1, last.x, last.y, last.z, false);
+        Movement::MoveSplineInit init(mover);
+        init.MovebyPath(points);
+        init.SetWalk(false);
+        init.Launch();
     }
 
     void FaceOrientation(Player* bot, float orientation)

@@ -18,7 +18,7 @@ Whisper replies with a short ack. Party/raid orders apply silently (no spam).
 | `.playerbots god <name> on\|off\|status` | One online bot takes no damage. Needs the godmode permission as well; works from the console. It isn't healed or resurrected. Ends at logout; real players and self-bots are refused. |
 | `.playerbots godparty on\|off\|status` | The same for yourself and the bots in your group (other players are skipped). In game only. |
 | `.playerbots bg <type id> <level> [minutes]` | For that long (30 minutes), random bots of the level's bracket fill both sides of that battleground (1 Alterac Valley, 2 Warsong Gulch, 3 Arathi Basin, 7 Eye of the Storm, 9 Strand of the Ancients), so it starts without a real player. |
-| `.playerbots bg status` | Every running match: level range, players and bots a side, and in Alterac Valley who holds which node. |
+| `.playerbots bg status` | Every running match: level range, players and bots a side, in Alterac Valley who holds which node, in Strand of the Ancients the round, the gates and the demolishers. |
 | `.playerbots add <name>` | Log an offline character in as a full bot session. The login runs in the background (no server freeze): the command answers `Logging in bot '<name>'...`, then `Bot '<name>' logged in.` once the character is loaded. The bot is not invited to your group. When you log out, every bot on **your own account** logs out with you (saved), so logging into one of those characters next loads where it really is. Random-pool bots and bots from other accounts stay online. |
 | `.playerbots remove <name>` | Log that bot out and free its session. |
 | `.playerbots summon` | Teleport all bots in your group to you. |

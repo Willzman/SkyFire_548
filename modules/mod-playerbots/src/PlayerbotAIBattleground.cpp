@@ -7,7 +7,8 @@
 * Bots wait for the gates, then play the map's objective where they know it
 * (flags in Warsong Gulch and Twin Peaks; bases in Arathi Basin and the Battle
 * for Gilneas; towers and the flag in Eye of the Storm; graveyards, towers, the
-* captain and the general in Alterac Valley), and otherwise go for the nearest
+* captain and the general in Alterac Valley; the siege of Strand of the Ancients is
+* in PlayerbotAIStrand.cpp), and otherwise go for the nearest
 * enemy player and fight. The goals follow LoA-Pandaria-Playerbots'
 * BattleGroundTactics (GPL v2), but the bot walks with mmaps instead of fixed
 * routes and reads the map's state from the battleground's own objects.
@@ -63,6 +64,7 @@ namespace
     enum BgObjectiveMap : uint32
     {
         MAP_ALTERAC_VALLEY  = 30,
+        MAP_STRAND          = 607,
         MAP_WARSONG_GULCH   = 489,
         MAP_ARATHI_BASIN    = 529,
         MAP_EYE_OF_STORM    = 566,
@@ -195,6 +197,9 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
     Battleground* bg = BattlegroundOf(_bot);
     if (!bg)
         return false;
+
+    if (bg->GetMapId() == MAP_STRAND)
+        return HandleStrand(bg, elapsed);
 
     // Behind the gates, and after the final whistle: stand and wait.
     if (bg->GetStatus() != STATUS_IN_PROGRESS)

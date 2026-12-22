@@ -756,6 +756,12 @@ private:
     // Alterac Valley: graveyards, towers, the captain and the general (BotAlteracValley.h).
     bool HandleAlteracValley(Battleground* bg, uint32 elapsed);
     bool BgUseObject(GameObject* go, uint32 elapsed);
+    // Strand of the Ancients, on foot and in a demolisher or cannon (PlayerbotAIStrand.cpp).
+    bool HandleStrand(Battleground* bg, uint32 elapsed);
+    bool UpdateStrandVehicle();
+    // Towards a point through the broken gates. False when there, or when a gate stops it.
+    bool StrandMoveTo(Unit* mover, float x, float y, float z, float radius, uint32 elapsed);
+    bool _strandBreach = false; // on the straight stretch through a gate
 
     // --- Objectives that are not kills (PlayerbotAIQuestObjects.cpp) ---
     struct QuestInteractTarget

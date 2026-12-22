@@ -9,6 +9,7 @@
 #include "BattlegroundMgr.h"
 #include "BattlegroundQueue.h"
 #include "Battlegrounds/Zones/BattlegroundAV.h"
+#include "Battlegrounds/Zones/BattlegroundSA.h"
 #include "DBCStores.h"
 #include "DisableMgr.h"
 #include "Group.h"
@@ -658,6 +659,24 @@ std::vector<std::string> BotBattlegrounds::Status()
         out << bg->GetName() << " " << bg->GetInstanceID() << ": status " << uint32(bg->GetStatus()) << ", "
             << bg->GetElapsedTime() / IN_MILLISECONDS << " s, alive A " << alive[TEAM_ALLIANCE] << "/"
             << bg->GetPlayersCountByTeam(ALLIANCE) << " H " << alive[TEAM_HORDE] << "/" << bg->GetPlayersCountByTeam(HORDE);
+        if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_SA)
+        {
+            BattlegroundSA* sa = static_cast<BattlegroundSA*>(bg);
+            out << ", round state " << uint32(sa->GetSiegeStatus()) << ", " << (sa->Attackers == TEAM_ALLIANCE ? "Alliance" : "Horde")
+                << " attacks, " << sa->GetSiegeElapsed() / IN_MILLISECONDS << " s, gates (1 whole, 3 broken) green "
+                << sa->GetGateState(BG_SA_GREEN_GATE) << " blue " << sa->GetGateState(BG_SA_BLUE_GATE)
+                << " red " << sa->GetGateState(BG_SA_RED_GATE) << " purple " << sa->GetGateState(BG_SA_PURPLE_GATE)
+                << " yellow " << sa->GetGateState(BG_SA_YELLOW_GATE) << " ancient " << sa->GetGateState(BG_SA_ANCIENT_GATE);
+            for (uint32 n = BG_SA_DEMOLISHER_1; n <= BG_SA_DEMOLISHER_8; ++n)
+                if (Creature* demolisher = bg->GetBgMap()->GetCreature(bg->BgCreatures[n]))
+                {
+                    out << (n == BG_SA_DEMOLISHER_1 ? ", demolishers " : " ");
+                    if (demolisher->IsAlive())
+                        out << uint32(demolisher->GetHealthPct()) << "%" << (demolisher->GetCharmerGUID() ? " (driven)" : "");
+                    else
+                        out << "dead";
+                }
+        }
         if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_AV)
         {
             BattlegroundAV* av = static_cast<BattlegroundAV*>(bg);
