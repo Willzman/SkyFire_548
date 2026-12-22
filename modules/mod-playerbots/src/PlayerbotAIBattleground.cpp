@@ -301,6 +301,12 @@ bool PlayerbotAI::TryLeaveEyePlatform(Battleground* bg)
     if (mapId != MAP_EYE_OF_STORM && mapId != MAP_EYE_OF_STORM_RATED)
         return false;
 
+    // In the air: leave it alone until it lands. First of all, as the jump leaves the
+    // platform's box half way down, and an order there (ride, walk) would cut it short.
+    MovementGeneratorType const moveType = _bot->GetMotionMaster()->GetCurrentMovementGeneratorType();
+    if (moveType == EFFECT_MOTION_TYPE)
+        return true;
+
     bool const horde = BgTeamOf(_bot) == TEAM_HORDE;
     // Platform bounding box (+1 yd); bots on it stand at z >= 1230.8 (A) / 1231.1 (H).
     float const minX = horde ? 1768.0f : 2489.5f, maxX = horde ? 1841.5f : 2564.0f;
@@ -309,10 +315,6 @@ bool PlayerbotAI::TryLeaveEyePlatform(Battleground* bg)
     float const bx = _bot->GetPositionX(), by = _bot->GetPositionY(), bz = _bot->GetPositionZ();
     if (bz < minZ || bz > 1265.0f || bx < minX || bx > maxX || by < minY || by > maxY)
         return false;
-
-    MovementGeneratorType const moveType = _bot->GetMotionMaster()->GetCurrentMovementGeneratorType();
-    if (moveType == EFFECT_MOTION_TYPE)
-        return true; // in the air
 
     float const edgeX = horde ? 1839.2f : 2492.3f, edgeY = horde ? 1538.5f : 1597.5f, edgeZ = horde ? 1232.1f : 1232.4f;
     float const landX = horde ? 1845.5f : 2484.0f, landY = horde ? 1533.5f : 1593.0f, landZ = horde ? 1223.0f : 1220.1f;
