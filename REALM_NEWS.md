@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-22
+
+- Bots fight players like players do: they interrupt casts, sheep, fear, stun and slow, get away from melee attackers, break out of stuns with their PvP trinket, help you kill your target, go for healers and flag carriers, and leave sheep asleep.
+
 ## 2026-12-21
 
 - Strand of the Ancients: the boats carry you to the beach, the match runs both rounds, and the relic can be taken.
