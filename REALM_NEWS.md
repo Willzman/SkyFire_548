@@ -8,6 +8,9 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-21
 
+- Bots without a guild can sign your guild charter: offer it to them as you would to a player.
+- Bots in a battleground no longer jump across the map to their group leader.
+- Fixed a server crash that a few Siege of Orgrimmar and Throne of Thunder trinkets could cause when they went off.
 - Death Knights: "Into the Realm of Shadows" can be completed. The Dark Riders and their Deathchargers are in the Realm of Shadows now, not out in the normal world, and Salanar can send you back there if you need to return.
 - Death Knights: Scarlet Crusaders no longer attack Death's Breach long before the final battle, so Salanar the Horseman is free to talk.
 
