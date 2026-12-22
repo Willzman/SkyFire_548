@@ -223,7 +223,7 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
     if (bg->GetMapId() == MAP_ALTERAC_VALLEY && _forcedTargetGuid)
     {
         Unit* forced = GetForcedTarget();
-        if (forced && forced->GetTypeId() == TYPEID_UNIT && _bot->GetDistance(forced) > AV_LEADER_GATHER_DIST)
+        if (forced && forced->GetTypeId() == TypeID::TYPEID_UNIT && _bot->GetDistance(forced) > AV_LEADER_GATHER_DIST)
         {
             ClearForcedTarget();
             if (_bot->GetVictim() == forced)
