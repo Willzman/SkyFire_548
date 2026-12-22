@@ -198,7 +198,8 @@ currently alive.
 
 `python3 tests/test_gear_replacement.py` and `python3 tests/test_spawn_index.py`
 compile a function from the real source against stubs. They need a C++
-compiler and nothing else. The update-schedule test is plain C++:
+compiler and nothing else. `tests/BotGuildPacketsTests.cpp` needs the core's shared
+include folders. The update-schedule test is plain C++:
 
 ```sh
 g++ -std=c++17 -Wall -Wextra -Werror tests/BotUpdateScheduleTests.cpp -o /tmp/bot-update-schedule-test

@@ -1416,6 +1416,11 @@ void PlayerbotMgr::FinishSpawnBot(PendingBotLogin& pending)
     }
 
     _bots[characterGuid] = botSession;
+    // Guild invitations and charters reach a client as packets.
+    botSession->SetPacketObserver([characterGuid](WorldPacket const& packet)
+    {
+        BotGuilds::ObservePacket(characterGuid, packet);
+    });
     if (isRandom)
         _randomBots.insert(characterGuid);
     if (isRandom && IsTestAccount(botSession->GetAccountId()))

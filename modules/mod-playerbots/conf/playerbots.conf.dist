@@ -172,6 +172,29 @@ Playerbots.RandomBotGuilds.Size = 25
 Playerbots.RandomBotGuilds.MinLevel = 10
 
 #
+#    Playerbots.RandomBotGuilds.FreePct
+#        Description: Share of the random bots that stay out of bot guilds, so
+#                     players can invite them or have them sign a guild charter
+#                     (only characters without a guild can). Always the same
+#                     bots; one already in a bot guild leaves it, unless it leads
+#                     that guild.
+#        Default:     40
+#                     0 - (Every bot of the level joins a bot guild)
+
+Playerbots.RandomBotGuilds.FreePct = 40
+
+#
+#    Playerbots.Guild.SignCharters
+#        Description: Bots sign the guild charter a player offers them (target the
+#                     bot, open the charter, Request Signature). A player's own
+#                     character logged in as a bot signs only for its owner or a
+#                     GM.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Playerbots.Guild.SignCharters = 1
+
+#
 #    Playerbots.RandomBotJoinArena
 #        Description: When a real player's group queues for an arena, random bots
 #                     of the same bracket form one team of that size and queue

@@ -96,6 +96,8 @@ namespace
     constexpr float BOT_LIFT_MAX_ACROSS = 150.0f;
     constexpr float BOT_LIFT_MIN_RISE = 15.0f;
     constexpr float BOT_LIFT_GROUND_TOLERANCE = 5.0f;
+    // Farther up or down than this from the place is another floor of the building.
+    constexpr float BOT_FLOOR_HEIGHT = 5.0f;
     // Trips to one quest board a session: a board whose quest the bot cannot take
     // there (another phase) does not pull it back every time it moves on.
     constexpr uint8 BOT_BOARD_MAX_TRIPS = 2;
@@ -843,6 +845,17 @@ bool PlayerbotAI::IsTravelArrived(float tol) const
     return (dx * dx + dy * dy) <= (tol * tol);
 }
 
+// Right above or below the place, which has a floor of its own: keep walking (the
+// stairs), the no-progress limit ends it. In the air (a flying creature's spawn)
+// there is no floor, and under it is as near as the bot gets.
+bool PlayerbotAI::IsTravelOnOtherFloor() const
+{
+    if (std::fabs(_travel.z - _bot->GetPositionZ()) <= BOT_FLOOR_HEIGHT)
+        return false;
+    float const ground = _bot->GetMap()->GetHeight(_bot->GetPhaseMask(), _travel.x, _travel.y, _travel.z + 2.0f);
+    return ground > INVALID_HEIGHT && std::fabs(ground - _travel.z) <= BOT_LIFT_GROUND_TOLERANCE;
+}
+
 PlayerbotAI::StatusView PlayerbotAI::GetStatusView() const
 {
     StatusView v;
@@ -992,12 +1005,17 @@ bool PlayerbotAI::RunTravel()
     if (_bot->IsMounted() || _bot->HasAuraType(SPELL_AURA_MOUNTED))
         EnsureGroundMountCapability();
 
-    if (IsTravelArrived())
+    bool arrived = IsTravelArrived();
+    if (arrived)
     {
         // Under or over the place rather than at it (the Skyfire moored above
         // Stormwind Harbor, a mesa top): a player flies or takes the lift there.
         if (TryTravelByLift())
             return true;
+        arrived = !IsTravelOnOtherFloor();
+    }
+    if (arrived)
+    {
         ClearTravelDestination();
         // Keep mount if master is still mounted; otherwise Sync will dismount.
         SyncMountWithMaster();
@@ -1830,6 +1848,8 @@ void PlayerbotAI::HandleSlowActivity()
     if (!leader || !leader->IsInWorld() || !leader->IsAlive())
         return;
     if (!leader->GetSession() || leader->GetSession()->IsBot())
+        return;
+    if (_bot->InBattleground() || leader->InBattleground())
         return;
 
     if (leader->GetMap() != _bot->GetMap() || _bot->GetDistance(leader) > BOT_TELEPORT_DIST)
@@ -6611,6 +6631,12 @@ bool PlayerbotAI::HandleLootRolls()
 // another map, or too far to catch up on foot, the bot teleports to them.
 void PlayerbotAI::HandleFollow()
 {
+    // A battleground puts the whole team in one raid, so every bot there has a
+    // "leader". HandleBattleground sends the bots about; following would pull a
+    // defender off its post, or across the field. An arena team does stay together.
+    if (_bot->InBattleground() && !_bot->InArena())
+        return;
+
     Group* group = _bot->GetGroup();
     uint64 leaderGuid = group ? group->GetLeaderGUID() : 0;
 
@@ -6647,7 +6673,8 @@ void PlayerbotAI::HandleFollow()
 
     // Warp to the leader when we can't reasonably run there (different map or
     // very far). Following resumes automatically once we arrive on the map.
-    if (leader->GetMap() != _bot->GetMap() || _bot->GetDistance(leader) > BOT_TELEPORT_DIST)
+    if (!_bot->InBattleground()
+        && (leader->GetMap() != _bot->GetMap() || _bot->GetDistance(leader) > BOT_TELEPORT_DIST))
     {
         TeleportToLeader(leader);
         return;
@@ -9916,6 +9943,11 @@ void PlayerbotAI::EnsureVisiblePhases()
 bool PlayerbotAI::TeleportToPlayer(Player* master)
 {
     if (!master || !_bot || _clientControlled || !master->IsInWorld() || !_bot->IsInWorld())
+        return false;
+
+    // In and out of a battleground or arena only through its queue, and no
+    // shortcuts across the field.
+    if (_bot->InBattleground() || master->InBattleground())
         return false;
 
     // A taxi spline keeps running after TeleportTo and walks the bot back off the summon point.
