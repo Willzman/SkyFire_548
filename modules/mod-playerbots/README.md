@@ -28,6 +28,10 @@ against the 5.4.8 core.
   path through and spells that never cast. Run a quest or a whole zone on
   demand and report pass or fail with the step that failed.
 
+* **Fight players** in battlegrounds and arenas: interrupts, crowd control with diminishing
+  returns in mind, stuns, slows, escapes, and breaking free with class spells or the PvP
+  trinket. They help kill the target of the players next to them. `co -cc` turns the
+  offensive part off.
 * **Battlegrounds**: fill the one you queue for, at your level range, and play its
   objectives: flags, bases, and in Alterac Valley graveyards, towers, captains and
   generals, in Strand of the Ancients the siege with demolishers and cannons. Bots for
