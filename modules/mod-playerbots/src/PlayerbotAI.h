@@ -750,6 +750,7 @@ private:
     // The map's objective (flags, banners, towers). True when it used this tick.
     bool HandleBgObjective(Battleground* bg, uint32 elapsed);
     bool BgHold();
+    bool BgHoldPost(uint32 elapsed);
     // Runs to a power-up nearby that is of use: speed, restoration, berserking.
     bool TakePowerUp(Battleground* bg, uint32 elapsed);
     bool _bgHold = false; // this tick: on its post

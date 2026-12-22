@@ -356,6 +356,20 @@ bool PlayerbotAI::BgHold()
     return false;
 }
 
+// Holding a post is not standing on one spot: an enemy round the corner (another floor of
+// the tower, behind the banner's hut) takes it all the same.
+bool PlayerbotAI::BgHoldPost(uint32 elapsed)
+{
+    Unit* enemy = SelectPvpTarget(30.0f);
+    if (enemy && !_bot->IsWithinLOSInMap(enemy, VMAP::ModelIgnoreFlags::M2))
+    {
+        if (_bot->IsSitState())
+            _bot->SetStandState(UNIT_STAND_STATE_STAND);
+        return BgMoveTo(enemy->GetPositionX(), enemy->GetPositionY(), enemy->GetPositionZ(), elapsed);
+    }
+    return BgHold();
+}
+
 bool PlayerbotAI::TakePowerUp(Battleground* bg, uint32 elapsed)
 {
     bool const carrier = IsBgFlagCarrier(bg, _bot->GetGUID());
@@ -707,7 +721,7 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
         if (role == 0 && ownStand && _bot->GetDistance(ownStand) > 20.0f)
             return BgMoveTo(ownStand->GetPositionX(), ownStand->GetPositionY(), ownStand->GetPositionZ(), elapsed);
         if (role == 0 && ownStand)
-            return BgHold();
+            return BgHoldPost(elapsed);
         return false;
     }
 
@@ -737,7 +751,7 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
         if (BotBgTeam::Holding(base))
         {
             if (dist <= 12.0f)
-                return BgHold();
+                return BgHoldPost(elapsed);
             return BgMoveTo(banner->GetPositionX(), banner->GetPositionY(), banner->GetPositionZ(), elapsed);
         }
         // Fight for it first: a banner cast ends with the first hit. The nearest bot tries
@@ -766,7 +780,7 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
         if (!cap)
             return false;
         if (_bot->GetDistance(cap) <= 10.0f)
-            return BgHold();
+            return BgHoldPost(elapsed);
         return BgMoveTo(cap->GetPositionX(), cap->GetPositionY(), cap->GetPositionZ(), elapsed);
     }
     return false;
