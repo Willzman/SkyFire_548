@@ -94,6 +94,13 @@ int main()
     Plan(bases, bots);
     CHECK(At(bots, 0) <= 5);
 
+    // Nothing held, all theirs: together on one.
+    for (Base& base : bases)
+        base = Base{ base.x, base.y, Owner::Theirs, 2, 0, false };
+    bots = Team(10, 1284, 1281);
+    Plan(bases, bots);
+    CHECK(At(bots, 0) == 10);
+
     // Everything held: spread out. No bots, no bases: nothing happens.
     for (Base& base : bases)
     {

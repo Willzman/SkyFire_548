@@ -652,8 +652,10 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
         }
         // Fight for it first: a banner cast ends with the first hit. The nearest bot tries
         // all the same while the others keep the enemies busy.
-        if (dist <= 40.0f && SelectPvpTarget(30.0f) && !IsNearestMateTo(banner))
-            return BgHold();
+        if (dist <= 40.0f && !IsNearestMateTo(banner))
+            if (Unit* enemy = SelectPvpTarget(30.0f))
+                if (_bot->IsWithinLOSInMap(enemy))
+                    return BgHold();
         return BgUseObject(banner, elapsed);
     }
 
@@ -713,7 +715,12 @@ bool PlayerbotAI::HandleBattlegroundDeath(uint32 diff)
         return true;
     }
 
-    if (_deadMs >= BG_REVIVE_MS)
+    // The spirit guide raises everyone at once every 30 seconds, so the team comes back as a
+    // group and not one by one.
+    uint32 const wave = bg->GetElapsedTime() / BG_REVIVE_MS;
+    if (!_pvpReleased)
+        _pvpWave = wave;
+    if (_pvpReleased && (wave != _pvpWave || _deadMs >= 2 * BG_REVIVE_MS))
     {
         _deadMs = 0;
         _pvpReleased = false;

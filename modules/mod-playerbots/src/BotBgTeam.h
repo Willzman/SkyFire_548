@@ -126,7 +126,8 @@ namespace BotBgTeam
             send(base, wanted > bases[base].players ? wanted - bases[base].players : 0);
         }
 
-        // Everyone left attacks: two groups at most, on the bases nearest to them.
+        // Everyone left attacks: two groups at most, on the bases nearest to them. A team that
+        // holds nothing goes for one base together.
         std::vector<size_t> attack;
         for (size_t i = 0; i < bases.size(); ++i)
             if (!Holding(bases[i]))
@@ -152,7 +153,9 @@ namespace BotBgTeam
             return sum + 40.0f * float(bases[base].enemies * left);
         };
         std::stable_sort(attack.begin(), attack.end(), [&](size_t a, size_t b) { return far(a) < far(b); });
-        if (attack.size() > 1 && left >= 5)
+        bool const beaten = std::none_of(bases.begin(), bases.end(), Holding)
+            && std::any_of(bases.begin(), bases.end(), [](Base const& base) { return base.owner == Owner::Theirs; });
+        if (attack.size() > 1 && left >= 5 && !beaten)
         {
             send(attack[0], (left + 1) / 2);
             send(attack[1], left / 2);

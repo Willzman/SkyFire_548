@@ -964,6 +964,7 @@ private:
     uint32 _nextZoneMs = 0;
     std::unordered_map<uint32, uint8> _boardTrips;
     bool _pvpReleased = false;
+    uint32 _pvpWave = 0; // the spirit guide's, at the release
     uint32 _pvpAdvanceMs = 0;
     // Battleground object the bot is casting Opening on.
     uint64 _bgCastGuid = 0;
