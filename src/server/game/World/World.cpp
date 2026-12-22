@@ -1403,6 +1403,7 @@ void World::LoadConfigSettings(bool reload)
     SetFloatConfig(WorldFloatConfigs::CONFIG_STATS_LIMITS_PARRY, sConfigMgr->GetFloatDefault("Stats.Limits.Parry", 95.0f));
     SetFloatConfig(WorldFloatConfigs::CONFIG_STATS_LIMITS_BLOCK, sConfigMgr->GetFloatDefault("Stats.Limits.Block", 95.0f));
     SetFloatConfig(WorldFloatConfigs::CONFIG_STATS_LIMITS_CRIT, sConfigMgr->GetFloatDefault("Stats.Limits.Crit", 95.0f));
+    SetFloatConfig(WorldFloatConfigs::CONFIG_PVP_BATTLE_FATIGUE, std::clamp(sConfigMgr->GetFloatDefault("PvP.BattleFatigue", 50.0f), 0.0f, 100.0f));
 
     //packet spoof punishment
     setIntConfig(WorldIntConfigs::CONFIG_PACKET_SPOOF_POLICY, sConfigMgr->GetIntDefault("PacketSpoof.Policy", (uint32)WorldSession::DosProtection::POLICY_KICK));
