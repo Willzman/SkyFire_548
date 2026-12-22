@@ -20,6 +20,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "rotations/BotRotation_Pvp.h"
 #include "PlayerbotMgr.h"
 #include "SharedDefines.h"
 #include "World.h"
@@ -648,6 +649,13 @@ std::vector<std::string> BotBattlegrounds::Status()
     head << matches.size() << " match(es) with bots; " << queued << " bot(s) queued; " << extraBots.size()
         << " logged in for battlegrounds (at most " << sPlayerbotMgr->GetJoinBgExtraBots() << ").";
     lines.push_back(head.str());
+    BotRotation::PvpCounters const& fights = BotRotation::GetPvpCounters();
+    std::ostringstream fought;
+    fought << "Against players since the start: " << fights.interrupts << " interrupts, " << fights.controls
+        << " crowd controls, " << fights.stuns << " stuns, " << fights.slows << " slows, " << fights.escapes
+        << " escapes, " << fights.freed << " freed; broke free " << fights.classBreaks << " times with a class spell, "
+        << fights.trinkets << " with a trinket.";
+    lines.push_back(fought.str());
     for (Battleground* bg : matches)
     {
         std::ostringstream out;

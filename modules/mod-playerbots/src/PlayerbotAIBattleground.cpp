@@ -19,7 +19,10 @@
 
 #include "PlayerbotAI.h"
 #include "BotAlteracValley.h"
+#include "BotPvp.h"
+#include "PlayerbotMgr.h"
 #include "engine/BotMovement.h"
+#include "rotations/BotRotation_Pvp.h"
 #include "Battleground.h"
 #include "Battlegrounds/Zones/BattlegroundAV.h"
 #include "Creature.h"
@@ -164,27 +167,50 @@ Unit* PlayerbotAI::SelectPvpTarget(float range) const
     if (!IsInPvpMap())
         return nullptr;
 
+    // Whom the real players near the bot have targeted: help them.
+    std::vector<uint64> playerTargets;
     // The map's own player list: safe to walk from this map's update thread.
-    // Flag carriers count as three times closer: they are the ones to stop.
-    Battleground* bg = BattlegroundOf(_bot);
-    Player* best = nullptr;
-    float bestDist = range;
     Map::PlayerList const& players = _bot->GetMap()->GetPlayers();
+    for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
+        if (Player* player = itr->GetSource())
+            if (player != _bot && player->GetBGTeam() == _bot->GetBGTeam() && player->GetTarget()
+                && !sPlayerbotMgr->GetBotAI(player) && _bot->GetDistance(player) <= PVP_ENGAGE_RANGE)
+                playerTargets.push_back(player->GetTarget());
+
+    uint64 const current = _bot->GetVictim() ? _bot->GetVictim()->GetGUID() : _bot->GetTarget();
+    Player* best = nullptr;
+    float bestScore = 0.0f;
     for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
     {
         Player* player = itr->GetSource();
         if (!player || player == _bot || !player->IsInWorld() || !player->IsAlive())
             continue;
-        if (!_bot->IsValidAttackTarget(player) || !_bot->CanSeeOrDetect(player))
+        float const dist = _bot->GetDistance(player);
+        if (dist >= range || !_bot->IsValidAttackTarget(player) || !_bot->CanSeeOrDetect(player))
             continue;
-        float dist = _bot->GetDistance(player);
-        if (dist >= range)
+
+        // Leave a sheep alone: the first hit would wake it.
+        if (BotRotation::IsSleeping(player))
             continue;
-        if (bg && !bg->isArena() && IsBgFlagCarrier(bg, player->GetGUID()))
-            dist /= 3.0f;
-        if (dist >= bestDist)
+
+        BotPvp::Enemy enemy;
+        enemy.distance = dist;
+        enemy.carrier = BotRotation::CarriesFlag(player);
+        // The rest only matters once it is close enough to fight.
+        if (dist <= PVP_ENGAGE_RANGE)
+        {
+            enemy.healthPct = player->GetHealthPct();
+            enemy.healer = BotRotation::IsHealerSpec(player);
+            enemy.current = player->GetGUID() == current;
+            enemy.attacksBot = player->GetVictim() == _bot;
+            enemy.playerTarget = std::find(playerTargets.begin(), playerTargets.end(), player->GetGUID()) != playerTargets.end();
+            enemy.attackers = uint32(player->getAttackers().size());
+            enemy.immune = player->IsImmunedToDamage(SPELL_SCHOOL_MASK_NORMAL) && player->IsImmunedToDamage(SPELL_SCHOOL_MASK_MAGIC);
+        }
+        float const score = BotPvp::TargetScore(enemy);
+        if (best && score >= bestScore)
             continue;
-        bestDist = dist;
+        bestScore = score;
         best = player;
     }
     return best;
@@ -490,6 +516,7 @@ bool PlayerbotAI::HandleBgFlagCarrier(Battleground* bg, uint32 elapsed)
                 BotMovement::StopAndIdle(_bot);
             return !_bot->IsInCombat();
         }
+        BotRotation::TryCarrierActions(_bot);
         return BgMoveTo(trigger->x, trigger->y, trigger->z, elapsed);
     }
 
@@ -516,6 +543,7 @@ bool PlayerbotAI::HandleBgFlagCarrier(Battleground* bg, uint32 elapsed)
         }
         if (!best)
             return false; // no tower held: fight on with it
+        BotRotation::TryCarrierActions(_bot);
         return BgMoveTo(best->x, best->y, best->z, elapsed);
     }
     return false;

@@ -3,6 +3,7 @@
  */
 
 #include "BotRotation.h"
+#include "BotRotation_Pvp.h"
 #include "BotRotationLists.h"
 #include "Creature.h"
 
@@ -614,6 +615,9 @@ bool SpellReady(Player* bot, uint32 spellId)
         return false;
     if (bot->HasSpellCooldown(spellId))
         return false;
+    // A bubble or Stealth would drop the battleground flag it carries.
+    if (DropsFlag(spellId) && CarriesFlag(bot))
+        return false;
     if (PlayerbotAI* ai = GetAI(bot))
         if (ai->IsSpellBackedOff(spellId))
             return false;
@@ -1164,6 +1168,11 @@ bool TryRacial(Player* bot, Unit* targetOrSelf)
     return false;
 }
 
+bool StrategyEnabled(Player* bot, char const* name)
+{
+    return StrategyOn(bot, name);
+}
+
 bool IsBursting(Player* bot)
 {
     if (!bot)
@@ -1257,6 +1266,9 @@ bool TryTrinkets(Player* bot)
         {
             _Spell const& data = proto->Spells[i];
             if (data.SpellTrigger != ITEM_SPELLTRIGGER_ON_USE || !data.SpellId)
+                continue;
+            // The PvP trinket is for breaking free (HandleLossOfControl).
+            if (data.SpellId == 42292)
                 continue;
 
             if (bot->HasSpellCooldown(data.SpellId) || bot->GetSpellCooldownDelay(data.SpellId) > 0)
@@ -2216,6 +2228,9 @@ bool TryCrowdControl(Player* bot, Unit* enemy)
         return false;
     if (!StrategyOn(bot, "cc"))
         return false;
+    // TryPvpActions decides there, with diminishing returns in mind.
+    if (InPvpMatch(bot))
+        return false;
     if (!bot->IsValidAttackTarget(enemy))
         return false;
 
@@ -2373,7 +2388,7 @@ bool TryCombatUtilities(Player* bot, Unit* enemy)
     if (bot->HasUnitState(UNIT_STATE_CASTING))
         return false;
 
-    if (enemy && TryInterrupt(bot, enemy))
+    if (enemy && !InPvpMatch(bot) && TryInterrupt(bot, enemy))
         return true;
     if (enemy && TryCrowdControl(bot, enemy))
         return true;

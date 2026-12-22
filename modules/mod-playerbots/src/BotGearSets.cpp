@@ -2,7 +2,11 @@
 #include "Bag.h"
 #include "Item.h"
 #include "ItemPrototype.h"
+#include "ObjectMgr.h"
+#include "rotations/BotRotation_Pvp.h"
 #include "Player.h"
+#include <string>
+#include <vector>
 
 namespace BotGearSets
 {
@@ -30,7 +34,73 @@ bool IsPvpItem(ItemTemplate const* proto)
         if (stat == ITEM_MOD_RESILIENCE_RATING || stat == ITEM_MOD_PVP_POWER)
             return true;
     }
+    return IsPvpTrinket(proto);
+}
+
+bool IsPvpTrinket(ItemTemplate const* proto)
+{
+    if (!proto || proto->InventoryType != INVTYPE_TRINKET)
+        return false;
+    for (_Spell const& spell : proto->Spells)
+        if (spell.SpellId == int32(SPELL_PVP_TRINKET))
+            return true;
     return false;
+}
+
+void EnsurePvpTrinket(Player* bot)
+{
+    if (!bot || bot->getRace() == RACE_HUMAN) // Every Man for Himself
+        return;
+    Bag* bag = EnsureGearBag(bot);
+    if (!bag)
+        return;
+    uint8 const bagSlot = bag->GetSlot();
+    for (uint8 slot : { EQUIPMENT_SLOT_TRINKET1, EQUIPMENT_SLOT_TRINKET2 })
+        for (Item* item : { bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot), bot->GetItemByPos(bagSlot, slot) })
+            if (item && IsPvpTrinket(item->GetTemplate()) && bot->CanUseItem(item->GetTemplate()) == EQUIP_ERR_OK)
+                return;
+
+    // The best one of its level and faction that fits its other gear.
+    static std::vector<ItemTemplate const*> const trinkets = []
+    {
+        std::vector<ItemTemplate const*> found;
+        for (auto const& entry : *sObjectMgr->GetItemTemplateStore())
+            if (IsPvpTrinket(&entry.second) && entry.second.Quality < ITEM_QUALITY_LEGENDARY
+                && entry.second.Name1.find("QA ") == std::string::npos)
+                found.push_back(&entry.second);
+        return found;
+    }();
+    uint32 const wanted = uint32(bot->GetAverageItemLevel()) + 10;
+    // Meditation has spirit, Cruelty critical strike, Tenacity (tanks) resilience.
+    char const* const kind = BotRotation::IsHealerSpec(bot) ? "Meditation" : "Cruelty";
+    ItemTemplate const* best = nullptr;
+    for (ItemTemplate const* proto : trinkets)
+    {
+        if (bot->CanUseItem(proto) != EQUIP_ERR_OK)
+            continue;
+        bool const fits = proto->ItemLevel <= wanted;
+        bool const bestFits = best && best->ItemLevel <= wanted;
+        bool const better = !best || (fits ? !bestFits || proto->ItemLevel > best->ItemLevel
+            : !bestFits && proto->ItemLevel < best->ItemLevel);
+        bool const suits = best && fits == bestFits && proto->ItemLevel == best->ItemLevel
+            && proto->Name1.find(kind) != std::string::npos;
+        if (better || suits)
+            best = proto;
+    }
+    if (!best)
+        return;
+
+    // Into the second trinket slot of the PvP set; the piece there makes room.
+    uint8 const slot = EQUIPMENT_SLOT_TRINKET2;
+    if (Item* stored = bot->GetItemByPos(bagSlot, slot))
+    {
+        if (!IsPvpItem(stored->GetTemplate()))
+            return; // its PvE trinket is parked here
+        bot->DestroyItem(bagSlot, slot, true);
+    }
+    ItemPosCountVec dest;
+    if (bot->CanStoreNewItem(bagSlot, slot, dest, best->ItemId, 1) == EQUIP_ERR_OK)
+        bot->StoreNewItem(dest, best->ItemId, true);
 }
 
 Bag* FindGearBag(Player* bot)
