@@ -260,6 +260,14 @@ bool PlayerbotAI::HandleStrand(Battleground* bg, uint32 elapsed)
         return true;
     }
 
+    // Taking a flag runs to its end: the rotation must not cut it short.
+    if (_bgCastGuid)
+    {
+        if (BotMovement::IsCasting(_bot))
+            return true;
+        _bgCastGuid = 0;
+    }
+
     BotStrand::Broken const broken = BrokenGates(sa);
     uint32 const slot = BotSlot(_bot);
     uint32 const gate = BotStrand::NextGate(broken, slot);
