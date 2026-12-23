@@ -1912,6 +1912,7 @@ void GameObject::Use(Unit* user)
         }
 
         case GAMEOBJECT_TYPE_FLAGSTAND:                     // 24
+        case GAMEOBJECT_TYPE_NEW_FLAG:                      // 36
         {
             if (user->GetTypeId() != TypeID::TYPEID_PLAYER)
                 return;
@@ -1995,6 +1996,11 @@ void GameObject::Use(Unit* user)
                             break;
                         case 184142:                        // Netherstorm Flag
                             if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_EY)
+                                bg->EventPlayerClickedOnFlag(player, this);
+                            break;
+                        case 220165:                        // Alliance Mine Cart
+                        case 220174:                        // Horde Mine Cart
+                            if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_DG)
                                 bg->EventPlayerClickedOnFlag(player, this);
                             break;
                     }

@@ -20,7 +20,11 @@ enum BG_VOP_Spells
     BG_VOP_SPELL_ORB_AURA_1 = 121217,
     BG_VOP_SPELL_ORB_AURA_2 = 121219,
     BG_VOP_SPELL_ORB_AURA_3 = 121220,
-    BG_VOP_SPELL_ORB_AURA_4 = 121221
+    BG_VOP_SPELL_ORB_AURA_4 = 121221,
+
+    BG_VOP_SPELL_ALLIANCE_INSIGNIA = 131527,
+    BG_VOP_SPELL_HORDE_INSIGNIA = 131528,
+    BG_VOP_SPELL_KILL_POINTS = 112910        // "+10 Victory Points!"
 };
 
 enum BG_VOP_Objects
@@ -59,12 +63,16 @@ enum BG_VOP_WorldStates
 {
     BG_VOP_OP_RESOURCES_MAX = 1780,
     BG_VOP_OP_RESOURCES_A = 6303,
-    BG_VOP_OP_RESOURCES_H = 6304
+    BG_VOP_OP_RESOURCES_H = 6304,
+    BG_VOP_OP_ORB_BLUE = 6714, // then purple, green, orange: 1 = on its stand
 };
 
-// Tick intervals and given points: case 0, 1, 2, 3, 4
-const uint32 BG_VOP_TickIntervals[5] = { 15000, 12000, 9000, 6000, 3000 };
-const uint32 BG_VOP_TickPoints[5] = { 0, 10, 10, 10, 10 };
+// Each orb pays its carrier's team every 5 seconds, more the closer the carrier is to the
+// middle: outside the temple, inside it, in the centre.
+const uint32 BG_VOP_ORB_COUNT = 4;
+const uint32 BG_VOP_ORB_TICK = 5000;
+const uint32 BG_VOP_ORB_POINTS[3] = { 3, 4, 5 };
+const uint32 BG_VOP_ORB_POINT_SPELLS[3] = { 112912, 112913, 112914 }; // "+3 Victory Points!"
 
 const uint32 BG_VOP_PK_VP = 10;
 const uint32 BG_VOP_SOUND_ORB = 8174;
@@ -101,12 +109,18 @@ public:
     uint32 GetPrematureWinner() OVERRIDE;
     void PostUpdateImpl(uint32 diff) OVERRIDE;
 
+    // Who carries orb 0-3 (blue, purple, green, orange), 0 when it is on its stand.
+    uint64 GetOrbKeeper(uint32 orb) const { return orb < BG_VOP_ORB_COUNT ? m_OrbKeeper[orb] : 0; }
+    // The carrier lost its orb (death, leaving, the aura gone): back on its stand.
+    void ReleaseOrb(Player* player);
+
 private:
-    uint64 m_FlagKeeper[4] = { };
+    void AddPoints(Player* player, uint32 points);
+
+    uint64 m_OrbKeeper[BG_VOP_ORB_COUNT] = { };
+    uint32 m_OrbTimer[BG_VOP_ORB_COUNT] = { };
     uint32 m_HonorScoreTics[BG_TEAMS_COUNT] = { };
-    uint32 m_HonorTics;
-    uint32 m_lastTick[BG_TEAMS_COUNT] = { };
-    bool   m_TeamScores500Disadvantage[BG_TEAMS_COUNT] = { };
+    uint32 m_HonorTics = 260;
 };
 
 #endif

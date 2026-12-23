@@ -12,6 +12,39 @@
 #include "Player.h"
 #include "World.h"
 #include "WorldPacket.h"
+#include <cmath>
+
+namespace
+{
+    // By orb: blue, purple, green, orange (the object entries follow each other).
+    float const ORB_POSITIONS[BG_VOP_ORB_COUNT][4] =
+    {
+        { 1716.83f, 1249.93f, 13.5706f, 4.71397f },
+        { 1850.26f, 1416.77f, 13.5709f, 1.56061f },
+        { 1716.78f, 1416.64f, 13.5709f, 1.57239f },
+        { 1850.29f, 1250.31f, 13.5708f, 4.70848f }
+    };
+    uint32 const ORB_SPELLS[BG_VOP_ORB_COUNT] = { BG_VOP_SPELL_ORB_PICKED_UP_1, BG_VOP_SPELL_ORB_PICKED_UP_2,
+        BG_VOP_SPELL_ORB_PICKED_UP_3, BG_VOP_SPELL_ORB_PICKED_UP_4 };
+    uint32 const ORB_AURAS[BG_VOP_ORB_COUNT] = { BG_VOP_SPELL_ORB_AURA_1, BG_VOP_SPELL_ORB_AURA_2,
+        BG_VOP_SPELL_ORB_AURA_3, BG_VOP_SPELL_ORB_AURA_4 };
+    int32 const ORB_TAKEN[BG_VOP_ORB_COUNT] = { LANG_BG_VOP_TAKEN_BLUE, LANG_BG_VOP_TAKEN_PURPLE,
+        LANG_BG_VOP_TAKEN_GREEN, LANG_BG_VOP_TAKEN_ORANGE };
+    int32 const ORB_DROPPED[BG_VOP_ORB_COUNT] = { LANG_BG_VOP_DROPPED_BLUE, LANG_BG_VOP_DROPPED_PURPLE,
+        LANG_BG_VOP_DROPPED_GREEN, LANG_BG_VOP_DROPPED_ORANGE };
+
+    // The boxes of the area triggers 7735 (the sunken centre) and 7734 (the temple). Read from the
+    // position, not from the triggers the client sends: those only say "crossed".
+    uint32 ZoneOf(Player const* player)
+    {
+        float const x = std::fabs(player->GetPositionX() - 1783.2f);
+        float const y = std::fabs(player->GetPositionY() - 1333.4f);
+        float const z = player->GetPositionZ();
+        if (x <= 33.0f && y <= 45.5f && z >= 4.0f && z <= 9.8f)
+            return 2;
+        return x <= 72.5f && y <= 89.0f ? 1 : 0;
+    }
+}
 
 BattlegroundVOP::BattlegroundVOP()
 {
@@ -27,68 +60,42 @@ BattlegroundVOP::BattlegroundVOP()
 
 void BattlegroundVOP::PostUpdateImpl(uint32 diff)
 {
-    if (GetStatus() == STATUS_IN_PROGRESS)
+    for (uint32 orb = 0; orb < BG_VOP_ORB_COUNT && GetStatus() == STATUS_IN_PROGRESS; ++orb)
     {
-        int team_points[BG_TEAMS_COUNT] = { 0, 0 };
-
-        // Accumulate points
-        for (int team = 0; team < BG_TEAMS_COUNT; ++team)
-        {
-            int points = ++team_points[team];
-            if (!points)
-                continue;
-
-            m_lastTick[team] += diff;
-            if (m_lastTick[team] > BG_VOP_TickIntervals[points])
-            {
-                m_lastTick[team] -= BG_VOP_TickIntervals[points];
-                m_TeamScores[team] += BG_VOP_TickPoints[points];
-                m_HonorScoreTics[team] += BG_VOP_TickPoints[points];
-
-                for (BattlegroundPlayerMap::const_iterator itr = GetPlayers().begin(); itr != GetPlayers().end(); ++itr)
-                {
-                    if (Player* player = ObjectAccessor::FindPlayer(itr->first))
-                    {
-                        if (player->GetTeamId() == team)
-                        {
-                            if (player->HasAura(BG_VOP_SPELL_ORB_PICKED_UP_1) ||
-                                player->HasAura(BG_VOP_SPELL_ORB_PICKED_UP_2) ||
-                                player->HasAura(BG_VOP_SPELL_ORB_PICKED_UP_3) ||
-                                player->HasAura(BG_VOP_SPELL_ORB_PICKED_UP_4))
-                            {
-                                m_TeamScores[team] += BG_VOP_TickPoints[points];
-                                UpdatePlayerScore(player, SCORE_ORB_SCORE, BG_VOP_TickPoints[points]);
-                            }
-                        }
-                    }
-                }
-
-                if (m_HonorScoreTics[team] >= m_HonorTics)
-                {
-                    RewardHonorToTeam(GetBonusHonorFromKill(1), (team == TEAM_ALLIANCE) ? ALLIANCE : HORDE);
-                    m_HonorScoreTics[team] -= m_HonorTics;
-                }
-
-                if (m_TeamScores[team] > BG_VOP_MAX_TEAM_SCORE)
-                    m_TeamScores[team] = BG_VOP_MAX_TEAM_SCORE;
-
-                if (team == TEAM_ALLIANCE)
-                    UpdateWorldState(BG_VOP_OP_RESOURCES_A, m_TeamScores[team]);
-                else if (team == TEAM_HORDE)
-                    UpdateWorldState(BG_VOP_OP_RESOURCES_H, m_TeamScores[team]);
-
-                uint8 otherTeam = (team + 1) % BG_TEAMS_COUNT;
-                if (m_TeamScores[team] > m_TeamScores[otherTeam] + 500)
-                    m_TeamScores500Disadvantage[otherTeam] = true;
-            }
-        }
-
-        // Test win condition
-        if (m_TeamScores[TEAM_ALLIANCE] >= BG_VOP_MAX_TEAM_SCORE)
-            EndBattleground(ALLIANCE);
-        else if (m_TeamScores[TEAM_HORDE] >= BG_VOP_MAX_TEAM_SCORE)
-            EndBattleground(HORDE);
+        if (!m_OrbKeeper[orb])
+            continue;
+        m_OrbTimer[orb] += diff;
+        if (m_OrbTimer[orb] < BG_VOP_ORB_TICK)
+            continue;
+        m_OrbTimer[orb] -= BG_VOP_ORB_TICK;
+        Player* player = ObjectAccessor::FindPlayer(m_OrbKeeper[orb]);
+        if (!player)
+            continue;
+        uint32 const zone = ZoneOf(player);
+        player->CastSpell(player, BG_VOP_ORB_POINT_SPELLS[zone], true);
+        AddPoints(player, BG_VOP_ORB_POINTS[zone]);
     }
+}
+
+void BattlegroundVOP::AddPoints(Player* player, uint32 points)
+{
+    if (GetStatus() != STATUS_IN_PROGRESS)
+        return;
+
+    TeamId const team = GetTeamIndexByTeamId(player->GetBGTeam());
+    m_TeamScores[team] = std::min<int32>(m_TeamScores[team] + points, BG_VOP_MAX_TEAM_SCORE);
+    UpdatePlayerScore(player, SCORE_ORB_SCORE, points);
+
+    m_HonorScoreTics[team] += points;
+    if (m_HonorScoreTics[team] >= m_HonorTics)
+    {
+        RewardHonorToTeam(GetBonusHonorFromKill(1), player->GetBGTeam());
+        m_HonorScoreTics[team] -= m_HonorTics;
+    }
+
+    UpdateWorldState(team == TEAM_ALLIANCE ? BG_VOP_OP_RESOURCES_A : BG_VOP_OP_RESOURCES_H, m_TeamScores[team]);
+    if (m_TeamScores[team] >= BG_VOP_MAX_TEAM_SCORE)
+        EndBattleground(player->GetBGTeam());
 }
 
 void BattlegroundVOP::StartingEventCloseDoors()
@@ -109,77 +116,82 @@ void BattlegroundVOP::StartingEventOpenDoors()
         SpawnBGObject(i, RESPAWN_IMMEDIATELY);
 }
 
-void BattlegroundVOP::RemovePlayer(Player* player, uint64 guid, uint32 /*team*/) { }
-
-void BattlegroundVOP::UpdateTeamScore(uint32 Team)
+void BattlegroundVOP::RemovePlayer(Player* player, uint64 guid, uint32 /*team*/)
 {
-    uint32 score = GetTeamScore(Team);
+    if (player)
+        ReleaseOrb(player);
 
-    if (score >= BG_VOP_MAX_TEAM_SCORE)
-    {
-        score = BG_VOP_MAX_TEAM_SCORE;
-        if (Team == TEAM_ALLIANCE)
-            EndBattleground(ALLIANCE);
-        else
-            EndBattleground(HORDE);
-    }
-
-    if (Team == TEAM_ALLIANCE)
-        UpdateWorldState(BG_VOP_OP_RESOURCES_A, score);
-    else
-        UpdateWorldState(BG_VOP_OP_RESOURCES_H, score);
+    // Gone without a player object: the orb must not go with it.
+    for (uint32 orb = 0; orb < BG_VOP_ORB_COUNT; ++orb)
+        if (m_OrbKeeper[orb] && m_OrbKeeper[orb] == guid)
+        {
+            m_OrbKeeper[orb] = 0;
+            SpawnBGObject(BG_VOP_OBJECT_ORB_1 + orb, RESPAWN_IMMEDIATELY);
+        }
 }
 
 void BattlegroundVOP::EventPlayerClickedOnFlag(Player* player, GameObject* target_obj)
 {
-    if (GetStatus() != STATUS_IN_PROGRESS)
+    if (GetStatus() != STATUS_IN_PROGRESS || !player->IsWithinDistInMap(target_obj, 10.0f))
         return;
 
-    if (player->HasAura(BG_VOP_SPELL_ORB_PICKED_UP_1) ||
-        player->HasAura(BG_VOP_SPELL_ORB_PICKED_UP_2) ||
-        player->HasAura(BG_VOP_SPELL_ORB_PICKED_UP_3) ||
-        player->HasAura(BG_VOP_SPELL_ORB_PICKED_UP_4))
+    uint32 const orb = target_obj->GetEntry() - BG_VOP_OBJECT_ORB_1_ENTRY;
+    if (orb >= BG_VOP_ORB_COUNT || m_OrbKeeper[orb])
         return;
 
-    switch (target_obj->GetEntry())
+    for (uint64 const keeper : m_OrbKeeper)
+        if (keeper == player->GetGUID())
+            return;
+
+    bool const alliance = player->GetBGTeam() == ALLIANCE;
+    m_OrbKeeper[orb] = player->GetGUID();
+    m_OrbTimer[orb] = 0;
+
+    player->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_FLAG_ENTER_PVP_COMBAT);
+    player->CastSpell(player, alliance ? BG_VOP_SPELL_ALLIANCE_INSIGNIA : BG_VOP_SPELL_HORDE_INSIGNIA, true);
+    player->CastSpell(player, ORB_SPELLS[orb], true);
+    if (!player->HasAura(ORB_SPELLS[orb]))
     {
-        case BG_VOP_OBJECT_ORB_1_ENTRY:
-        {
-            PlaySoundToAll(BG_VOP_SOUND_ORB);
-            player->CastSpell(player, BG_VOP_SPELL_ORB_PICKED_UP_3);
-            SpawnBGObject(BG_VOP_OBJECT_ORB_1, RESPAWN_ONE_DAY);
-            m_FlagKeeper[0] = player->GetGUID();
-            break;
-        }
-        case BG_VOP_OBJECT_ORB_2_ENTRY:
-        {
-            PlaySoundToAll(BG_VOP_SOUND_ORB);
-            player->CastSpell(player, BG_VOP_SPELL_ORB_PICKED_UP_2);
-            SpawnBGObject(BG_VOP_OBJECT_ORB_2, RESPAWN_ONE_DAY);
-            m_FlagKeeper[1] = player->GetGUID();
-            break;
-        }
-        case BG_VOP_OBJECT_ORB_3_ENTRY:
-        {
-            PlaySoundToAll(BG_VOP_SOUND_ORB);
-            player->CastSpell(player, BG_VOP_SPELL_ORB_PICKED_UP_4);
-            SpawnBGObject(BG_VOP_OBJECT_ORB_3, RESPAWN_ONE_DAY);
-            m_FlagKeeper[2] = player->GetGUID();
-            break;
-        }
-        case BG_VOP_OBJECT_ORB_4_ENTRY:
-        {
-            PlaySoundToAll(BG_VOP_SOUND_ORB);
-            player->CastSpell(player, BG_VOP_SPELL_ORB_PICKED_UP_1);
-            SpawnBGObject(BG_VOP_OBJECT_ORB_4, RESPAWN_ONE_DAY);
-            m_FlagKeeper[3] = player->GetGUID();
-            break;
-        }
-        default:
-            break;
+        m_OrbKeeper[orb] = 0;
+        player->RemoveAurasDueToSpell(alliance ? BG_VOP_SPELL_ALLIANCE_INSIGNIA : BG_VOP_SPELL_HORDE_INSIGNIA);
+        return;
     }
 
+    SpawnBGObject(BG_VOP_OBJECT_ORB_1 + orb, RESPAWN_ONE_DAY);
+    if (Creature* aura = GetBgMap()->GetCreature(BgCreatures[BG_VOP_CREATURE_ORB_AURA_1 + orb]))
+        aura->RemoveAllAuras();
+
+    PlaySoundToAll(BG_VOP_SOUND_ORB);
+    SendMessageToAll(ORB_TAKEN[orb], alliance ? ChatMsg::CHAT_MSG_BG_SYSTEM_ALLIANCE : ChatMsg::CHAT_MSG_BG_SYSTEM_HORDE, player);
+    UpdateWorldState(BG_VOP_OP_ORB_BLUE + orb, 0);
     UpdatePlayerScore(player, SCORE_ORB_CONTROL, 1);
+}
+
+void BattlegroundVOP::ReleaseOrb(Player* player)
+{
+    for (uint32 orb = 0; orb < BG_VOP_ORB_COUNT; ++orb)
+    {
+        if (!m_OrbKeeper[orb] || m_OrbKeeper[orb] != player->GetGUID())
+            continue;
+
+        // First, as removing the aura calls this again.
+        m_OrbKeeper[orb] = 0;
+        player->RemoveAurasDueToSpell(ORB_SPELLS[orb]);
+        player->RemoveAurasDueToSpell(BG_VOP_SPELL_ALLIANCE_INSIGNIA);
+        player->RemoveAurasDueToSpell(BG_VOP_SPELL_HORDE_INSIGNIA);
+        if (GetStatus() != STATUS_IN_PROGRESS)
+            return;
+
+        SpawnBGObject(BG_VOP_OBJECT_ORB_1 + orb, RESPAWN_IMMEDIATELY);
+        if (Creature* aura = GetBgMap()->GetCreature(BgCreatures[BG_VOP_CREATURE_ORB_AURA_1 + orb]))
+            aura->AddAura(ORB_AURAS[orb], aura);
+
+        PlaySoundToAll(BG_VOP_SOUND_ORB);
+        SendMessageToAll(ORB_DROPPED[orb], player->GetBGTeam() == ALLIANCE ? ChatMsg::CHAT_MSG_BG_SYSTEM_ALLIANCE
+            : ChatMsg::CHAT_MSG_BG_SYSTEM_HORDE, player);
+        UpdateWorldState(BG_VOP_OP_ORB_BLUE + orb, 1);
+        return;
+    }
 }
 
 bool BattlegroundVOP::SetupBattleground()
@@ -207,41 +219,19 @@ bool BattlegroundVOP::SetupBattleground()
         return false;
     }
 
-    if (!AddObject(BG_VOP_OBJECT_ORB_1, BG_VOP_OBJECT_ORB_1_ENTRY, 1716.78f, 1416.64f, 13.5709f, 1.57239f, 0, 0, sin(1.57239f / 2), cos(1.57239f / 2), RESPAWN_ONE_DAY))
+    for (uint32 orb = 0; orb < BG_VOP_ORB_COUNT; ++orb)
     {
-        SF_LOG_ERROR("battlegrounds", "BattlegroundVOP: Failed to spawn ball object. Battleground not created!");
-        return false;
+        float const* pos = ORB_POSITIONS[orb];
+        if (!AddObject(BG_VOP_OBJECT_ORB_1 + orb, BG_VOP_OBJECT_ORB_1_ENTRY + orb, pos[0], pos[1], pos[2], pos[3], 0, 0,
+            std::sin(pos[3] / 2), std::cos(pos[3] / 2), RESPAWN_ONE_DAY))
+        {
+            SF_LOG_ERROR("battlegrounds", "BattlegroundVOP: Failed to spawn ball object. Battleground not created!");
+            return false;
+        }
+
+        if (Creature* trigger = AddCreature(WORLD_TRIGGER, BG_VOP_CREATURE_ORB_AURA_1 + orb, TEAM_NEUTRAL, pos[0], pos[1], pos[2], pos[3], RESPAWN_IMMEDIATELY))
+            trigger->AddAura(ORB_AURAS[orb], trigger);
     }
-
-    if (Creature* trigger3 = AddCreature(WORLD_TRIGGER, BG_VOP_CREATURE_ORB_AURA_3, TEAM_NEUTRAL, 1716.78f, 1416.64f, 13.5709f, 1.57239f, RESPAWN_IMMEDIATELY))
-        trigger3->AddAura(BG_VOP_SPELL_ORB_AURA_3, trigger3);
-
-    if (!AddObject(BG_VOP_OBJECT_ORB_2, BG_VOP_OBJECT_ORB_2_ENTRY, 1850.26f, 1416.77f, 13.5709f, 1.56061f, 0, 0, sin(1.56061f / 2), cos(1.56061f / 2), RESPAWN_ONE_DAY))
-    {
-        SF_LOG_ERROR("battlegrounds", "BattlegroundVOP: Failed to spawn ball object. Battleground not created!");
-        return false;
-    }
-
-    if (Creature* trigger2 = AddCreature(WORLD_TRIGGER, BG_VOP_CREATURE_ORB_AURA_2, TEAM_NEUTRAL, 1850.26f, 1416.77f, 13.5709f, 1.56061f, RESPAWN_IMMEDIATELY))
-        trigger2->AddAura(BG_VOP_SPELL_ORB_AURA_2, trigger2);
-
-    if (!AddObject(BG_VOP_OBJECT_ORB_3, BG_VOP_OBJECT_ORB_3_ENTRY, 1850.29f, 1250.31f, 13.5708f, 4.70848f, 0, 0, sin(4.70848f / 2), cos(4.70848f / 2), RESPAWN_ONE_DAY))
-    {
-        SF_LOG_ERROR("battlegrounds", "BattlegroundVOP: Failed to spawn ball object. Battleground not created!");
-        return false;
-    }
-
-    if (Creature* trigger4 = AddCreature(WORLD_TRIGGER, BG_VOP_CREATURE_ORB_AURA_4, TEAM_NEUTRAL, 1850.29f, 1250.31f, 13.5708f, 4.70848f, RESPAWN_IMMEDIATELY))
-        trigger4->AddAura(BG_VOP_SPELL_ORB_AURA_4, trigger4);
-
-    if (!AddObject(BG_VOP_OBJECT_ORB_4, BG_VOP_OBJECT_ORB_4_ENTRY, 1716.83f, 1249.93f, 13.5706f, 4.71397f, 0, 0, sin(4.71397f / 2), cos(4.71397f / 2), RESPAWN_ONE_DAY))
-    {
-        SF_LOG_ERROR("battlegrounds", "BattlegroundVOP: Failed to spawn ball object. Battleground not created!");
-        return false;
-    }
-
-    if (Creature* trigger1 = AddCreature(WORLD_TRIGGER, BG_VOP_CREATURE_ORB_AURA_1, TEAM_NEUTRAL, 1716.83f, 1249.93f, 13.5706f, 4.71397f, RESPAWN_IMMEDIATELY))
-        trigger1->AddAura(BG_VOP_SPELL_ORB_AURA_1, trigger1);
 
     return true;
 }
@@ -267,12 +257,11 @@ void BattlegroundVOP::Reset()
 
     m_TeamScores[TEAM_ALLIANCE] = 0;
     m_TeamScores[TEAM_HORDE] = 0;
-    m_lastTick[TEAM_ALLIANCE] = 0;
-    m_lastTick[TEAM_HORDE] = 0;
-    m_FlagKeeper[0] = 0;
-    m_FlagKeeper[1] = 0;
-    m_FlagKeeper[2] = 0;
-    m_FlagKeeper[3] = 0;
+    for (uint32 orb = 0; orb < BG_VOP_ORB_COUNT; ++orb)
+    {
+        m_OrbKeeper[orb] = 0;
+        m_OrbTimer[orb] = 0;
+    }
     m_HonorScoreTics[TEAM_ALLIANCE] = 0;
     m_HonorScoreTics[TEAM_HORDE] = 0;
     m_HonorTics = 260;
@@ -291,54 +280,16 @@ void BattlegroundVOP::HandleKillPlayer(Player* player, Player* killer)
     if (GetStatus() != STATUS_IN_PROGRESS)
         return;
 
-    int32 message_id = 0;
-
-    if (m_FlagKeeper[0] == player->GetGUID())
-    {
-        message_id = LANG_BG_VOP_DROPPED_GREEN;
-        SendMessageToAll(message_id, ChatMsg::CHAT_MSG_RAID_BOSS_EMOTE, player);
-        PlaySoundToAll(BG_VOP_SOUND_ORB);
-        SpawnBGObject(BG_VOP_OBJECT_ORB_1, RESPAWN_IMMEDIATELY);
-        m_FlagKeeper[0] = 0;
-    }
-    if (m_FlagKeeper[1] == player->GetGUID())
-    {
-        message_id = LANG_BG_VOP_DROPPED_PURPLE;
-        SendMessageToAll(message_id, ChatMsg::CHAT_MSG_RAID_BOSS_EMOTE, player);
-        PlaySoundToAll(BG_VOP_SOUND_ORB);
-        SpawnBGObject(BG_VOP_OBJECT_ORB_2, RESPAWN_IMMEDIATELY);
-        m_FlagKeeper[1] = 0;
-    }
-    if (m_FlagKeeper[2] == player->GetGUID())
-    {
-        message_id = LANG_BG_VOP_DROPPED_ORANGE;
-        SendMessageToAll(message_id, ChatMsg::CHAT_MSG_RAID_BOSS_EMOTE, player);
-        PlaySoundToAll(BG_VOP_SOUND_ORB);
-        SpawnBGObject(BG_VOP_OBJECT_ORB_3, RESPAWN_IMMEDIATELY);
-        m_FlagKeeper[2] = 0;
-    }
-    if (m_FlagKeeper[3] == player->GetGUID())
-    {
-        message_id = LANG_BG_VOP_DROPPED_BLUE;
-        SendMessageToAll(message_id, ChatMsg::CHAT_MSG_RAID_BOSS_EMOTE, player);
-        PlaySoundToAll(BG_VOP_SOUND_ORB);
-        SpawnBGObject(BG_VOP_OBJECT_ORB_4, RESPAWN_IMMEDIATELY);
-        m_FlagKeeper[3] = 0;
-    }
-
-    if (killer->GetBGTeam() == ALLIANCE)
-    {
-        m_TeamScores[TEAM_ALLIANCE] += BG_VOP_PK_VP;
-        UpdateWorldState(BG_VOP_OP_RESOURCES_A, m_TeamScores[TEAM_ALLIANCE]);
-    }
-    else if (killer->GetBGTeam() == HORDE)
-    {
-        m_TeamScores[TEAM_HORDE] += BG_VOP_PK_VP;
-        UpdateWorldState(BG_VOP_OP_RESOURCES_H, m_TeamScores[TEAM_HORDE]);
-    }
-    UpdatePlayerScore(killer, SCORE_ORB_SCORE, BG_VOP_PK_VP);
+    ReleaseOrb(player);
 
     Battleground::HandleKillPlayer(player, killer);
+
+    // Not for a suicide or a team mate's doing.
+    if (killer && killer->GetBGTeam() != player->GetBGTeam())
+    {
+        killer->CastSpell(killer, BG_VOP_SPELL_KILL_POINTS, true);
+        AddPoints(killer, BG_VOP_PK_VP);
+    }
 }
 
 void BattlegroundVOP::UpdatePlayerScore(Player* player, uint32 type, uint32 value, bool doAddHonor)
@@ -365,10 +316,12 @@ WorldSafeLocsEntry const* BattlegroundVOP::GetClosestGraveYard(Player* player)
 {
     uint32 g_id = 0;
 
-    switch (player->GetTeam())
+    // Before the gates open: the start area, or a death would let a player out early.
+    bool const started = GetStatus() == STATUS_IN_PROGRESS;
+    switch (player->GetBGTeam())
     {
-        case ALLIANCE: g_id = 3552; break;
-        case HORDE:    g_id = 3553; break;
+        case ALLIANCE: g_id = started ? 3552 : 4059; break;
+        case HORDE:    g_id = started ? 3553 : 4060; break;
         default:       return NULL;
     }
 
@@ -393,6 +346,8 @@ void BattlegroundVOP::FillInitialWorldStates(WorldStateBuilder& builder)
     //builder.AppendState(BG_VOP_OP_RESOURCES_WARNING, BG_VOP_WARNING_NEAR_VICTORY_SCORE);
     builder.AppendState(BG_VOP_OP_RESOURCES_A, m_TeamScores[TEAM_ALLIANCE]);
     builder.AppendState(BG_VOP_OP_RESOURCES_H, m_TeamScores[TEAM_HORDE]);
+    for (uint32 orb = 0; orb < BG_VOP_ORB_COUNT; ++orb)
+        builder.AppendState(BG_VOP_OP_ORB_BLUE + orb, m_OrbKeeper[orb] ? 0 : 1);
 }
 
 uint32 BattlegroundVOP::GetPrematureWinner()

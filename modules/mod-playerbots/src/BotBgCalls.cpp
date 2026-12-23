@@ -7,6 +7,10 @@
 #include "Battleground.h"
 #include "Battlegrounds/Zones/BattlegroundAB.h"
 #include "Battlegrounds/Zones/BattlegroundBFG.h"
+#include "Battlegrounds/Zones/BattlegroundDG.h"
+#include "Battlegrounds/Zones/BattlegroundSM.h"
+#include "Battlegrounds/Zones/BattlegroundVOP.h"
+#include "Creature.h"
 #include "Chat.h"
 #include "GameObject.h"
 #include "Group.h"
@@ -20,6 +24,7 @@
 #include <array>
 #include <map>
 #include <mutex>
+#include <set>
 
 namespace
 {
@@ -34,6 +39,8 @@ namespace
     uint32 const CHAT_BASE_PAUSE = 30 * IN_MILLISECONDS;
     uint32 const STATE_LASTS = 60 * IN_MILLISECONDS;
     float const BASE_RADIUS = 45.0f;
+    // A cart takes up to 200 gold from its team: not worth the way for less than this.
+    uint32 const CART_WORTH_IT = 100;
 
     struct Site
     {
@@ -74,6 +81,21 @@ namespace
                 all.push_back({ map, { { 0, 0, 0, "fel reaver" }, { 0, 0, 0, "blood elf" }, { 0, 0, 0, "draenei" }, { 0, 0, 0, "mage tower" } },
                     { { "frr", 0 }, { "fr", 0 }, { "fel", 0 }, { "reaver", 0 }, { "be", 1 }, { "bet", 1 }, { "blood", 1 },
                       { "dr", 2 }, { "draenei", 2 }, { "mt", 3 }, { "mage", 3 } } });
+
+            BaseMap gorge{ 1105, {}, { { "goblin", 0 }, { "gob", 0 }, { "west", 0 }, { "center", 1 }, { "centre", 1 },
+                { "mid", 1 }, { "middle", 1 }, { "panda", 2 }, { "pandaren", 2 }, { "east", 2 } } };
+            char const* const gorgeNames[] = { "goblin", "mid", "panda" };
+            for (uint32 n = 0; n < BG_DG_ALL_NODES_COUNT; ++n)
+                gorge.sites.push_back({ BG_DG_NodePositions[n][0], BG_DG_NodePositions[n][1], BG_DG_NodePositions[n][2], gorgeNames[n] });
+            all.push_back(gorge);
+
+            // Silvershard Mines: the bases are the three carts, and they move.
+            BaseMap mines{ 727, {}, { { "east", 0 }, { "lava", 0 }, { "water", 1 }, { "waterfall", 1 }, { "west", 1 },
+                { "north", 2 }, { "troll", 2 } } };
+            char const* const cartNames[] = { "east cart", "water cart", "north cart" };
+            for (uint32 n = 0; n < SM_MINE_CART_MAX; ++n)
+                mines.sites.push_back({ BG_SM_StartPos[n][0], BG_SM_StartPos[n][1], BG_SM_StartPos[n][2], cartNames[n] });
+            all.push_back(mines);
             return all;
         }();
         return maps;
@@ -87,6 +109,9 @@ namespace
         return nullptr;
     }
 
+    // Carts are held by standing within 22 yards of them.
+    float RadiusOf(BaseMap const& map) { return map.map == 727 ? 25.0f : BASE_RADIUS; }
+
     struct Line
     {
         uint32 due = 0;
@@ -99,6 +124,7 @@ namespace
         uint32 lastUse = 0;
         uint32 lastPlan = 0;
         std::map<uint64, int> plan;
+        std::set<uint64> raiders; // Deepwind Gorge: off to the enemy cart
         std::vector<Base> bases;
         // Half the teams play it balanced.
         BotBgTeam::Style style = std::array{ BotBgTeam::Style::Balanced, BotBgTeam::Style::Balanced,
@@ -181,6 +207,37 @@ namespace
             bases[n].x = map.sites[n].x;
             bases[n].y = map.sites[n].y;
         }
+        auto creature = [&](size_t index) -> Creature*
+        {
+            return index < bg->BgCreatures.size() && bg->BgCreatures[index] ? bgMap->GetCreature(bg->BgCreatures[index]) : nullptr;
+        };
+        if (map.map == 727 || map.map == 1105)
+        {
+            for (size_t n = 0; n < bases.size(); ++n)
+            {
+                Creature* thing = creature(map.map == 727 ? BG_SM_CartTypes[n] : BG_DG_OBJECT_CAPT_POINT_START + n);
+                if (!thing)
+                    continue;
+                bases[n].x = thing->GetPositionX();
+                bases[n].y = thing->GetPositionY();
+                auto held = [&](uint32 byAlliance, uint32 byHorde, Owner ours, Owner theirs)
+                {
+                    if (thing->HasAura(alliance ? byAlliance : byHorde))
+                        bases[n].owner = ours;
+                    else if (thing->HasAura(alliance ? byHorde : byAlliance))
+                        bases[n].owner = theirs;
+                };
+                if (map.map == 727)
+                    held(BG_SM_CONTROL_VISUAL_ALLIANCE, BG_SM_CONTROL_VISUAL_HORDE, Owner::Ours, Owner::Theirs);
+                else
+                {
+                    held(BG_DG_CAPT_POINT_ALLIANCE_CONTEST, BG_DG_CAPT_POINT_HORDE_CONTEST, Owner::OursSoon, Owner::TheirsSoon);
+                    held(BG_DG_CAPT_POINT_ALLIANCE_CONTROL, BG_DG_CAPT_POINT_HORDE_CONTROL, Owner::Ours, Owner::Theirs);
+                }
+            }
+            return;
+        }
+
         for (uint64 const guid : bg->BgObjects)
         {
             GameObject* go = guid ? bgMap->GetGameObject(guid) : nullptr;
@@ -199,6 +256,35 @@ namespace
                 if (go->GetExactDist2d(base.x, base.y) < 20.0f)
                     base.owner = owner;
         }
+    }
+
+    // Deepwind Gorge: a few go for the enemy's cart once there is gold on it, the same ones until
+    // it is home. They leave the bases to the others.
+    void PickRaiders(Player* bot, Battleground* bg, TeamState& state, std::vector<BotBgTeam::Bot>& bots)
+    {
+        bool const alliance = bot->GetBGTeam() == ALLIANCE;
+        TeamId const foe = alliance ? TEAM_HORDE : TEAM_ALLIANCE;
+        size_t wanted = 0;
+        if (bg->GetFlagPickerGUID(foe) || bg->GetTeamScore(foe) >= CART_WORTH_IT)
+            wanted = BotBgTeam::CartRaiders(unsigned(bots.size()), state.style);
+        Base cart;
+        cart.x = BG_DG_CartPositions[foe][0];
+        cart.y = BG_DG_CartPositions[foe][1];
+        auto cost = [&](BotBgTeam::Bot const& one)
+        {
+            return BotBgTeam::Distance(cart, one) - (state.raiders.count(one.guid) ? 1000.0f : 0.0f);
+        };
+        std::sort(bots.begin(), bots.end(), [&](BotBgTeam::Bot const& a, BotBgTeam::Bot const& b)
+        {
+            float const costA = cost(a), costB = cost(b);
+            return costA != costB ? costA < costB : a.guid < b.guid;
+        });
+        wanted = std::min(wanted, bots.size());
+        std::set<uint64> raiders;
+        for (size_t i = 0; i < wanted; ++i)
+            raiders.insert(bots[i].guid);
+        state.raiders = std::move(raiders);
+        bots.erase(bots.begin(), bots.begin() + wanted);
     }
 
     void Plan(Player* bot, Battleground* bg, BaseMap const& map, TeamState& state)
@@ -225,7 +311,7 @@ namespace
             for (size_t n = 0; n < state.bases.size(); ++n)
             {
                 Base& base = state.bases[n];
-                if (player->GetExactDist2d(base.x, base.y) > BASE_RADIUS)
+                if (player->GetExactDist2d(base.x, base.y) > RadiusOf(map))
                     continue;
                 if (mate)
                 {
@@ -243,6 +329,8 @@ namespace
             }
         }
 
+        if (map.map == 1105)
+            PickRaiders(bot, bg, state, bots);
         BotBgTeam::Plan(state.bases, bots, state.style);
         state.plan.clear();
         for (BotBgTeam::Bot const& planned : bots)
@@ -315,6 +403,12 @@ int BotBgCalls::BaseFor(Player* bot, Battleground* bg, std::vector<Base>& bases)
     }
     bases = state.bases;
     return planned == state.plan.end() ? -1 : planned->second;
+}
+
+bool BotBgCalls::IsRaider(Player const* bot)
+{
+    std::lock_guard<std::mutex> guard(stateLock);
+    return StateOf(bot).raiders.count(bot->GetGUID()) != 0;
 }
 
 bool BotBgCalls::Hear(Player* from, std::string const& text)
@@ -404,16 +498,18 @@ void BotBgCalls::WatchFlags(Player* bot, Battleground* bg)
     state.foeFlagBy = foeFlagBy;
     if (Before(state.teamSaid) || !sPlayerbotMgr->BattlegroundChat() || !HasListener(bot))
         return;
+    bool const cart = bg->GetMapId() == 1105;
+    std::string const what = cart ? "cart" : "flag";
     if (taken)
     {
         Player* carrier = ObjectAccessor::GetPlayer(*bot, foeFlagBy);
         if (carrier && !IsRealPlayer(carrier))
-            Say(state, foeFlagBy, urand(0, 1) ? "got the flag, cover me" : "have flag, need heals");
+            Say(state, foeFlagBy, urand(0, 1) ? "got the " + what + ", cover me" : "have " + what + ", need heals");
         else
-            Say(state, bot->GetGUID(), "protect our fc");
+            Say(state, bot->GetGUID(), cart ? "protect our cart" : "protect our fc");
     }
     else if (stolen)
-        Say(state, bot->GetGUID(), urand(0, 1) ? "they have our flag" : "get their fc");
+        Say(state, bot->GetGUID(), urand(0, 1) || cart ? "they have our " + what : "get their fc");
 }
 
 void BotBgCalls::Speak(Player* bot)
@@ -458,6 +554,16 @@ std::string BotBgCalls::Describe(Battleground* bg)
         if (state != states.end())
             text += std::string(team ? ", H " : ", A ") + BotBgTeam::Name(state->second.style);
     }
+    if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_VOP)
+    {
+        static char const* const orbNames[] = { "blue", "purple", "green", "orange" };
+        text += ", orbs";
+        for (uint32 orb = 0; orb < BG_VOP_ORB_COUNT; ++orb)
+        {
+            Player* keeper = ObjectAccessor::FindPlayer(static_cast<BattlegroundVOP*>(bg)->GetOrbKeeper(orb));
+            text += std::string(" ") + orbNames[orb] + (keeper ? keeper->GetBGTeam() == HORDE ? " H" : " A" : " -");
+        }
+    }
     BaseMap const* map = BaseMapFor(bg->GetMapId());
     if (!map)
         return text;
@@ -475,7 +581,7 @@ std::string BotBgCalls::Describe(Battleground* bg)
             for (auto const& entry : bg->GetPlayers())
                 if (Player* player = ObjectAccessor::FindPlayer(entry.first))
                     there += player->IsAlive() && (player->GetBGTeam() == HORDE) == (team == 1)
-                        && player->GetExactDist2d(base.x, base.y) <= BASE_RADIUS;
+                        && player->GetExactDist2d(base.x, base.y) <= RadiusOf(*map);
             for (auto const& planned : state->second.plan)
                 sent += planned.second == int(n);
             text += (team ? " H" : " A") + std::to_string(there) + "/" + std::to_string(sent)

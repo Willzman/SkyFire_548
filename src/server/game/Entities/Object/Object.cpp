@@ -226,6 +226,7 @@ void Object::BuildCreateUpdateBlockForPlayer(UpdateData* data, Player* target) c
                 case GAMEOBJECT_TYPE_DUEL_ARBITER:
                 case GAMEOBJECT_TYPE_FLAGSTAND:
                 case GAMEOBJECT_TYPE_FLAGDROP:
+                case GAMEOBJECT_TYPE_NEW_FLAG:
                     updateType = UPDATETYPE_CREATE_OBJECT2;
                     break;
                 default:

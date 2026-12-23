@@ -26,6 +26,7 @@
 #include "engine/BotTargetValues.h"
 #include "BotSpawnIndex.h"
 #include "Define.h"
+#include <functional>
 #include <memory>
 #include <set>
 #include <string>
@@ -44,6 +45,7 @@ class SpellInfo;
 class Item;
 struct ItemTemplate;
 class Quest;
+class WorldObject;
 struct AreaTriggerEntry;
 struct MountCapabilityEntry;
 enum class BotTestOutcome : uint8;
@@ -758,13 +760,25 @@ private:
     // Carrying a flag: take it home. True when it used this tick.
     bool HandleBgFlagCarrier(Battleground* bg, uint32 elapsed);
     bool BgMoveTo(float x, float y, float z, uint32 elapsed);
-    bool TryLeaveEyePlatform(Battleground* bg);
+    // Start platforms without a way down: walk to the edge and jump.
+    bool TryLeavePlatform(Battleground* bg);
     // Place of the bot among its team's players on the map, and how many they are.
     uint32 BgTeamSlot(uint32& teamSize) const;
     // Alterac Valley: graveyards, towers, the captain and the general (BotAlteracValley.h).
     bool HandleAlteracValley(Battleground* bg, uint32 elapsed);
     bool BgUseObject(GameObject* go, uint32 elapsed);
-    bool IsNearestMateTo(GameObject const* go) const;
+    // The same for a creature that is clicked (a capture point, a track switch).
+    bool BgUseCreature(Creature* creature, float range, uint32 elapsed);
+    // Goes to a base the bot was sent to, takes it (`use`) or guards it.
+    bool BgPlayBase(WorldObject* banner, bool holding, std::function<bool()> const& use, uint32 elapsed);
+    bool IsNearestMateTo(WorldObject const* place) const;
+    // The battlegrounds of Mists of Pandaria (PlayerbotAIBgPandaria.cpp).
+    bool HandleKotmogu(Battleground* bg, uint32 elapsed);
+    bool HandleKotmoguCarrier(Battleground* bg, uint32 elapsed);
+    GameObject* KotmoguOrbFor(Battleground* bg) const;
+    bool HandleSilvershard(Battleground* bg, uint32 elapsed);
+    bool HandleDeepwind(Battleground* bg, uint32 elapsed);
+    bool HandleDeepwindCarrier(Battleground* bg, uint32 elapsed);
     // Strand of the Ancients, on foot and in a demolisher or cannon (PlayerbotAIStrand.cpp).
     bool HandleStrand(Battleground* bg, uint32 elapsed);
     bool UpdateStrandVehicle();

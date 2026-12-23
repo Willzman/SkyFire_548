@@ -34,6 +34,9 @@ namespace BotBgCalls
     // How the bot's team plays this match.
     BotBgTeam::Style StyleOf(Player const* bot);
 
+    // Deepwind Gorge: whether the bot is one of those after the enemy's cart.
+    bool IsRaider(Player const* bot);
+
     // Flag maps: "they have our flag" and the like, when it changes. Called by the bots.
     void WatchFlags(Player* bot, Battleground* bg);
 

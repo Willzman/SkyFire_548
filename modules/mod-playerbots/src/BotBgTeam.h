@@ -36,6 +36,53 @@ namespace BotBgTeam
         return style == Style::Offensive ? 2 : style == Style::Defensive ? 5 : 3;
     }
 
+    // Deepwind Gorge: how many go for the enemy's cart.
+    inline unsigned CartRaiders(unsigned bots, Style style)
+    {
+        unsigned const raiders = style == Style::Offensive ? 3 : style == Style::Defensive ? 1 : 2;
+        return std::min(raiders, bots / 3);
+    }
+
+    // Temple of Kotmogu: who fetches which orb. Each free orb gets the nearest one left, the
+    // shortest way first. Returns an index into `bots` per orb, -1 for none.
+    struct Spot
+    {
+        float x = 0.0f, y = 0.0f;
+    };
+
+    inline std::vector<int> ShareOrbs(std::vector<Spot> const& orbs, std::vector<Spot> const& bots)
+    {
+        std::vector<int> taker(orbs.size(), -1);
+        std::vector<bool> busy(bots.size(), false);
+        for (size_t round = 0; round < orbs.size(); ++round)
+        {
+            int bestOrb = -1, bestBot = -1;
+            float best = 0.0f;
+            for (size_t orb = 0; orb < orbs.size(); ++orb)
+                for (size_t bot = 0; bot < bots.size() && taker[orb] < 0; ++bot)
+                {
+                    float const way = std::hypot(orbs[orb].x - bots[bot].x, orbs[orb].y - bots[bot].y);
+                    if (!busy[bot] && (bestOrb < 0 || way < best))
+                    {
+                        bestOrb = int(orb);
+                        bestBot = int(bot);
+                        best = way;
+                    }
+                }
+            if (bestOrb < 0)
+                break;
+            taker[bestOrb] = bestBot;
+            busy[bestBot] = true;
+        }
+        return taker;
+    }
+
+    // Of those without an orb, how many in six hunt the enemy's carriers; the others guard the own.
+    inline unsigned HuntersInSix(Style style)
+    {
+        return style == Style::Offensive ? 4 : style == Style::Defensive ? 2 : 3;
+    }
+
     enum class Owner { Neutral, Ours, OursSoon, Theirs, TheirsSoon };
 
     struct Base

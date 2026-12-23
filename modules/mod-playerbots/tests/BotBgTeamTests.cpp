@@ -143,6 +143,22 @@ int main()
     CHECK(isNot("i was at the farm yesterday picking herbs"));
     CHECK(isNot("gm are you there"));
     CHECK(isNot(""));
+    // Deepwind Gorge: some go for the cart, never most of the team.
+    CHECK(CartRaiders(15, Style::Balanced) == 2);
+    CHECK(CartRaiders(15, Style::Offensive) == 3);
+    CHECK(CartRaiders(3, Style::Offensive) == 1);
+    CHECK(CartRaiders(2, Style::Balanced) == 0);
+
+    // Temple of Kotmogu: every orb its nearest taker, one orb each.
+    std::vector<Spot> const orbs = { { 0, 0 }, { 0, 100 }, { 100, 0 }, { 100, 100 } };
+    std::vector<int> taker = ShareOrbs(orbs, { { 1, 0 }, { 2, 0 }, { 90, 90 }, { 1, 90 }, { 95, 5 } });
+    CHECK(taker[0] == 0 && taker[1] == 3 && taker[2] == 4 && taker[3] == 2);
+    taker = ShareOrbs(orbs, { { 100, 90 } });
+    CHECK(taker[0] == -1 && taker[1] == -1 && taker[2] == -1 && taker[3] == 0);
+    CHECK(ShareOrbs({}, { { 1, 1 } }).empty());
+    CHECK(ShareOrbs(orbs, {}) == std::vector<int>(4, -1));
+    CHECK(HuntersInSix(Style::Offensive) > HuntersInSix(Style::Defensive));
+
     std::puts("ok");
     return 0;
 }

@@ -8,6 +8,9 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-22
 
+- Deepwind Gorge can be played: it no longer ends at once, and the mine carts can be stolen and brought home.
+- Temple of Kotmogu: only carried orbs score, more in the middle of the temple, and a lost orb comes back to its place.
+- Bots play the Temple of Kotmogu, the Silvershard Mines and Deepwind Gorge for the win: they carry orbs, escort mine carts and switch their tracks, hold mines and steal gold.
 - Battlegrounds and arenas: players receive half the healing and shields they do elsewhere (Battle Fatigue), so fights end instead of dragging on.
 - Bots fight players like players do: they interrupt casts, sheep, fear, stun and slow, get away from melee attackers, break out of stuns with their PvP trinket, help you kill your target, go for healers and flag carriers, and leave sheep asleep.
 - Bots play Arathi Basin, the Battle for Gilneas and Eye of the Storm as a team: they guard what they hold and send help where it is attacked. They call out attacks in the battleground chat ("3 inc farm").

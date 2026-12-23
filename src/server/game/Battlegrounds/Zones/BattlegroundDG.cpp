@@ -175,6 +175,8 @@ void BattlegroundDG::Reset()
     m_flagState[TEAM_ALLIANCE]       = BG_DG_CART_STATE_ON_BASE;
     m_flagState[TEAM_HORDE]          = BG_DG_CART_STATE_ON_BASE;
     m_flagGold[TEAM_ALLIANCE]        = 0;
+    m_cartCreatures[TEAM_ALLIANCE]   = 0;
+    m_cartCreatures[TEAM_HORDE]      = 0;
     m_flagGold[TEAM_HORDE]           = 0;
     m_lastFlagCaptureTeam            = 0;
     m_flagsDropTimer[TEAM_ALLIANCE]  = 0;
@@ -401,7 +403,7 @@ void BattlegroundDG::ChangeBanner(uint8 node, uint8 type)
     {
         // Capt point goes from occupied to contested
         // 1.1. Despawn controlled aura
-        SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_ALLY + (m_nodes[node] - 1), RESPAWN_ONE_DAY);
+        SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_ALLY + (m_prevNodes[node] - BG_DG_NODE_TYPE_OCCUPIED), RESPAWN_ONE_DAY);
         // 1.2. Spawn contested aura
         SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_CONTESTED, RESPAWN_IMMEDIATELY);
     }
@@ -411,7 +413,7 @@ void BattlegroundDG::ChangeBanner(uint8 node, uint8 type)
         // 1.1. Despawn contested aura
         SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_CONTESTED, RESPAWN_ONE_DAY);
         // 1.2. Spawn controlled aura
-        SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_ALLY + (m_nodes[node] - 1), RESPAWN_IMMEDIATELY);
+        SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_ALLY + (m_nodes[node] - BG_DG_NODE_TYPE_OCCUPIED), RESPAWN_IMMEDIATELY);
     }
 
     // 2. Manage the capt point
@@ -713,8 +715,7 @@ void BattlegroundDG::EventPlayerClickedOnFlag(Player* player, GameObject* gameOb
         //UpdateWorldState(BG_WS_FLAG_UNK_ALLIANCE, 1);
         player->CastSpell(player, BG_DG_ALLIANCE_MINE_CART, true);
         player->CastSpell(player, BG_DG_ALLIANCE_CART_HOLDER_AURA, true);
-        m_flagGold[TEAM_ALLIANCE] = (m_TeamScores[TEAM_ALLIANCE] > 200) ? 200 : m_TeamScores[TEAM_ALLIANCE];
-        UpdateTeamScore(TEAM_ALLIANCE, -m_flagGold[TEAM_ALLIANCE]);
+        LoadCart(player, TEAM_ALLIANCE);
     }
 
     // Horde flag picked up from base
@@ -732,8 +733,7 @@ void BattlegroundDG::EventPlayerClickedOnFlag(Player* player, GameObject* gameOb
         //UpdateWorldState(BG_WS_FLAG_UNK_HORDE, 1);
         player->CastSpell(player, BG_DG_HORDE_MINE_CART, true);
         player->CastSpell(player, BG_DG_HORDE_CART_HOLDER_AURA, true);
-        m_flagGold[TEAM_HORDE] = (m_TeamScores[TEAM_HORDE] > 200) ? 200 : m_TeamScores[TEAM_HORDE];
-        UpdateTeamScore(TEAM_HORDE, -m_flagGold[TEAM_HORDE]);
+        LoadCart(player, TEAM_HORDE);
     }
 
     // Alliance flag on ground(not in base) (returned or picked up again from ground!)
@@ -763,9 +763,10 @@ void BattlegroundDG::EventPlayerClickedOnFlag(Player* player, GameObject* gameOb
             player->CastSpell(player, BG_DG_ALLIANCE_CART_HOLDER_AURA, true);
             m_flagState[TEAM_ALLIANCE] = BG_DG_CART_STATE_ON_PLAYER;
             UpdateCartState(HORDE, BG_DG_CART_STATE_ON_PLAYER);
-            //UpdateWorldState(BG_WS_FLAG_UNK_ALLIANCE, 1);
+            // its owners got their gold back when it was dropped
+            LoadCart(player, TEAM_ALLIANCE);
         }
-        gameObject->Delete();
+        // GameObject::Use deletes the cart on the ground
     }
 
     // Horde flag on ground(not in base) (returned or picked up again)
@@ -795,9 +796,10 @@ void BattlegroundDG::EventPlayerClickedOnFlag(Player* player, GameObject* gameOb
             player->CastSpell(player, BG_DG_HORDE_CART_HOLDER_AURA, true);
             m_flagState[TEAM_HORDE] = BG_DG_CART_STATE_ON_PLAYER;
             UpdateCartState(ALLIANCE, BG_DG_CART_STATE_ON_PLAYER);
-            //UpdateWorldState(BG_WS_FLAG_UNK_HORDE, 1);
+            // its owners got their gold back when it was dropped
+            LoadCart(player, TEAM_HORDE);
         }
-        gameObject->Delete();
+        // GameObject::Use deletes the cart on the ground
     }
 
     if (!messageID)
@@ -900,6 +902,7 @@ void BattlegroundDG::EventPlayerCapturedFlag(Player* player)
             return;
 
         SetHordeFlagPicker(0);                         // must be before aura remove to prevent 2 events (drop+capture) at the same time
+        UnhitchCart(TEAM_HORDE);
         SendClearFlagsPositions();
         // horde flag in base (but not respawned yet)
         m_flagState[TEAM_HORDE] = BG_DG_CART_STATE_ON_BASE;
@@ -917,6 +920,7 @@ void BattlegroundDG::EventPlayerCapturedFlag(Player* player)
             return;
 
         SetAllianceCartPicker(0);                       // must be before aura remove to prevent 2 events (drop+capture) at the same time
+        UnhitchCart(TEAM_ALLIANCE);
         SendClearFlagsPositions();
 
         // alliance flag in base (but not respawned yet)
@@ -963,6 +967,7 @@ void BattlegroundDG::EventPlayerDroppedFlag(Player* player)
             if (GetFlagPickerGUID(TEAM_HORDE) == player->GetGUID())
             {
                 SetHordeFlagPicker(0);
+                UnhitchCart(TEAM_HORDE);
                 SendClearFlagsPositions();
                 player->RemoveAurasDueToSpell(BG_DG_HORDE_MINE_CART);
                 player->RemoveAurasDueToSpell(BG_DG_HORDE_CART_HOLDER_AURA);
@@ -976,6 +981,7 @@ void BattlegroundDG::EventPlayerDroppedFlag(Player* player)
             if (GetFlagPickerGUID(TEAM_ALLIANCE) == player->GetGUID())
             {
                 SetAllianceCartPicker(0);
+                UnhitchCart(TEAM_ALLIANCE);
                 player->RemoveAurasDueToSpell(BG_DG_ALLIANCE_MINE_CART);
                 player->RemoveAurasDueToSpell(BG_DG_ALLIANCE_CART_HOLDER_AURA);
 
@@ -994,11 +1000,13 @@ void BattlegroundDG::EventPlayerDroppedFlag(Player* player)
         if (GetFlagPickerGUID(TEAM_HORDE) == player->GetGUID())
         {
             SetHordeFlagPicker(0);
+            UnhitchCart(TEAM_HORDE);
             SendClearFlagsPositions();
             player->RemoveAurasDueToSpell(BG_DG_HORDE_MINE_CART);
             player->RemoveAurasDueToSpell(BG_DG_HORDE_CART_HOLDER_AURA);
             m_flagState[TEAM_HORDE] = BG_DG_CART_STATE_ON_GROUND;
             UpdateTeamScore(TEAM_HORDE, m_flagGold[TEAM_HORDE]);
+            m_flagGold[TEAM_HORDE] = 0;
             if (AddObject(BG_DG_OBJECT_CART_HORDE_GROUND, BG_DG_OBJECTID_CART_HORDE_GROUND, player->GetPositionX(), player->GetPositionY(), player->GetPositionZ(), player->GetOrientation(), 0.0f, 0.0f, 0.0f, 0.0f))
             {
                 SpawnBGObject(BG_DG_OBJECT_CART_HORDE_GROUND, RESPAWN_IMMEDIATELY);
@@ -1017,11 +1025,13 @@ void BattlegroundDG::EventPlayerDroppedFlag(Player* player)
         if (GetFlagPickerGUID(TEAM_ALLIANCE) == player->GetGUID())
         {
             SetAllianceCartPicker(0);
+            UnhitchCart(TEAM_ALLIANCE);
             SendClearFlagsPositions();
             player->RemoveAurasDueToSpell(BG_DG_ALLIANCE_MINE_CART);
             player->RemoveAurasDueToSpell(BG_DG_ALLIANCE_CART_HOLDER_AURA);
             m_flagState[TEAM_ALLIANCE] = BG_DG_CART_STATE_ON_GROUND;
             UpdateTeamScore(TEAM_ALLIANCE, m_flagGold[TEAM_ALLIANCE]);
+            m_flagGold[TEAM_ALLIANCE] = 0;
             if (AddObject(BG_DG_OBJECT_CART_ALLY_GROUND, BG_DG_OBJECTID_CART_ALLY_GROUND, player->GetPositionX(), player->GetPositionY(), player->GetPositionZ(), player->GetOrientation(), 0.0f, 0.0f, 0.0f, 0.0f))
             {
                 SpawnBGObject(BG_DG_OBJECT_CART_ALLY_GROUND, RESPAWN_IMMEDIATELY);
@@ -1051,6 +1061,34 @@ void BattlegroundDG::EventPlayerDroppedFlag(Player* player)
     }
 }
 
+// The carrier takes up to 200 of the owners' gold along, with the cart rolling behind them.
+void BattlegroundDG::LoadCart(Player* player, TeamId owner)
+{
+    m_flagGold[owner] = std::min(m_TeamScores[owner], 200);
+    UpdateTeamScore(owner, -m_flagGold[owner]);
+
+    UnhitchCart(owner);
+    Creature* cart = player->SummonCreature(owner == TEAM_ALLIANCE ? BG_DG_NPC_CART_ALLIANCE : BG_DG_NPC_CART_HORDE,
+        player->GetPositionX(), player->GetPositionY(), player->GetPositionZ(), player->GetOrientation(), TempSummonType::TEMPSUMMON_MANUAL_DESPAWN);
+    if (!cart)
+        return;
+
+    cart->SetReactState(REACT_PASSIVE);
+    cart->GetMotionMaster()->MoveFollow(player, 1.0f, float(M_PI));
+    m_cartCreatures[owner] = cart->GetGUID();
+}
+
+void BattlegroundDG::UnhitchCart(TeamId owner)
+{
+    if (!m_cartCreatures[owner])
+        return;
+
+    if (Map* map = FindBgMap())
+        if (Creature* cart = map->GetCreature(m_cartCreatures[owner]))
+            cart->DespawnOrUnsummon();
+    m_cartCreatures[owner] = 0;
+}
+
 void BattlegroundDG::UpdateCartState(uint32 team, uint32 value)
 {
     if (team == ALLIANCE)
@@ -1072,9 +1110,12 @@ void BattlegroundDG::RemovePlayer(Player* player, uint64 guid, uint32 team)
         {
             SF_LOG_ERROR("bg.battleground", "BattlegroundWS: Removing offline player who has the FLAG!!");
             SetAllianceCartPicker(0);
+            UnhitchCart(TEAM_ALLIANCE);
             SendClearFlagsPositions();
             m_flagState[TEAM_ALLIANCE] = BG_DG_CART_STATE_ON_BASE;
             SpawnBGObject(BG_DG_OBJECT_CART_ALLIANCE, RESPAWN_IMMEDIATELY);
+            UpdateTeamScore(TEAM_ALLIANCE, m_flagGold[TEAM_ALLIANCE]);
+            m_flagGold[TEAM_ALLIANCE] = 0;
         }
         else
             EventPlayerDroppedFlag(player);
@@ -1086,9 +1127,12 @@ void BattlegroundDG::RemovePlayer(Player* player, uint64 guid, uint32 team)
         {
             SF_LOG_ERROR("bg.battleground", "BattlegroundWS: Removing offline player who has the FLAG!!");
             SetHordeFlagPicker(0);
+            UnhitchCart(TEAM_HORDE);
             SendClearFlagsPositions();
             m_flagState[TEAM_HORDE] = BG_DG_CART_STATE_ON_BASE;
             SpawnBGObject(BG_DG_OBJECT_CART_HORDE, RESPAWN_IMMEDIATELY);
+            UpdateTeamScore(TEAM_HORDE, m_flagGold[TEAM_HORDE]);
+            m_flagGold[TEAM_HORDE] = 0;
         }
         else
             EventPlayerDroppedFlag(player);

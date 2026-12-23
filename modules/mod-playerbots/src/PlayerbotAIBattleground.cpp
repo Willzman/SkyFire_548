@@ -8,7 +8,8 @@
 * (flags in Warsong Gulch and Twin Peaks; bases in Arathi Basin and the Battle
 * for Gilneas; towers and the flag in Eye of the Storm; graveyards, towers, the
 * captain and the general in Alterac Valley; the siege of Strand of the Ancients is
-* in PlayerbotAIStrand.cpp), and otherwise go for the nearest
+* in PlayerbotAIStrand.cpp, the battlegrounds of Mists of Pandaria in
+* PlayerbotAIBgPandaria.cpp), and otherwise go for the nearest
 * enemy player and fight. The goals follow LoA-Pandaria-Playerbots'
 * BattleGroundTactics (GPL v2), but the bot walks with mmaps instead of fixed
 * routes and reads the map's state from the battleground's own objects.
@@ -75,6 +76,9 @@ namespace
         MAP_TWIN_PEAKS      = 726,
         MAP_GILNEAS         = 761,
         MAP_EYE_OF_STORM_RATED = 968,
+        MAP_SILVERSHARD     = 727,
+        MAP_KOTMOGU         = 998,
+        MAP_DEEPWIND        = 1105,
     };
 
     // What the client casts on a locked battleground object (a banner, the Netherstorm flag).
@@ -162,11 +166,32 @@ namespace
     float const POWER_UP_CARRIER_RANGE = 12.0f;
     uint32 const POWER_UP_CHECK = 1500;
 
-    // Who carries a flag of the battleground (either team's, or Eye of the Storm's).
-    bool IsBgFlagCarrier(Battleground* bg, uint64 guid)
+    // Who carries a flag of the battleground (either team's, or Eye of the Storm's), an orb or a cart.
+    bool IsBgFlagCarrier(Battleground* bg, Player const* player)
     {
-        return guid && (bg->GetFlagPickerGUID(TEAM_ALLIANCE) == guid || bg->GetFlagPickerGUID(TEAM_HORDE) == guid);
+        uint64 const guid = player->GetGUID();
+        return bg->GetFlagPickerGUID(TEAM_ALLIANCE) == guid || bg->GetFlagPickerGUID(TEAM_HORDE) == guid
+            || BotRotation::CarriesFlag(player);
     }
+
+    // Start platforms that are navmesh islands: a small polygon group with no link to the field,
+    // ending in a low edge 8-12 yd above it, where players jump down. Boxes (+1 yd), edges and
+    // landing points from LoA-Pandaria-Playerbots (BGTactics::eyJumpDown, BgTacticsSM.cpp),
+    // measured on the 5.4.8 navmeshes.
+    struct Platform
+    {
+        uint32 map;
+        float minX, maxX, minY, maxY, minZ, maxZ;
+        float edge[3];
+        float land[3];
+    };
+    Platform const PLATFORMS[] =
+    {
+        { MAP_EYE_OF_STORM, 2489.5f, 2564.0f, 1565.0f, 1628.5f, 1229.0f, 1265.0f, { 2492.3f, 1597.5f, 1232.4f }, { 2484.0f, 1593.0f, 1220.1f } },
+        { MAP_EYE_OF_STORM, 1768.0f, 1841.5f, 1508.0f, 1570.5f, 1230.0f, 1265.0f, { 1839.2f, 1538.5f, 1232.1f }, { 1845.5f, 1533.5f, 1223.0f } },
+        { MAP_SILVERSHARD, 819.0f, 876.0f, 112.0f, 172.0f, 325.5f, 334.0f, { 823.0f, 144.7f, 329.0f }, { 817.0f, 145.5f, 320.7f } },
+        { MAP_SILVERSHARD, 605.0f, 663.0f, 194.0f, 254.0f, 325.5f, 334.0f, { 659.8f, 229.8f, 329.0f }, { 665.5f, 229.0f, 320.7f } },
+    };
 }
 
 bool PlayerbotAI::IsInPvpMap() const
@@ -257,13 +282,13 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
         _bgCastGuid = 0;
     }
 
-    // Eye of the Storm: off the start platform first (it has no path down).
-    if (TryLeaveEyePlatform(bg))
+    // Off the start platform first (it has no path down).
+    if (TryLeavePlatform(bg))
         return true;
 
     // A power-up on the way, before sitting down to eat.
     if (!bg->isArena() && !BotMovement::IsCasting(_bot)
-        && (IsBgFlagCarrier(bg, _bot->GetGUID()) || (!_bot->IsInCombat() && _bot->getAttackers().empty()))
+        && (IsBgFlagCarrier(bg, _bot) || (!_bot->IsInCombat() && _bot->getAttackers().empty()))
         && TakePowerUp(bg, elapsed))
         return true;
 
@@ -282,6 +307,11 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
                 _bot->AttackStop();
         }
     }
+
+    // A free orb is worth more than the fight: whoever is to fetch it goes, the others carry on.
+    if (bg->GetMapId() == MAP_KOTMOGU && !BotMovement::IsCasting(_bot))
+        if (GameObject* orb = KotmoguOrbFor(bg))
+            return BgUseObject(orb, elapsed);
 
     if (_bot->IsInCombat() || !_bot->getAttackers().empty() || NeedsRestPublic() || BotMovement::IsCasting(_bot))
         return false;
@@ -307,15 +337,10 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
     return true;
 }
 
-// Eye of the Storm's start platforms are navmesh islands: each is a small polygon
-// group with no link to the field, ending in a low edge 10-12 yd above it, where
-// players jump down. A bot on a platform walks to that edge and jumps to the field.
-// Edge and landing points from LoA-Pandaria-Playerbots (BGTactics::eyJumpDown, #834),
-// measured on the 5.4.8 navmesh of map 566.
-bool PlayerbotAI::TryLeaveEyePlatform(Battleground* bg)
+bool PlayerbotAI::TryLeavePlatform(Battleground* bg)
 {
-    uint32 const mapId = bg->GetMapId();
-    if (mapId != MAP_EYE_OF_STORM && mapId != MAP_EYE_OF_STORM_RATED)
+    uint32 const mapId = bg->GetMapId() == MAP_EYE_OF_STORM_RATED ? uint32(MAP_EYE_OF_STORM) : bg->GetMapId();
+    if (mapId != MAP_EYE_OF_STORM && mapId != MAP_SILVERSHARD)
         return false;
 
     // In the air: leave it alone until it lands. First of all, as the jump leaves the
@@ -324,28 +349,24 @@ bool PlayerbotAI::TryLeaveEyePlatform(Battleground* bg)
     if (moveType == EFFECT_MOTION_TYPE)
         return true;
 
-    bool const horde = BgTeamOf(_bot) == TEAM_HORDE;
-    // Platform bounding box (+1 yd); bots on it stand at z >= 1230.8 (A) / 1231.1 (H).
-    float const minX = horde ? 1768.0f : 2489.5f, maxX = horde ? 1841.5f : 2564.0f;
-    float const minY = horde ? 1508.0f : 1565.0f, maxY = horde ? 1570.5f : 1628.5f;
-    float const minZ = horde ? 1230.0f : 1229.0f;
-    float const bx = _bot->GetPositionX(), by = _bot->GetPositionY(), bz = _bot->GetPositionZ();
-    if (bz < minZ || bz > 1265.0f || bx < minX || bx > maxX || by < minY || by > maxY)
-        return false;
-
-    float const edgeX = horde ? 1839.2f : 2492.3f, edgeY = horde ? 1538.5f : 1597.5f, edgeZ = horde ? 1232.1f : 1232.4f;
-    float const landX = horde ? 1845.5f : 2484.0f, landY = horde ? 1533.5f : 1593.0f, landZ = horde ? 1223.0f : 1220.1f;
-    if (_bot->GetExactDist2d(edgeX, edgeY) < 4.0f)
+    float const x = _bot->GetPositionX(), y = _bot->GetPositionY(), z = _bot->GetPositionZ();
+    for (Platform const& p : PLATFORMS)
     {
-        TryDismount();
-        BotMovement::StopAndIdle(_bot);
-        float const speed = _bot->GetSpeed(MOVE_RUN);
-        _bot->GetMotionMaster()->MoveJump(landX, landY, landZ, speed, speed);
+        if (p.map != mapId || z < p.minZ || z > p.maxZ || x < p.minX || x > p.maxX || y < p.minY || y > p.maxY)
+            continue;
+        if (_bot->GetExactDist2d(p.edge[0], p.edge[1]) < 4.0f)
+        {
+            TryDismount();
+            BotMovement::StopAndIdle(_bot);
+            float const speed = _bot->GetSpeed(MOVE_RUN);
+            _bot->GetMotionMaster()->MoveJump(p.land[0], p.land[1], p.land[2], speed, speed);
+            return true;
+        }
+        if (moveType != POINT_MOTION_TYPE)
+            BotMovement::MoveTo(_bot, p.edge[0], p.edge[1], p.edge[2]);
         return true;
     }
-    if (moveType != POINT_MOTION_TYPE)
-        BotMovement::MoveTo(_bot, edgeX, edgeY, edgeZ);
-    return true;
+    return false;
 }
 
 // The bot is where it has to be. It fights and rests from here; false, so the rest of
@@ -372,7 +393,7 @@ bool PlayerbotAI::BgHoldPost(uint32 elapsed)
 
 bool PlayerbotAI::TakePowerUp(Battleground* bg, uint32 elapsed)
 {
-    bool const carrier = IsBgFlagCarrier(bg, _bot->GetGUID());
+    bool const carrier = IsBgFlagCarrier(bg, _bot);
     auto useful = [&](GameObject* go)
     {
         if (!IsUp(go) || std::fabs(go->GetPositionZ() - _bot->GetPositionZ()) > 6.0f
@@ -429,7 +450,7 @@ bool PlayerbotAI::BgMoveTo(float x, float y, float z, uint32 elapsed)
 
     // A long way: ride. Never with a flag, mounting drops it.
     Battleground* bg = BattlegroundOf(_bot);
-    if (bg && !bg->isArena() && !IsBgFlagCarrier(bg, _bot->GetGUID()) && _bot->GetExactDist(x, y, z) > BG_MOUNT_DIST
+    if (bg && !bg->isArena() && !IsBgFlagCarrier(bg, _bot) && _bot->GetExactDist(x, y, z) > BG_MOUNT_DIST
         && int32(getMSTime() - _bgMountRetryMs) >= 0 && !_bot->IsMounted())
     {
         _bgMountRetryMs = getMSTime() + BG_MOUNT_RETRY_MS;
@@ -587,6 +608,11 @@ bool PlayerbotAI::HandleBgFlagCarrier(Battleground* bg, uint32 elapsed)
     TeamId const foe = team == TEAM_ALLIANCE ? TEAM_HORDE : TEAM_ALLIANCE;
     uint32 const mapId = bg->GetMapId();
 
+    if (mapId == MAP_KOTMOGU)
+        return HandleKotmoguCarrier(bg, elapsed);
+    if (mapId == MAP_DEEPWIND)
+        return HandleDeepwindCarrier(bg, elapsed);
+
     if (FlagMap const* fm = FlagMapFor(mapId))
     {
         if (bg->GetFlagPickerGUID(foe) != guid)
@@ -675,8 +701,14 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
         return false;
     };
 
-    if (mapId == MAP_ALTERAC_VALLEY)
-        return HandleAlteracValley(bg, elapsed);
+    switch (mapId)
+    {
+        case MAP_ALTERAC_VALLEY: return HandleAlteracValley(bg, elapsed);
+        case MAP_KOTMOGU:        return HandleKotmogu(bg, elapsed);
+        case MAP_SILVERSHARD:    return HandleSilvershard(bg, elapsed);
+        case MAP_DEEPWIND:       return HandleDeepwind(bg, elapsed);
+        default: break;
+    }
 
     if (FlagMap const* fm = FlagMapFor(mapId))
     {
@@ -746,21 +778,7 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
         }
         if (!banner)
             return false;
-        float const dist = _bot->GetDistance(banner);
-        // Hold: near the banner, where nobody takes it unseen.
-        if (BotBgTeam::Holding(base))
-        {
-            if (dist <= 12.0f)
-                return BgHoldPost(elapsed);
-            return BgMoveTo(banner->GetPositionX(), banner->GetPositionY(), banner->GetPositionZ(), elapsed);
-        }
-        // Fight for it first: a banner cast ends with the first hit. The nearest bot tries
-        // all the same while the others keep the enemies busy.
-        if (dist <= 40.0f && !IsNearestMateTo(banner))
-            if (Unit* enemy = SelectPvpTarget(30.0f))
-                if (_bot->IsWithinLOSInMap(enemy))
-                    return BgHold();
-        return BgUseObject(banner, elapsed);
+        return BgPlayBase(banner, BotBgTeam::Holding(base), [&] { return BgUseObject(banner, elapsed); }, elapsed);
     }
 
     if (mapId == MAP_EYE_OF_STORM || mapId == MAP_EYE_OF_STORM_RATED)
@@ -786,14 +804,46 @@ bool PlayerbotAI::HandleBgObjective(Battleground* bg, uint32 elapsed)
     return false;
 }
 
-bool PlayerbotAI::IsNearestMateTo(GameObject const* go) const
+bool PlayerbotAI::BgPlayBase(WorldObject* banner, bool holding, std::function<bool()> const& use, uint32 elapsed)
 {
-    float const mine = _bot->GetDistance(go);
+    float const dist = _bot->GetDistance(banner);
+    // Hold: near the banner, where nobody takes it unseen.
+    if (holding)
+    {
+        if (dist <= 12.0f)
+            return BgHoldPost(elapsed);
+        return BgMoveTo(banner->GetPositionX(), banner->GetPositionY(), banner->GetPositionZ(), elapsed);
+    }
+    // Fight for it first: a banner cast ends with the first hit. The nearest bot tries
+    // all the same while the others keep the enemies busy.
+    if (dist <= 40.0f && !IsNearestMateTo(banner))
+        if (Unit* enemy = SelectPvpTarget(30.0f))
+            if (_bot->IsWithinLOSInMap(enemy))
+                return BgHold();
+    return use();
+}
+
+bool PlayerbotAI::BgUseCreature(Creature* creature, float range, uint32 elapsed)
+{
+    if (!_bot->IsWithinDistInMap(creature, range))
+        return BgMoveTo(creature->GetPositionX(), creature->GetPositionY(), creature->GetPositionZ(), elapsed);
+    TryDismount();
+    BotMovement::StopAndIdle(_bot);
+    _bot->SetInFront(creature);
+    creature->HandleSpellClick(_bot);
+    if (BotMovement::IsCasting(_bot))
+        _bgCastGuid = creature->GetGUID();
+    return true;
+}
+
+bool PlayerbotAI::IsNearestMateTo(WorldObject const* place) const
+{
+    float const mine = _bot->GetDistance(place);
     Map::PlayerList const& players = _bot->GetMap()->GetPlayers();
     for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
         if (Player* player = itr->GetSource())
             if (player != _bot && player->IsAlive() && player->GetBGTeam() == _bot->GetBGTeam()
-                && player->GetDistance(go) < mine)
+                && player->GetDistance(place) < mine)
                 return false;
     return true;
 }
