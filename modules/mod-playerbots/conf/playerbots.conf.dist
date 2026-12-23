@@ -161,6 +161,17 @@ Playerbots.RandomBotJoinBG.MaxPerTeam = 15
 Playerbots.RandomBotJoinBG.ExtraBots = 60
 
 #
+#    Playerbots.BattlegroundChat
+#        Description: Bots tell their team in the battleground chat when a base is
+#                     attacked or a flag is taken ("3 inc farm"), and answer your
+#                     calls. Only with a real player in the team. They act on your
+#                     calls ("inc bs", "help", "def mine") whatever this is set to.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Playerbots.BattlegroundChat = 1
+
+#
 #    Playerbots.RandomBotGuilds.Count
 #        Description: Guilds random bots form per faction. A random bot without a
 #                     guild joins one of its faction's bot guilds with room, or

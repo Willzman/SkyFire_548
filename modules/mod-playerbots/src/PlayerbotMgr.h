@@ -140,6 +140,8 @@ public:
     uint32 GetJoinBgMaxPerTeam() const { return _joinBgMaxPerTeam; }
     // Bots logged in on top of the pool when it has too few of a level (0 = none).
     uint32 GetJoinBgExtraBots() const { return _joinBgExtraBots; }
+    // Bots call out attacks in the battleground chat (Playerbots.BattlegroundChat).
+    bool BattlegroundChat() const { return _battlegroundChat; }
     // Starts the login of a battleground bot of that faction and level range, on its own
     // <AccountPrefix>BG<level><A|H><n> account; makes the character the first time. It gains
     // no experience, so it stays in its range. Returns its GUID, 0 when none could be had.
@@ -382,6 +384,7 @@ private:
     bool _joinBg = false;
     uint32 _joinBgMaxPerTeam = 15;
     uint32 _joinBgExtraBots = 60;
+    bool _battlegroundChat = true;
     bool _joinArena = false;
 
     // Auto-creation settings.

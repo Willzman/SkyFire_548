@@ -2278,12 +2278,21 @@ void PlayerbotAI::UpdateAI(uint32 diff)
     if (!_clientControlled && !_bot->IsInCombat())
     {
         int8 const wantPvp = _bot->GetMap()->IsBattlegroundOrArena() ? 1 : 0;
-        if (wantPvp != _gearSetPvp)
+        _gearSetRetryMs -= std::min<uint32>(_gearSetRetryMs, BOT_AI_UPDATE_INTERVAL);
+        // The core changes no gear during a cast; a bot that arrives buffing or summoning
+        // would keep its raid gear for the whole match.
+        if (wantPvp != _gearSetPvp && !_gearSetRetryMs && _bot->IsAlive() && !IsBusyCasting(_bot))
         {
             if (wantPvp && sPlayerbotMgr->IsRandomBot(_bot->GetGUID()))
                 BotGearSets::EnsurePvpTrinket(_bot);
-            BotGearSets::WearSet(_bot, wantPvp != 0);
-            _gearSetPvp = wantPvp;
+            // A piece that still does not fit after a minute never will.
+            if (BotGearSets::WearSet(_bot, wantPvp != 0) || ++_gearSetTries >= 30)
+            {
+                _gearSetPvp = wantPvp;
+                _gearSetTries = 0;
+            }
+            else
+                _gearSetRetryMs = 2 * IN_MILLISECONDS;
         }
 
         // Spec, talents, glyphs and spells for the new level, as a player sets them on levelling.
@@ -2893,6 +2902,15 @@ bool PlayerbotAI::HandleCombat()
                 || _bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != CHASE_MOTION_TYPE))
                 if (BotMovement::MoveChase(_bot, target, 0.0f))
                     _chaseGuid = target->GetGUID();
+            return true;
+        }
+        // A player at a tower or a banner: round it, onto him, and the spells work again.
+        // For a hunter or a mage swinging is as good as doing nothing.
+        if (!casting && IsInPvpMap() && BotMayMove()
+            && _bot->GetExactDist2d(target->GetPositionX(), target->GetPositionY()) > 1.0f)
+        {
+            if (_bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != POINT_MOTION_TYPE)
+                BotMovement::MoveTo(_bot, target->GetPositionX(), target->GetPositionY(), target->GetPositionZ());
             return true;
         }
         if (!casting)

@@ -39,8 +39,9 @@ namespace BotGearSets
     // Drops the stored weapons when one set is two-handed and the other is not.
     void DropMismatchedWeapons(Player* bot);
 
-    // Swaps stored pieces in so the bot wears the requested set.
-    void WearSet(Player* bot, bool pvp);
+    // Swaps stored pieces in so the bot wears the requested set. False when a piece could
+    // not be changed (casting, stunned): try again later.
+    bool WearSet(Player* bot, bool pvp);
 }
 
 #endif

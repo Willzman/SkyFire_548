@@ -501,6 +501,10 @@ private:
     uint32 _strandedCheckTimer = 0;
     // Gear set fully swapped in: 1 PvP, 0 PvE, -1 not settled yet.
     int8 _gearSetPvp = -1;
+    uint32 _gearSetRetryMs = 0;
+    uint64 _powerUpGuid = 0;
+    uint32 _powerUpCheckMs = 0;
+    uint8 _gearSetTries = 0;
     // Automatic bag upgrades: requested by a new item, else every Playerbots.AutoEquip.Interval.
     bool _equipUpgradesPending = true;
     // Level-up upkeep due; true at login so a bot that levelled before it existed catches up.
@@ -746,6 +750,9 @@ private:
     // The map's objective (flags, banners, towers). True when it used this tick.
     bool HandleBgObjective(Battleground* bg, uint32 elapsed);
     bool BgHold();
+    bool BgHoldPost(uint32 elapsed);
+    // Runs to a power-up nearby that is of use: speed, restoration, berserking.
+    bool TakePowerUp(Battleground* bg, uint32 elapsed);
     bool _bgHold = false; // this tick: on its post
     uint32 _controlLostMs = 0; // stunned, feared or confused for this long
     // Carrying a flag: take it home. True when it used this tick.
@@ -757,6 +764,7 @@ private:
     // Alterac Valley: graveyards, towers, the captain and the general (BotAlteracValley.h).
     bool HandleAlteracValley(Battleground* bg, uint32 elapsed);
     bool BgUseObject(GameObject* go, uint32 elapsed);
+    bool IsNearestMateTo(GameObject const* go) const;
     // Strand of the Ancients, on foot and in a demolisher or cannon (PlayerbotAIStrand.cpp).
     bool HandleStrand(Battleground* bg, uint32 elapsed);
     bool UpdateStrandVehicle();
@@ -963,6 +971,7 @@ private:
     uint32 _nextZoneMs = 0;
     std::unordered_map<uint32, uint8> _boardTrips;
     bool _pvpReleased = false;
+    uint32 _pvpWave = 0; // the spirit guide's, at the release
     uint32 _pvpAdvanceMs = 0;
     // Battleground object the bot is casting Opening on.
     uint64 _bgCastGuid = 0;

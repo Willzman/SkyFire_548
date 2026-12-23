@@ -1026,9 +1026,11 @@ public:
     // Basin, 7 Eye of the Storm, 108 Twin Peaks, 120 Battle for Gilneas.
     static bool HandlePlayerbotBgCommand(ChatHandler* handler, char const* args)
     {
-        if (args && !std::strcmp(args, "status"))
+        // status, or players: with everyone's kills, deaths, damage and healing.
+        bool const players = args && !std::strcmp(args, "players");
+        if (players || (args && !std::strcmp(args, "status")))
         {
-            for (std::string const& line : BotBattlegrounds::Status())
+            for (std::string const& line : BotBattlegrounds::Status(players))
                 handler->SendSysMessage(line.c_str());
             return true;
         }

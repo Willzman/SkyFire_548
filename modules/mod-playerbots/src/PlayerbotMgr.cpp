@@ -4,6 +4,7 @@
 */
 
 #include "PlayerbotMgr.h"
+#include "BotBgCalls.h"
 #include "BotBattlegrounds.h"
 #include "BotGuilds.h"
 #include "BotFindings.h"
@@ -138,6 +139,7 @@ void PlayerbotMgr::LoadConfig()
     _joinBg = sConfigMgr->GetBoolDefault("Playerbots.RandomBotJoinBG", false);
     BotGuilds::LoadConfig();
     _joinBgMaxPerTeam = uint32(std::max(1, sConfigMgr->GetIntDefault("Playerbots.RandomBotJoinBG.MaxPerTeam", 15)));
+    _battlegroundChat = sConfigMgr->GetBoolDefault("Playerbots.BattlegroundChat", true);
     _joinBgExtraBots = uint32(std::max(0, std::min(160, sConfigMgr->GetIntDefault("Playerbots.RandomBotJoinBG.ExtraBots", 60))));
     _joinArena = sConfigMgr->GetBoolDefault("Playerbots.RandomBotJoinArena", false);
     if (_joinLfgMaxBots > 40)
@@ -1590,6 +1592,10 @@ void PlayerbotMgr::HandleBotGroupChat(Player* from, Group* group, std::string co
     if (!_enabled || !from || !group)
         return;
     if (from->GetSession() && from->GetSession()->IsBot())
+        return;
+
+    // "inc farm" in a battleground: the team plans with it.
+    if (group->isBGGroup() && BotBgCalls::Hear(from, msg))
         return;
 
     // Optional "@tank "/ "@dps "/ "@heal "/ "@ranged " prefix filters who hears the order.

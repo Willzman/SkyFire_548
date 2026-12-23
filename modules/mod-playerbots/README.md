@@ -38,6 +38,11 @@ against the 5.4.8 core.
   this are made and logged in as needed
   (`Playerbots.RandomBotJoinBG`, `Playerbots.RandomBotJoinBG.ExtraBots`), also with
   the random bots switched off.
+  Bases are planned as a team, and bots listen to the battleground chat: "inc farm",
+  "3 lm", "def mine" or "help" brings some of them for half a minute. They call out
+  attacks themselves (`Playerbots.BattlegroundChat`).
+  They use the power-ups, hide a flag carrier who cannot score yet, and each team
+  rolls a style for the match: balanced, offensive or defensive.
 
 Not done yet: the Isle of Conquest and the newer battlegrounds' objectives (bots go for
 the nearest player there), raid finder, boss mechanics, and quests that need an item used or an area
@@ -191,6 +196,7 @@ Every key is documented in [conf/playerbots.conf.dist](conf/playerbots.conf.dist
 | `Playerbots.Quest.TeleportDistance` | 300 | Questing bots teleport to objectives farther than this, or on another map. 0 = walk only. |
 | `Playerbots.RandomBotJoinLfg` | 0 | Random bots fill your dungeon finder queue. |
 | `Playerbots.RandomBotJoinBG` | 0 | Random bots queue on both sides of a battleground you queue for. |
+| `Playerbots.BattlegroundChat` | 1 | Bots call out attacks and answer your calls in the battleground chat. |
 | `Playerbots.RandomBotJoinArena` | 0 | Random bots form a team against your arena group. |
 
 Bots in your own group answer dungeon finder checks and take battleground and

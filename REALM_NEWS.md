@@ -9,6 +9,10 @@ merged: what players will notice, not how it was done.
 ## 2026-12-22
 
 - Bots fight players like players do: they interrupt casts, sheep, fear, stun and slow, get away from melee attackers, break out of stuns with their PvP trinket, help you kill your target, go for healers and flag carriers, and leave sheep asleep.
+- Bots play Arathi Basin, the Battle for Gilneas and Eye of the Storm as a team: they guard what they hold and send help where it is attacked. They call out attacks in the battleground chat ("3 inc farm").
+- You can call bots in the battleground chat: "inc bs", "def mine" or just "help" brings a few of them, and one answers.
+- Bots pick up the speed, restoration and berserking power-ups in battlegrounds, and a bot carrying the flag hides in its base while yours is still missing. Each team plays a match its own way: balanced, attacking or defending.
+- Eye of the Storm: bots no longer get stuck jumping off the start platform.
 
 ## 2026-12-21
 

@@ -182,12 +182,13 @@ void DropMismatchedWeapons(Player* bot)
         bot->DestroyItem(bagSlot, EQUIPMENT_SLOT_OFFHAND, true);
 }
 
-void WearSet(Player* bot, bool pvp)
+bool WearSet(Player* bot, bool pvp)
 {
     Bag* bag = FindGearBag(bot);
     if (!bag)
-        return;
+        return true;
 
+    bool done = true;
     uint8 const bagSlot = bag->GetSlot();
     for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
     {
@@ -202,7 +203,10 @@ void WearSet(Player* bot, bool pvp)
             continue;
 
         bot->SwapItem(Pos(bagSlot, slot), Pos(INVENTORY_SLOT_BAG_0, slot));
+        if (bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot) != stored)
+            done = false;
     }
+    return done;
 }
 
 } // namespace BotGearSets
