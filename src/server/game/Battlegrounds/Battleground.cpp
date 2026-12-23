@@ -227,6 +227,7 @@ void Battleground::Update(uint32 diff)
                     CheckArenaAfterTimerConditions();
                     return;
                 }
+                _ProcessDampening(diff);
             }
             else
             {
@@ -429,6 +430,32 @@ inline void Battleground::_ProcessProgress(uint32 diff)
         }
         m_PrematureCountDownTimer = newtime;
     }
+}
+
+// Dampening: a match that drags on is decided in the end. After five minutes healing and
+// absorbs lose 1%, and another 1% every ten seconds.
+void Battleground::_ProcessDampening(uint32 diff)
+{
+    uint32 const start = 5 * MINUTE * IN_MILLISECONDS;
+    m_ArenaTime += diff;
+    if (m_ArenaTime < start)
+        return;
+    int32 const dampening = std::min<int32>(1 + (m_ArenaTime - start) / (10 * IN_MILLISECONDS), 100);
+    if (dampening == m_Dampening)
+        return;
+    m_Dampening = dampening;
+    for (auto const& entry : m_Players)
+        if (Player* player = ObjectAccessor::FindPlayer(entry.first))
+            if (player->FindMap() == m_Map)
+                ApplyDampening(player);
+}
+
+void Battleground::ApplyDampening(Player* player)
+{
+    if (AuraEffect* effect = player->GetAuraEffect(SPELL_ARENA_DAMPENING, EFFECT_0))
+        effect->ChangeAmount(m_Dampening);
+    else
+        player->CastCustomSpell(SPELL_ARENA_DAMPENING, SPELLVALUE_BASE_POINT0, m_Dampening, player, true);
 }
 
 inline void Battleground::_ProcessJoin(uint32 diff)
@@ -1085,6 +1112,7 @@ void Battleground::RemovePlayerAtLeave(uint64 guid, bool Transport, bool SendPac
     {
         if (player->HasAuraType(SPELL_AURA_SPIRIT_OF_REDEMPTION))
             player->RemoveAurasByType(SPELL_AURA_MOD_SHAPESHIFT);
+        player->RemoveAurasDueToSpell(SPELL_ARENA_DAMPENING);
 
         if (!player->IsAlive())                              // resurrect on exit
         {
@@ -1320,6 +1348,8 @@ void Battleground::AddPlayer(Player* player)
             player->CastSpell(player, SPELL_ARENA_PREPARATION, true);
             player->ResetAllPowers();
         }
+        else if (m_Dampening)
+            ApplyDampening(player);
     }
     else
     {

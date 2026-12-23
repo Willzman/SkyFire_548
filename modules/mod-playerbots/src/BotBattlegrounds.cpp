@@ -735,6 +735,8 @@ std::vector<std::string> BotBattlegrounds::Status(bool details)
         out << bg->GetName() << " " << bg->GetInstanceID() << ": status " << uint32(bg->GetStatus()) << ", "
             << bg->GetElapsedTime() / IN_MILLISECONDS << " s, alive A " << alive[TEAM_ALLIANCE] << "/"
             << bg->GetPlayersCountByTeam(ALLIANCE) << " H " << alive[TEAM_HORDE] << "/" << bg->GetPlayersCountByTeam(HORDE);
+        if (bg->isArena())
+            out << ", " << uint32(bg->GetArenaType()) << "v" << uint32(bg->GetArenaType()) << ", dampening " << bg->GetDampening() << "%";
         if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_SA)
         {
             BattlegroundSA* sa = static_cast<BattlegroundSA*>(bg);

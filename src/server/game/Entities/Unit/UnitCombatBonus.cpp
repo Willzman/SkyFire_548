@@ -518,13 +518,20 @@ uint32 Unit::SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, ui
 }
 
 // Battle Fatigue (134735): the 5.4.8 client has no effect data for it, the server applies it
-// (LoA does the same). In percent; 0 outside battlegrounds and arenas.
-static float GetBattleFatigue(Unit const* target)
+// (LoA does the same). Dampening (110310) comes on top in long arena matches; its effect is a
+// dummy. Pets take after their owner. In percent; 0 outside battlegrounds and arenas.
+static float GetPvpHealingReduction(Unit const* target)
 {
     Map const* map = target->FindMap();
-    if (!map || !map->IsBattlegroundOrArena() || !target->GetCharmerOrOwnerPlayerOrPlayerItself())
+    if (!map || !map->IsBattlegroundOrArena())
         return 0.0f;
-    return sWorld->GetFloatConfig(WorldFloatConfigs::CONFIG_PVP_BATTLE_FATIGUE);
+    Player const* player = target->GetCharmerOrOwnerPlayerOrPlayerItself();
+    if (!player)
+        return 0.0f;
+    float left = 100.0f - sWorld->GetFloatConfig(WorldFloatConfigs::CONFIG_PVP_BATTLE_FATIGUE);
+    if (AuraEffect const* dampening = player->GetAuraEffect(SPELL_ARENA_DAMPENING, EFFECT_0))
+        AddPct(left, -std::min(dampening->GetAmount(), 100));
+    return 100.0f - left;
 }
 
 uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack, int8 effIndex) const
@@ -540,7 +547,7 @@ uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, u
     if (maxval)
         AddPct(TakenTotalMod, maxval);
 
-    AddPct(TakenTotalMod, -GetBattleFatigue(this));
+    AddPct(TakenTotalMod, -GetPvpHealingReduction(this));
 
     // Tenacity increase healing % taken
     if (AuraEffect const* Tenacity = GetAuraEffect(58549, 0))
@@ -958,7 +965,7 @@ int32 Unit::SpellAbsorbBonusDone(Unit* victim, SpellInfo const* spellProto, uint
         if (victim)
         {
             absorb *= victim->GetTotalAuraMultiplier(SPELL_AURA_MOD_ABSORPTION_PCT);
-            AddPct(absorb, -GetBattleFatigue(victim));
+            AddPct(absorb, -GetPvpHealingReduction(victim));
         }
     }
 
