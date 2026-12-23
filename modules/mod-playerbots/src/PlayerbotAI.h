@@ -182,6 +182,7 @@ public:
     bool IsHeldAwayFrom(uint32 mapId, float x, float y) const;
     bool IsHeldInPlace() const;
     bool IsTravelArrived(float tol = 3.0f) const;
+    bool IsTravelOnOtherFloor() const;
 
     // .playerbots state: what the bot did on its last AI tick and why it may be idle.
     std::string DescribeState() const;
