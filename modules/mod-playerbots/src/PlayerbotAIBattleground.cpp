@@ -80,6 +80,7 @@ namespace
         MAP_SILVERSHARD     = 727,
         MAP_KOTMOGU         = 998,
         MAP_DEEPWIND        = 1105,
+        MAP_DALARAN_SEWERS  = 617,
     };
 
     // What the client casts on a locked battleground object (a banner, the Netherstorm flag).
@@ -192,6 +193,9 @@ namespace
         { MAP_EYE_OF_STORM, 1768.0f, 1841.5f, 1508.0f, 1570.5f, 1230.0f, 1265.0f, { 1839.2f, 1538.5f, 1232.1f }, { 1845.5f, 1533.5f, 1223.0f } },
         { MAP_SILVERSHARD, 819.0f, 876.0f, 112.0f, 172.0f, 325.5f, 334.0f, { 823.0f, 144.7f, 329.0f }, { 817.0f, 145.5f, 320.7f } },
         { MAP_SILVERSHARD, 605.0f, 663.0f, 194.0f, 254.0f, 325.5f, 334.0f, { 659.8f, 229.8f, 329.0f }, { 665.5f, 229.0f, 320.7f } },
+        // Not islands but pipes; the water that flushes players out does not move bots.
+        { MAP_DALARAN_SEWERS, 1195.0f, 1253.0f, 750.0f, 782.0f, 13.0f, 25.0f, { 1249.5f, 771.0f, 17.0f }, { 1268.0f, 773.5f, 7.3f } },
+        { MAP_DALARAN_SEWERS, 1330.0f, 1390.0f, 799.0f, 832.0f, 13.0f, 25.0f, { 1333.8f, 811.0f, 17.3f }, { 1315.5f, 808.5f, 7.3f } },
     };
 }
 
@@ -344,7 +348,7 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
 bool PlayerbotAI::TryLeavePlatform(Battleground* bg)
 {
     uint32 const mapId = bg->GetMapId() == MAP_EYE_OF_STORM_RATED ? uint32(MAP_EYE_OF_STORM) : bg->GetMapId();
-    if (mapId != MAP_EYE_OF_STORM && mapId != MAP_SILVERSHARD)
+    if (mapId != MAP_EYE_OF_STORM && mapId != MAP_SILVERSHARD && mapId != MAP_DALARAN_SEWERS)
         return false;
 
     // In the air: leave it alone until it lands. First of all, as the jump leaves the
