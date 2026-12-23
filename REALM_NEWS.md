@@ -8,6 +8,8 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-22
 
+- Arena: bot teams bring a healer, and they come out of the pipes in the Dalaran Sewers.
+- Bots that heal or cast walk round a pillar or wall to see their target instead of standing behind it.
 - Isle of Conquest: the keep teleporters work, siege engines can be driven, and destroyed vehicles come back.
 - Bots play the Isle of Conquest: they take the bases, drive demolishers, glaive throwers and the siege engine, man the keep's cannons, break the gates and go for the enemy general.
 - Deepwind Gorge can be played: it no longer ends at once, and the mine carts can be stolen and brought home.
