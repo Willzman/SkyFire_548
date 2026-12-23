@@ -785,6 +785,16 @@ private:
     // Towards a point through the broken gates. False when there, or when a gate stops it.
     bool StrandMoveTo(Unit* mover, float x, float y, float z, float radius, uint32 elapsed);
     bool _strandBreach = false; // on the straight stretch through a gate
+    // Isle of Conquest, on foot and in a siege weapon or keep cannon (PlayerbotAIIsle.cpp).
+    bool HandleIsle(Battleground* bg, uint32 elapsed);
+    bool HandleIsleGeneral(Battleground* bg, bool attack, uint32 elapsed);
+    bool UpdateIsleVehicle();
+    // Towards a point through broken gates and teleporters. Always true but when there.
+    bool IsleMoveTo(float x, float y, float z, float radius, uint32 elapsed);
+    // On the other side of a wall with no way through: not someone to fight.
+    bool IsleApart(WorldObject const* other) const;
+    bool _isleStraight = false; // on a stretch without navmesh
+    uint32 _isleCannonIdleMs = 0;
 
     // --- Objectives that are not kills (PlayerbotAIQuestObjects.cpp) ---
     struct QuestInteractTarget

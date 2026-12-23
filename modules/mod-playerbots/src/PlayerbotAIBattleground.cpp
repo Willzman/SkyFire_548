@@ -70,6 +70,7 @@ namespace
     {
         MAP_ALTERAC_VALLEY  = 30,
         MAP_STRAND          = 607,
+        MAP_ISLE_OF_CONQUEST = 628,
         MAP_WARSONG_GULCH   = 489,
         MAP_ARATHI_BASIN    = 529,
         MAP_EYE_OF_STORM    = 566,
@@ -223,7 +224,7 @@ Unit* PlayerbotAI::SelectPvpTarget(float range) const
         if (!player || player == _bot || !player->IsInWorld() || !player->IsAlive())
             continue;
         float const dist = _bot->GetDistance(player);
-        if (dist >= range || !_bot->IsValidAttackTarget(player) || !_bot->CanSeeOrDetect(player))
+        if (dist >= range || !_bot->IsValidAttackTarget(player) || !_bot->CanSeeOrDetect(player) || IsleApart(player))
             continue;
 
         // Leave a sheep alone: the first hit would wake it.
@@ -296,8 +297,8 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
     if (!bg->isArena() && HandleBgFlagCarrier(bg, elapsed))
         return true;
 
-    // An Alterac Valley leader left far behind (a death, a chase) is no longer the target.
-    if (bg->GetMapId() == MAP_ALTERAC_VALLEY && _forcedTargetGuid)
+    // A leader left far behind (a death, a chase) is no longer the target.
+    if ((bg->GetMapId() == MAP_ALTERAC_VALLEY || bg->GetMapId() == MAP_ISLE_OF_CONQUEST) && _forcedTargetGuid)
     {
         Unit* forced = GetForcedTarget();
         if (forced && forced->GetTypeId() == TypeID::TYPEID_UNIT && _bot->GetDistance(forced) > AV_LEADER_GATHER_DIST)
@@ -312,6 +313,9 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
     if (bg->GetMapId() == MAP_KOTMOGU && !BotMovement::IsCasting(_bot))
         if (GameObject* orb = KotmoguOrbFor(bg))
             return BgUseObject(orb, elapsed);
+
+    if (bg->GetMapId() == MAP_ISLE_OF_CONQUEST)
+        return HandleIsle(bg, elapsed);
 
     if (_bot->IsInCombat() || !_bot->getAttackers().empty() || NeedsRestPublic() || BotMovement::IsCasting(_bot))
         return false;

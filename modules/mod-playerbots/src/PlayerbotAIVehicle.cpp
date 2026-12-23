@@ -133,7 +133,7 @@ bool PlayerbotAI::UpdateVehicle()
         _vehicleBaseGuid = 0;
         return false;
     }
-    if (UpdateStrandVehicle())
+    if (UpdateStrandVehicle() || UpdateIsleVehicle())
         return true;
 
     VehicleSeatEntry const* seat = vehicle->GetSeatForPassenger(_bot);
