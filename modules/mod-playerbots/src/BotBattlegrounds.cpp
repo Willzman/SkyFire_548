@@ -9,6 +9,7 @@
 #include "BattlegroundMgr.h"
 #include "BattlegroundQueue.h"
 #include "Battlegrounds/Zones/BattlegroundAV.h"
+#include "Battlegrounds/Zones/BattlegroundIC.h"
 #include "Battlegrounds/Zones/BattlegroundSA.h"
 #include "DBCStores.h"
 #include "DisableMgr.h"
@@ -699,7 +700,29 @@ std::vector<std::string> BotBattlegrounds::Status(bool details)
                         out << "dead";
                 }
         }
-        if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_AV)
+        if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_IC)
+        {
+            BattlegroundIC* isle = static_cast<BattlegroundIC*>(bg);
+            out << ", reinforcements A " << isle->GetReinforcements(TEAM_ALLIANCE) << " H " << isle->GetReinforcements(TEAM_HORDE)
+                << ", gates (front west east) ";
+            static uint32 const gates[2][3] = { { BG_IC_GO_ALLIANCE_GATE_3, BG_IC_GO_ALLIANCE_GATE_1, BG_IC_GO_ALLIANCE_GATE_2 },
+                { BG_IC_GO_HORDE_GATE_1, BG_IC_GO_HORDE_GATE_2, BG_IC_GO_HORDE_GATE_3 } };
+            for (uint32 side = 0; side < 2; ++side)
+            {
+                out << (side ? " H" : "A");
+                for (uint32 const index : gates[side])
+                    if (GameObject* gate = bg->GetBgMap()->GetGameObject(bg->BgObjects[index]))
+                        out << " " << gate->GetGOValue()->Building.Health / 1000 << "k";
+            }
+            out << ", driven";
+            for (uint32 n = BG_IC_NPC_KEEP_CANNON_1; n <= BG_IC_NPC_GLAIVE_THROWER_2_H; ++n)
+                if (Creature* siege = bg->GetBgMap()->GetCreature(bg->BgCreatures[n]))
+                    if (siege->IsAlive() && siege->GetCharmerGUID())
+                        out << " " << siege->GetName() << " " << uint32(siege->GetHealthPct()) << "% ("
+                            << int32(siege->GetPositionX()) << " " << int32(siege->GetPositionY()) << ")";
+            out << BotBgCalls::Describe(bg);
+        }
+        else if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_AV)
         {
             BattlegroundAV* av = static_cast<BattlegroundAV*>(bg);
             out << ", reinforcements A " << av->GetReinforcements(TEAM_ALLIANCE) << " H "

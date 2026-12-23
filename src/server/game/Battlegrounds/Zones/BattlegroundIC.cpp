@@ -115,24 +115,7 @@ void BattlegroundIC::PostUpdateImpl(uint32 diff)
                 if (docksTimer <= diff)
                 {
                     // we need to confirm this, i am not sure if this every 3 minutes
-                    for (uint8 u = (nodePoint[i].faction == TEAM_ALLIANCE ? BG_IC_NPC_CATAPULT_1_A : BG_IC_NPC_CATAPULT_1_H); u < (nodePoint[i].faction == TEAM_ALLIANCE ? BG_IC_NPC_CATAPULT_4_A : BG_IC_NPC_CATAPULT_4_H); ++u)
-                    {
-                        if (Creature* catapult = GetBGCreature(u))
-                        {
-                            if (!catapult->IsAlive())
-                                catapult->Respawn(true);
-                        }
-                    }
-
-                    // we need to confirm this is blizzlike, not sure if it is every 3 minutes
-                    for (uint8 u = (nodePoint[i].faction == TEAM_ALLIANCE ? BG_IC_NPC_GLAIVE_THROWER_1_A : BG_IC_NPC_GLAIVE_THROWER_1_H); u < (nodePoint[i].faction == TEAM_ALLIANCE ? BG_IC_NPC_GLAIVE_THROWER_2_A : BG_IC_NPC_GLAIVE_THROWER_2_H); ++u)
-                    {
-                        if (Creature* glaiveThrower = GetBGCreature(u))
-                        {
-                            if (!glaiveThrower->IsAlive())
-                                glaiveThrower->Respawn(true);
-                        }
-                    }
+                    SpawnDocksVehicles(TeamId(nodePoint[i].faction));
 
                     docksTimer = DOCKS_UPDATE_TIME;
                 }
@@ -149,29 +132,22 @@ void BattlegroundIC::PostUpdateImpl(uint32 diff)
                 {
                     uint8 siegeType = (nodePoint[i].faction == TEAM_ALLIANCE ? BG_IC_NPC_SIEGE_ENGINE_A : BG_IC_NPC_SIEGE_ENGINE_H);
 
-                    if (Creature* siege = GetBGCreature(siegeType)) // this always should be true
+                    // Repaired: ready to drive. A wreck is replaced (and is ready at once).
+                    Creature* siege = GetBgMap()->GetCreature(BgCreatures[siegeType]);
+                    if (siege && siege->IsAlive())
                     {
-                        if (siege->IsAlive())
-                        {
-                            if (siege->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_UNK_14 | UNIT_FLAG_IMMUNE_TO_PC))
-                                // following sniffs the vehicle always has UNIT_FLAG_UNK_14
-                                siege->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_IMMUNE_TO_PC);
-                            else
-                                siege->SetHealth(siege->GetMaxHealth());
-                        }
+                        if (siege->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_IMMUNE_TO_PC))
+                            // following sniffs the vehicle always has UNIT_FLAG_UNK_14
+                            siege->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_IMMUNE_TO_PC);
                         else
-                            siege->Respawn(true);
+                            siege->SetHealth(siege->GetMaxHealth());
                     }
+                    else
+                        SpawnVehicle(siegeType, nodePoint[i].faction == TEAM_ALLIANCE ? NPC_SIEGE_ENGINE_A : NPC_SIEGE_ENGINE_H,
+                            TeamId(nodePoint[i].faction), BG_IC_WorkshopVehicles[4]);
 
                     // we need to confirm if it is every 3 minutes
-                    for (uint8 u = (nodePoint[i].faction == TEAM_ALLIANCE ? BG_IC_NPC_DEMOLISHER_1_A : BG_IC_NPC_DEMOLISHER_1_H); u < (nodePoint[i].faction == TEAM_ALLIANCE ? BG_IC_NPC_DEMOLISHER_4_A : BG_IC_NPC_DEMOLISHER_4_H); ++u)
-                    {
-                        if (Creature* demolisher = GetBGCreature(u))
-                        {
-                            if (!demolisher->IsAlive())
-                                demolisher->Respawn(true);
-                        }
-                    }
+                    SpawnDemolishers(TeamId(nodePoint[i].faction));
                     siegeEngineWorkshopTimer = WORKSHOP_UPDATE_TIME;
                 }
                 else siegeEngineWorkshopTimer -= diff;
@@ -394,13 +370,13 @@ bool BattlegroundIC::SetupBattleground()
             GetBgMap()->SendInitTransports(player);
 
     // setting correct factions for Keep Cannons
-    for (uint8 i = BG_IC_NPC_KEEP_CANNON_1; i < BG_IC_NPC_KEEP_CANNON_12; ++i)
+    for (uint8 i = BG_IC_NPC_KEEP_CANNON_1; i <= BG_IC_NPC_KEEP_CANNON_12; ++i)
         GetBGCreature(i)->setFaction(BG_IC_Factions[0]);
-    for (uint8 i = BG_IC_NPC_KEEP_CANNON_13; i < BG_IC_NPC_KEEP_CANNON_25; ++i)
+    for (uint8 i = BG_IC_NPC_KEEP_CANNON_13; i <= BG_IC_NPC_KEEP_CANNON_25; ++i)
         GetBGCreature(i)->setFaction(BG_IC_Factions[1]);
 
     // correcting spawn time for keeps bombs
-    for (uint8 i = BG_IC_GO_HUGE_SEAFORIUM_BOMBS_A_1; i < BG_IC_GO_HUGE_SEAFORIUM_BOMBS_H_4; ++i)
+    for (uint8 i = BG_IC_GO_HUGE_SEAFORIUM_BOMBS_A_1; i <= BG_IC_GO_HUGE_SEAFORIUM_BOMBS_H_4; ++i)
         GetBGObject(i)->SetRespawnTime(10);
 
     return true;
@@ -442,7 +418,7 @@ void BattlegroundIC::HandleKillPlayer(Player* player, Player* killer)
 
     // we must end the battleground
     if (factionReinforcements[player->GetTeamId()] < 1)
-        EndBattleground(killer->GetTeam());
+        EndBattleground(player->GetTeamId() == TEAM_ALLIANCE ? HORDE : ALLIANCE);
 }
 
 void BattlegroundIC::EndBattleground(uint32 winner)
@@ -550,7 +526,7 @@ void BattlegroundIC::UpdateNodeWorldState(ICNodePoint* nodePoint)
     uint32 worldstate = nodePoint->worldStates[nodePoint->nodeState];
 
     // with this we are sure we dont bug the client
-    for (uint8 i = 0; i < 4; ++i)
+    for (uint8 i = 0; i < 5; ++i)
         UpdateWorldState(nodePoint->worldStates[i], 0);
 
     UpdateWorldState(worldstate, 1);
@@ -572,9 +548,15 @@ uint32 BattlegroundIC::GetNextBanner(ICNodePoint* nodePoint, uint32 team, bool r
     if (nodePoint->gameobject_entry == nodePoint->banners[BANNER_A_CONTROLLED] || nodePoint->gameobject_entry == nodePoint->banners[BANNER_H_CONTROLLED])
         return nodePoint->banners[(team == TEAM_ALLIANCE ? BANNER_A_CONTESTED : BANNER_H_CONTESTED)];
 
-    // If the actual banner is the grey faction banner, we must return the previous banner
-    if (nodePoint->gameobject_entry == nodePoint->banners[BANNER_A_CONTESTED] || nodePoint->banners[BANNER_H_CONTESTED])
-        return nodePoint->last_entry;
+    // The actual banner is grey, the other team clicks it. Whoever held the node gets it back at
+    // once; a node nobody had held (or that changes hands again while grey) has to be waited for.
+    if (nodePoint->gameobject_entry == nodePoint->banners[BANNER_A_CONTESTED] || nodePoint->gameobject_entry == nodePoint->banners[BANNER_H_CONTESTED])
+    {
+        uint32 const controlled = nodePoint->banners[(team == TEAM_ALLIANCE ? BANNER_A_CONTROLLED : BANNER_H_CONTROLLED)];
+        if (nodePoint->last_entry == controlled)
+            return controlled;
+        return nodePoint->banners[(team == TEAM_ALLIANCE ? BANNER_A_CONTESTED : BANNER_H_CONTESTED)];
+    }
 
     // we should never be here...
     SF_LOG_ERROR("bg.battleground", "Isle Of Conquest: Unexpected return in GetNextBanner function");
@@ -588,8 +570,68 @@ void BattlegroundIC::HandleContestedNodes(ICNodePoint* nodePoint)
         if (gunshipAlliance && gunshipHorde)
             (nodePoint->faction == TEAM_ALLIANCE ? gunshipHorde : gunshipAlliance)->EnableMovement(false);
 
-        for (uint8 u = BG_IC_GO_HANGAR_TELEPORTER_1; u < BG_IC_GO_HANGAR_TELEPORTER_3; ++u)
+        for (uint8 u = BG_IC_GO_HANGAR_TELEPORTER_1; u <= BG_IC_GO_HANGAR_TELEPORTER_3; ++u)
             DelObject(u);
+    }
+    // The bonus goes with the node, not only once the enemy has it.
+    else if (nodePoint->nodeType == NODE_TYPE_QUARRY)
+        RemoveAuraOnTeam(SPELL_QUARRY, nodePoint->faction == TEAM_ALLIANCE ? HORDE : ALLIANCE);
+    else if (nodePoint->nodeType == NODE_TYPE_REFINERY)
+        RemoveAuraOnTeam(SPELL_OIL_REFINERY, nodePoint->faction == TEAM_ALLIANCE ? HORDE : ALLIANCE);
+}
+
+Creature* BattlegroundIC::SpawnVehicle(uint32 type, uint32 entry, TeamId team, Position const& pos)
+{
+    if (BgCreatures[type])
+    {
+        Creature* old = GetBgMap()->GetCreature(BgCreatures[type]);
+        if (old && old->IsAlive())
+            return NULL;
+        DelCreature(type);
+    }
+
+    Creature* vehicle = AddCreature(entry, type, team, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(), pos.GetOrientation(), RESPAWN_ONE_DAY);
+    if (!vehicle)
+        return NULL;
+
+    uint32 const faction = BG_IC_Factions[team == TEAM_ALLIANCE ? 0 : 1];
+    vehicle->setFaction(faction);
+    // The turrets of the siege engine belong to the team as well.
+    if (Vehicle* kit = vehicle->GetVehicleKit())
+        for (int8 seat : { 1, 2, 7 })
+            if (Unit* turret = kit->GetPassenger(seat))
+                turret->setFaction(faction);
+    return vehicle;
+}
+
+void BattlegroundIC::SpawnDocksVehicles(TeamId team)
+{
+    bool const alliance = team == TEAM_ALLIANCE;
+    for (uint8 i = 0; i < MAX_GLAIVE_THROWERS_SPAWNS_PER_FACTION; ++i)
+        SpawnVehicle((alliance ? BG_IC_NPC_GLAIVE_THROWER_1_A : BG_IC_NPC_GLAIVE_THROWER_1_H) + i,
+            alliance ? NPC_GLAIVE_THROWER_A : NPC_GLAIVE_THROWER_H, team, BG_IC_DocksVehiclesGlaives[i]);
+    for (uint8 i = 0; i < MAX_CATAPULTS_SPAWNS_PER_FACTION; ++i)
+        SpawnVehicle((alliance ? BG_IC_NPC_CATAPULT_1_A : BG_IC_NPC_CATAPULT_1_H) + i, NPC_CATAPULT, team, BG_IC_DocksVehiclesCatapults[i]);
+}
+
+void BattlegroundIC::SpawnDemolishers(TeamId team)
+{
+    for (uint8 i = 0; i < MAX_DEMOLISHERS_SPAWNS_PER_FACTION; ++i)
+        SpawnVehicle((team == TEAM_ALLIANCE ? BG_IC_NPC_DEMOLISHER_1_A : BG_IC_NPC_DEMOLISHER_1_H) + i, NPC_DEMOLISHER, team, BG_IC_WorkshopVehicles[i]);
+}
+
+// The enemy's vehicles nobody drives go when their node is taken.
+void BattlegroundIC::RemoveUnusedVehicles(uint32 first, uint32 last)
+{
+    for (uint32 type = first; type <= last; ++type)
+    {
+        if (!BgCreatures[type])
+            continue;
+        Creature* vehicle = GetBgMap()->GetCreature(BgCreatures[type]);
+        // The driver's seat: the siege engine's turrets fill its other ones.
+        if (vehicle && vehicle->IsAlive() && vehicle->GetVehicleKit() && vehicle->GetVehicleKit()->GetPassenger(0))
+            continue;
+        DelCreature(type);
     }
 }
 
@@ -646,59 +688,17 @@ void BattlegroundIC::HandleCapturedNodes(ICNodePoint* nodePoint, bool recapture)
                 docksTimer = DOCKS_UPDATE_TIME;
 
             // we must del opposing faction vehicles when the node is captured (unused ones)
-            for (uint8 i = (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_GLAIVE_THROWER_1_H : BG_IC_NPC_GLAIVE_THROWER_1_A); i < (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_GLAIVE_THROWER_2_H : BG_IC_NPC_GLAIVE_THROWER_2_A); ++i)
+            if (nodePoint->faction == TEAM_ALLIANCE)
             {
-                if (Creature* glaiveThrower = GetBGCreature(i))
-                {
-                    if (Vehicle* vehicleGlaive = glaiveThrower->GetVehicleKit())
-                    {
-                        if (!vehicleGlaive->GetPassenger(0))
-                            DelCreature(i);
-                    }
-                }
+                RemoveUnusedVehicles(BG_IC_NPC_GLAIVE_THROWER_1_H, BG_IC_NPC_GLAIVE_THROWER_2_H);
+                RemoveUnusedVehicles(BG_IC_NPC_CATAPULT_1_H, BG_IC_NPC_CATAPULT_4_H);
             }
-
-            for (uint8 i = (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_CATAPULT_1_H : BG_IC_NPC_CATAPULT_1_A); i < (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_CATAPULT_4_H : BG_IC_NPC_CATAPULT_4_A); ++i)
+            else
             {
-                if (Creature* catapult = GetBGCreature(i))
-                {
-                    if (Vehicle* vehicleGlaive = catapult->GetVehicleKit())
-                    {
-                        if (!vehicleGlaive->GetPassenger(0))
-                            DelCreature(i);
-                    }
-                }
+                RemoveUnusedVehicles(BG_IC_NPC_GLAIVE_THROWER_1_A, BG_IC_NPC_GLAIVE_THROWER_2_A);
+                RemoveUnusedVehicles(BG_IC_NPC_CATAPULT_1_A, BG_IC_NPC_CATAPULT_4_A);
             }
-
-            // spawning glaive throwers
-            for (uint8 i = 0; i < MAX_GLAIVE_THROWERS_SPAWNS_PER_FACTION; ++i)
-            {
-                uint8 type = (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_GLAIVE_THROWER_1_A : BG_IC_NPC_GLAIVE_THROWER_1_H) + i;
-
-                if (GetBGCreature(type) && GetBGCreature(type)->IsAlive())
-                    continue;
-
-                if (AddCreature(nodePoint->faction == TEAM_ALLIANCE ? NPC_GLAIVE_THROWER_A : NPC_GLAIVE_THROWER_H, type, nodePoint->faction,
-                    BG_IC_DocksVehiclesGlaives[i].GetPositionX(), BG_IC_DocksVehiclesGlaives[i].GetPositionY(),
-                    BG_IC_DocksVehiclesGlaives[i].GetPositionZ(), BG_IC_DocksVehiclesGlaives[i].GetOrientation(),
-                    RESPAWN_ONE_DAY))
-                    GetBGCreature(type)->setFaction(BG_IC_Factions[(nodePoint->faction == TEAM_ALLIANCE ? 0 : 1)]);
-            }
-
-            // spawning catapults
-            for (uint8 i = 0; i < MAX_CATAPULTS_SPAWNS_PER_FACTION; ++i)
-            {
-                uint8 type = (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_CATAPULT_1_A : BG_IC_NPC_CATAPULT_1_H) + i;
-
-                if (GetBGCreature(type) && GetBGCreature(type)->IsAlive())
-                    continue;
-
-                if (AddCreature(NPC_CATAPULT, type, nodePoint->faction,
-                    BG_IC_DocksVehiclesCatapults[i].GetPositionX(), BG_IC_DocksVehiclesCatapults[i].GetPositionY(),
-                    BG_IC_DocksVehiclesCatapults[i].GetPositionZ(), BG_IC_DocksVehiclesCatapults[i].GetOrientation(),
-                    RESPAWN_ONE_DAY))
-                    GetBGCreature(type)->setFaction(BG_IC_Factions[(nodePoint->faction == TEAM_ALLIANCE ? 0 : 1)]);
-            }
+            SpawnDocksVehicles(TeamId(nodePoint->faction));
             break;
         case BG_IC_GO_WORKSHOP_BANNER:
         {
@@ -708,60 +708,15 @@ void BattlegroundIC::HandleCapturedNodes(ICNodePoint* nodePoint, bool recapture)
             if (!recapture)
             {
                 // we must del opposing faction vehicles when the node is captured (unused ones)
-                for (uint8 i = (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_DEMOLISHER_1_H : BG_IC_NPC_DEMOLISHER_1_A); i < (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_DEMOLISHER_4_H : BG_IC_NPC_DEMOLISHER_4_A); ++i)
-                {
-                    if (Creature* demolisher = GetBGCreature(i))
-                    {
-                        if (Vehicle* vehicleDemolisher = demolisher->GetVehicleKit())
-                        {
-                            // is IsVehicleInUse working as expected?
-                            if (!vehicleDemolisher->IsVehicleInUse())
-                                DelCreature(i);
-                        }
-                    }
-                }
+                bool const alliance = nodePoint->faction == TEAM_ALLIANCE;
+                RemoveUnusedVehicles(alliance ? BG_IC_NPC_DEMOLISHER_1_H : BG_IC_NPC_DEMOLISHER_1_A, alliance ? BG_IC_NPC_DEMOLISHER_4_H : BG_IC_NPC_DEMOLISHER_4_A);
+                RemoveUnusedVehicles(alliance ? BG_IC_NPC_SIEGE_ENGINE_H : BG_IC_NPC_SIEGE_ENGINE_A, alliance ? BG_IC_NPC_SIEGE_ENGINE_H : BG_IC_NPC_SIEGE_ENGINE_A);
+                SpawnDemolishers(TeamId(nodePoint->faction));
 
-                for (uint8 i = 0; i < MAX_DEMOLISHERS_SPAWNS_PER_FACTION; ++i)
-                {
-                    uint8 type = (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_DEMOLISHER_1_A : BG_IC_NPC_DEMOLISHER_1_H) + i;
-
-                    if (GetBGCreature(type) && GetBGCreature(type)->IsAlive())
-                        continue;
-
-                    if (AddCreature(NPC_DEMOLISHER, type, nodePoint->faction,
-                        BG_IC_WorkshopVehicles[i].GetPositionX(), BG_IC_WorkshopVehicles[i].GetPositionY(),
-                        BG_IC_WorkshopVehicles[i].GetPositionZ(), BG_IC_WorkshopVehicles[i].GetOrientation(),
-                        RESPAWN_ONE_DAY))
-                        GetBGCreature(type)->setFaction(BG_IC_Factions[(nodePoint->faction == TEAM_ALLIANCE ? 0 : 1)]);
-                }
-
-                // we check if the opossing siege engine is in use
-                int8 enemySiege = (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_SIEGE_ENGINE_H : BG_IC_NPC_SIEGE_ENGINE_A);
-
-                if (Creature* siegeEngine = GetBGCreature(enemySiege))
-                {
-                    if (Vehicle* vehicleSiege = siegeEngine->GetVehicleKit())
-                    {
-                        // is VehicleInUse working as expected ?
-                        if (!vehicleSiege->IsVehicleInUse())
-                            DelCreature(enemySiege);
-                    }
-                }
-
-                uint8 siegeType = (nodePoint->faction == TEAM_ALLIANCE ? BG_IC_NPC_SIEGE_ENGINE_A : BG_IC_NPC_SIEGE_ENGINE_H);
-                if (!GetBGCreature(siegeType) || !GetBGCreature(siegeType)->IsAlive())
-                {
-                    AddCreature((nodePoint->faction == TEAM_ALLIANCE ? NPC_SIEGE_ENGINE_A : NPC_SIEGE_ENGINE_H), siegeType, nodePoint->faction,
-                        BG_IC_WorkshopVehicles[4].GetPositionX(), BG_IC_WorkshopVehicles[4].GetPositionY(),
-                        BG_IC_WorkshopVehicles[4].GetPositionZ(), BG_IC_WorkshopVehicles[4].GetOrientation(),
-                        RESPAWN_ONE_DAY);
-
-                    if (Creature* siegeEngine = GetBGCreature(siegeType))
-                    {
-                        siegeEngine->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_UNK_14 | UNIT_FLAG_IMMUNE_TO_PC);
-                        siegeEngine->setFaction(BG_IC_Factions[(nodePoint->faction == TEAM_ALLIANCE ? 0 : 1)]);
-                    }
-                }
+                // In parts: nobody can drive it before it is repaired.
+                if (Creature* siegeEngine = SpawnVehicle(alliance ? BG_IC_NPC_SIEGE_ENGINE_A : BG_IC_NPC_SIEGE_ENGINE_H,
+                    alliance ? NPC_SIEGE_ENGINE_A : NPC_SIEGE_ENGINE_H, TeamId(nodePoint->faction), BG_IC_WorkshopVehicles[4]))
+                    siegeEngine->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_UNK_14 | UNIT_FLAG_IMMUNE_TO_PC);
             }
 
             for (uint8 i = 0; i < MAX_WORKSHOP_BOMBS_SPAWNS_PER_FACTION; ++i)
@@ -841,7 +796,8 @@ WorldSafeLocsEntry const* BattlegroundIC::GetClosestGraveYard(Player* player)
     // Is there any occupied node for this team?
     std::vector<uint8> nodes;
     for (uint8 i = 0; i < MAX_NODE_TYPES; ++i)
-        if (nodePoint[i].faction == player->GetTeamId())
+        // Not one that is only being taken: its spirit healer comes with the control.
+        if (nodePoint[i].nodeState == (player->GetTeamId() == TEAM_ALLIANCE ? NODE_STATE_CONTROLLED_A : NODE_STATE_CONTROLLED_H))
             nodes.push_back(i);
 
     WorldSafeLocsEntry const* good_entry = NULL;
@@ -894,7 +850,7 @@ bool BattlegroundIC::IsSpellAllowed(uint32 spellId, Player const* player) const
         case SPELL_QUARRY:
         {
             uint32 team = player->GetTeamId();
-            uint8 nodeType = spellId = SPELL_OIL_REFINERY ? NODE_TYPE_REFINERY : NODE_TYPE_QUARRY;
+            uint8 nodeType = spellId == SPELL_OIL_REFINERY ? NODE_TYPE_REFINERY : NODE_TYPE_QUARRY;
             uint8 nodeState = team == TEAM_ALLIANCE ? NODE_STATE_CONTROLLED_A : NODE_STATE_CONTROLLED_H;
             return GetNodeState(nodeType) == nodeState;
         }

@@ -8,6 +8,7 @@
 #include "Battlegrounds/Zones/BattlegroundAB.h"
 #include "Battlegrounds/Zones/BattlegroundBFG.h"
 #include "Battlegrounds/Zones/BattlegroundDG.h"
+#include "Battlegrounds/Zones/BattlegroundIC.h"
 #include "Battlegrounds/Zones/BattlegroundSM.h"
 #include "Battlegrounds/Zones/BattlegroundVOP.h"
 #include "Creature.h"
@@ -96,6 +97,17 @@ namespace
             for (uint32 n = 0; n < SM_MINE_CART_MAX; ++n)
                 mines.sites.push_back({ BG_SM_StartPos[n][0], BG_SM_StartPos[n][1], BG_SM_StartPos[n][2], cartNames[n] });
             all.push_back(mines);
+
+            // Isle of Conquest, ICNodePointType order: the keeps are another matter (BotIsle.h).
+            BaseMap isle{ 628, {}, { { "refinery", 0 }, { "ref", 0 }, { "oil", 0 }, { "quarry", 1 }, { "cobalt", 1 },
+                { "docks", 2 }, { "dock", 2 }, { "hangar", 3 }, { "hanger", 3 }, { "airship", 3 },
+                { "workshop", 4 }, { "ws", 4 }, { "shop", 4 } } };
+            char const* const isleNames[] = { "refinery", "quarry", "docks", "hangar", "workshop" };
+            for (uint32 n = NODE_TYPE_REFINERY; n <= NODE_TYPE_WORKSHOP; ++n)
+                for (ICGo const& go : BG_IC_ObjSpawnlocs)
+                    if (go.type == nodePointInitial[n].gameobject_type)
+                        isle.sites.push_back({ go.x, go.y, go.z, isleNames[n] });
+            all.push_back(isle);
             return all;
         }();
         return maps;
@@ -211,6 +223,20 @@ namespace
         {
             return index < bg->BgCreatures.size() && bg->BgCreatures[index] ? bgMap->GetCreature(bg->BgCreatures[index]) : nullptr;
         };
+        if (map.map == 628)
+        {
+            BattlegroundIC const* isle = static_cast<BattlegroundIC const*>(bg);
+            for (size_t n = 0; n < bases.size(); ++n)
+                switch (isle->GetNodeState(uint8(n)))
+                {
+                    case NODE_STATE_CONTROLLED_A: bases[n].owner = alliance ? Owner::Ours : Owner::Theirs; break;
+                    case NODE_STATE_CONFLICT_A:   bases[n].owner = alliance ? Owner::OursSoon : Owner::TheirsSoon; break;
+                    case NODE_STATE_CONTROLLED_H: bases[n].owner = alliance ? Owner::Theirs : Owner::Ours; break;
+                    case NODE_STATE_CONFLICT_H:   bases[n].owner = alliance ? Owner::TheirsSoon : Owner::OursSoon; break;
+                    default: break;
+                }
+            return;
+        }
         if (map.map == 727 || map.map == 1105)
         {
             for (size_t n = 0; n < bases.size(); ++n)
@@ -564,6 +590,11 @@ std::string BotBgCalls::Describe(Battleground* bg)
             text += std::string(" ") + orbNames[orb] + (keeper ? keeper->GetBGTeam() == HORDE ? " H" : " A" : " -");
         }
     }
+    if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_SM)
+        for (uint32 lever : { SM_TRACK_SWITCH_EAST, SM_TRACK_SWITCH_NORTH })
+            if (Creature* trackSwitch = bg->GetBgMap()->GetCreature(bg->BgCreatures[lever]))
+                text += std::string(lever == SM_TRACK_SWITCH_EAST ? ", track switches east " : " north ")
+                    + (trackSwitch->HasAura(BG_SM_TRACK_SWITCH_OPENED) ? "open" : "closed");
     BaseMap const* map = BaseMapFor(bg->GetMapId());
     if (!map)
         return text;

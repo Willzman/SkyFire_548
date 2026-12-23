@@ -8,11 +8,11 @@
 * take the graveyards, the rest goes with the demolishers; once the last gate is down
 * everyone runs for the relic. Defenders man the cannons behind the red and the purple
 * gate and stand by, then fall back from gate to gate. The way through the gates and
-* the jobs are in BotStrand.h. Aiming the siege weapons follows
-* ProjectSkyFire-Modules/mod-playerbots (GPL v3).
+* the jobs are in BotStrand.h, aiming the siege weapons in BotSiege.cpp.
 */
 
 #include "PlayerbotAI.h"
+#include "BotSiege.h"
 #include "BotStrand.h"
 #include "engine/BotMovement.h"
 #include "Battleground.h"
@@ -23,7 +23,6 @@
 #include "MotionMaster.h"
 #include "MoveSpline.h"
 #include "Player.h"
-#include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Transport.h"
@@ -33,6 +32,10 @@
 #include <array>
 #include <cmath>
 
+using BotSiege::BotSlot;
+using BotSiege::CanBoard;
+using BotSiege::SiegeCast;
+
 namespace
 {
     constexpr uint32 MAP_STRAND = 607;
@@ -41,7 +44,6 @@ namespace
     constexpr uint32 SPELL_CANNON_BLAST = 96212;
     constexpr float RAM_RANGE = 14.0f;            // hits what is right in front
     constexpr float BOULDER_RANGE = 60.0f;        // the DBC range is unlimited
-    constexpr float SIEGE_SHOT_SPEED = 30.0f;
     constexpr float BOARD_RANGE = 5.0f;
     constexpr float CANNON_BOARD_RANGE = 14.0f;   // from its post, the gun stands on a wall
     constexpr float FIGHT_RANGE = 40.0f;
@@ -76,19 +78,6 @@ namespace
         return broken;
     }
 
-    // Place among the bots of the team: the jobs are for bots, players do as they like.
-    uint32 BotSlot(Player const* bot)
-    {
-        uint32 slot = 0;
-        Map::PlayerList const& players = bot->GetMap()->GetPlayers();
-        for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
-            if (Player const* player = itr->GetSource())
-                if (player->GetTeamId() == bot->GetTeamId() && player->GetGUID() < bot->GetGUID()
-                    && player->GetSession() && player->GetSession()->IsBot())
-                    ++slot;
-        return slot;
-    }
-
     GameObject* StrandObject(Player* bot, BattlegroundSA* sa, uint32 index)
     {
         return index < sa->BgObjects.size() ? bot->GetMap()->GetGameObject(sa->BgObjects[index]) : nullptr;
@@ -97,13 +86,6 @@ namespace
     Creature* StrandCreature(Player* bot, BattlegroundSA* sa, uint32 index)
     {
         return index < sa->BgCreatures.size() ? bot->GetMap()->GetCreature(sa->BgCreatures[index]) : nullptr;
-    }
-
-    bool CanBoard(Player* bot, Creature* vehicle)
-    {
-        return vehicle && vehicle->IsAlive() && vehicle->GetVehicleKit() && vehicle->GetVehicleKit()->HasEmptySeat(0)
-            && !vehicle->GetCharmerGUID() && bot->IsFriendlyTo(vehicle)
-            && !vehicle->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_NON_ATTACKABLE);
     }
 
     // The driver's own demolisher (one of the beach's or the workshops' per slot), else the
@@ -158,42 +140,6 @@ namespace
             }
         }
         return best;
-    }
-
-    // A shot or a ram, as the driver's client sends it.
-    bool SiegeCast(Creature* vehicle, uint32 spellId, WorldObject* target, float minRange, float maxRange)
-    {
-        SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
-        if (!info || vehicle->HasSpellCooldown(spellId) || vehicle->IsNonMeleeSpellCasted(false))
-            return false;
-        float const distance = vehicle->GetExactDist(target);
-        // The gate's own collision is in the line to it.
-        if (distance < minRange || distance > maxRange || (target->ToUnit() && !vehicle->IsWithinLOSInMap(target)))
-            return false;
-
-        vehicle->StopMoving();
-        vehicle->SetInFront(target);
-        SpellCastTargets targets;
-        targets.SetSrc(*vehicle);
-        targets.SetDst(*target);
-        if (info->HasTargetType(TARGET_DEST_TRAJ))
-        {
-            targets.SetElevation(std::atan2(target->GetPositionZ() - vehicle->GetPositionZ(), vehicle->GetExactDist2d(target)) + 0.25f);
-            targets.SetSpeed(SIEGE_SHOT_SPEED);
-        }
-        Spell* spell = new Spell(vehicle, info, TRIGGERED_NONE);
-        spell->m_targets = targets;
-        SpellCastResult const result = spell->CheckPetCast(nullptr);
-        if (result != SpellCastResult::SPELL_CAST_OK)
-        {
-            SF_LOG_DEBUG("modules", "[mod-playerbots] Strand: spell %u fails with %u at %.0f yd.", spellId, uint32(result), distance);
-            spell->finish(false);
-            delete spell;
-            return false;
-        }
-        spell->prepare(&spell->m_targets);
-        vehicle->AddCreatureSpellCooldown(spellId);
-        return true;
     }
 }
 
