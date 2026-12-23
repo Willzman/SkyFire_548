@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-22
 
+- Arena matches that go on for more than five minutes get Dampening: healing and shields weaken bit by bit until one team wins.
 - Arena: bot teams bring a healer, and they come out of the pipes in the Dalaran Sewers.
 - Bots that heal or cast walk round a pillar or wall to see their target instead of standing behind it.
 - Isle of Conquest: the keep teleporters work, siege engines can be driven, and destroyed vehicles come back.
