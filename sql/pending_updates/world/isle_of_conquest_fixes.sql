@@ -9,3 +9,7 @@ INSERT INTO `conditions` (`SourceTypeOrReferenceId`, `SourceGroup`, `SourceEntry
 
 UPDATE `creature_template` SET `VehicleId` = 435, `npcflag` = 16777216 WHERE `entry` = 34776;
 UPDATE `creature_template` SET `VehicleId` = 514, `npcflag` = 16777216 WHERE `entry` = 35069;
+
+-- 66548 and 66549 force their teleport by themselves: cast twice, it took whoever is moved at once
+-- (bots) out and straight back in.
+DELETE FROM `spell_linked_spell` WHERE `spell_trigger` IN (66548, 66549) AND `spell_effect` IN (66550, 66551) AND `type` = 0;
