@@ -401,7 +401,7 @@ void BattlegroundDG::ChangeBanner(uint8 node, uint8 type)
     {
         // Capt point goes from occupied to contested
         // 1.1. Despawn controlled aura
-        SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_ALLY + (m_nodes[node] - 1), RESPAWN_ONE_DAY);
+        SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_ALLY + (m_prevNodes[node] - BG_DG_NODE_TYPE_OCCUPIED), RESPAWN_ONE_DAY);
         // 1.2. Spawn contested aura
         SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_CONTESTED, RESPAWN_IMMEDIATELY);
     }
@@ -411,7 +411,7 @@ void BattlegroundDG::ChangeBanner(uint8 node, uint8 type)
         // 1.1. Despawn contested aura
         SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_CONTESTED, RESPAWN_ONE_DAY);
         // 1.2. Spawn controlled aura
-        SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_ALLY + (m_nodes[node] - 1), RESPAWN_IMMEDIATELY);
+        SpawnBGObject(node * BG_DG_OBJECT_DYNAMIC_TOTAL + BG_DG_OBJECT_AURA_ALLY + (m_nodes[node] - BG_DG_NODE_TYPE_OCCUPIED), RESPAWN_IMMEDIATELY);
     }
 
     // 2. Manage the capt point

@@ -12,6 +12,7 @@
 
 #include "ScriptMgr.h"
 #include "Battleground.h"
+#include "BattlegroundVOP.h"
 #include "Cell.h"
 #include "CellImpl.h"
 #include "Containers.h"
@@ -4406,6 +4407,49 @@ public:
     }
 };
 
+// 121164, 121175, 121176, 121177 - Orb of Power (Temple of Kotmogu), as in Legends of Azeroth Pandaria
+class spell_bg_orb_of_power : public SpellScriptLoader
+{
+    public:
+        spell_bg_orb_of_power() : SpellScriptLoader("spell_bg_orb_of_power") { }
+
+        class spell_bg_orb_of_power_AuraScript : public AuraScript
+        {
+            PrepareAuraScript(spell_bg_orb_of_power_AuraScript);
+
+            // Every 15 seconds: less healing received, more damage taken and done, and a bigger carrier.
+            void HandleTick(AuraEffect const* /*aurEff*/)
+            {
+                PreventDefaultAction();
+                for (uint8 effect : { EFFECT_0, EFFECT_1, EFFECT_2 })
+                    if (AuraEffect* grown = GetEffect(effect))
+                        grown->ChangeAmount(grown->GetAmount() + grown->GetBaseAmount());
+                if (AuraEffect* scale = GetEffect(EFFECT_4))
+                    scale->ChangeAmount(scale->GetAmount() + 5);
+            }
+
+            // Whatever took the aura (death, an immunity, leaving), the orb goes back to its stand.
+            void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+            {
+                if (Player* player = GetTarget()->ToPlayer())
+                    if (Battleground* bg = player->GetBattleground())
+                        if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_VOP)
+                            static_cast<BattlegroundVOP*>(bg)->ReleaseOrb(player);
+            }
+
+            void Register() OVERRIDE
+            {
+                OnEffectPeriodic += AuraEffectPeriodicFn(spell_bg_orb_of_power_AuraScript::HandleTick, EFFECT_3, SPELL_AURA_PERIODIC_DUMMY);
+                AfterEffectRemove += AuraEffectRemoveFn(spell_bg_orb_of_power_AuraScript::HandleRemove, EFFECT_3, SPELL_AURA_PERIODIC_DUMMY, AURA_EFFECT_HANDLE_REAL);
+            }
+        };
+
+        AuraScript* GetAuraScript() const OVERRIDE
+        {
+            return new spell_bg_orb_of_power_AuraScript();
+        }
+};
+
 void AddSC_generic_spell_scripts()
 {
     new spell_gen_vengeance();
@@ -4500,4 +4544,5 @@ void AddSC_generic_spell_scripts()
     new spell_gen_wg_water();
     new spell_gen_whisper_gulch_yogg_saron_whisper();
     new spell_gen_override_display_power();
+    new spell_bg_orb_of_power();
 }
