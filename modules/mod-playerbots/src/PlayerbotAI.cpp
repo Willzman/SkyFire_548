@@ -17,6 +17,7 @@
 #include "engine/BotFormation.h"
 #include "engine/BotMovement.h"
 #include "rotations/BotRotation.h"
+#include "rotations/BotRotation_Pvp.h"
 #include "Bag.h"
 #include "CellImpl.h"
 #include "Chat.h"
@@ -2279,6 +2280,8 @@ void PlayerbotAI::UpdateAI(uint32 diff)
         int8 const wantPvp = _bot->GetMap()->IsBattlegroundOrArena() ? 1 : 0;
         if (wantPvp != _gearSetPvp)
         {
+            if (wantPvp && sPlayerbotMgr->IsRandomBot(_bot->GetGUID()))
+                BotGearSets::EnsurePvpTrinket(_bot);
             BotGearSets::WearSet(_bot, wantPvp != 0);
             _gearSetPvp = wantPvp;
         }
@@ -2329,6 +2332,18 @@ void PlayerbotAI::UpdateAI(uint32 diff)
     {
         _lastStep = "quest test";
         return;
+    }
+    // Stunned, feared or confused by a player: break free or wait. Going on with the fight
+    // would stop the run of a feared bot.
+    if (!_clientControlled && IsInPvpMap())
+    {
+        if (BotRotation::HandleLossOfControl(_bot, _controlLostMs))
+        {
+            _controlLostMs += BOT_AI_UPDATE_INTERVAL;
+            _lastStep = "crowd controlled";
+            return;
+        }
+        _controlLostMs = 0;
     }
     if (HandleBattleground(BOT_AI_UPDATE_INTERVAL))
     {
@@ -2839,8 +2854,8 @@ bool PlayerbotAI::HandleCombat()
                 DoTankExtras(target, /*closing=*/true);
             else if (_bot->getClass() == CLASS_WARRIOR)
                 TryWarriorGapClose(target);
-            else
-                TryMeleeGapClose(target);
+            else if (!TryMeleeGapClose(target) && IsInPvpMap() && !_bot->HasAuraType(SPELL_AURA_MOD_STEALTH))
+                BotRotation::TryPvpActions(_bot, target->ToPlayer()); // slows and stuns with some reach
         }
 
         return true;
@@ -3144,7 +3159,7 @@ Unit* PlayerbotAI::SelectTarget()
         return nullptr;
     }
 
-    // Battleground or arena: the nearest enemy player in reach.
+    // Battleground or arena: the best enemy player in reach (BotPvp::TargetScore).
     if (Unit* enemy = SelectPvpTarget(BOT_PVP_ENGAGE_RANGE))
     {
         _targets.SetCurrentTarget(enemy);
@@ -4020,7 +4035,12 @@ void PlayerbotAI::DoRotation(Unit* target)
         return;
     }
 
-    if (BotRotation::TryInterrupt(_bot, target))
+    if (IsInPvpMap())
+    {
+        if (BotRotation::TryPvpActions(_bot, target->ToPlayer()))
+            return;
+    }
+    else if (BotRotation::TryInterrupt(_bot, target))
         return;
     // Defensives, cleanses, battle rez, Bloodlust, threat redirects: the heal loop ran
     // these for healers only, so damage and tank specs never used them.
@@ -4327,6 +4347,8 @@ bool PlayerbotAI::HandleHealing(float belowPct)
                 }
             }
         }
+        if (IsInPvpMap() && BotRotation::TryPvpActions(_bot, utilityTarget ? utilityTarget->ToPlayer() : nullptr))
+            return true;
         if (BotRotation::TryCombatUtilities(_bot, utilityTarget))
             return true;
     }
@@ -4554,6 +4576,8 @@ bool PlayerbotAI::TryMeleeGapClose(Unit* target)
         case CLASS_DEATH_KNIGHT:
             // Solo only (a group's tank places the mobs): pull in a caster or a runner that is
             // not coming to us anyway.
+            if (target->GetTypeId() == TypeID::TYPEID_PLAYER)
+                return trySpell(49576, 10.0f, 30.0f, true);
             if (_bot->GetGroup() || BotRotation::IsBossTarget(target))
                 return false;
             if (target->GetVictim() == _bot && !target->HasUnitState(UNIT_STATE_CASTING | UNIT_STATE_FLEEING)

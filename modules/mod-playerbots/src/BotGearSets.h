@@ -22,6 +22,11 @@ namespace BotGearSets
 
     // Carries resilience or PvP power.
     bool IsPvpItem(ItemTemplate const* proto);
+    // Insignias and medallions: free the wearer from crowd control.
+    constexpr uint32 SPELL_PVP_TRINKET = 42292;
+    bool IsPvpTrinket(ItemTemplate const* proto);
+    // Puts one into a random bot's PvP set when it has none.
+    void EnsurePvpTrinket(Player* bot);
 
     Bag* FindGearBag(Player* bot);
     // Finds the gear bag or equips a new one into a free bag slot; nullptr if none is free.
