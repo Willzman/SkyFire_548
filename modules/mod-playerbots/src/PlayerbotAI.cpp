@@ -96,6 +96,8 @@ namespace
     constexpr float BOT_LIFT_MAX_ACROSS = 150.0f;
     constexpr float BOT_LIFT_MIN_RISE = 15.0f;
     constexpr float BOT_LIFT_GROUND_TOLERANCE = 5.0f;
+    // Team mates in a battleground this close fight (and rest) together.
+    constexpr float BOT_BG_GROUP_DIST = 50.0f;
     // Farther up or down than this from the place is another floor of the building.
     constexpr float BOT_FLOOR_HEIGHT = 5.0f;
     // Trips to one quest board a session: a board whose quest the bot cannot take
@@ -8736,10 +8738,13 @@ bool PlayerbotAI::GroupInCombat() const
     Group* group = _bot->GetGroup();
     if (!group)
         return false;
+    // The whole battleground team is one raid: a fight across the field is not this bot's.
+    bool const battleground = _bot->InBattleground() && !_bot->InArena();
     for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
     {
         Player* member = itr->GetSource();
-        if (member && member->IsAlive() && member->IsInCombat() && _bot->IsInMap(member))
+        if (member && member->IsAlive() && member->IsInCombat() && _bot->IsInMap(member)
+            && (!battleground || _bot->GetDistance(member) <= BOT_BG_GROUP_DIST))
             return true;
     }
     return false;
@@ -8965,8 +8970,8 @@ bool PlayerbotAI::IsMasterWaitingForRest() const
         return false;
 
     Group* group = _bot->GetGroup();
-    if (!group)
-        return true; // solo — drink whenever low
+    if (!group || (_bot->InBattleground() && !_bot->InArena()))
+        return true; // solo, or in a battleground — drink whenever low
 
     uint64 const leaderGuid = group->GetLeaderGUID();
     if (!leaderGuid || leaderGuid == _bot->GetGUID())

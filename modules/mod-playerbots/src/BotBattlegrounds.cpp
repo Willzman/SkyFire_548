@@ -8,6 +8,7 @@
 #include "Battleground.h"
 #include "BattlegroundMgr.h"
 #include "BattlegroundQueue.h"
+#include "Battlegrounds/Zones/BattlegroundAV.h"
 #include "DBCStores.h"
 #include "DisableMgr.h"
 #include "Group.h"
@@ -24,7 +25,10 @@
 #include "WorldSession.h"
 
 #include <algorithm>
+#include <map>
+#include <cctype>
 #include <set>
+#include <sstream>
 #include <tuple>
 #include <vector>
 
@@ -51,6 +55,20 @@ namespace
             return std::tie(queue, bracket) < std::tie(other.queue, other.bracket);
         }
     };
+
+    // A battleground bot nobody needs any more logs out after this long: the player may
+    // queue again right after a match.
+    uint32 const EXTRA_BOT_IDLE_MS = 2 * MINUTE * IN_MILLISECONDS;
+
+    // Bots logged in on top of the pool (PlayerbotMgr::SpawnBattlegroundBot).
+    struct ExtraBot
+    {
+        bool alliance = false;
+        uint8 minLevel = 0;
+        uint8 maxLevel = 0;
+        uint32 neededMs = 0; // getMSTime() it was last of use
+    };
+    std::map<uint64, ExtraBot> extraBots;
 
     // Queues filled by the GM test command, with the time (getMSTime) they end.
     std::vector<std::pair<Demand, uint32>> forcedDemand;
@@ -222,7 +240,8 @@ namespace
             return false;
         PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(guid);
         bot = ai ? ai->GetBot() : nullptr;
-        if (!bot || !bot->IsInWorld() || ai->IsClientControlled() || ai->IsQuestTesting())
+        if (!bot || !bot->IsInWorld() || ai->IsClientControlled() || ai->IsQuestTesting()
+            || sPlayerbotMgr->IsInitPending(guid))
             return false;
         if (bot->GetGroup() || bot->InBattleground() || bot->InBattlegroundQueue() || bot->isUsingLfg())
             return false;
@@ -306,6 +325,67 @@ namespace
                 continue;
             if (JoinBattleground(bot, demand.queue))
                 ++side;
+        }
+
+        // Too few bots of this level: log more in, one a side each time.
+        PvPDifficultyEntry const* bracketEntry = GetBattlegroundBracketById(bgTemplate->GetMapId(), demand.bracket);
+        if (!bracketEntry || !sPlayerbotMgr->GetJoinBgExtraBots())
+            return;
+        for (bool isAlliance : { true, false })
+        {
+            uint32 side = isAlliance ? alliance : horde;
+            for (auto& entry : extraBots)
+            {
+                if (entry.second.alliance != isAlliance || entry.second.minLevel != bracketEntry->minLevel)
+                    continue;
+                entry.second.neededMs = getMSTime();
+                // On its way: logging in or being geared.
+                Player* bot = ObjectAccessor::FindPlayer(entry.first);
+                if (!bot || !bot->IsInWorld() || sPlayerbotMgr->IsInitPending(entry.first))
+                    ++side;
+            }
+            if (side >= perTeam || extraBots.size() >= sPlayerbotMgr->GetJoinBgExtraBots())
+                continue;
+            uint64 const guid = sPlayerbotMgr->SpawnBattlegroundBot(isAlliance, uint8(bracketEntry->minLevel),
+                uint8(bracketEntry->maxLevel));
+            if (!guid)
+                continue;
+            ExtraBot& extra = extraBots[guid];
+            extra.alliance = isAlliance;
+            extra.minLevel = uint8(bracketEntry->minLevel);
+            extra.maxLevel = uint8(bracketEntry->maxLevel);
+            extra.neededMs = getMSTime();
+        }
+    }
+
+    // Battleground bots log out once they are neither playing nor of use.
+    void ReleaseExtraBots()
+    {
+        for (auto itr = extraBots.begin(); itr != extraBots.end();)
+        {
+            uint64 const guid = itr->first;
+            if (sPlayerbotMgr->IsLoginPending(guid))
+            {
+                ++itr;
+                continue;
+            }
+            PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(guid);
+            Player* bot = ai ? ai->GetBot() : nullptr;
+            if (!bot)
+            {
+                itr = extraBots.erase(itr); // the login failed, or a GM removed it
+                continue;
+            }
+            if (!bot->IsInWorld() || bot->IsBeingTeleported() || bot->InBattleground() || bot->InBattlegroundQueue()
+                || bot->GetGroup() || sPlayerbotMgr->IsInitPending(guid))
+                itr->second.neededMs = getMSTime();
+            else if (getMSTimeDiff(itr->second.neededMs, getMSTime()) > EXTRA_BOT_IDLE_MS)
+            {
+                sPlayerbotMgr->RemoveBot(guid);
+                itr = extraBots.erase(itr);
+                continue;
+            }
+            ++itr;
         }
     }
 
@@ -489,7 +569,7 @@ void BotBattlegrounds::Update(uint32 diff)
 
     std::vector<uint64> guids;
     sPlayerbotMgr->GetBotGuids(guids);
-    if (guids.empty())
+    if (guids.empty() && !sPlayerbotMgr->GetJoinBgExtraBots())
         return;
 
     std::set<Demand> battlegrounds;
@@ -519,6 +599,7 @@ void BotBattlegrounds::Update(uint32 diff)
         for (Demand const& demand : arenas)
             FillArena(demand, guids);
     DisbandIdleArenaTeams(arenas);
+    ReleaseExtraBots();
 }
 
 std::string BotBattlegrounds::Force(uint32 bgTypeId, uint32 level, uint32 minutes)
@@ -541,6 +622,63 @@ std::string BotBattlegrounds::Force(uint32 bgTypeId, uint32 level, uint32 minute
         }
     forcedDemand.emplace_back(demand, until);
     return "";
+}
+
+std::vector<std::string> BotBattlegrounds::Status()
+{
+    std::vector<uint64> guids;
+    sPlayerbotMgr->GetBotGuids(guids);
+    std::set<Battleground*> matches;
+    uint32 queued = 0;
+    for (uint64 guid : guids)
+    {
+        PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(guid);
+        Player* bot = ai ? ai->GetBot() : nullptr;
+        if (!bot || !bot->IsInWorld())
+            continue;
+        if (Battleground* bg = bot->GetBattleground())
+            matches.insert(bg);
+        else if (bot->InBattlegroundQueue())
+            ++queued;
+    }
+
+    std::vector<std::string> lines;
+    std::ostringstream head;
+    head << matches.size() << " match(es) with bots; " << queued << " bot(s) queued; " << extraBots.size()
+        << " logged in for battlegrounds (at most " << sPlayerbotMgr->GetJoinBgExtraBots() << ").";
+    lines.push_back(head.str());
+    for (Battleground* bg : matches)
+    {
+        std::ostringstream out;
+        uint32 alive[BG_TEAMS_COUNT] = { 0, 0 };
+        for (auto const& entry : bg->GetPlayers())
+            if (Player* player = ObjectAccessor::FindPlayer(entry.first))
+                if (player->IsAlive())
+                    ++alive[player->GetBGTeam() == ALLIANCE ? TEAM_ALLIANCE : TEAM_HORDE];
+        out << bg->GetName() << " " << bg->GetInstanceID() << ": status " << uint32(bg->GetStatus()) << ", "
+            << bg->GetElapsedTime() / IN_MILLISECONDS << " s, alive A " << alive[TEAM_ALLIANCE] << "/"
+            << bg->GetPlayersCountByTeam(ALLIANCE) << " H " << alive[TEAM_HORDE] << "/" << bg->GetPlayersCountByTeam(HORDE);
+        if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_AV)
+        {
+            BattlegroundAV* av = static_cast<BattlegroundAV*>(bg);
+            out << ", reinforcements A " << av->GetReinforcements(TEAM_ALLIANCE) << " H "
+                << av->GetReinforcements(TEAM_HORDE) << ", captains A " << (av->IsCaptainAlive(TEAM_ALLIANCE) ? "up" : "dead")
+                << " H " << (av->IsCaptainAlive(TEAM_HORDE) ? "up" : "dead") << ", nodes (base to base) ";
+            for (uint32 n = 0; n < BG_AV_NODES_MAX; ++n)
+            {
+                BG_AV_NodeInfo const* info = av->GetNodeInfo(n);
+                if (n == BG_AV_NODES_DUNBALDAR_SOUTH || n == BG_AV_NODES_ICEBLOOD_TOWER)
+                    out << " | ";
+                char const side = info->Owner == ALLIANCE ? 'A' : info->Owner == HORDE ? 'H' : '-';
+                // Small letter: being taken by that side. x: burnt down.
+                out << (info->State == POINT_DESTROYED ? 'x' : info->State == POINT_ASSAULTED ? char(std::tolower(side)) : side);
+            }
+        }
+        else if (!bg->isArena())
+            out << ", score A " << bg->GetTeamScore(TEAM_ALLIANCE) << " H " << bg->GetTeamScore(TEAM_HORDE);
+        lines.push_back(out.str());
+    }
+    return lines;
 }
 
 bool BotBattlegrounds::IsForcedBattleground(Battleground const* bg)

@@ -745,10 +745,16 @@ private:
     bool HandleBattlegroundDeath(uint32 diff);
     // The map's objective (flags, banners, towers). True when it used this tick.
     bool HandleBgObjective(Battleground* bg, uint32 elapsed);
+    bool BgHold();
+    bool _bgHold = false; // this tick: on its post
     // Carrying a flag: take it home. True when it used this tick.
     bool HandleBgFlagCarrier(Battleground* bg, uint32 elapsed);
     bool BgMoveTo(float x, float y, float z, uint32 elapsed);
     bool TryLeaveEyePlatform(Battleground* bg);
+    // Place of the bot among its team's players on the map, and how many they are.
+    uint32 BgTeamSlot(uint32& teamSize) const;
+    // Alterac Valley: graveyards, towers, the captain and the general (BotAlteracValley.h).
+    bool HandleAlteracValley(Battleground* bg, uint32 elapsed);
     bool BgUseObject(GameObject* go, uint32 elapsed);
 
     // --- Objectives that are not kills (PlayerbotAIQuestObjects.cpp) ---
@@ -953,6 +959,8 @@ private:
     uint32 _pvpAdvanceMs = 0;
     // Battleground object the bot is casting Opening on.
     uint64 _bgCastGuid = 0;
+    // getMSTime() before which the bot does not try to mount in a battleground again.
+    uint32 _bgMountRetryMs = 0;
 };
 
 #endif // _SF_PLAYERBOT_AI_H

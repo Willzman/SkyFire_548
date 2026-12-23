@@ -311,7 +311,7 @@ bool BotTestMgr::Dispatch(Queued& job)
     {
         for (uint64 guid : guids)
         {
-            if (!sPlayerbotMgr->IsRandomBot(guid) || sPlayerbotMgr->IsTestBot(guid))
+            if (!sPlayerbotMgr->IsPoolBot(guid))
                 continue;
             // One test per bot per round: a bot whose test ended at once is not handed the next one.
             if (_dispatchedThisRound.count(guid))

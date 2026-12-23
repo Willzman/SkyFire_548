@@ -263,7 +263,7 @@ void BotGuilds::Update(uint32 diff)
         if (!bot || !bot->IsInWorld())
             continue;
 
-        bool const pool = sPlayerbotMgr->IsRandomBot(guid) && !sPlayerbotMgr->IsTestBot(guid);
+        bool const pool = sPlayerbotMgr->IsPoolBot(guid);
         if (bot->GetGuildId())
         {
             if (pool && StaysFree(bot))
