@@ -32,9 +32,6 @@ namespace BotBattlegrounds
     // One line per battleground bots play in (.playerbots bg status): players, score and
     // the state of the objectives.
     std::vector<std::string> Status(bool details = false);
-    // A battleground the GM test command is filling: its bots stay awake with no
-    // real player there.
-    bool IsForcedBattleground(Battleground const* bg);
 }
 
 #endif // _SF_BOT_BATTLEGROUNDS_H
