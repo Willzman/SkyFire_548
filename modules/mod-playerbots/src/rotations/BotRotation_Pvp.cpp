@@ -413,7 +413,13 @@ bool IsHealerSpec(Player const* player)
 
 bool CarriesFlag(Unit const* unit)
 {
-    return unit && (unit->HasAura(23333) || unit->HasAura(23335) || unit->HasAura(34976));
+    if (!unit)
+        return false;
+    // The flags, the orbs of the Temple of Kotmogu, the carts of Deepwind Gorge.
+    for (uint32 const aura : { 23333, 23335, 34976, 121164, 121175, 121176, 121177, 140876, 141210 })
+        if (unit->HasAura(aura))
+            return true;
+    return false;
 }
 
 bool DropsFlag(uint32 spellId)
