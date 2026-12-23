@@ -378,6 +378,14 @@ struct GameObjectTemplate
             uint32 startOpen;                               // 1
             uint32 autoClose;                               // 2
         } trapDoor;
+        //36 GAMEOBJECT_TYPE_NEW_FLAG
+        struct
+        {
+            uint32 lockId;                                  // 0
+            uint32 pickupSpell;                             // 1
+            uint32 unk2[7];                                 // 2-8
+            uint32 flagDrop;                                // 9 the object left behind when the carrier drops it
+        } newFlag;
 
         // not use for specific field access (only for output with loop by all filed), also this determinate max union size
         struct
@@ -425,6 +433,7 @@ struct GameObjectTemplate
             case GAMEOBJECT_TYPE_AREADAMAGE: return areadamage.lockId;
             case GAMEOBJECT_TYPE_CAMERA:     return camera.lockId;
             case GAMEOBJECT_TYPE_FLAGSTAND:  return flagstand.lockId;
+            case GAMEOBJECT_TYPE_NEW_FLAG:   return newFlag.lockId;
             case GAMEOBJECT_TYPE_FISHINGHOLE:return fishinghole.lockId;
             case GAMEOBJECT_TYPE_FLAGDROP:   return flagdrop.lockId;
             default: return 0;
