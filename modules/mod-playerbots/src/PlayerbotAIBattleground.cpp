@@ -308,11 +308,10 @@ bool PlayerbotAI::HandleBattleground(uint32 elapsed)
         }
     }
 
-    // An orb within reach is worth more than the fight next to it.
+    // A free orb is worth more than the fight: whoever is to fetch it goes, the others carry on.
     if (bg->GetMapId() == MAP_KOTMOGU && !BotMovement::IsCasting(_bot))
         if (GameObject* orb = KotmoguOrbFor(bg))
-            if (_bot->GetDistance(orb) <= 12.0f)
-                return BgUseObject(orb, elapsed);
+            return BgUseObject(orb, elapsed);
 
     if (_bot->IsInCombat() || !_bot->getAttackers().empty() || NeedsRestPublic() || BotMovement::IsCasting(_bot))
         return false;

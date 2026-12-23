@@ -298,7 +298,8 @@ namespace
         uint32 const perTeam = std::min(bgTemplate->GetMaxPlayersPerTeam(), sPlayerbotMgr->GetJoinBgMaxPerTeam());
         bool const forced = IsForced(demand);
 
-        // Bots already queued here or fighting in a battleground count toward the side.
+        // Bots already queued here or fighting in one of these count toward the side. Those in
+        // another battleground do not: two may be wanted at the same time.
         uint32 alliance = 0;
         uint32 horde = 0;
         for (uint64 guid : guids)
@@ -308,7 +309,8 @@ namespace
             if (!bot || !bot->IsInWorld())
                 continue;
             Battleground* bg = bot->GetBattleground();
-            bool const playing = bg && !bg->isArena() && bg->GetBracketId() == demand.bracket;
+            bool const playing = bg && !bg->isArena() && bg->GetBracketId() == demand.bracket
+                && BattlegroundMgr::BGQueueTypeId(bg->GetTypeID(), 0) == demand.queue;
             if (!playing && bot->GetBattlegroundQueueIndex(demand.queue) >= PLAYER_MAX_BATTLEGROUND_QUEUES)
                 continue;
             (bot->GetTeam() == ALLIANCE ? alliance : horde) += 1;
