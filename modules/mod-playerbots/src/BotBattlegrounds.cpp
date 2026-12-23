@@ -450,8 +450,9 @@ namespace
         {
             Group* group = sGroupMgr->GetGroupByGUID(lowGuid);
             Player* leader = group ? ObjectAccessor::FindPlayer(group->GetLeaderGUID()) : nullptr;
+            Battleground const* playing = leader && leader->InBattleground() ? leader->GetBattleground() : nullptr;
             if (leader && (leader->GetBattlegroundQueueIndex(demand.queue) < PLAYER_MAX_BATTLEGROUND_QUEUES
-                || leader->InBattleground()))
+                || (playing && playing->GetArenaType() == arenaType)))
                 ++teams;
         }
         if (teams >= (IsForced(demand) ? 2u : 1u))
