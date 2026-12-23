@@ -8,6 +8,9 @@ merged: what players will notice, not how it was done.
 
 ## 2026-12-21
 
+- Strand of the Ancients: the boats carry you to the beach, the match runs both rounds, and the relic can be taken.
+- Strand of the Ancients: demolishers have a sensible amount of health instead of about 11 million, and their weapons and the cannons hit harder.
+- Bots play Strand of the Ancients: they drive demolishers, man cannons, take graveyards and go for the relic.
 - Bots fill the battleground you queue for at any level: if there are too few in your level range, new ones are made and logged in, and leave again afterwards.
 - Alterac Valley bots play for the win: they take graveyards, burn towers and kill the captains and the general.
 - Bots told to defend a base or flag stay there instead of running to the nearest enemy.

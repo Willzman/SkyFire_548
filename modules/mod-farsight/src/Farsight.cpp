@@ -723,14 +723,22 @@ namespace Farsight
         std::unordered_set<uint64> seenCreatures;
         std::unordered_map<uint32, uint8> life;
 
+        // Only copy the list under the lock: it is not recursive, and what follows may look
+        // a player up (a bot asked about a target with a player in it froze the server).
+        // Nobody logs in or out meanwhile, and the maps are idle.
+        std::vector<Player*> players;
         {
             SF_SHARED_GUARD guard(*HashMapHolder<Player>::GetLock());
-            HashMapHolder<Player>::MapType const& players = sObjectAccessor->GetPlayers();
-            snap->players.reserve(players.size());
+            HashMapHolder<Player>::MapType const& all = sObjectAccessor->GetPlayers();
+            players.reserve(all.size());
+            for (auto const& entry : all)
+                players.push_back(entry.second);
+        }
+        snap->players.reserve(players.size());
 
-            for (auto const& entry : players)
+        {
+            for (Player* player : players)
             {
-                Player* player = entry.second;
                 if (!player || !player->IsInWorld() || !player->GetSession())
                     continue;
 

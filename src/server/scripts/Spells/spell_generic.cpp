@@ -3787,7 +3787,8 @@ class spell_gen_upper_deck_create_foam_sword : public SpellScriptLoader
 
 enum VehicleScaling
 {
-    SPELL_GEAR_SCALING      = 66668
+    SPELL_GEAR_SCALING      = 66668,
+    SPELL_GEAR_SCALING_SOTA = 65636     // Battleground Demolisher, Antipersonnel Cannon
 };
 
 class spell_gen_vehicle_scaling : public SpellScriptLoader
@@ -3804,7 +3805,7 @@ class spell_gen_vehicle_scaling : public SpellScriptLoader
                 return GetCaster() && GetCaster()->GetTypeId() == TypeID::TYPEID_PLAYER;
             }
 
-            void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& /*canBeRecalculated*/)
+            void CalculateAmount(AuraEffect const* aurEff, int32& amount, bool& /*canBeRecalculated*/)
             {
                 Unit* caster = GetCaster();
                 float factor;
@@ -3816,6 +3817,16 @@ class spell_gen_vehicle_scaling : public SpellScriptLoader
                     case SPELL_GEAR_SCALING:
                         factor = 1.0f;
                         baseItemLevel = 205;
+                        break;
+                    case SPELL_GEAR_SCALING_SOTA:
+                        // From LoA: their weapons get a flat bonus, a guess at the level 90 numbers.
+                        if (aurEff->GetEffIndex() == EFFECT_1)
+                        {
+                            amount = 1000;
+                            return;
+                        }
+                        factor = 1.0f;
+                        baseItemLevel = 405;
                         break;
                     default:
                         factor = 1.0f;

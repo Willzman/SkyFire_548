@@ -30,7 +30,8 @@ against the 5.4.8 core.
 
 * **Battlegrounds**: fill the one you queue for, at your level range, and play its
   objectives: flags, bases, and in Alterac Valley graveyards, towers, captains and
-  generals. Bots for this are made and logged in as needed
+  generals, in Strand of the Ancients the siege with demolishers and cannons. Bots for
+  this are made and logged in as needed
   (`Playerbots.RandomBotJoinBG`, `Playerbots.RandomBotJoinBG.ExtraBots`), also with
   the random bots switched off.
 
