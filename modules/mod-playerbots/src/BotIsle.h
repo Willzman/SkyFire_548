@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 
 namespace BotIsle
 {
@@ -95,6 +96,66 @@ namespace BotIsle
         return along > 1.5f && along < length - 1.5f && off <= halfWidth;
     }
 
+    // The navmesh goes through the keeps from one side to the other: on the way round, first to
+    // the corner before the front gate. CORNERS[keep][0] south, [1] north of it.
+    constexpr Point CORNERS[2][2] = {
+        { { 445.0f, -930.0f, 48.0f }, { 445.0f, -735.0f, 48.0f } },
+        { { 1130.0f, -880.0f, 48.0f }, { 1142.0f, -648.0f, 48.8f } } };
+    constexpr float ROUND_CORNER = 18.0f;    // more than from a corner to where its side begins
+
+    struct Box
+    {
+        float minX, maxX, minY, maxY;
+    };
+    constexpr Box WALLS[2] = { { 168.0f, 425.0f, -915.0f, -750.0f }, { 1138.0f, 1342.0f, -864.0f, -664.0f } };
+
+    // Outside: before the keep (0), along its southern (1) or northern (2) wall.
+    inline unsigned FlankOf(Side keep, Point const& p)
+    {
+        if (keep == Alliance ? p.x > 430.0f : p.x < 1143.0f)
+            return 0;
+        if (p.y < (keep == Alliance ? -900.0f : -849.0f))
+            return 1;
+        return p.y > (keep == Alliance ? -765.0f : -679.0f) ? 2 : 0;
+    }
+
+    inline bool Crosses(Point const& a, Point const& b, Box const& box)
+    {
+        float enter = 0.0f, leave = 1.0f;
+        auto clip = [&](float start, float delta, float low, float high)
+        {
+            if (std::fabs(delta) < 0.001f)
+                return start >= low && start <= high;
+            float first = (low - start) / delta, last = (high - start) / delta;
+            if (first > last)
+                std::swap(first, last);
+            enter = std::max(enter, first);
+            leave = std::min(leave, last);
+            return enter <= leave;
+        };
+        return clip(a.x, b.x - a.x, box.minX, box.maxX) && clip(a.y, b.y - a.y, box.minY, box.maxY);
+    }
+
+    // The point to walk to from one place outside the keeps to another.
+    inline Point AroundWalls(Point const& from, Point const& to)
+    {
+        // The far keep first: the way to its corner may lead through the near one.
+        Side const near = from.x < 790.0f ? Alliance : Horde;
+        Point next = to;
+        for (Side keep : { Other(near), near })
+        {
+            unsigned const here = FlankOf(keep, from), there = FlankOf(keep, next);
+            if (here == there || !Crosses(from, next, WALLS[keep]))
+                continue;
+            // Out along the own wall, then in along the other.
+            if (here && Distance2d(from, CORNERS[keep][here - 1]) > ROUND_CORNER)
+                next = CORNERS[keep][here - 1];
+            else if (there && Distance2d(from, CORNERS[keep][there - 1]) > ROUND_CORNER)
+                next = CORNERS[keep][there - 1];
+        }
+        return next;
+    }
+
     inline bool OnHeap(Point const& p) { return Distance2d(p, QUARRY_FLAG) < 14.0f && p.z > 13.5f; }
 
     enum class Move
@@ -146,22 +207,32 @@ namespace BotIsle
                     bestWay = way;
                 }
             }
-            if (best >= 0)
+            // The own keep has teleporters as well.
+            if (keep == team)
             {
-                Point const& near = out ? WAYS[best].in : WAYS[best].out;
-                Point const& far = out ? WAYS[best].out : WAYS[best].in;
-                if (Distance2d(from, near) <= ARRIVED)
-                    return { Move::Straight, far };
-                return { Move::Walk, near };
+                int portal = -1;
+                for (unsigned n = 0; n < 3; ++n)
+                {
+                    float const way = Distance2d(from, PORTALS[keep][out ? 0 : 1][n]) + Distance2d(PORTALS[keep][out ? 1 : 0][n], to);
+                    if ((best < 0 && portal < 0) || way < bestWay)
+                    {
+                        portal = int(n);
+                        bestWay = way;
+                    }
+                }
+                if (portal >= 0)
+                {
+                    Point const& at = PORTALS[keep][out ? 0 : 1][portal];
+                    Point const by = out ? at : AroundWalls(from, at);
+                    return { Distance2d(by, at) < 0.1f ? Move::Teleport : Move::Walk, by };
+                }
             }
-            if (keep != team)
-                return { Move::Blocked, WAYS[FrontGate(keep)].out };
-            Point const* const portals = PORTALS[keep][out ? 0 : 1];
-            Point const* portal = portals;
-            for (unsigned n = 1; n < 3; ++n)
-                if (Distance2d(from, portals[n]) + Distance2d(portals[n], to) < Distance2d(from, *portal) + Distance2d(*portal, to))
-                    portal = portals + n;
-            return { Move::Teleport, *portal };
+            if (best < 0)
+                return { Move::Blocked, AroundWalls(from, WAYS[FrontGate(keep)].out) };
+            Point const& near = out ? WAYS[best].in : WAYS[best].out;
+            if (Distance2d(from, near) <= ARRIVED)
+                return { Move::Straight, out ? WAYS[best].out : WAYS[best].in };
+            return { Move::Walk, out ? near : AroundWalls(from, near) };
         }
 
         bool const up = OnHeap(to);
@@ -169,11 +240,11 @@ namespace BotIsle
             return { Move::Straight, up ? QUARRY_TOP : QUARRY_FOOT };
         if (up && !OnHeap(from))
             return { Distance2d(from, QUARRY_FOOT) <= ARRIVED ? Move::Straight : Move::Walk,
-                Distance2d(from, QUARRY_FOOT) <= ARRIVED ? QUARRY_TOP : QUARRY_FOOT };
+                Distance2d(from, QUARRY_FOOT) <= ARRIVED ? QUARRY_TOP : AroundWalls(from, QUARRY_FOOT) };
         if (!up && OnHeap(from))
             return { Distance2d(from, QUARRY_TOP) <= ARRIVED ? Move::Straight : Move::Walk,
                 Distance2d(from, QUARRY_TOP) <= ARRIVED ? QUARRY_FOOT : QUARRY_TOP };
-        return { Move::Walk, to };
+        return { Move::Walk, here == Nobody ? AroundWalls(from, to) : to };
     }
 
     // The bots of a team in tens: whose base it is to take and to keep, and what to drive then.
