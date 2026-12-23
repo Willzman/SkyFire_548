@@ -79,11 +79,26 @@ int main()
     open[AllianceFront] = true;
     CHECK(!Apart(docks, halford, open));
     CHECK(Arrives(docks, halford, open, Horde, teleports) && !teleports);
-    CHECK(Arrives(halford, docks, open, Alliance, teleports) && !teleports);
+    CHECK(Arrives(halford, docks, open, Alliance, teleports));
     CHECK(Arrives(agmar, halford, open, Horde, teleports) && teleports == 1);
+    // The own teleporters stay in use when they are the shorter way.
+    CHECK(Arrives(halford, QUARRY_FLAG, open, Alliance, teleports) && teleports == 1);
     open[AllianceFront] = false;
     open[HordeEast] = true;
     CHECK(Arrives(docks, agmar, open, Alliance, teleports) && !teleports);
+
+    // Round the walls (at one height, as the strides below know no hills), not through them, whichever gates are open.
+    Point const outside[] = { { 726.4f, -360.2f, 48.0f }, { 807.8f, -1000.0f, 48.0f }, { 776.2f, -804.3f, 48.0f },
+        { 500.0f, -1250.0f, 48.0f }, { 1269.5f, -400.8f, 48.0f },
+        WAYS[AllianceFront].out, WAYS[HordeFront].out, WAYS[AllianceWest].out, WAYS[AllianceEast].out, WAYS[HordeWest].out,
+        WAYS[HordeEast].out, PORTALS[Alliance][1][0], PORTALS[Alliance][1][1], PORTALS[Horde][1][2] };
+    for (Point const& a : outside)
+        for (Point const& b : outside)
+            for (Side team : { Alliance, Horde })
+            {
+                CHECK(Arrives(a, b, open, team, teleports) && !teleports);
+                CHECK(Arrives(a, b, Open{ true, true, true, true, true, true }, team, teleports) && !teleports);
+            }
 
     // Up the heap to the quarry's flag and down again.
     Point const below{ 200.0f, -1250.0f, 5.0f };
