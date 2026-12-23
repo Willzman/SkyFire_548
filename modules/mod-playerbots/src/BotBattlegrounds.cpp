@@ -822,13 +822,3 @@ std::vector<std::string> BotBattlegrounds::Status(bool details)
     }
     return lines;
 }
-
-bool BotBattlegrounds::IsForcedBattleground(Battleground const* bg)
-{
-    if (!bg)
-        return false;
-    Demand demand;
-    demand.queue = BattlegroundMgr::BGQueueTypeId(bg->GetTypeID(), bg->GetArenaType());
-    demand.bracket = bg->GetBracketId();
-    return IsForced(demand);
-}
