@@ -93,6 +93,7 @@ enum BattlegroundSpells
     SPELL_SPIRIT_HEAL_CHANNEL = 22011,                // Spirit Heal Channel
     SPELL_SPIRIT_HEAL = 22012,                // Spirit Heal
     SPELL_RESURRECTION_VISUAL = 24171,                // Resurrection Impact Visual
+    SPELL_ARENA_DAMPENING = 110310,               // healing and absorbs received, less by its amount in percent
     SPELL_ARENA_PREPARATION = 32727,                // use this one, 32728 not correct
     SPELL_ALLIANCE_GOLD_FLAG = 32724,
     SPELL_ALLIANCE_GREEN_FLAG = 32725,
@@ -311,6 +312,7 @@ public:
     BattlegroundStatus GetStatus() const { return m_Status; }
     uint32 GetClientInstanceID() const { return m_ClientInstanceID; }
     uint32 GetElapsedTime() const { return m_StartTime; }
+    int32 GetDampening() const { return m_Dampening; }
     uint32 GetRemainingTime() const { return m_EndTime; }
     uint32 GetLastResurrectTime() const { return m_LastResurrectTime; }
     uint32 GetMaxPlayers() const { return m_MaxPlayers; }
@@ -592,6 +594,8 @@ protected:
     void _ProcessRessurect(uint32 diff);
     void _ProcessProgress(uint32 diff);
     void _ProcessLeave(uint32 diff);
+    void _ProcessDampening(uint32 diff);
+    void ApplyDampening(Player* player);
     void _ProcessJoin(uint32 diff);
     void _CheckSafePositions(uint32 diff);
 
@@ -640,6 +644,8 @@ private:
     bool   m_IsRated;                                   // is this battle rated?
     bool   m_IsRatedBG = false;
     uint32 m_FlagsPositionsTimer = 0;
+    uint32 m_ArenaTime = 0;                                 // since the gates opened
+    int32 m_Dampening = 0;                                  // percent
     bool m_FlagsPositionsSent = false;
     bool   m_PrematureCountDown;
     uint32 m_PrematureCountDownTimer;
