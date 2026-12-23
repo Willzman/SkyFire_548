@@ -76,6 +76,9 @@ namespace
     };
     std::map<uint64, ExtraBot> extraBots;
 
+    // Free bots to choose from before a bot team goes to the arena without a healer.
+    size_t const ARENA_CHOICE = 6;
+
     // Queues filled by the GM test command, with the time (getMSTime) they end.
     std::vector<std::pair<Demand, uint32>> forcedDemand;
 
@@ -290,6 +293,21 @@ namespace
         }
     }
 
+    // Logs a battleground bot in on top of the pool, unless there are enough of them.
+    void LogInExtraBot(bool alliance, PvPDifficultyEntry const* bracket)
+    {
+        if (extraBots.size() >= sPlayerbotMgr->GetJoinBgExtraBots())
+            return;
+        uint64 const guid = sPlayerbotMgr->SpawnBattlegroundBot(alliance, uint8(bracket->minLevel), uint8(bracket->maxLevel));
+        if (!guid)
+            return;
+        ExtraBot& extra = extraBots[guid];
+        extra.alliance = alliance;
+        extra.minLevel = uint8(bracket->minLevel);
+        extra.maxLevel = uint8(bracket->maxLevel);
+        extra.neededMs = getMSTime();
+    }
+
     void FillBattleground(Demand const& demand, std::vector<uint64> const& guids)
     {
         Battleground* bgTemplate = TemplateFor(demand.queue);
@@ -352,17 +370,8 @@ namespace
                 if (!bot || !bot->IsInWorld() || sPlayerbotMgr->IsInitPending(entry.first))
                     ++side;
             }
-            if (side >= perTeam || extraBots.size() >= sPlayerbotMgr->GetJoinBgExtraBots())
-                continue;
-            uint64 const guid = sPlayerbotMgr->SpawnBattlegroundBot(isAlliance, uint8(bracketEntry->minLevel),
-                uint8(bracketEntry->maxLevel));
-            if (!guid)
-                continue;
-            ExtraBot& extra = extraBots[guid];
-            extra.alliance = isAlliance;
-            extra.minLevel = uint8(bracketEntry->minLevel);
-            extra.maxLevel = uint8(bracketEntry->maxLevel);
-            extra.neededMs = getMSTime();
+            if (side < perTeam)
+                LogInExtraBot(isAlliance, bracketEntry);
         }
     }
 
@@ -397,6 +406,37 @@ namespace
         }
     }
 
+    // A healer and damage dealers of different classes as far as there are; empty when that is
+    // not to be had. Anyone goes when it cannot get better.
+    std::vector<Player*> ArenaTeamOf(std::vector<Player*> const& bots, size_t size, bool anyone)
+    {
+        std::vector<Player*> team;
+        if (bots.size() < size)
+            return team;
+        for (Player* bot : bots)
+            if (BotRotation::IsHealerSpec(bot))
+            {
+                team.push_back(bot);
+                break;
+            }
+        if (team.empty() && !anyone)
+            return team;
+        for (bool const newClass : { true, false })
+            for (Player* bot : bots)
+            {
+                if (team.size() >= size)
+                    return team;
+                bool const taken = std::find(team.begin(), team.end(), bot) != team.end();
+                bool const twice = std::any_of(team.begin(), team.end(),
+                    [bot](Player* mate) { return mate->getClass() == bot->getClass(); });
+                if (!taken && !BotRotation::IsHealerSpec(bot) && (!newClass || !twice))
+                    team.push_back(bot);
+            }
+        if (team.size() < size)
+            team.clear();
+        return team;
+    }
+
     void FillArena(Demand const& demand, std::vector<uint64> const& guids)
     {
         uint8 const arenaType = BattlegroundMgr::BGArenaType(demand.queue);
@@ -404,34 +444,46 @@ namespace
         if (!arenaType || !bgTemplate)
             return;
 
-        // One bot team waiting in (or playing from) this queue is enough.
+        // One bot team waiting in (or playing from) this queue is enough; two for a match among bots.
+        uint32 teams = 0;
         for (uint32 lowGuid : arenaGroups)
         {
             Group* group = sGroupMgr->GetGroupByGUID(lowGuid);
             Player* leader = group ? ObjectAccessor::FindPlayer(group->GetLeaderGUID()) : nullptr;
             if (leader && (leader->GetBattlegroundQueueIndex(demand.queue) < PLAYER_MAX_BATTLEGROUND_QUEUES
                 || leader->InBattleground()))
-                return;
+                ++teams;
         }
+        if (teams >= (IsForced(demand) ? 2u : 1u))
+            return;
 
         // Same faction and bracket, as CanJoinBattlegroundQueue demands of a team.
-        std::vector<Player*> team;
+        std::vector<Player*> free[2];
         for (uint64 guid : guids)
         {
             Player* bot = nullptr;
             if (!IsFreeBot(guid, bot) || !bot->CanJoinToBattleground(bgTemplate))
                 continue;
             BattlegroundBracketId bracket;
-            if (!BracketOf(bgTemplate, bot, bracket) || bracket != demand.bracket)
-                continue;
-            if (!team.empty() && team.front()->GetTeam() != bot->GetTeam())
-                continue;
-            team.push_back(bot);
-            if (team.size() == arenaType)
+            if (BracketOf(bgTemplate, bot, bracket) && bracket == demand.bracket)
+                free[bot->GetTeam() == ALLIANCE ? 0 : 1].push_back(bot);
+        }
+        bool const canLogIn = sPlayerbotMgr->GetJoinBgExtraBots() != 0;
+        std::vector<Player*> team;
+        for (std::vector<Player*> const& side : free)
+        {
+            team = ArenaTeamOf(side, arenaType, !canLogIn || side.size() >= arenaType + ARENA_CHOICE);
+            if (!team.empty())
                 break;
         }
-        if (team.size() != arenaType)
+        if (team.empty())
+        {
+            // Too few, or no healer among them: log another one in.
+            PvPDifficultyEntry const* bracketEntry = GetBattlegroundBracketById(bgTemplate->GetMapId(), demand.bracket);
+            if (canLogIn && bracketEntry)
+                LogInExtraBot(free[0].size() >= free[1].size(), bracketEntry);
             return;
+        }
 
         Group* group = new Group;
         if (!group->Create(team.front()))
@@ -590,7 +642,7 @@ void BotBattlegrounds::Update(uint32 diff)
     forcedDemand.erase(std::remove_if(forcedDemand.begin(), forcedDemand.end(),
         [now](std::pair<Demand, uint32> const& entry) { return int32(entry.second - now) <= 0; }), forcedDemand.end());
     for (auto const& entry : forcedDemand)
-        battlegrounds.insert(entry.first);
+        (BattlegroundMgr::BGArenaType(entry.first.queue) ? arenas : battlegrounds).insert(entry.first);
 
     for (uint64 guid : guids)
     {
@@ -604,23 +656,23 @@ void BotBattlegrounds::Update(uint32 diff)
     for (Demand const& demand : battlegrounds)
         FillBattleground(demand, guids);
 
-    if (sPlayerbotMgr->IsJoinArenaEnabled())
-        for (Demand const& demand : arenas)
+    for (Demand const& demand : arenas)
+        if (sPlayerbotMgr->IsJoinArenaEnabled() || IsForced(demand))
             FillArena(demand, guids);
     DisbandIdleArenaTeams(arenas);
     ReleaseExtraBots();
 }
 
-std::string BotBattlegrounds::Force(uint32 bgTypeId, uint32 level, uint32 minutes)
+std::string BotBattlegrounds::Force(uint32 bgTypeId, uint32 level, uint32 minutes, uint8 arenaType)
 {
     Battleground* bgTemplate = sBattlegroundMgr->GetBattlegroundTemplate(BattlegroundTypeId(bgTypeId));
-    if (!bgTemplate || bgTemplate->isArena())
+    if (!bgTemplate || bgTemplate->isArena() != (arenaType != 0))
         return "no such battleground";
     PvPDifficultyEntry const* entry = GetBattlegroundBracketByLevel(bgTemplate->GetMapId(), level);
     if (!entry)
         return "no bracket for that level";
     Demand demand;
-    demand.queue = BattlegroundMgr::BGQueueTypeId(BattlegroundTypeId(bgTypeId), 0);
+    demand.queue = BattlegroundMgr::BGQueueTypeId(BattlegroundTypeId(bgTypeId), arenaType);
     demand.bracket = entry->GetBracketId();
     uint32 const until = getMSTime() + std::max<uint32>(minutes, 1) * MINUTE * IN_MILLISECONDS;
     for (auto& forced : forcedDemand)
@@ -770,10 +822,10 @@ std::vector<std::string> BotBattlegrounds::Status(bool details)
 
 bool BotBattlegrounds::IsForcedBattleground(Battleground const* bg)
 {
-    if (!bg || bg->isArena())
+    if (!bg)
         return false;
     Demand demand;
-    demand.queue = BattlegroundMgr::BGQueueTypeId(bg->GetTypeID(), 0);
+    demand.queue = BattlegroundMgr::BGQueueTypeId(bg->GetTypeID(), bg->GetArenaType());
     demand.bracket = bg->GetBracketId();
     return IsForced(demand);
 }

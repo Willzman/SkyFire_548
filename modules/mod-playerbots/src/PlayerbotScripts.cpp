@@ -286,6 +286,7 @@ public:
             { "test",   rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotTestCommand,   "", },
             { "testbot", rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotTestbotCommand, "", },
             { "bg",     rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotBgCommand,     "", },
+            { "arena",  rbac::RBAC_PERM_COMMAND_GM, true, &HandlePlayerbotArenaCommand,  "", },
         };
 
         static std::vector<ChatCommand> commandTable =
@@ -1055,6 +1056,33 @@ public:
             return false;
         }
         handler->PSendSysMessage("Random bots of level %u's bracket fill battleground %u for %u minute(s).", level, type, minutes);
+        return true;
+    }
+
+    // `.playerbots arena <2|3|5> <level> [minutes]`: two teams of random bots fight each other.
+    static bool HandlePlayerbotArenaCommand(ChatHandler* handler, char const* args)
+    {
+        std::istringstream in(args ? args : "");
+        uint32 size = 0;
+        uint32 level = 0;
+        uint32 minutes = 30;
+        in >> size >> level;
+        if (!(in >> minutes))
+            minutes = 30;
+        if ((size != 2 && size != 3 && size != 5) || !level)
+        {
+            handler->SendSysMessage("Usage: .playerbots arena <2|3|5> <level> [minutes]");
+            handler->SetSentErrorMessage(true);
+            return false;
+        }
+        std::string const error = BotBattlegrounds::Force(uint32(BattlegroundTypeId::BATTLEGROUND_AA), level, minutes, uint8(size));
+        if (!error.empty())
+        {
+            handler->PSendSysMessage("Arena: %s.", error.c_str());
+            handler->SetSentErrorMessage(true);
+            return false;
+        }
+        handler->PSendSysMessage("Random bots of level %u's bracket fight %uv%u arena matches for %u minute(s).", level, size, size, minutes);
         return true;
     }
 

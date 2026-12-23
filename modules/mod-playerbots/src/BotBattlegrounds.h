@@ -27,8 +27,8 @@ namespace BotBattlegrounds
     void Update(uint32 diff);
     // GM test (.playerbots bg): random bots of the bracket for `level` fill both sides
     // of a battleground for `minutes`, as if a real player were queued. Returns an
-    // error, or an empty string.
-    std::string Force(uint32 bgTypeId, uint32 level, uint32 minutes);
+    // error, or an empty string. With an arena type (2, 3, 5): two teams of bots, over and over.
+    std::string Force(uint32 bgTypeId, uint32 level, uint32 minutes, uint8 arenaType = 0);
     // One line per battleground bots play in (.playerbots bg status): players, score and
     // the state of the objectives.
     std::vector<std::string> Status(bool details = false);
