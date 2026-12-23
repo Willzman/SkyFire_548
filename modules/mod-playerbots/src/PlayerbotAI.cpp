@@ -2994,16 +2994,15 @@ bool PlayerbotAI::HandleCombat()
     if (_debugCombat && IsHunterRanged())
         HunterDebugLog("CombatGate SKIP DoRotation (move to cast range)");
 
-    // Too far, or in range but LoS blocked: keep closing until LoS opens.
-    // Parking at cast-range on the wrong side of a corner never clears LoS —
-    // step toward the focus instead of reissuing the same stand-off point.
+    // Too far, or in range but LoS blocked: a point this side of the target may be behind the
+    // same corner, so without LoS the way leads to the target itself until it is in sight.
     {
-        float destX, destY, destZ;
-        float const standDist = hasLos ? (castDist * 0.85f)
-                                       : std::max(5.0f, dist * 0.55f);
-        float const absAngle = target->GetAngle(_bot);
-        target->GetNearPoint(_bot, destX, destY, destZ, _bot->GetObjectSize(), standDist, absAngle);
-        _bot->UpdateAllowedPositionZ(destX, destY, destZ);
+        float destX = target->GetPositionX(), destY = target->GetPositionY(), destZ = target->GetPositionZ();
+        if (hasLos)
+        {
+            target->GetNearPoint(_bot, destX, destY, destZ, _bot->GetObjectSize(), castDist * 0.85f, target->GetAngle(_bot));
+            _bot->UpdateAllowedPositionZ(destX, destY, destZ);
+        }
 
         MovementGeneratorType moveType = _bot->GetMotionMaster()->GetCurrentMovementGeneratorType();
         bool reissue = _chaseGuid != target->GetGUID()
@@ -5123,12 +5122,14 @@ void PlayerbotAI::HoldRangedCombatPosition(Unit* focus, float maxRange)
         return;
     }
 
-    float destX, destY, destZ;
-    // Without LoS, keep closing on the focus instead of parking at max range.
-    float const standDist = hasLos ? (maxRange * 0.85f) : std::max(5.0f, dist * 0.55f);
-    float const absAngle = focus->GetAngle(_bot);
-    focus->GetNearPoint(_bot, destX, destY, destZ, _bot->GetObjectSize(), standDist, absAngle);
-    _bot->UpdateAllowedPositionZ(destX, destY, destZ);
+    // Without LoS, walk to the focus itself until it is in sight: a point this side of it may be
+    // behind the same pillar, or where the bot stands already.
+    float destX = focus->GetPositionX(), destY = focus->GetPositionY(), destZ = focus->GetPositionZ();
+    if (hasLos)
+    {
+        focus->GetNearPoint(_bot, destX, destY, destZ, _bot->GetObjectSize(), maxRange * 0.85f, focus->GetAngle(_bot));
+        _bot->UpdateAllowedPositionZ(destX, destY, destZ);
+    }
 
     MovementGeneratorType moveType = _bot->GetMotionMaster()->GetCurrentMovementGeneratorType();
     bool const reissue = _chaseGuid != focus->GetGUID()
