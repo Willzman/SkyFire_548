@@ -34,7 +34,9 @@ against the 5.4.8 core.
   offensive part off.
 * **Battlegrounds**: fill the one you queue for, at your level range, and play its
   objectives: flags, bases, and in Alterac Valley graveyards, towers, captains and
-  generals, in Strand of the Ancients the siege with demolishers and cannons. Bots for
+  generals, in Strand of the Ancients and the Isle of Conquest the siege with vehicles and
+  cannons, in the Temple of Kotmogu the orbs, in the Silvershard Mines the carts and their
+  track switches, in Deepwind Gorge the mines and the gold carts. Bots for
   this are made and logged in as needed
   (`Playerbots.RandomBotJoinBG`, `Playerbots.RandomBotJoinBG.ExtraBots`), also with
   the random bots switched off.
@@ -44,8 +46,7 @@ against the 5.4.8 core.
   They use the power-ups, hide a flag carrier who cannot score yet, and each team
   rolls a style for the match: balanced, offensive or defensive.
 
-Not done yet: the Isle of Conquest and the newer battlegrounds' objectives (bots go for
-the nearest player there), raid finder, boss mechanics, and quests that need an item used or an area
+Not done yet: raid finder, boss mechanics, and quests that need an item used or an area
 explored. See [PORT_BACKLOG.md](PORT_BACKLOG.md).
 
 ## Install
