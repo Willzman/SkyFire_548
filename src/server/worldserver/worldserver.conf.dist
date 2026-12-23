@@ -2390,6 +2390,15 @@ Stats.Limits.Block = 95.0
 Stats.Limits.Crit  = 95.0
 
 #
+#    PvP.BattleFatigue
+#        Description: How much less healing and absorption players receive in battlegrounds
+#                     and arenas, in percent (Battle Fatigue).
+#        Default:     50
+#                     0  - (Disabled)
+
+PvP.BattleFatigue = 50
+
+#
 ###################################################################################################
 
 ###################################################################################################

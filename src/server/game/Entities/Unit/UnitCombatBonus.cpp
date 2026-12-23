@@ -517,6 +517,16 @@ uint32 Unit::SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, ui
     return uint32(std::max(heal, 0.0f));
 }
 
+// Battle Fatigue (134735): the 5.4.8 client has no effect data for it, the server applies it
+// (LoA does the same). In percent; 0 outside battlegrounds and arenas.
+static float GetBattleFatigue(Unit const* target)
+{
+    Map const* map = target->FindMap();
+    if (!map || !map->IsBattlegroundOrArena() || !target->GetCharmerOrOwnerPlayerOrPlayerItself())
+        return 0.0f;
+    return sWorld->GetFloatConfig(WorldFloatConfigs::CONFIG_PVP_BATTLE_FATIGUE);
+}
+
 uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack, int8 effIndex) const
 {
     float TakenTotalMod = 1.0f;
@@ -529,6 +539,8 @@ uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, u
     float maxval = float(GetMaxPositiveAuraModifier(SPELL_AURA_MOD_HEALING_PCT));
     if (maxval)
         AddPct(TakenTotalMod, maxval);
+
+    AddPct(TakenTotalMod, -GetBattleFatigue(this));
 
     // Tenacity increase healing % taken
     if (AuraEffect const* Tenacity = GetAuraEffect(58549, 0))
@@ -876,8 +888,8 @@ float Unit::GetAPMultiplier(WeaponAttackType attType, bool normalized)
 // addSpellPower: add the caster's spell power (and attack power) using spell_bonus_data.direct_bonus,
 //   falling back to the DBC coefficient like heals do (SkyFire convention: -1 = DBC, 0 = no bonus).
 //   Off for absorbs whose aura script computes the amount, because those scripts add their own.
-// applyAbsorbPct: PvP power (healing) and the target's absorb % auras (421: Battle Fatigue in PvP,
-//   Spirit of Chi-Ji).
+// applyAbsorbPct: PvP power (healing) and the target's absorb % auras (421: Spirit of Chi-Ji) and
+//   Battle Fatigue.
 // Absorbs made from another heal or hit (Divine Aegis, Illuminated Healing, Angelic Bulwark, Blood Shield,
 // Spirit Shell, Touch of Karma) already include those bonuses and are left unchanged, as in LoA.
 int32 Unit::SpellAbsorbBonusDone(Unit* victim, SpellInfo const* spellProto, uint8 effIndex, int32 absorbAmount, bool addSpellPower, bool applyAbsorbPct) const
@@ -944,7 +956,10 @@ int32 Unit::SpellAbsorbBonusDone(Unit* victim, SpellInfo const* spellProto, uint
                 AddPct(absorb, modOwner->GetFloatValue(PLAYER_FIELD_PVP_POWER_HEALING));
 
         if (victim)
+        {
             absorb *= victim->GetTotalAuraMultiplier(SPELL_AURA_MOD_ABSORPTION_PCT);
+            AddPct(absorb, -GetBattleFatigue(victim));
+        }
     }
 
     return int32(std::max(absorb, 0.0f));
