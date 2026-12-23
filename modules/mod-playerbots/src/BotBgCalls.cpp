@@ -590,6 +590,11 @@ std::string BotBgCalls::Describe(Battleground* bg)
             text += std::string(" ") + orbNames[orb] + (keeper ? keeper->GetBGTeam() == HORDE ? " H" : " A" : " -");
         }
     }
+    if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_SM)
+        for (uint32 lever : { SM_TRACK_SWITCH_EAST, SM_TRACK_SWITCH_NORTH })
+            if (Creature* trackSwitch = bg->GetBgMap()->GetCreature(bg->BgCreatures[lever]))
+                text += std::string(lever == SM_TRACK_SWITCH_EAST ? ", track switches east " : " north ")
+                    + (trackSwitch->HasAura(BG_SM_TRACK_SWITCH_OPENED) ? "open" : "closed");
     BaseMap const* map = BaseMapFor(bg->GetMapId());
     if (!map)
         return text;
