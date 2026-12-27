@@ -491,7 +491,9 @@ void PlayerbotAI::MarkQuestAbandoned(uint32 questId, bool forGood)
 }
 
 // A quest ready to hand in whose ender is spawned where the bot can go: not
-// missing from the world DB, not only inside a dungeon.
+// missing from the world DB, not only inside a dungeon, not on a map bots do not go
+// to (Preparations for War ends on the gunships, maps 712 and 713: Cahi and Rahon
+// held it for days, and a quest that can be handed in keeps a bot in its zone).
 bool PlayerbotAI::CanReachQuestEnder(Quest const* quest) const
 {
     uint32 entry = 0;
@@ -501,7 +503,9 @@ bool PlayerbotAI::CanReachQuestEnder(Quest const* quest) const
     if (!FindQuestGiverSpawn(quest, true, entry, isObject, spawn, anyRelation))
         return false;
     MapEntry const* map = sMapStore.LookupEntry(spawn.mapId);
-    return map && !map->Instanceable();
+    if (!map || map->Instanceable())
+        return false;
+    return spawn.mapId == _bot->GetMapId() || BotTeleportMaps::CanBotTeleportTo(_bot, spawn.mapId);
 }
 
 void PlayerbotAI::DropQuestsAtStuckSite()
@@ -1234,6 +1238,18 @@ bool PlayerbotAI::TravelToQuestEnder()
                 AbandonQuest(questId);
                 return false;
             }
+            continue;
+        }
+
+        // TravelToSpawn refuses these, so no trip would ever count toward giving up.
+        if (!_bot->GetGroup() && !IsQuestTesting() && !CanReachQuestEnder(quest))
+        {
+            if (!IsQuestAbandoned(questId))
+                sBotFindings->Record(BotFindingType::QuestEnderNoSpawn, questId, entry, _bot,
+                    "its ender is on map " + std::to_string(spawn.mapId) + ", where bots do not go");
+            MarkQuestAbandoned(questId, true);
+            if (sPlayerbotMgr->ShouldAbandonStalledQuests())
+                AbandonQuest(questId);
             continue;
         }
 

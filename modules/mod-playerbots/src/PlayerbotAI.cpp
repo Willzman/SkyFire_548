@@ -132,6 +132,13 @@ namespace
     constexpr uint32 BOT_STALEMATE_GIVE_UP_MS = 45 * IN_MILLISECONDS;
     // In reach of an attacker, but no attacker has lost health for this long.
     constexpr uint32 BOT_CONTACT_STALEMATE_GIVE_UP_MS = 60 * IN_MILLISECONDS;
+    // This many fights dropped that way this close together, each within this long of
+    // the one before: the mob is on the bot again at once, so the bot leaves.
+    constexpr uint32 BOT_STALEMATE_LEAVE = 3;
+    constexpr float BOT_STALEMATE_SITE = 40.0f;
+    constexpr uint32 BOT_STALEMATE_REPEAT_MS = 5 * MINUTE * IN_MILLISECONDS;
+    // A chase that ended this long ago without melee range walks onto the target.
+    constexpr uint32 BOT_CHASE_SHORT_MS = 3 * IN_MILLISECONDS;
 
     // A solo bot fights nothing more than this many levels above its own.
     constexpr uint8 BOT_SOLO_MAX_LEVEL_ABOVE = 2;
@@ -209,8 +216,14 @@ namespace
             if (std::fabs(_bot->GetPositionZ() - u->GetPositionZ()) > INTERACTION_DISTANCE)
                 return false;
             if (Creature const* creature = u->ToCreature())
+            {
                 if (!creature->GetCreatureTemplate()->lootid && _bot->GetReactionTo(u) >= REP_NEUTRAL)
                     return false;
+                // Training dummies never die (Rahon hit an Argent Tournament target for days).
+                if ((creature->GetCreatureTemplate()->flags_extra & CREATURE_FLAG_EXTRA_NO_SKILLGAIN)
+                    || creature->GetScriptName().find("training_dummy") != std::string::npos)
+                    return false;
+            }
             if (!_bot->IsWithinLOSInMap(u, VMAP::ModelIgnoreFlags::M2))
                 return false;
 
@@ -2210,25 +2223,7 @@ void PlayerbotAI::UpdateAI(uint32 diff)
                     note.resize(255);
                 sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
                     _bot->GetPositionZ(), note);
-                // Drop the combat and leave at once: queued, the teleport would
-                // find the bot back in combat (the mob re-aggroes within a second)
-                // and ProcessPendingTeleport refuses bots in combat.
-                _bot->CombatStop();
-                _bot->getHostileRefManager().deleteReferences();
-                // Bound where it is stuck: the hearth would put it straight back.
-                uint32 rescueMap = 0;
-                float rescueX = 0.0f, rescueY = 0.0f, rescueZ = 0.0f;
-                if (BotTeleportMaps::PickRescueSpot(_bot, rescueMap, rescueX, rescueY, rescueZ)
-                    && BotTeleportMaps::TeleportToSpawn(_bot, rescueMap, rescueX, rescueY, rescueZ))
-                {
-                    _lastStep = "unstuck";
-                    return;
-                }
-                if (!BotTeleportMaps::TeleportToHomebind(_bot))
-                    sBotFindings->RecordAt(BotFindingType::BadPosition, _bot, _bot->m_homebindX, _bot->m_homebindY,
-                        _bot->m_homebindZ, "hearth point the bot could not be teleported to",
-                        int32(_bot->m_homebindMapId));
-                _lastStep = "unstuck";
+                LeaveStuckSpot();
                 return;
             }
             sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
@@ -2813,9 +2808,27 @@ bool PlayerbotAI::HandleCombat()
         // rotation opens with Ambush / Cheap Shot / Ravage / Pounce.
         bool const stealthed = TryStealthApproach(target);
 
+        // The chase counts as arrived by distance less both sizes, melee range by the
+        // full distance: on a slope both can stand just out of reach, and neither swings
+        // (Lomosefe, 4 yd above a wasp). Walk onto the target then.
+        bool const chaseShort = !inMelee && !_clientControlled && _bot->IsStopped()
+            && _chaseGuid == target->GetGUID() && _bot->GetDistance(target) <= NOMINAL_MELEE_RANGE;
+        if (!chaseShort)
+            _chaseShortMs = 0;
+        else if ((_chaseShortMs += BOT_AI_UPDATE_INTERVAL) >= BOT_CHASE_SHORT_MS && !IsBusyCasting(_bot))
+        {
+            _chaseShortMs = 0;
+            BotMovement::MoveTo(_bot, target->GetPositionX(), target->GetPositionY(), target->GetPositionZ());
+            _bot->Attack(target, true);
+            return true;
+        }
+
         // Always open with chase when out of melee — taunt spam must not replace
         // closing the gap (casts stop movement; MoveChase is blocked while casting).
-        if (!inMelee && BotMayMove())
+        // The walk onto the target above is left to finish.
+        bool const walkingOn = !_bot->IsStopped() && _bot->GetDistance(target) <= NOMINAL_MELEE_RANGE
+            && _bot->GetMotionMaster()->GetCurrentMovementGeneratorType() == POINT_MOTION_TYPE;
+        if (!inMelee && BotMayMove() && !walkingOn)
         {
             MovementGeneratorType moveType = _bot->GetMotionMaster()->GetCurrentMovementGeneratorType();
             bool const casting = IsBusyCasting(_bot);
@@ -3449,12 +3462,20 @@ bool PlayerbotAI::NoteCombatStalemate()
 {
     Unit::AttackerSet const& attackers = _bot->getAttackers();
     Map const* map = _bot->GetMap();
-    if (_clientControlled || _bot->GetGroup() || !_bot->IsInCombat() || attackers.empty()
+    // Nothing attacks the bot, but it attacks something: a training dummy that takes no
+    // damage. Not one it practises a spell on for a quest.
+    Unit* const victim = attackers.empty() ? _bot->GetVictim() : nullptr;
+    bool const onlyVictim = victim && victim->GetGUID() != _practiceGuid;
+    if (_clientControlled || _bot->GetGroup() || !_bot->IsInCombat() || (attackers.empty() && !onlyVictim)
         || !map || map->Instanceable())
     {
         _stalemateMs = 0;
         return false;
     }
+
+    std::vector<Unit*> foes(attackers.begin(), attackers.end());
+    if (onlyVictim)
+        foes.push_back(victim);
 
     // An attacker the bot can hit from where it stands makes it a real fight,
     // as long as the attackers lose health. Two bots stood in contact for 8+
@@ -3463,7 +3484,7 @@ bool PlayerbotAI::NoteCombatStalemate()
     float nearest = std::numeric_limits<float>::max();
     bool contact = false;
     uint64 foeHealth = 0;
-    for (Unit* attacker : attackers)
+    for (Unit* attacker : foes)
     {
         if (!attacker || !_bot->IsValidAttackTarget(attacker) || IsUnreachableTarget(attacker))
             continue;
@@ -3503,27 +3524,64 @@ bool PlayerbotAI::NoteCombatStalemate()
     if ((_stalemateMs += BOT_AI_UPDATE_INTERVAL) < limit)
         return false;
 
-    Unit* first = *attackers.begin();
+    Unit* first = foes.front();
     char note[220];
     snprintf(note, sizeof(note), "in combat for %u s %s (%u attacker(s), e.g. %s (entry %u) %.0f yd away%s); fight dropped",
         limit / IN_MILLISECONDS, contact ? "in reach but no attacker lost health" : "with nothing it could reach or hit",
-        uint32(attackers.size()), first->GetName().c_str(),
+        uint32(foes.size()), first->GetName().c_str(),
         first->ToCreature() ? first->ToCreature()->GetEntry() : 0u, _bot->GetDistance(first),
         _bot->IsValidAttackTarget(first) ? "" : ", not attackable");
     sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
         _bot->GetPositionZ(), note);
     SF_LOG_INFO("modules", "[mod-playerbots] '%s' %s", _bot->GetName().c_str(), note);
 
-    // Copy first: dropping the fight empties the attacker set.
-    std::vector<Unit*> const held(attackers.begin(), attackers.end());
-    for (Unit* attacker : held)
+    for (Unit* attacker : foes)
         if (attacker)
             PassOverTarget(attacker);
     _bot->getHostileRefManager().deleteReferences();
     _bot->CombatStopWithPets(true);
     _stalemateMs = 0;
     _stalemateContact = false;
+
+    // Lomosefe dropped the same Sapphire Hive Wasp 1,421 times in a day and a half.
+    uint32 const now = getMSTime();
+    if (!_stalemateDrops || _stalemateMapId != _bot->GetMapId()
+        || getMSTimeDiff(_stalemateDropMs, now) > BOT_STALEMATE_REPEAT_MS
+        || _bot->GetExactDist2dSq(_stalemateX, _stalemateY) > BOT_STALEMATE_SITE * BOT_STALEMATE_SITE)
+    {
+        _stalemateDrops = 0;
+        _stalemateMapId = _bot->GetMapId();
+        _stalemateX = _bot->GetPositionX();
+        _stalemateY = _bot->GetPositionY();
+    }
+    _stalemateDropMs = now;
+    if (++_stalemateDrops < BOT_STALEMATE_LEAVE || _stay || IsQuestTesting() || IsHeldInPlace())
+        return true;
+    _stalemateDrops = 0;
+    SF_LOG_INFO("modules", "[mod-playerbots] '%s' keeps getting into a fight it cannot finish here: leaving.",
+        _bot->GetName().c_str());
+    DropQuestsAtStuckSite();
+    LeaveStuckSpot();
     return true;
+}
+
+// Out of combat and to another place at once: queued, the teleport would find the bot
+// back in combat (the mob re-aggroes within a second) and be refused.
+void PlayerbotAI::LeaveStuckSpot()
+{
+    ClearTravelDestination();
+    _bot->CombatStop();
+    _bot->getHostileRefManager().deleteReferences();
+    _lastStep = "unstuck";
+    // Bound where it is stuck: the hearth would put it straight back.
+    uint32 rescueMap = 0;
+    float rescueX = 0.0f, rescueY = 0.0f, rescueZ = 0.0f;
+    if (BotTeleportMaps::PickRescueSpot(_bot, rescueMap, rescueX, rescueY, rescueZ)
+        && BotTeleportMaps::TeleportToSpawn(_bot, rescueMap, rescueX, rescueY, rescueZ))
+        return;
+    if (!BotTeleportMaps::TeleportToHomebind(_bot))
+        sBotFindings->RecordAt(BotFindingType::BadPosition, _bot, _bot->m_homebindX, _bot->m_homebindY,
+            _bot->m_homebindZ, "hearth point the bot could not be teleported to", int32(_bot->m_homebindMapId));
 }
 
 Unit* PlayerbotAI::SelectQuestObjectiveTarget()
@@ -8458,7 +8516,23 @@ bool PlayerbotAI::TravelToNextZone()
 
     uint32 mapId = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;
-    if (!BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z))
+    auto const canDo = [this](Quest const* quest, uint32 zoneMap)
+    {
+        uint32 const questId = quest->GetQuestId();
+        if (_bot->GetQuestStatus(questId) != QUEST_STATUS_NONE || !IsQuestWorthTaking(quest) || IsQuestAbandoned(questId)
+            || !_bot->CanTakeQuest(quest, false) || !CanReachQuestEnder(quest))
+            return false;
+        for (uint32 starter : sBotSpawnIndex->GetCreatureStarters(questId))
+        {
+            BotSpawn spawn;
+            if (!IsQuestGiverHostile(starter, false)
+                && sBotSpawnIndex->FindNearest(starter, false, zoneMap, 0.0f, 0.0f, 0.0f, true, spawn, _bot))
+                return true;
+        }
+        return false;
+    };
+    if (!BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z, canDo)
+        && !BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z))
     {
         // Below the level zone moves start at (or with no zone of its level): back
         // to the hearth, when that is somewhere else. Dipope, level 3, wandered

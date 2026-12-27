@@ -222,6 +222,7 @@ void PlayerbotMgr::LoadConfig()
         _questTeleportDistance = 0.0f;
 
     sBotFindings->SetEnabled(sConfigMgr->GetBoolDefault("Playerbots.Tester.Enable", true));
+    sBotFindings->SetMaxAgeDays(uint32(std::min(3650, std::max(0, sConfigMgr->GetIntDefault("Playerbots.Tester.FindingDays", 14)))));
     _testerQuestStallMs = uint32(std::max(0, sConfigMgr->GetIntDefault("Playerbots.Tester.QuestStallMinutes", 20)))
         * MINUTE * IN_MILLISECONDS;
     _testerAbandonStalled = sConfigMgr->GetBoolDefault("Playerbots.Tester.AbandonStalledQuests", true);
