@@ -1460,7 +1460,16 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
                 for (uint32 questId : drop)
                     AbandonQuest(questId);
             }
-            BotTeleportMaps::TeleportToHomebind(_bot);
+            // Bound where it keeps dying (Majuge, in the battle at the Dark Portal): the
+            // hearth would put it straight back, so it goes to a zone of its level.
+            uint32 rescueMap = 0;
+            float rescueX = 0.0f, rescueY = 0.0f, rescueZ = 0.0f;
+            if (BotTeleportMaps::PickRescueSpot(_bot, rescueMap, rescueX, rescueY, rescueZ)
+                && BotTeleportMaps::TeleportToSpawn(_bot, rescueMap, rescueX, rescueY, rescueZ))
+                SF_LOG_INFO("modules", "[mod-playerbots] '%s' keeps dying at its hearth point: sent to map %u (%.1f, %.1f, %.1f).",
+                    _bot->GetName().c_str(), rescueMap, rescueX, rescueY, rescueZ);
+            else
+                BotTeleportMaps::TeleportToHomebind(_bot);
             _deathStreak = 0;
         }
         _followGuid = 0;
