@@ -491,7 +491,9 @@ void PlayerbotAI::MarkQuestAbandoned(uint32 questId, bool forGood)
 }
 
 // A quest ready to hand in whose ender is spawned where the bot can go: not
-// missing from the world DB, not only inside a dungeon.
+// missing from the world DB, not only inside a dungeon, not on a map bots do not go
+// to (Preparations for War ends on the gunships, maps 712 and 713: Cahi and Rahon
+// held it for days, and a quest that can be handed in keeps a bot in its zone).
 bool PlayerbotAI::CanReachQuestEnder(Quest const* quest) const
 {
     uint32 entry = 0;
@@ -501,7 +503,9 @@ bool PlayerbotAI::CanReachQuestEnder(Quest const* quest) const
     if (!FindQuestGiverSpawn(quest, true, entry, isObject, spawn, anyRelation))
         return false;
     MapEntry const* map = sMapStore.LookupEntry(spawn.mapId);
-    return map && !map->Instanceable();
+    if (!map || map->Instanceable())
+        return false;
+    return spawn.mapId == _bot->GetMapId() || BotTeleportMaps::CanBotTeleportTo(_bot, spawn.mapId);
 }
 
 void PlayerbotAI::DropQuestsAtStuckSite()
@@ -1237,6 +1241,18 @@ bool PlayerbotAI::TravelToQuestEnder()
             continue;
         }
 
+        // TravelToSpawn refuses these, so no trip would ever count toward giving up.
+        if (!_bot->GetGroup() && !IsQuestTesting() && !CanReachQuestEnder(quest))
+        {
+            if (!IsQuestAbandoned(questId))
+                sBotFindings->Record(BotFindingType::QuestEnderNoSpawn, questId, entry, _bot,
+                    "its ender is on map " + std::to_string(spawn.mapId) + ", where bots do not go");
+            MarkQuestAbandoned(questId, true);
+            if (sPlayerbotMgr->ShouldAbandonStalledQuests())
+                AbandonQuest(questId);
+            continue;
+        }
+
         // At the spot, HandleQuestNpcs hands in to the NPC and HandleQuestGameObjects
         // to the object. (Objects were skipped before: Banohul held Reinforcements
         // from Fenris, handed in at the Horde Communication Panel, for good.)
@@ -1444,7 +1460,16 @@ void PlayerbotAI::HandleSoloDeath(uint32 diff)
                 for (uint32 questId : drop)
                     AbandonQuest(questId);
             }
-            BotTeleportMaps::TeleportToHomebind(_bot);
+            // Bound where it keeps dying (Majuge, in the battle at the Dark Portal): the
+            // hearth would put it straight back, so it goes to a zone of its level.
+            uint32 rescueMap = 0;
+            float rescueX = 0.0f, rescueY = 0.0f, rescueZ = 0.0f;
+            if (BotTeleportMaps::PickRescueSpot(_bot, rescueMap, rescueX, rescueY, rescueZ)
+                && BotTeleportMaps::TeleportToSpawn(_bot, rescueMap, rescueX, rescueY, rescueZ))
+                SF_LOG_INFO("modules", "[mod-playerbots] '%s' keeps dying at its hearth point: sent to map %u (%.1f, %.1f, %.1f).",
+                    _bot->GetName().c_str(), rescueMap, rescueX, rescueY, rescueZ);
+            else
+                BotTeleportMaps::TeleportToHomebind(_bot);
             _deathStreak = 0;
         }
         _followGuid = 0;

@@ -616,6 +616,16 @@ private:
     uint64 _stalemateFoeHealth = 0;
     bool _stalemateContact = false;
     bool NoteCombatStalemate();
+    // Fights dropped in a row at one place; the bot leaves after a few.
+    uint32 _stalemateDrops = 0;
+    uint32 _stalemateDropMs = 0;
+    uint32 _stalemateMapId = 0;
+    float _stalemateX = 0.0f;
+    float _stalemateY = 0.0f;
+    // Drops the combat and goes to the hearth, or to a zone of its level when bound here.
+    void LeaveStuckSpot();
+    // Time next to a melee target the chase has reached but swings do not.
+    uint32 _chaseShortMs = 0;
     // Stop attacking a target and skip it for BOT_UNREACHABLE_MS.
     void PassOverTarget(Unit* target);
     uint8 _travelFailCount = 0;

@@ -18,6 +18,7 @@
 #ifndef _SF_BOT_FINDINGS_H
 #define _SF_BOT_FINDINGS_H
 
+#include "Common.h"
 #include "Define.h"
 #include <map>
 #include <mutex>
@@ -79,6 +80,8 @@ public:
     void Load();
     void SetEnabled(bool enabled) { _enabled = enabled; }
     bool IsEnabled() const { return _enabled; }
+    // Findings not met again for this many days are deleted. 0 = never.
+    void SetMaxAgeDays(uint32 days) { _maxAgeSecs = days * DAY; }
 
     // Thread-safe. The reporter's position and name are stored with a new
     // finding; a repeat only counts.
@@ -116,12 +119,20 @@ private:
     void RecordInternal(BotFindingType type, uint32 subject, uint32 detail, Player const* reporter,
         uint32 mapId, float x, float y, float z, std::string const& note);
 
+    // All three with _lock held. Drop also queues the row for deletion in Flush.
+    void Drop(std::map<Key, BotFinding>::iterator it);
+    void EvictOne();
+    uint32 ExpireOld(uint32 now);
+
     bool _enabled = true;
+    uint32 _maxAgeSecs = 14 * DAY;
     uint32 _flushTimer = 0;
+    uint32 _expireTimer = 0;
     uint32 _nextId = 1;
     mutable std::mutex _lock;
     std::map<Key, BotFinding> _findings;
     std::vector<Key> _dirty;
+    std::vector<uint32> _removed;
 };
 
 #define sBotFindings BotFindings::instance()

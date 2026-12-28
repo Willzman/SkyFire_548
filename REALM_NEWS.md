@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-26
+
+- Bots get stuck less: they move on to zones that have quests for them, no longer hit training dummies for hours, and get away from fights they cannot finish.
+
 ## 2026-12-22
 
 - Arena matches that go on for more than five minutes get Dampening: healing and shields weaken bit by bit until one team wins.

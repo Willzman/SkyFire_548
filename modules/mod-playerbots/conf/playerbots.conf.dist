@@ -757,6 +757,16 @@ Playerbots.Tester.QuestStallMinutes = 20
 Playerbots.Tester.AbandonStalledQuests = 1
 
 #
+#    Playerbots.Tester.FindingDays
+#        Description: Findings no bot has met again for this many days are
+#                     deleted. At most 5000 are kept: past that, a new one takes
+#                     the place of the one not met for the longest time.
+#                     0 = never delete by age.
+#        Default:     14
+
+Playerbots.Tester.FindingDays = 14
+
+#
 #    Playerbots.Tester.ObjectiveTimeout
 #        Description: Directed tests: seconds without objective progress before
 #                     the quest fails. Minimum 30.

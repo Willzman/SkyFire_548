@@ -16,7 +16,10 @@
 
 #include "Define.h"
 
+#include <functional>
+
 class Player;
+class Quest;
 
 namespace BotTeleportMaps
 {
@@ -24,7 +27,7 @@ namespace BotTeleportMaps
     //   always : Eastern Kingdoms, Kalimdor, Outland (incl. Draenei/BE starts),
     //            worgen/goblin/pandaren starts (race-gated in CanBotTeleportTo)
     //   68+    : Northrend
-    //   82+    : Deepholm
+    //   82+    : Deepholm, The Maelstrom
     //   85+    : Pandaria
     bool IsMapAllowedForLevel(uint32 mapId, uint32 level);
 
@@ -47,7 +50,10 @@ namespace BotTeleportMaps
 
     // A spot in another zone of the bot's level and faction, as TeleportForLevel
     // picks them, without teleporting. False below the scatter level or with no zone.
-    bool PickLevelSpot(Player* bot, uint32& mapId, float& x, float& y, float& z);
+    // canDo (quest, map of the zone): only the zones with the most quests it accepts
+    // (three are as good as thirty), and false when no zone has any.
+    bool PickLevelSpot(Player* bot, uint32& mapId, float& x, float& y, float& z,
+        std::function<bool(Quest const*, uint32)> const& canDo = nullptr);
 
     // For a stuck bot whose hearth point is close to where it is stuck (bound in
     // the city it cannot leave): a spot to send it to instead, a zone of its level

@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <map>
 #include <random>
 #include <unordered_map>
 #include <unordered_set>
@@ -40,6 +41,8 @@ namespace
     constexpr uint32 MAP_KEZAN = 648;
     constexpr uint32 MAP_LOST_ISLES = 649;
     constexpr uint32 MAP_DEEPHOLM = 646;
+    // Thrall's quest there (The Maelstrom) leads into Deepholm.
+    constexpr uint32 MAP_MAELSTROM = 730;
     constexpr uint32 MAP_WANDERING_ISLE = 860;
     constexpr uint32 MAP_PANDARIA = 870;
 
@@ -165,6 +168,10 @@ namespace
     // ones) and do not count; a zone where they are more than 30% (a capital, whose
     // quests span every level) is not a levelling zone.
     constexpr uint8 kZoneMedianWindow = 8;
+    // PickLevelSpot with a quest check: how far above the bot a zone may start, and the
+    // number of quests that makes one as good as any other.
+    constexpr uint8 kZoneReachAbove = 3;
+    constexpr uint32 kZoneDoableQuests = 3;
     std::unordered_map<uint32, std::pair<uint8, uint8>> g_questBrackets;
     bool g_questBracketsReady = false;
 
@@ -550,7 +557,7 @@ namespace BotTeleportMaps
 
         if (mapId == MAP_NORTHREND)
             return level >= 68;
-        if (mapId == MAP_DEEPHOLM)
+        if (mapId == MAP_DEEPHOLM || mapId == MAP_MAELSTROM)
             return level >= 82;
         if (mapId == MAP_PANDARIA)
             return level >= 85;
@@ -653,7 +660,8 @@ namespace BotTeleportMaps
         return true;
     }
 
-    bool PickLevelSpot(Player* bot, uint32& mapId, float& x, float& y, float& z)
+    bool PickLevelSpot(Player* bot, uint32& mapId, float& x, float& y, float& z,
+        std::function<bool(Quest const*, uint32)> const& canDo)
     {
         if (!bot || bot->getLevel() < kScatterMinLevel)
             return false;
@@ -662,10 +670,13 @@ namespace BotTeleportMaps
 
         uint8 const level = bot->getLevel();
         uint32 const team = bot->GetTeam();
+        // Zones a few levels above the bot count too when they have quests for it:
+        // most of Hellfire Peninsula's are level 60-61, but a player starts there at 58.
+        uint8 const reach = canDo ? kZoneReachAbove : 0;
         std::vector<SafeAnchor const*> picks;
         for (SafeAnchor const& a : g_anchors)
         {
-            if (level < a.minLevel || level > a.maxLevel)
+            if (level + reach < a.minLevel || level > a.maxLevel)
                 continue;
             if ((team == ALLIANCE && !a.forAlliance) || (team == HORDE && !a.forHorde))
                 continue;
@@ -678,6 +689,37 @@ namespace BotTeleportMaps
             if (a.zoneId == bot->GetZoneId())
                 continue;
             picks.push_back(&a);
+        }
+
+        // Only zones with enough quests the bot can take now. Without this, bots of
+        // level 57-59 went back and forth between zones they had finished (Majuge:
+        // Silithus and the Swamp of Sorrows, 28 hours at level 58).
+        if (canDo && !picks.empty())
+        {
+            std::map<std::pair<uint32, uint32>, uint32> doable;   // zone, map -> quests
+            for (SafeAnchor const* a : picks)
+                doable[std::make_pair(a->zoneId, a->mapId)] = 0;
+            for (auto const& entry : sObjectMgr->GetQuestTemplates())
+            {
+                Quest const* quest = entry.second;
+                if (!quest || !CountsForZoneLevel(quest))
+                    continue;
+                uint32 const zone = uint32(quest->GetZoneOrSort());
+                for (auto itr = doable.lower_bound(std::make_pair(zone, 0u));
+                    itr != doable.end() && itr->first.first == zone; ++itr)
+                    if (itr->second < kZoneDoableQuests && canDo(quest, itr->first.second))
+                        ++itr->second;
+            }
+            uint32 best = 0;
+            for (auto const& zone : doable)
+                best = std::max(best, zone.second);
+            // None anywhere: the caller has nowhere better to send the bot.
+            if (!best)
+                return false;
+            picks.erase(std::remove_if(picks.begin(), picks.end(), [&](SafeAnchor const* a)
+            {
+                return doable[std::make_pair(a->zoneId, a->mapId)] < best;
+            }), picks.end());
         }
         if (picks.empty())
             return false;
