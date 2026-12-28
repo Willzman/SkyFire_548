@@ -9,6 +9,7 @@ merged: what players will notice, not how it was done.
 ## 2026-12-28
 
 - Bots that have done every quest they can find go hunting creatures of their level instead of hopping from zone to zone.
+- The land mines in the Storm Peaks, and a few other invisible effects in Northrend, Outland and Pandaria, no longer attack you.
 
 ## 2026-12-26
 
