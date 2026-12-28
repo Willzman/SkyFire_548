@@ -55,6 +55,13 @@ namespace BotTeleportMaps
     bool PickLevelSpot(Player* bot, uint32& mapId, float& x, float& y, float& z,
         std::function<bool(Quest const*, uint32)> const& canDo = nullptr);
 
+    // A place with a good number of mobs around the bot's level that it can fight, and no
+    // elites or hostile mobs far above it next to them (AC RandomTeleportGrindForLevel).
+    // avoid (map, x, y): places to leave out. World thread only: it reads terrain of
+    // other maps.
+    bool PickGrindSpot(Player* bot, uint32& mapId, float& x, float& y, float& z,
+        std::function<bool(uint32, float, float)> const& avoid);
+
     // For a stuck bot whose hearth point is close to where it is stuck (bound in
     // the city it cannot leave): a spot to send it to instead, a zone of its level
     // or, below the scatter level, its race's starting point. False when the

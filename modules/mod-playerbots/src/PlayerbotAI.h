@@ -1003,6 +1003,14 @@ private:
     TravelDest _wanderAnchor;
     // getMSTime() before which the bot does not look for a new zone again.
     uint32 _nextZoneMs = 0;
+    // Zones the bot left with nothing to do: zone -> getMSTime() until which
+    // TravelToNextZone does not pick them for their quests.
+    std::unordered_map<uint32, uint32> _emptyZones;
+    // The queued teleport is to a place to grind, picked on the world thread.
+    bool _pendingGrind = false;
+    TravelDest _grindSite;
+    uint32 _grindUntilMs = 0;
+    bool IsAtGrindSite();
     std::unordered_map<uint32, uint8> _boardTrips;
     bool _pvpReleased = false;
     uint32 _pvpWave = 0; // the spirit guide's, at the release

@@ -8,6 +8,7 @@
  */
 
 #include "BotTeleportMaps.h"
+#include "BotSpawnIndex.h"
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
 #include "GridDefines.h"
@@ -730,6 +731,104 @@ namespace BotTeleportMaps
         y = dest->y;
         z = dest->z;
         return true;
+    }
+
+    bool PickGrindSpot(Player* bot, uint32& mapId, float& x, float& y, float& z,
+        std::function<bool(uint32, float, float)> const& avoid)
+    {
+        constexpr uint32 kMobsNeeded = 8;
+        constexpr int32 kLevelsBelow = 3;
+        constexpr int32 kLevelsAbove = 1;
+        constexpr int32 kDangerAbove = 3;
+        constexpr uint32 kTries = 40;
+
+        FactionTemplateEntry const* faction = bot ? bot->GetFactionTemplateEntry() : nullptr;
+        if (!faction || !sBotSpawnIndex->IsLoaded())
+            return false;
+        int32 const level = bot->getLevel();
+        BotSpawnIndex::GrindMap const& cells = sBotSpawnIndex->GetGrindMobs();
+
+        auto const canHunt = [&](BotGrindMob const& mob)
+        {
+            if (!mob.huntable || mob.minLevel < level - kLevelsBelow || mob.maxLevel > level + kLevelsAbove)
+                return false;
+            FactionTemplateEntry const* other = sFactionTemplateStore.LookupEntry(mob.faction);
+            return other && !faction->IsFriendlyTo(*other) && !other->IsFriendlyTo(*faction);
+        };
+        auto const isDanger = [&](BotGrindMob const& mob)
+        {
+            if (!mob.elite && mob.maxLevel < level + kDangerAbove)
+                return false;
+            FactionTemplateEntry const* other = sFactionTemplateStore.LookupEntry(mob.faction);
+            return other && other->IsHostileTo(*faction);
+        };
+
+        std::vector<BotSpawnIndex::GrindMap::const_iterator> places;
+        for (auto itr = cells.begin(); itr != cells.end(); ++itr)
+        {
+            uint32 const map = std::get<0>(itr->first);
+            if (itr->second.size() < kMobsNeeded || !CanBotTeleportTo(bot, map, 0))
+                continue;
+            if (uint32(std::count_if(itr->second.begin(), itr->second.end(), canHunt)) < kMobsNeeded)
+                continue;
+            bool danger = false;
+            for (int32 dx = -1; dx <= 1 && !danger; ++dx)
+                for (int32 dy = -1; dy <= 1 && !danger; ++dy)
+                {
+                    auto const near = cells.find(BotSpawnIndex::GrindCell(map, std::get<1>(itr->first) + dx,
+                        std::get<2>(itr->first) + dy));
+                    danger = near != cells.end() && std::any_of(near->second.begin(), near->second.end(), isDanger);
+                }
+            if (!danger)
+                places.push_back(itr);
+        }
+
+        for (uint32 attempt = 0; attempt < kTries && !places.empty(); ++attempt)
+        {
+            size_t const index = urand(0, uint32(places.size()) - 1);
+            std::vector<BotGrindMob> const& mobs = places[index]->second;
+            uint32 const map = std::get<0>(places[index]->first);
+            places.erase(places.begin() + index);
+
+            // The spawn nearest the middle of the ones to hunt.
+            float midX = 0.0f, midY = 0.0f;
+            uint32 count = 0;
+            for (BotGrindMob const& mob : mobs)
+                if (canHunt(mob))
+                {
+                    midX += mob.spawn.x;
+                    midY += mob.spawn.y;
+                    ++count;
+                }
+            midX /= float(count);
+            midY /= float(count);
+            BotSpawn const* best = nullptr;
+            float bestDist = 0.0f;
+            for (BotGrindMob const& mob : mobs)
+            {
+                if (!canHunt(mob))
+                    continue;
+                float const dist = std::hypot(mob.spawn.x - midX, mob.spawn.y - midY);
+                if (!best || dist < bestDist)
+                {
+                    best = &mob.spawn;
+                    bestDist = dist;
+                }
+            }
+            if (avoid && avoid(map, best->x, best->y))
+                continue;
+            // Not under water (Vashj'ir), not off the terrain.
+            float ground = best->z;
+            uint32 zone = 0;
+            if (!ResolveSpot(map, best->x, best->y, best->z, ground, zone) || !CanBotTeleportTo(bot, map, zone))
+                continue;
+            mapId = map;
+            x = best->x;
+            y = best->y;
+            z = ground;
+            return true;
+        }
+        return false;
     }
 
     bool PickRescueSpot(Player* bot, uint32& mapId, float& x, float& y, float& z)

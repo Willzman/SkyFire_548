@@ -371,6 +371,10 @@ namespace
     constexpr float BOT_WANDER_REANCHOR_DIST = 120.0f;
     // With an empty quest log and no giver on the map, a new zone is tried this often.
     constexpr uint32 BOT_NEXT_ZONE_RETRY_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // A zone left with nothing to do is not gone back to for its quests for this long.
+    constexpr uint32 BOT_EMPTY_ZONE_MS = 2 * HOUR * IN_MILLISECONDS;
+    // Idle walks at a grinding place go farther, to where the mobs are.
+    constexpr float BOT_WANDER_GRIND_RADIUS = 90.0f;
     // A bot this close to its hearth with nothing to do is already home.
     constexpr float BOT_HEARTH_HOME_RANGE = 300.0f;
     // A quest this many levels under the bot is not worth a trip across the map.
@@ -6922,7 +6926,8 @@ void PlayerbotAI::HandleWander()
     // A step that would leave the anchor's circle is taken toward the anchor instead.
     float const ax = x - _wanderAnchor.x;
     float const ay = y - _wanderAnchor.y;
-    if (ax * ax + ay * ay > BOT_WANDER_ANCHOR_RADIUS * BOT_WANDER_ANCHOR_RADIUS)
+    float const anchorRadius = IsAtGrindSite() ? BOT_WANDER_GRIND_RADIUS : BOT_WANDER_ANCHOR_RADIUS;
+    if (ax * ax + ay * ay > anchorRadius * anchorRadius)
     {
         angle = std::atan2(_wanderAnchor.y - _bot->GetPositionY(), _wanderAnchor.x - _bot->GetPositionX());
         x = _bot->GetPositionX() + dist * std::cos(angle);
@@ -8510,15 +8515,19 @@ bool PlayerbotAI::TravelToNextZone()
     }
 
     uint32 const now = getMSTime();
-    if (int32(_nextZoneMs - now) > 0)
+    if (int32(_nextZoneMs - now) > 0 || IsAtGrindSite())
         return false;
     _nextZoneMs = now + BOT_NEXT_ZONE_RETRY_MS;
+    _emptyZones[_bot->GetZoneId()] = now + BOT_EMPTY_ZONE_MS;
 
     uint32 mapId = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;
-    auto const canDo = [this](Quest const* quest, uint32 zoneMap)
+    auto const canDo = [this, now](Quest const* quest, uint32 zoneMap)
     {
         uint32 const questId = quest->GetQuestId();
+        auto const empty = _emptyZones.find(uint32(quest->GetZoneOrSort()));
+        if (empty != _emptyZones.end() && int32(empty->second - now) > 0)
+            return false;
         if (_bot->GetQuestStatus(questId) != QUEST_STATUS_NONE || !IsQuestWorthTaking(quest) || IsQuestAbandoned(questId)
             || !_bot->CanTakeQuest(quest, false) || !CanReachQuestEnder(quest))
             return false;
@@ -8531,8 +8540,13 @@ bool PlayerbotAI::TravelToNextZone()
         }
         return false;
     };
-    if (!BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z, canDo)
-        && !BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z))
+    bool const questZone = BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z, canDo);
+    // With no quests anywhere the bot grinds, as AC's bots do. Going to a random zone
+    // instead, five bots made 84 to 144 moves each in 31 hours. The zone picked here is
+    // for when there is no place to grind.
+    bool const levelZone = questZone || BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z);
+    bool const grind = !questZone && levelZone;
+    if (!levelZone)
     {
         // Below the level zone moves start at (or with no zone of its level): back
         // to the hearth, when that is somewhere else. Dipope, level 3, wandered
@@ -8555,7 +8569,7 @@ bool PlayerbotAI::TravelToNextZone()
             _bot->GetName().c_str(), uint32(_bot->getLevel()));
         return true;
     }
-    if (PlanFlight(mapId, x, y, z))
+    if (!grind && PlanFlight(mapId, x, y, z))
     {
         SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left here: flying to (%.1f, %.1f, %.1f).",
             _bot->GetName().c_str(), uint32(_bot->getLevel()), x, y, z);
@@ -8567,7 +8581,10 @@ bool PlayerbotAI::TravelToNextZone()
     _pendingTeleport.y = y;
     _pendingTeleport.z = z;
     _pendingTeleport.active = true;
+    _pendingGrind = grind;
     _starterRetry.clear();
+    if (grind)
+        return true;
     SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left on map %u (%u grey dropped): "
         "moving to map %u (%.1f, %.1f, %.1f).", _bot->GetName().c_str(), uint32(_bot->getLevel()), _bot->GetMapId(),
         uint32(leftBehind.size()), mapId, x, y, z);

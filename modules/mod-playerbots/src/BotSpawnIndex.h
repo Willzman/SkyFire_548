@@ -13,6 +13,8 @@
 #define _SF_BOT_SPAWN_INDEX_H
 
 #include "Define.h"
+#include <map>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -48,6 +50,17 @@ struct BotCreditSource
     BotCreditKind kind = BotCreditKind::Kill;
     uint32 param1 = 0;
     uint32 param2 = 0;
+};
+
+// A mob worth killing for experience, or one that makes a place dangerous.
+struct BotGrindMob
+{
+    BotSpawn spawn;
+    uint32 faction = 0;
+    uint8 minLevel = 0;
+    uint8 maxLevel = 0;
+    bool elite = false;
+    bool huntable = false;  // normal rank, has loot, no NPC services, walks on land
 };
 
 class BotSpawnIndex
@@ -114,6 +127,12 @@ public:
     // using one is what its script credits (Merchant Square Doors, 14098).
     std::vector<uint32> const& GetQuestGoobers(uint32 questId) const;
 
+    // Unphased creature spawns by GRIND_CELL squares of a map.
+    static constexpr float GRIND_CELL = 100.0f;
+    typedef std::tuple<uint32, int32, int32> GrindCell;     // map, x, y
+    typedef std::map<GrindCell, std::vector<BotGrindMob>> GrindMap;
+    GrindMap const& GetGrindMobs() const { return _grindMobs; }
+
 private:
     BotSpawnIndex() = default;
 
@@ -133,10 +152,12 @@ private:
     void LoadScriptCreditSources();
     void LoadQuestAreaTriggers();
     void LoadQuestSpellClickers();
+    void LoadGrindMobs();
 
     bool _loaded = false;
     RowVec _creatures;    // sorted by entry
     RowVec _gameobjects;  // sorted by entry
+    GrindMap _grindMobs;
     EntryMap _creatureStarters;
     std::vector<uint32> _creatureStarterEntries;
     EntryMap _gameobjectStarters;
