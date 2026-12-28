@@ -3487,11 +3487,13 @@ bool PlayerbotAI::NoteCombatStalemate()
     // Theramore Sentries, both with no line of sight at 0-1 yd: #472).
     float nearest = std::numeric_limits<float>::max();
     bool contact = false;
+    bool attackable = false;
     uint64 foeHealth = 0;
     for (Unit* attacker : foes)
     {
         if (!attacker || !_bot->IsValidAttackTarget(attacker) || IsUnreachableTarget(attacker))
             continue;
+        attackable = true;
         foeHealth += attacker->GetHealth();
         float const dist = _bot->GetDistance(attacker);
         if (_bot->IsWithinMeleeRange(attacker) || (dist <= BOT_CAST_DIST && _bot->IsWithinLOSInMap(attacker)))
@@ -3515,8 +3517,10 @@ bool PlayerbotAI::NoteCombatStalemate()
         _stalemateFoeHealth = foeHealth;
         limit = BOT_CONTACT_STALEMATE_GIVE_UP_MS;
     }
-    // Out of reach: losing health, or getting closer to a mob, is progress.
-    else if (_stalemateContact || !_stalemateMs || health < _stalemateHealth || nearest < _stalemateBest - BOT_PROGRESS_STEP)
+    // Out of reach: losing health, or getting closer to a mob, is progress. Not when it can
+    // attack none of them: Rahon healed itself among 41 unselectable mines for hours (#866).
+    else if (_stalemateContact || !_stalemateMs || (attackable && health < _stalemateHealth)
+        || nearest < _stalemateBest - BOT_PROGRESS_STEP)
     {
         _stalemateMs = BOT_AI_UPDATE_INTERVAL;
         _stalemateContact = false;
