@@ -379,6 +379,23 @@ uint32 BotFindings::GetCount() const
     return uint32(_findings.size());
 }
 
+uint32 BotFindings::GetQuestTrouble(uint32 questId) const
+{
+    static std::pair<BotFindingType, uint32> const weights[] =
+    {
+        { BotFindingType::QuestObjectiveNoSpawn, 2 },
+        { BotFindingType::QuestStalled, 1 },
+        { BotFindingType::QuestInteractNoCredit, 1 },
+    };
+    uint32 trouble = 0;
+    std::lock_guard<std::mutex> guard(_lock);
+    for (auto const& weight : weights)
+        for (auto it = _findings.lower_bound(Key(uint8(weight.first), questId, 0)); it != _findings.end()
+            && std::get<0>(it->first) == uint8(weight.first) && std::get<1>(it->first) == questId; ++it)
+            trouble += it->second.hits * weight.second;
+    return trouble;
+}
+
 uint32 BotFindings::Remove(uint32 id)
 {
     uint32 removed = 0;

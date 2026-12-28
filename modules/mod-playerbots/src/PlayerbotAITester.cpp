@@ -50,6 +50,8 @@ namespace
     uint32 const QUEST_WATCH_INTERVAL = 15 * IN_MILLISECONDS;
     // AC QuestLevelRules.h QUEST_MAX_LEVELS_ABOVE_BOT.
     int32 const BOT_QUEST_MAX_LEVELS_ABOVE = 3;
+    // BotFindings::GetQuestTrouble from which a quest is left alone.
+    uint32 const BOT_QUEST_TROUBLE = 10;
     // Directed test: time to find, reach and use a starter or ender.
     uint32 const TEST_GIVER_MISSING_MS = 20 * IN_MILLISECONDS;
     uint32 const TEST_GIVER_TIMEOUT_MS = 2 * MINUTE * IN_MILLISECONDS;
@@ -307,6 +309,13 @@ bool PlayerbotAI::IsQuestWorthTaking(Quest const* quest) const
     if (quest->IsRepeatable() || quest->IsSeasonal())
         return false;
     if (quest->GetSuggestedPlayers() >= 2)
+        return false;
+    // Bots do not fight pet battles: Cahi spent 20 minutes on each such quest in turn.
+    if (quest->GetZoneOrSort() == -int32(QUEST_SORT_BATTLE_PETS))
+        return false;
+    // Bots failed at it over and over (jousting, vehicles, scripted credit): it would only
+    // hold this one up too, after every restart again. Tried again once the finding expires.
+    if (!IsQuestTesting() && sBotFindings->GetQuestTrouble(quest->GetQuestId()) >= BOT_QUEST_TROUBLE)
         return false;
 
     // QuestInfo.dbc. 0 normal, 21 class, 82 world event, 84 escort and 102 account
