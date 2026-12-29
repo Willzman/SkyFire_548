@@ -55,6 +55,7 @@ enum SpellEffIndex
 #define EFFECT_ALL 255
 
 // loot modes for creatures and gameobjects, bitmask!
+// 0x40 and up stand for the map's difficulty: see LootModeRules.h
 enum LootModes
 {
     LOOT_MODE_DEFAULT = 0x1,

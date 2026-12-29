@@ -23,6 +23,7 @@
 #include "InstanceSaveMgr.h"
 #include "InstanceScript.h"
 #include "Log.h"
+#include "LootModeRules.h"
 #include "Map.h"
 #include "MapManager.h"
 #include "MovementStructures.h"
@@ -7002,7 +7003,8 @@ void Unit::Kill(Unit* victim, bool durabilityLoss)
 
             loot->clear();
             if (uint32 lootid = creature->GetCreatureTemplate()->lootid)
-                loot->FillLoot(lootid, LootTemplates_Creature, looter, false, false, creature->GetLootMode());
+                loot->FillLoot(lootid, LootTemplates_Creature, looter, false, false,
+                    Skyfire::LootMode::WithDifficulty(creature->GetLootMode(), creature->GetMap()->GetDifficulty()));
 
             loot->generateMoneyLoot(creature->GetCreatureTemplate()->mingold, creature->GetCreatureTemplate()->maxgold);
         }
