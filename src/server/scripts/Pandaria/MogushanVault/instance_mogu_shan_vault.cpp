@@ -48,6 +48,7 @@
 #include "VMapFactory.h"
 #include "mogu_shan_vault.h"
 #include "LFGMgr.h"
+#include "InstanceSaveMgr.h"
 
 static DoorData const doorData[] =
 {
@@ -286,20 +287,22 @@ class instance_mogu_shan_vault : public InstanceMapScript
                         {
                             SetData(DATA_STONE_GUARD_STATE, DONE);
 
-                            QueryResult result = WorldDatabase.PQuery("SELECT `creature_id` FROM `instance_mogushan_system` ORDER BY `id` DESC LIMIT 1;");
-                            uint64 toDespawnEntry = 0;
-                            if (result)
-                                toDespawnEntry = (*result)[0].GetUInt64();
+                            // Three of the four fight each week: which one stays away follows from the week of the raid reset,
+                            // so it is the same in every instance and after a restart
+                            static uint32 const guards[] = { NPC_JASPER, NPC_JADE, NPC_AMETHYST, NPC_COBALT };
+                            time_t const reset = sInstanceSaveMgr->GetResetTimeFor(instance->GetId(), DIFFICULTY_10MAN_NORMAL);
+                            std::mt19937 week(uint32((reset ? reset : time(nullptr)) / WEEK));
+                            uint32 const absent = guards[week() % 4];
 
-                            uint64 toDespawn = creature->GetEntry() == toDespawnEntry ? creature->GetGUID() : this->GetData64(toDespawnEntry);
-                            Creature* stoneGuard = (toDespawn != creature->GetGUID())
-                                    ? instance->GetCreature(toDespawn)
-                                    : creature;
-
-                            if (stoneGuard)
+                            for (auto itr = stoneGuardGUIDs.begin(); itr != stoneGuardGUIDs.end(); ++itr)
                             {
-                                stoneGuard->DespawnOrUnsummon();
-                                stoneGuardGUIDs.erase(std::remove(stoneGuardGUIDs.begin(), stoneGuardGUIDs.end(), toDespawn));
+                                Creature* stoneGuard = *itr == creature->GetGUID() ? creature : instance->GetCreature(*itr);
+                                if (stoneGuard && stoneGuard->GetEntry() == absent)
+                                {
+                                    stoneGuard->DespawnOrUnsummon(1);
+                                    stoneGuardGUIDs.erase(itr);
+                                    break;
+                                }
                             }
                         }
                         break;
