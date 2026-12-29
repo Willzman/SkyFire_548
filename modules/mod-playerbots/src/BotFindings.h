@@ -102,6 +102,9 @@ public:
     void GetList(std::vector<BotFinding>& out, BotFindingType type = BotFindingType::None) const;
     bool Get(uint32 id, BotFinding& out) const;
     uint32 GetCount() const;
+    // How badly bots do at the quest's objectives: the hits of its stalled and
+    // no-credit findings, and twice those of an objective with no spawn.
+    uint32 GetQuestTrouble(uint32 questId) const;
     // id 0 removes everything. Returns the rows removed.
     uint32 Remove(uint32 id);
 

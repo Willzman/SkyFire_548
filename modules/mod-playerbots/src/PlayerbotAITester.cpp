@@ -50,6 +50,8 @@ namespace
     uint32 const QUEST_WATCH_INTERVAL = 15 * IN_MILLISECONDS;
     // AC QuestLevelRules.h QUEST_MAX_LEVELS_ABOVE_BOT.
     int32 const BOT_QUEST_MAX_LEVELS_ABOVE = 3;
+    // BotFindings::GetQuestTrouble from which a quest is left alone.
+    uint32 const BOT_QUEST_TROUBLE = 10;
     // Directed test: time to find, reach and use a starter or ender.
     uint32 const TEST_GIVER_MISSING_MS = 20 * IN_MILLISECONDS;
     uint32 const TEST_GIVER_TIMEOUT_MS = 2 * MINUTE * IN_MILLISECONDS;
@@ -86,6 +88,9 @@ namespace
     float const ENDER_ARRIVED_RANGE = 5.0f;
     uint32 const ENDER_WAIT_TICKS = 20;
     uint32 const ENDER_MAX_TRIPS = 3;
+    // A bot with no quests anywhere grinds at one place this long, within this of it.
+    uint32 const GRIND_SITE_MS = 45 * MINUTE * IN_MILLISECONDS;
+    float const GRIND_SITE_RANGE = 250.0f;
     float const ENDER_TRIP_PROGRESS = 10.0f;
     // Trips a fight cut short before giving up all the same.
     uint32 const ENDER_MAX_FOUGHT_TRIPS = 10;
@@ -304,6 +309,13 @@ bool PlayerbotAI::IsQuestWorthTaking(Quest const* quest) const
     if (quest->IsRepeatable() || quest->IsSeasonal())
         return false;
     if (quest->GetSuggestedPlayers() >= 2)
+        return false;
+    // Bots do not fight pet battles: Cahi spent 20 minutes on each such quest in turn.
+    if (quest->GetZoneOrSort() == -int32(QUEST_SORT_BATTLE_PETS))
+        return false;
+    // Bots failed at it over and over (jousting, vehicles, scripted credit): it would only
+    // hold this one up too, after every restart again. Tried again once the finding expires.
+    if (!IsQuestTesting() && sBotFindings->GetQuestTrouble(quest->GetQuestId()) >= BOT_QUEST_TROUBLE)
         return false;
 
     // QuestInfo.dbc. 0 normal, 21 class, 82 world event, 84 escort and 102 account
@@ -1165,9 +1177,28 @@ void PlayerbotAI::ProcessPendingTeleport()
     if (!_pendingTeleport.active)
         return;
     _pendingTeleport.active = false;
+    bool const wantGrind = _pendingGrind;
+    _pendingGrind = false;
 
     if (!_bot || !_bot->IsInWorld() || !_bot->IsAlive() || _bot->IsInCombat() || _bot->IsBeingTeleported())
         return;
+
+    // No zone has a quest for the bot: a place to grind, else the zone picked before.
+    bool grinding = false;
+    if (wantGrind)
+    {
+        uint32 const now = getMSTime();
+        auto const avoid = [this, now](uint32 mapId, float x, float y)
+        {
+            return std::any_of(_dangerZones.begin(), _dangerZones.end(), [&](BotDangerZone const& zone)
+            {
+                return zone.mapId == mapId && int32(zone.untilMs - now) > 0
+                    && std::hypot(zone.x - x, zone.y - y) < GRIND_SITE_RANGE;
+            });
+        };
+        grinding = BotTeleportMaps::PickGrindSpot(_bot, _pendingTeleport.mapId, _pendingTeleport.x, _pendingTeleport.y,
+            _pendingTeleport.z, avoid);
+    }
 
     TryDismount();
     if (!BotTeleportMaps::TeleportToSpawn(_bot, _pendingTeleport.mapId, _pendingTeleport.x,
@@ -1182,10 +1213,29 @@ void PlayerbotAI::ProcessPendingTeleport()
         return;
     }
 
+    if (grinding)
+    {
+        _grindSite = _pendingTeleport;
+        _grindSite.active = true;
+        _grindUntilMs = getMSTime() + GRIND_SITE_MS;
+        SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) finds no quests in any zone: grinding at map %u (%.1f, %.1f, %.1f).",
+            _bot->GetName().c_str(), uint32(_bot->getLevel()), _grindSite.mapId, _grindSite.x, _grindSite.y, _grindSite.z);
+    }
+
     _followGuid = 0;
     _chaseGuid = 0;
     _lootGuid = 0;
     EnsureVisiblePhases();
+}
+
+bool PlayerbotAI::IsAtGrindSite()
+{
+    if (!_grindSite.active)
+        return false;
+    if (int32(_grindUntilMs - getMSTime()) <= 0 || _bot->GetMapId() != _grindSite.mapId
+        || _bot->GetExactDist2d(_grindSite.x, _grindSite.y) > GRIND_SITE_RANGE)
+        _grindSite.active = false;
+    return _grindSite.active;
 }
 
 bool PlayerbotAI::TravelToQuestEnder()
