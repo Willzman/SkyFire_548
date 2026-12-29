@@ -70,6 +70,8 @@ namespace BotRotation
     // Nearest dead party member still as a corpse (not released) awaiting rez.
     Player* FindPartyMemberToResurrect(Player* bot);
     bool IsBursting(Player* bot);
+    // The bot has this combat strategy on (`co +cc`).
+    bool StrategyEnabled(Player* bot, char const* name);
     bool HasGlyphSpell(Player* bot, uint32 glyphSpellId);
 
     // Apply a fixed recommended talent spell loadout for Wave-1 DPS specs.

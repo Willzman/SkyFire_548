@@ -14,6 +14,7 @@
 #define _SF_PLAYERBOT_MGR_H
 
 #include "Define.h"
+#include "AccountMgr.h"
 #include <deque>
 #include <string>
 #include <unordered_map>
@@ -114,11 +115,21 @@ public:
     // of the pool (no MaxBots slot, no tester-crew slot, never picked for LFG, BG
     // or an unnamed quest test) and only logs in when told to.
     bool IsTestBot(uint64 characterGuid) const { return _testBots.count(characterGuid) > 0; }
+    // A bot logged in only to fill a battleground (SpawnBattlegroundBot), outside the pool too.
+    bool IsBattlegroundBot(uint64 characterGuid) const { return _battlegroundBots.count(characterGuid) > 0; }
+    // One of the RandomBots.MaxBots.
+    bool IsPoolBot(uint64 characterGuid) const
+    {
+        return IsRandomBot(characterGuid) && !IsTestBot(characterGuid) && !IsBattlegroundBot(characterGuid);
+    }
+    bool IsLoginPending(uint64 characterGuid) const { return _pendingLoginGuids.count(characterGuid) > 0; }
+    // Waiting for its gear, spec and spells.
+    bool IsInitPending(uint64 characterGuid) const;
 
     // Test bots (.playerbots testbot). cls 0 = any class for the role; role -1 =
     // any role the class has. mapId/x/y/z/o is where the character first logs in.
     bool CreateTestBot(bool alliance, uint8 level, uint8 cls, int role, uint32 mapId,
-        float x, float y, float z, float o, std::string* report);
+        float x, float y, float z, float o, std::string* report, uint8 race = 0);
     bool LoginTestBot(std::string const& name, std::string* report);
     bool DeleteTestBot(std::string const& name, std::string* report);
     void ListTestBots(std::vector<std::string>& lines) const;
@@ -127,6 +138,15 @@ public:
     // Battleground / arena fill next to a queued real player (Playerbots.RandomBotJoinBG / JoinArena).
     bool IsJoinBgEnabled() const { return _joinBg; }
     uint32 GetJoinBgMaxPerTeam() const { return _joinBgMaxPerTeam; }
+    // Bots logged in on top of the pool when it has too few of a level (0 = none).
+    uint32 GetJoinBgExtraBots() const { return _joinBgExtraBots; }
+    // Bots call out attacks in the battleground chat (Playerbots.BattlegroundChat).
+    bool BattlegroundChat() const { return _battlegroundChat; }
+    // Starts the login of a battleground bot of that faction and level range, on its own
+    // <AccountPrefix>BG<level><A|H><n> account; makes the character the first time. It gains
+    // no experience, so it stays in its range. Returns its GUID, 0 when none could be had.
+    uint64 SpawnBattlegroundBot(bool alliance, uint8 minLevel, uint8 maxLevel);
+    std::string GetBattlegroundAccountPrefix() const { return _accountPrefix + "BG"; }
     bool IsJoinArenaEnabled() const { return _joinArena; }
 
     // Play-tester settings (Playerbots.Tester.* / Playerbots.Quest.TeleportDistance).
@@ -139,6 +159,7 @@ public:
     bool UseFlightPaths() const { return _useFlightPaths; }
     uint32 GetTestObjectiveTimeoutMs() const { return _testObjectiveTimeoutMs; }
     uint32 GetTestMaxConcurrent() const { return _testMaxConcurrent; }
+    uint32 GetTestNamedBotWaitMs() const { return _testNamedBotWaitMs; }
     // Random bots exempt from the activity throttle so they keep playing with no real player around.
     bool IsTesterActiveBot(uint64 characterGuid) const { return _testerActive.count(characterGuid) > 0; }
 
@@ -324,10 +345,14 @@ private:
         uint8 level = 0;
         uint8 cls = 0;
         int role = -1;
+        uint8 race = 0;   // 0: rolled for the faction and class
     };
     bool CreateOneCharacter(uint32 accountId, std::vector<PendingBotInit>* pending,
         BotCreateSpec const* spec = nullptr, uint32* guidOut = nullptr);
     bool IsTestAccount(uint32 accountId) const;
+    bool AccountHasPrefix(uint32 accountId, std::string const& prefix) const;
+    // Creates a bot account with the realm's expansion; 0 on failure.
+    uint32 CreateBotAccount(std::string const& username, AccountOpResult* result = nullptr);
     uint32 RandomPoolCount() const;
     void InitCreatedBot(PendingBotInit const& pending);
     bool BotNeedsGearInit(Player* bot) const;
@@ -358,6 +383,8 @@ private:
     uint32 _lfgJoinTimer = 0;
     bool _joinBg = false;
     uint32 _joinBgMaxPerTeam = 15;
+    uint32 _joinBgExtraBots = 60;
+    bool _battlegroundChat = true;
     bool _joinArena = false;
 
     // Auto-creation settings.
@@ -432,6 +459,7 @@ private:
     bool _useFlightPaths = true;
     uint32 _testObjectiveTimeoutMs = 5 * 60 * 1000;
     uint32 _testMaxConcurrent = 5;
+    uint32 _testNamedBotWaitMs = 180 * 1000;
     uint32 _testerActiveBots = 10;
     std::unordered_set<uint64> _testerActive;
 
@@ -472,7 +500,10 @@ private:
     std::unordered_map<uint64 /*characterGuid*/, PlayerbotAI*> _ai;
     std::unordered_set<uint64 /*characterGuid*/> _randomBots; // subset managed by the pool
     std::unordered_set<uint64 /*characterGuid*/> _testBots;   // test bots online (also in _randomBots)
-    // Role and spec of a test bot not yet geared, for its first login.
+    std::unordered_set<uint64 /*characterGuid*/> _battlegroundBots; // online for a battleground (also in _randomBots)
+    // Character of a battleground bot account, so a known one needs no query.
+    std::unordered_map<std::string /*username*/, BotCandidate> _battlegroundAccounts;
+    // Role and spec of a test or battleground bot not yet geared, for its first login.
     std::unordered_map<uint64 /*characterGuid*/, PendingBotInit> _testBotInits;
     std::unordered_set<uint64 /*characterGuid*/> _selfBots;   // real players with cast-only AI
     std::unordered_map<uint64 /*playerGuid*/, uint32> _viewerVisTimers;

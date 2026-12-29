@@ -22,6 +22,11 @@ namespace BotGearSets
 
     // Carries resilience or PvP power.
     bool IsPvpItem(ItemTemplate const* proto);
+    // Insignias and medallions: free the wearer from crowd control.
+    constexpr uint32 SPELL_PVP_TRINKET = 42292;
+    bool IsPvpTrinket(ItemTemplate const* proto);
+    // Puts one into a random bot's PvP set when it has none.
+    void EnsurePvpTrinket(Player* bot);
 
     Bag* FindGearBag(Player* bot);
     // Finds the gear bag or equips a new one into a free bag slot; nullptr if none is free.
@@ -34,8 +39,9 @@ namespace BotGearSets
     // Drops the stored weapons when one set is two-handed and the other is not.
     void DropMismatchedWeapons(Player* bot);
 
-    // Swaps stored pieces in so the bot wears the requested set.
-    void WearSet(Player* bot, bool pvp);
+    // Swaps stored pieces in so the bot wears the requested set. False when a piece could
+    // not be changed (casting, stunned): try again later.
+    bool WearSet(Player* bot, bool pvp);
 }
 
 #endif

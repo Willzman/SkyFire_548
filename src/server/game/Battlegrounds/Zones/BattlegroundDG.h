@@ -54,6 +54,8 @@ const float BG_DG_DoorPositions[4][8] =
 enum BG_DG_NodeObjectId
 {
     BG_DG_OBJECTID_CAPT_POINT           = 53194,
+    BG_DG_NPC_CART_ALLIANCE             = 71071,
+    BG_DG_NPC_CART_HORDE                = 71073,
 
     BG_DG_OBJECTID_AURA_A               = 180100,
     BG_DG_OBJECTID_AURA_H               = 180101,
@@ -332,6 +334,8 @@ class BattlegroundDG : public Battleground
 
         void UpdateTeamScore(int team, int32 value);
         void UpdateCartState(uint32 team, uint32 value);
+        void LoadCart(Player* player, TeamId owner);
+        void UnhitchCart(TeamId owner);
         void PostUpdateImplFlags(uint32 diff);
         void PostUpdateImplCart(uint32 diff);
         void RespawnFlagAfterDrop(uint32 team);
@@ -365,6 +369,7 @@ class BattlegroundDG : public Battleground
         uint64 m_flagKeepers[2];                        // 0 - alliance, 1 - horde
         uint8 m_flagState[2];                               // for checking flag state
         int32 m_flagGold[2];
+        uint64 m_cartCreatures[2];                          // the carts behind their carriers
         int32 m_flagsTimer[2];
         int32 m_flagsDropTimer[2];
         uint32 m_HonorWinKills;

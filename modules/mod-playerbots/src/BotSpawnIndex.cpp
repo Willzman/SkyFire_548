@@ -16,6 +16,7 @@
 #include "SpellMgr.h"
 
 #include <algorithm>
+#include <cmath>
 #include <set>
 #include <sstream>
 
@@ -115,6 +116,11 @@ void BotSpawnIndex::LoadQuestSpellClickers()
 std::vector<uint32> const& BotSpawnIndex::GetQuestSpellClickers(uint32 questId) const
 {
     return Lookup(_questSpellClickers, questId);
+}
+
+std::vector<uint32> const& BotSpawnIndex::GetQuestGoobers(uint32 questId) const
+{
+    return Lookup(_questGoobers, questId);
 }
 
 void BotSpawnIndex::LoadItemDroppers()
@@ -271,6 +277,37 @@ void BotSpawnIndex::LoadScriptCreditSources()
         count, uint32(_scriptCreditSources.size()));
 }
 
+void BotSpawnIndex::LoadGrindMobs()
+{
+    _grindMobs.clear();
+    uint32 huntable = 0;
+    for (Row const& row : _creatures)
+    {
+        if (row.spawn.phaseId || row.spawn.phaseGroup || row.spawn.gameEvent)
+            continue;
+        MapEntry const* map = sMapStore.LookupEntry(row.spawn.mapId);
+        CreatureTemplate const* info = sObjectMgr->GetCreatureTemplate(row.entry);
+        if (!map || map->Instanceable() || !info || info->type == CREATURE_TYPE_CRITTER)
+            continue;
+
+        BotGrindMob mob;
+        mob.spawn = row.spawn;
+        mob.faction = info->faction_A;
+        mob.minLevel = info->minlevel;
+        mob.maxLevel = info->maxlevel;
+        mob.elite = info->rank != 0;
+        mob.huntable = !mob.elite && info->lootid && !info->npcflag && !info->VehicleId
+            && (info->InhabitType & INHABIT_GROUND) && info->type != CREATURE_TYPE_NON_COMBAT_PET
+            && !(info->unit_flags & (UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_IMMUNE_TO_PC | UNIT_FLAG_NOT_SELECTABLE))
+            && !(info->flags_extra & (CREATURE_FLAG_EXTRA_NO_SKILLGAIN | CREATURE_FLAG_EXTRA_TRIGGER));
+        huntable += mob.huntable;
+        _grindMobs[GrindCell(row.spawn.mapId, int32(std::floor(row.spawn.x / GRIND_CELL)),
+            int32(std::floor(row.spawn.y / GRIND_CELL)))].push_back(mob);
+    }
+    SF_LOG_INFO("modules", "[mod-playerbots] BotSpawnIndex: %u mobs to grind in %u places.", huntable,
+        uint32(_grindMobs.size()));
+}
+
 void BotSpawnIndex::Load()
 {
     _loaded = false;
@@ -310,11 +347,15 @@ void BotSpawnIndex::Load()
     LoadScriptCreditSources();
     LoadQuestAreaTriggers();
     LoadQuestSpellClickers();
+    LoadGrindMobs();
 
     // Objects that summon a creature when used: their spell's summon effects.
     _creatureSummoners.clear();
+    _questGoobers.clear();
     for (auto const& [goEntry, info] : *sObjectMgr->GetGameObjectTemplates())
     {
+        if (info.type == GAMEOBJECT_TYPE_GOOBER && info.goober.questId > 0 && HasSpawn(goEntry, true))
+            _questGoobers[uint32(info.goober.questId)].push_back(goEntry);
         uint32 spellId = 0;
         if (info.type == GAMEOBJECT_TYPE_SPELLCASTER)
             spellId = info.spellcaster.spellId;

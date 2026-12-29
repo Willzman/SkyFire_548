@@ -23,7 +23,9 @@
 namespace
 {
     uint32 const FLUSH_INTERVAL = 30 * IN_MILLISECONDS;
-    // A broken build can produce findings without end; stop taking new ones here.
+    uint32 const EXPIRE_INTERVAL = HOUR * IN_MILLISECONDS;
+    // A broken build can produce findings without end: past this many, a new one
+    // takes the place of the stalest one (see EvictOne).
     size_t const MAX_FINDINGS = 5000;
     size_t const MAX_NOTE = 250;
     float const POSITION_CELL = 50.0f;
@@ -170,7 +172,9 @@ void BotFindings::Load()
         } while (result->NextRow());
     }
 
-    SF_LOG_INFO("modules", "[mod-playerbots] BotFindings: loaded %u finding(s).", uint32(_findings.size()));
+    uint32 const loaded = uint32(_findings.size());
+    uint32 const expired = ExpireOld(uint32(time(nullptr)));
+    SF_LOG_INFO("modules", "[mod-playerbots] BotFindings: loaded %u finding(s), %u of them expired.", loaded, expired);
 }
 
 void BotFindings::Record(BotFindingType type, uint32 subject, uint32 detail, Player const* reporter,
@@ -205,7 +209,7 @@ void BotFindings::RecordInternal(BotFindingType type, uint32 subject, uint32 det
     if (it == _findings.end())
     {
         if (_findings.size() >= MAX_FINDINGS)
-            return;
+            EvictOne();
 
         BotFinding finding;
         finding.id = _nextId++;
@@ -232,8 +236,64 @@ void BotFindings::RecordInternal(BotFindingType type, uint32 subject, uint32 det
         _dirty.push_back(key);
 }
 
+void BotFindings::Drop(std::map<Key, BotFinding>::iterator it)
+{
+    _dirty.erase(std::remove(_dirty.begin(), _dirty.end(), it->first), _dirty.end());
+    _removed.push_back(it->second.id);
+    _findings.erase(it);
+}
+
+// The finding not met for the longest time, of the type with the most rows: stuck
+// and path findings have one row per 50-yard cell and would push out the quest ones.
+void BotFindings::EvictOne()
+{
+    std::map<uint8, uint32> perType;
+    for (auto const& kv : _findings)
+        ++perType[uint8(kv.second.type)];
+    uint8 fullest = 0;
+    uint32 most = 0;
+    for (auto const& kv : perType)
+        if (kv.second > most)
+        {
+            fullest = kv.first;
+            most = kv.second;
+        }
+
+    auto stalest = _findings.end();
+    for (auto it = _findings.begin(); it != _findings.end(); ++it)
+        if (uint8(it->second.type) == fullest
+            && (stalest == _findings.end() || it->second.lastSeen < stalest->second.lastSeen))
+            stalest = it;
+    if (stalest != _findings.end())
+        Drop(stalest);
+}
+
+uint32 BotFindings::ExpireOld(uint32 now)
+{
+    if (!_maxAgeSecs)
+        return 0;
+    uint32 expired = 0;
+    for (auto it = _findings.begin(); it != _findings.end();)
+    {
+        auto const current = it++;
+        if (current->second.lastSeen + _maxAgeSecs >= now)
+            continue;
+        Drop(current);
+        ++expired;
+    }
+    return expired;
+}
+
 void BotFindings::Update(uint32 diff)
 {
+    _expireTimer += diff;
+    if (_expireTimer >= EXPIRE_INTERVAL)
+    {
+        _expireTimer = 0;
+        std::lock_guard<std::mutex> guard(_lock);
+        ExpireOld(uint32(time(nullptr)));
+    }
+
     _flushTimer += diff;
     if (_flushTimer < FLUSH_INTERVAL)
         return;
@@ -244,6 +304,7 @@ void BotFindings::Update(uint32 diff)
 void BotFindings::Flush()
 {
     std::vector<BotFinding> rows;
+    std::vector<uint32> removed;
     {
         std::lock_guard<std::mutex> guard(_lock);
         for (Key const& key : _dirty)
@@ -253,6 +314,16 @@ void BotFindings::Flush()
                 rows.push_back(it->second);
         }
         _dirty.clear();
+        removed.swap(_removed);
+    }
+
+    // Before the rows below: a finding met again after it was dropped has a new id.
+    for (size_t i = 0; i < removed.size();)
+    {
+        std::ostringstream ids;
+        for (size_t n = 0; n < 500 && i < removed.size(); ++n, ++i)
+            ids << (n ? "," : "") << removed[i];
+        CharacterDatabase.PExecute("DELETE FROM playerbots_findings WHERE id IN (%s)", ids.str().c_str());
     }
 
     for (BotFinding const& row : rows)
@@ -306,6 +377,23 @@ uint32 BotFindings::GetCount() const
 {
     std::lock_guard<std::mutex> guard(_lock);
     return uint32(_findings.size());
+}
+
+uint32 BotFindings::GetQuestTrouble(uint32 questId) const
+{
+    static std::pair<BotFindingType, uint32> const weights[] =
+    {
+        { BotFindingType::QuestObjectiveNoSpawn, 2 },
+        { BotFindingType::QuestStalled, 1 },
+        { BotFindingType::QuestInteractNoCredit, 1 },
+    };
+    uint32 trouble = 0;
+    std::lock_guard<std::mutex> guard(_lock);
+    for (auto const& weight : weights)
+        for (auto it = _findings.lower_bound(Key(uint8(weight.first), questId, 0)); it != _findings.end()
+            && std::get<0>(it->first) == uint8(weight.first) && std::get<1>(it->first) == questId; ++it)
+            trouble += it->second.hits * weight.second;
+    return trouble;
 }
 
 uint32 BotFindings::Remove(uint32 id)

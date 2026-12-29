@@ -82,6 +82,13 @@ namespace BotMovement
 
     bool MoveTo(Player* bot, float x, float y, float z, MoveResult* result = nullptr);
 
+    // The same for a vehicle the bot drives (long routes in legs, no door check).
+    bool Drive(Unit* vehicle, float x, float y, float z);
+
+    // In a straight line over the ground, without the navmesh: only where the way is
+    // known to be free (the breach of a gate the navmesh still has as a wall).
+    void MoveStraight(Unit* mover, float x, float y, float z);
+
     // Doors are not part of the navmesh, so paths run straight through closed ones.
     bool PathCrossesClosedDoor(Player* bot, float x, float y, float z, uint64* doorGuid = nullptr);
 

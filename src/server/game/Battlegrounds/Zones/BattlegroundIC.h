@@ -881,6 +881,11 @@ public:
 
     bool IsAllNodesControlledByTeam(uint32 team) const OVERRIDE;
 
+    bool IsGateDestroyed(ICDoorList gate) const { return GateStatus[gate] == BG_IC_GATE_DESTROYED; }
+    // The front gates stand open for the first seconds only; from then on the teams use the teleporters.
+    bool AreFrontGatesShut() const { return doorsClosed; }
+    uint32 GetReinforcements(TeamId team) const { return factionReinforcements[team]; }
+
     bool IsSpellAllowed(uint32 spellId, Player const* player) const OVERRIDE;
 private:
     uint32 closeFortressDoorsTimer;
@@ -943,6 +948,12 @@ private:
     void UpdateNodeWorldState(ICNodePoint* nodePoint);
     void HandleCapturedNodes(ICNodePoint* nodePoint, bool recapture);
     void HandleContestedNodes(ICNodePoint* nodePoint);
+
+    // Nothing when the vehicle of that slot is still alive; a wreck is replaced.
+    Creature* SpawnVehicle(uint32 type, uint32 entry, TeamId team, Position const& pos);
+    void SpawnDocksVehicles(TeamId team);
+    void SpawnDemolishers(TeamId team);
+    void RemoveUnusedVehicles(uint32 first, uint32 last);
 };
 
 #endif

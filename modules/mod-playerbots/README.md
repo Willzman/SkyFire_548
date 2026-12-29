@@ -28,8 +28,25 @@ against the 5.4.8 core.
   path through and spells that never cast. Run a quest or a whole zone on
   demand and report pass or fail with the step that failed.
 
-Not done yet: battleground objectives (bots brawl, they do not carry flags),
-raid finder, boss mechanics, and quests that need an item used or an area
+* **Fight players** in battlegrounds and arenas: interrupts, crowd control with diminishing
+  returns in mind, stuns, slows, escapes, and breaking free with class spells or the PvP
+  trinket. They help kill the target of the players next to them. `co -cc` turns the
+  offensive part off.
+* **Battlegrounds**: fill the one you queue for, at your level range, and play its
+  objectives: flags, bases, and in Alterac Valley graveyards, towers, captains and
+  generals, in Strand of the Ancients and the Isle of Conquest the siege with vehicles and
+  cannons, in the Temple of Kotmogu the orbs, in the Silvershard Mines the carts and their
+  track switches, in Deepwind Gorge the mines and the gold carts. Bots for
+  this are made and logged in as needed
+  (`Playerbots.RandomBotJoinBG`, `Playerbots.RandomBotJoinBG.ExtraBots`), also with
+  the random bots switched off.
+  Bases are planned as a team, and bots listen to the battleground chat: "inc farm",
+  "3 lm", "def mine" or "help" brings some of them for half a minute. They call out
+  attacks themselves (`Playerbots.BattlegroundChat`).
+  They use the power-ups, hide a flag carrier who cannot score yet, and each team
+  rolls a style for the match: balanced, offensive or defensive.
+
+Not done yet: raid finder, boss mechanics, and quests that need an item used or an area
 explored. See [PORT_BACKLOG.md](PORT_BACKLOG.md).
 
 ## Install
@@ -84,7 +101,7 @@ All start with `.playerbots` and need GM permission.
 | `findings types` | The type names you can filter by. |
 | `findings go <id>` | Teleport yourself to where a finding was first met. |
 | `findings clear <id\|all>` | Delete one finding or all of them. A finding comes back if a bot meets it again. |
-| `test quest <id> [<bot>]` | A bot plays the quest from its starter to the turn-in and reports `PASS`, `FAIL` or `SKIPPED`. |
+| `test quest <id> [<bot> [prep]]` | A bot plays the quest from its starter to the turn-in and reports `PASS`, `FAIL` or `SKIPPED`. `prep` (test bots) starts it partway through its chain. Results are kept in `playerbots_test_results`. |
 | `test zone [<zone id>]` | Queue every solo quest of a zone (your own zone when left out). |
 | `test status` | Queued and running tests, and the totals since startup. |
 | `test results [fail]` | The last 20 results, or the last 20 failures. |
@@ -180,6 +197,7 @@ Every key is documented in [conf/playerbots.conf.dist](conf/playerbots.conf.dist
 | `Playerbots.Quest.TeleportDistance` | 300 | Questing bots teleport to objectives farther than this, or on another map. 0 = walk only. |
 | `Playerbots.RandomBotJoinLfg` | 0 | Random bots fill your dungeon finder queue. |
 | `Playerbots.RandomBotJoinBG` | 0 | Random bots queue on both sides of a battleground you queue for. |
+| `Playerbots.BattlegroundChat` | 1 | Bots call out attacks and answer your calls in the battleground chat. |
 | `Playerbots.RandomBotJoinArena` | 0 | Random bots form a team against your arena group. |
 
 Bots in your own group answer dungeon finder checks and take battleground and
@@ -198,9 +216,12 @@ currently alive.
 
 `python3 tests/test_gear_replacement.py` and `python3 tests/test_spawn_index.py`
 compile a function from the real source against stubs. They need a C++
-compiler and nothing else. The update-schedule test is plain C++:
+compiler and nothing else. `tests/BotGuildPacketsTests.cpp` needs the core's shared
+include folders. The update-schedule and Alterac Valley tests are plain C++:
 
 ```sh
+g++ -std=c++17 -Wall -Wextra -Werror tests/BotAlteracValleyTests.cpp -o /tmp/bot-av-test
+/tmp/bot-av-test
 g++ -std=c++17 -Wall -Wextra -Werror tests/BotUpdateScheduleTests.cpp -o /tmp/bot-update-schedule-test
 /tmp/bot-update-schedule-test
 ```

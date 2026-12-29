@@ -256,7 +256,8 @@ protected:
     uint8 m_procCharges;                                // Aura charges (0 for infinite)
     uint8 m_stackAmount;                                // Aura stack amount
 
-    AuraEffect* m_effects[MAX_SPELL_EFFECTS];
+    // Null until _InitEffects: a script's Load runs before it and may change the stacks.
+    AuraEffect* m_effects[MAX_SPELL_EFFECTS] = { };
     ApplicationMap m_applications;
 
     bool m_isRemoved : 1;

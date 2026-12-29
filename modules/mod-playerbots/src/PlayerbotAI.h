@@ -26,6 +26,7 @@
 #include "engine/BotTargetValues.h"
 #include "BotSpawnIndex.h"
 #include "Define.h"
+#include <functional>
 #include <memory>
 #include <set>
 #include <string>
@@ -44,6 +45,7 @@ class SpellInfo;
 class Item;
 struct ItemTemplate;
 class Quest;
+class WorldObject;
 struct AreaTriggerEntry;
 struct MountCapabilityEntry;
 enum class BotTestOutcome : uint8;
@@ -182,6 +184,7 @@ public:
     bool IsHeldAwayFrom(uint32 mapId, float x, float y) const;
     bool IsHeldInPlace() const;
     bool IsTravelArrived(float tol = 3.0f) const;
+    bool IsTravelOnOtherFloor() const;
 
     // .playerbots state: what the bot did on its last AI tick and why it may be idle.
     std::string DescribeState() const;
@@ -255,6 +258,18 @@ public:
     // Empty when the quest is for this bot's side: its race may take it and at
     // least one creature that starts it is not hostile to the bot. Else why not.
     std::string QuestSideRefusal(Quest const* quest) const;
+    // `.playerbots test quest <id> <test bot> prep`: rewards every earlier quest of the chain the bot can take
+    // (PrevQuestId, other quests' NextQuestId and NextQuestIdChain, one per exclusive group), sets the level to
+    // the quest's, refreshes the phases and teleports the bot to the starter. World thread. False with *note
+    // when it cannot; else *note says what was done.
+    bool PrepareTestChain(uint32 questId, std::string* note);
+    // A named test bot that is busy: resurrected, taken out of combat, taken out of an instance. Returns what
+    // was done (empty: nothing to do, or only waiting helps: a flight, a teleport). World thread.
+    std::string ReadyForTest();
+    // Non-empty when an objective can only be credited by a core script or spell: its creature has no
+    // spawn a bot can fight (none, or only invisible triggers), no kill credit, SmartAI or summon source, no
+    // spell click, and the quest gives no item to use. 14098's Evacuation Facing Marker (opened doors).
+    static std::string ScriptOnlyCredit(Quest const* quest);
     // Drops a running test without a result.
     void CancelQuestTest();
     // World thread: carries out a teleport TravelToSpawn asked for.
@@ -488,6 +503,10 @@ private:
     uint32 _strandedCheckTimer = 0;
     // Gear set fully swapped in: 1 PvP, 0 PvE, -1 not settled yet.
     int8 _gearSetPvp = -1;
+    uint32 _gearSetRetryMs = 0;
+    uint64 _powerUpGuid = 0;
+    uint32 _powerUpCheckMs = 0;
+    uint8 _gearSetTries = 0;
     // Automatic bag upgrades: requested by a new item, else every Playerbots.AutoEquip.Interval.
     bool _equipUpgradesPending = true;
     // Level-up upkeep due; true at login so a bot that levelled before it existed catches up.
@@ -573,6 +592,7 @@ private:
     uint32 _stillMs = 0;
     // Where a GM command put the bot, and until when (getMSTime()) it stays near it.
     uint32 _placedUntilMs = 0;
+    uint32 _petSpellNextMs = 0;
     uint32 _placedMapId = 0;
     float _placedX = 0.0f;
     float _placedY = 0.0f;
@@ -596,6 +616,16 @@ private:
     uint64 _stalemateFoeHealth = 0;
     bool _stalemateContact = false;
     bool NoteCombatStalemate();
+    // Fights dropped in a row at one place; the bot leaves after a few.
+    uint32 _stalemateDrops = 0;
+    uint32 _stalemateDropMs = 0;
+    uint32 _stalemateMapId = 0;
+    float _stalemateX = 0.0f;
+    float _stalemateY = 0.0f;
+    // Drops the combat and goes to the hearth, or to a zone of its level when bound here.
+    void LeaveStuckSpot();
+    // Time next to a melee target the chase has reached but swings do not.
+    uint32 _chaseShortMs = 0;
     // Stop attacking a target and skip it for BOT_UNREACHABLE_MS.
     void PassOverTarget(Unit* target);
     uint8 _travelFailCount = 0;
@@ -699,6 +729,11 @@ private:
     // First unfinished objective, described for a result or finding. supported is
     // false when a bot cannot work on it (use an object, cast a spell, explore).
     std::string DescribeOpenObjective(Quest const* quest, bool& supported, uint32& objectId) const;
+    // "Market Homes Evacuated 0/3; ..." for a test result.
+    std::string TestObjectiveCounts(Quest const* quest) const;
+    // Frees bag slots (grey items first, then the cheapest non-quest items) until the quest's reward fits;
+    // the quest's own items stay. Returns how many stacks were destroyed.
+    uint32 MakeRewardRoom(Quest const* quest, uint32 reward);
     // Creature entries worth killing for the bot's open kill and item objectives.
     void CollectQuestKillEntries(std::unordered_set<uint32>& out) const;
     // Nearest place to work on an open objective of the quest.
@@ -726,11 +761,50 @@ private:
     bool HandleBattlegroundDeath(uint32 diff);
     // The map's objective (flags, banners, towers). True when it used this tick.
     bool HandleBgObjective(Battleground* bg, uint32 elapsed);
+    bool BgHold();
+    bool BgHoldPost(uint32 elapsed);
+    // Runs to a power-up nearby that is of use: speed, restoration, berserking.
+    bool TakePowerUp(Battleground* bg, uint32 elapsed);
+    bool _bgHold = false; // this tick: on its post
+    uint32 _controlLostMs = 0; // stunned, feared or confused for this long
     // Carrying a flag: take it home. True when it used this tick.
     bool HandleBgFlagCarrier(Battleground* bg, uint32 elapsed);
     bool BgMoveTo(float x, float y, float z, uint32 elapsed);
-    bool TryLeaveEyePlatform(Battleground* bg);
+    // Start platforms without a way down: walk to the edge and jump.
+    bool TryLeavePlatform(Battleground* bg);
+    // Place of the bot among its team's players on the map, and how many they are.
+    uint32 BgTeamSlot(uint32& teamSize) const;
+    // Alterac Valley: graveyards, towers, the captain and the general (BotAlteracValley.h).
+    bool HandleAlteracValley(Battleground* bg, uint32 elapsed);
     bool BgUseObject(GameObject* go, uint32 elapsed);
+    // The same for a creature that is clicked (a capture point, a track switch).
+    bool BgUseCreature(Creature* creature, float range, uint32 elapsed);
+    // Goes to a base the bot was sent to, takes it (`use`) or guards it.
+    bool BgPlayBase(WorldObject* banner, bool holding, std::function<bool()> const& use, uint32 elapsed);
+    bool IsNearestMateTo(WorldObject const* place) const;
+    // The battlegrounds of Mists of Pandaria (PlayerbotAIBgPandaria.cpp).
+    bool HandleKotmogu(Battleground* bg, uint32 elapsed);
+    bool HandleKotmoguCarrier(Battleground* bg, uint32 elapsed);
+    GameObject* KotmoguOrbFor(Battleground* bg) const;
+    bool HandleSilvershard(Battleground* bg, uint32 elapsed);
+    bool HandleDeepwind(Battleground* bg, uint32 elapsed);
+    bool HandleDeepwindCarrier(Battleground* bg, uint32 elapsed);
+    // Strand of the Ancients, on foot and in a demolisher or cannon (PlayerbotAIStrand.cpp).
+    bool HandleStrand(Battleground* bg, uint32 elapsed);
+    bool UpdateStrandVehicle();
+    // Towards a point through the broken gates. False when there, or when a gate stops it.
+    bool StrandMoveTo(Unit* mover, float x, float y, float z, float radius, uint32 elapsed);
+    bool _strandBreach = false; // on the straight stretch through a gate
+    // Isle of Conquest, on foot and in a siege weapon or keep cannon (PlayerbotAIIsle.cpp).
+    bool HandleIsle(Battleground* bg, uint32 elapsed);
+    bool HandleIsleGeneral(Battleground* bg, bool attack, uint32 elapsed);
+    bool UpdateIsleVehicle();
+    // Towards a point through broken gates and teleporters. Always true but when there.
+    bool IsleMoveTo(float x, float y, float z, float radius, uint32 elapsed);
+    // On the other side of a wall with no way through: not someone to fight.
+    bool IsleApart(WorldObject const* other) const;
+    bool _isleStraight = false; // on a stretch without navmesh
+    uint32 _isleCannonIdleMs = 0;
 
     // --- Objectives that are not kills (PlayerbotAIQuestObjects.cpp) ---
     struct QuestInteractTarget
@@ -747,6 +821,9 @@ private:
         uint32 param2 = 0;
         // A quest item whose spell wants the creature within this range (0: the usual cast range).
         float range = 0.0f;
+        // An object that credits each player once (a Merchant Square Door): after a use the
+        // bot goes on to the next one of the entry instead of trying the same one again.
+        bool once = false;
     };
     struct QuestInteractTries
     {
@@ -761,6 +838,9 @@ private:
     void CollectQuestInteractTargets(std::vector<QuestInteractTarget>& out) const;
     // Walks to the nearest of them and uses it. True when it used this tick.
     bool HandleQuestObjects();
+    // A quest pet's action bar spells (the Gilnean Mastiff's Attack Lurker, 14204): cast when an objective
+    // creature within 30 yards can't be attacked yet (stealthed, non-attackable), as a player clicks the button.
+    bool HandleQuestPetSpells();
     // Quest items used anywhere in the quest's area (no creature to aim them at).
     bool HandleQuestItemPlacement();
     void NoteQuestItemPlaced(SpellInfo const* spell, uint32 now);
@@ -923,11 +1003,22 @@ private:
     TravelDest _wanderAnchor;
     // getMSTime() before which the bot does not look for a new zone again.
     uint32 _nextZoneMs = 0;
+    // Zones the bot left with nothing to do: zone -> getMSTime() until which
+    // TravelToNextZone does not pick them for their quests.
+    std::unordered_map<uint32, uint32> _emptyZones;
+    // The queued teleport is to a place to grind, picked on the world thread.
+    bool _pendingGrind = false;
+    TravelDest _grindSite;
+    uint32 _grindUntilMs = 0;
+    bool IsAtGrindSite();
     std::unordered_map<uint32, uint8> _boardTrips;
     bool _pvpReleased = false;
+    uint32 _pvpWave = 0; // the spirit guide's, at the release
     uint32 _pvpAdvanceMs = 0;
     // Battleground object the bot is casting Opening on.
     uint64 _bgCastGuid = 0;
+    // getMSTime() before which the bot does not try to mount in a battleground again.
+    uint32 _bgMountRetryMs = 0;
 };
 
 #endif // _SF_PLAYERBOT_AI_H

@@ -6,8 +6,49 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-28
+
+- Bots that have done every quest they can find go hunting creatures of their level instead of hopping from zone to zone.
+- The land mines in the Storm Peaks, and a few other invisible effects in Northrend, Outland and Pandaria, no longer attack you.
+
+## 2026-12-26
+
+- Bots get stuck less: they move on to zones that have quests for them, no longer hit training dummies for hours, and get away from fights they cannot finish.
+
+## 2026-12-22
+
+- Arena matches that go on for more than five minutes get Dampening: healing and shields weaken bit by bit until one team wins.
+- Arena: bot teams bring a healer, and they come out of the pipes in the Dalaran Sewers.
+- Bots that heal or cast walk round a pillar or wall to see their target instead of standing behind it.
+- Isle of Conquest: the keep teleporters work, siege engines can be driven, and destroyed vehicles come back.
+- Bots play the Isle of Conquest: they take the bases, drive demolishers, glaive throwers and the siege engine, man the keep's cannons, break the gates and go for the enemy general.
+- Deepwind Gorge can be played: it no longer ends at once, and the mine carts can be stolen and brought home.
+- Temple of Kotmogu: only carried orbs score, more in the middle of the temple, and a lost orb comes back to its place.
+- Bots play the Temple of Kotmogu, the Silvershard Mines and Deepwind Gorge for the win: they carry orbs, escort mine carts and switch their tracks, hold mines and steal gold.
+- Battlegrounds and arenas: players receive half the healing and shields they do elsewhere (Battle Fatigue), so fights end instead of dragging on.
+- Bots fight players like players do: they interrupt casts, sheep, fear, stun and slow, get away from melee attackers, break out of stuns with their PvP trinket, help you kill your target, go for healers and flag carriers, and leave sheep asleep.
+- Bots play Arathi Basin, the Battle for Gilneas and Eye of the Storm as a team: they guard what they hold and send help where it is attacked. They call out attacks in the battleground chat ("3 inc farm").
+- You can call bots in the battleground chat: "inc bs", "def mine" or just "help" brings a few of them, and one answers.
+- Bots pick up the speed, restoration and berserking power-ups in battlegrounds, and a bot carrying the flag hides in its base while yours is still missing. Each team plays a match its own way: balanced, attacking or defending.
+- Eye of the Storm: bots no longer get stuck jumping off the start platform.
+
+## 2026-12-21
+
+- Strand of the Ancients: the boats carry you to the beach, the match runs both rounds, and the relic can be taken.
+- Strand of the Ancients: demolishers have a sensible amount of health instead of about 11 million, and their weapons and the cannons hit harder.
+- Bots play Strand of the Ancients: they drive demolishers, man cannons, take graveyards and go for the relic.
+- Bots fill the battleground you queue for at any level: if there are too few in your level range, new ones are made and logged in, and leave again afterwards.
+- Alterac Valley bots play for the win: they take graveyards, burn towers and kill the captains and the general.
+- Bots told to defend a base or flag stay there instead of running to the nearest enemy.
+- Bots without a guild can sign your guild charter: offer it to them as you would to a player.
+- Bots in a battleground no longer jump across the map to their group leader.
+- Fixed a server crash that a few Siege of Orgrimmar and Throne of Thunder trinkets could cause when they went off.
+- Death Knights: "Into the Realm of Shadows" can be completed. The Dark Riders and their Deathchargers are in the Realm of Shadows now, not out in the normal world, and Salanar can send you back there if you need to return.
+- Death Knights: Scarlet Crusaders no longer attack Death's Breach long before the final battle, so Salanar the Horseman is free to talk.
+
 ## 2026-12-20
 
+- Gilneas, From the Shadows: a hidden Bloodfang Lurker caught by an area spell now shows itself and can be hit back, instead of attacking while untouchable.
 - The auction house bot's returned mail is cleared safely now, however much piles up. A big pile of expired auctions used to crash the realm on every start.
 - Fixed a server freeze that could hit when the Darkmoon Deathmatch ended while someone was in Borean Tundra. A few Northrend and Shattrath NPCs no longer react to unrelated world events.
 

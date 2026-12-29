@@ -147,6 +147,31 @@ Playerbots.RandomBotJoinBG = 0
 Playerbots.RandomBotJoinBG.MaxPerTeam = 15
 
 #
+#    Playerbots.RandomBotJoinBG.ExtraBots
+#        Description: When the online random bots are too few for the player's level
+#                     bracket, log in up to this many more, only for the
+#                     battleground: they are made the first time (accounts
+#                     <AccountPrefix>BG<level><A|H><n>), geared for their level,
+#                     gain no experience, and log out 2 minutes after nobody needs
+#                     them. They do not count toward RandomBots.MaxBots, and work
+#                     with RandomBots.Enable = 0 too (bots for battlegrounds only).
+#        Default:     60 (160 at most)
+#                     0 - (Only the random bots that are online)
+
+Playerbots.RandomBotJoinBG.ExtraBots = 60
+
+#
+#    Playerbots.BattlegroundChat
+#        Description: Bots tell their team in the battleground chat when a base is
+#                     attacked or a flag is taken ("3 inc farm"), and answer your
+#                     calls. Only with a real player in the team. They act on your
+#                     calls ("inc bs", "help", "def mine") whatever this is set to.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Playerbots.BattlegroundChat = 1
+
+#
 #    Playerbots.RandomBotGuilds.Count
 #        Description: Guilds random bots form per faction. A random bot without a
 #                     guild joins one of its faction's bot guilds with room, or
@@ -170,6 +195,29 @@ Playerbots.RandomBotGuilds.Size = 25
 #        Default:     10
 
 Playerbots.RandomBotGuilds.MinLevel = 10
+
+#
+#    Playerbots.RandomBotGuilds.FreePct
+#        Description: Share of the random bots that stay out of bot guilds, so
+#                     players can invite them or have them sign a guild charter
+#                     (only characters without a guild can). Always the same
+#                     bots; one already in a bot guild leaves it, unless it leads
+#                     that guild.
+#        Default:     40
+#                     0 - (Every bot of the level joins a bot guild)
+
+Playerbots.RandomBotGuilds.FreePct = 40
+
+#
+#    Playerbots.Guild.SignCharters
+#        Description: Bots sign the guild charter a player offers them (target the
+#                     bot, open the charter, Request Signature). A player's own
+#                     character logged in as a bot signs only for its owner or a
+#                     GM.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Playerbots.Guild.SignCharters = 1
 
 #
 #    Playerbots.RandomBotJoinArena
@@ -709,12 +757,32 @@ Playerbots.Tester.QuestStallMinutes = 20
 Playerbots.Tester.AbandonStalledQuests = 1
 
 #
+#    Playerbots.Tester.FindingDays
+#        Description: Findings no bot has met again for this many days are
+#                     deleted. At most 5000 are kept: past that, a new one takes
+#                     the place of the one not met for the longest time.
+#                     0 = never delete by age.
+#        Default:     14
+
+Playerbots.Tester.FindingDays = 14
+
+#
 #    Playerbots.Tester.ObjectiveTimeout
 #        Description: Directed tests: seconds without objective progress before
 #                     the quest fails. Minimum 30.
 #        Default:     300
 
 Playerbots.Tester.ObjectiveTimeout = 300
+
+#
+#    Playerbots.Tester.NamedBotWait
+#        Description: Directed tests on a named bot (`.playerbots test quest <id> <bot>`):
+#                     seconds to wait for it to be ready. A dead bot is resurrected and
+#                     one in combat or in an instance is taken out of it at once; a
+#                     flight or teleport is waited for. After this it is SKIPPED.
+#        Default:     180
+
+Playerbots.Tester.NamedBotWait = 180
 
 #
 #    Playerbots.Tester.MaxConcurrentTests

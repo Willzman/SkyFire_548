@@ -17,6 +17,7 @@
 #include "engine/BotFormation.h"
 #include "engine/BotMovement.h"
 #include "rotations/BotRotation.h"
+#include "rotations/BotRotation_Pvp.h"
 #include "Bag.h"
 #include "CellImpl.h"
 #include "Chat.h"
@@ -96,6 +97,10 @@ namespace
     constexpr float BOT_LIFT_MAX_ACROSS = 150.0f;
     constexpr float BOT_LIFT_MIN_RISE = 15.0f;
     constexpr float BOT_LIFT_GROUND_TOLERANCE = 5.0f;
+    // Team mates in a battleground this close fight (and rest) together.
+    constexpr float BOT_BG_GROUP_DIST = 50.0f;
+    // Farther up or down than this from the place is another floor of the building.
+    constexpr float BOT_FLOOR_HEIGHT = 5.0f;
     // Trips to one quest board a session: a board whose quest the bot cannot take
     // there (another phase) does not pull it back every time it moves on.
     constexpr uint8 BOT_BOARD_MAX_TRIPS = 2;
@@ -127,6 +132,13 @@ namespace
     constexpr uint32 BOT_STALEMATE_GIVE_UP_MS = 45 * IN_MILLISECONDS;
     // In reach of an attacker, but no attacker has lost health for this long.
     constexpr uint32 BOT_CONTACT_STALEMATE_GIVE_UP_MS = 60 * IN_MILLISECONDS;
+    // This many fights dropped that way this close together, each within this long of
+    // the one before: the mob is on the bot again at once, so the bot leaves.
+    constexpr uint32 BOT_STALEMATE_LEAVE = 3;
+    constexpr float BOT_STALEMATE_SITE = 40.0f;
+    constexpr uint32 BOT_STALEMATE_REPEAT_MS = 5 * MINUTE * IN_MILLISECONDS;
+    // A chase that ended this long ago without melee range walks onto the target.
+    constexpr uint32 BOT_CHASE_SHORT_MS = 3 * IN_MILLISECONDS;
 
     // A solo bot fights nothing more than this many levels above its own.
     constexpr uint8 BOT_SOLO_MAX_LEVEL_ABOVE = 2;
@@ -204,8 +216,14 @@ namespace
             if (std::fabs(_bot->GetPositionZ() - u->GetPositionZ()) > INTERACTION_DISTANCE)
                 return false;
             if (Creature const* creature = u->ToCreature())
+            {
                 if (!creature->GetCreatureTemplate()->lootid && _bot->GetReactionTo(u) >= REP_NEUTRAL)
                     return false;
+                // Training dummies never die (Rahon hit an Argent Tournament target for days).
+                if ((creature->GetCreatureTemplate()->flags_extra & CREATURE_FLAG_EXTRA_NO_SKILLGAIN)
+                    || creature->GetScriptName().find("training_dummy") != std::string::npos)
+                    return false;
+            }
             if (!_bot->IsWithinLOSInMap(u, VMAP::ModelIgnoreFlags::M2))
                 return false;
 
@@ -353,6 +371,10 @@ namespace
     constexpr float BOT_WANDER_REANCHOR_DIST = 120.0f;
     // With an empty quest log and no giver on the map, a new zone is tried this often.
     constexpr uint32 BOT_NEXT_ZONE_RETRY_MS = 10 * MINUTE * IN_MILLISECONDS;
+    // A zone left with nothing to do is not gone back to for its quests for this long.
+    constexpr uint32 BOT_EMPTY_ZONE_MS = 2 * HOUR * IN_MILLISECONDS;
+    // Idle walks at a grinding place go farther, to where the mobs are.
+    constexpr float BOT_WANDER_GRIND_RADIUS = 90.0f;
     // A bot this close to its hearth with nothing to do is already home.
     constexpr float BOT_HEARTH_HOME_RANGE = 300.0f;
     // A quest this many levels under the bot is not worth a trip across the map.
@@ -843,6 +865,17 @@ bool PlayerbotAI::IsTravelArrived(float tol) const
     return (dx * dx + dy * dy) <= (tol * tol);
 }
 
+// Right above or below the place, which has a floor of its own: keep walking (the
+// stairs), the no-progress limit ends it. In the air (a flying creature's spawn)
+// there is no floor, and under it is as near as the bot gets.
+bool PlayerbotAI::IsTravelOnOtherFloor() const
+{
+    if (std::fabs(_travel.z - _bot->GetPositionZ()) <= BOT_FLOOR_HEIGHT)
+        return false;
+    float const ground = _bot->GetMap()->GetHeight(_bot->GetPhaseMask(), _travel.x, _travel.y, _travel.z + 2.0f);
+    return ground > INVALID_HEIGHT && std::fabs(ground - _travel.z) <= BOT_LIFT_GROUND_TOLERANCE;
+}
+
 PlayerbotAI::StatusView PlayerbotAI::GetStatusView() const
 {
     StatusView v;
@@ -992,12 +1025,17 @@ bool PlayerbotAI::RunTravel()
     if (_bot->IsMounted() || _bot->HasAuraType(SPELL_AURA_MOUNTED))
         EnsureGroundMountCapability();
 
-    if (IsTravelArrived())
+    bool arrived = IsTravelArrived();
+    if (arrived)
     {
         // Under or over the place rather than at it (the Skyfire moored above
         // Stormwind Harbor, a mesa top): a player flies or takes the lift there.
         if (TryTravelByLift())
             return true;
+        arrived = !IsTravelOnOtherFloor();
+    }
+    if (arrived)
+    {
         ClearTravelDestination();
         // Keep mount if master is still mounted; otherwise Sync will dismount.
         SyncMountWithMaster();
@@ -1831,6 +1869,8 @@ void PlayerbotAI::HandleSlowActivity()
         return;
     if (!leader->GetSession() || leader->GetSession()->IsBot())
         return;
+    if (_bot->InBattleground() || leader->InBattleground())
+        return;
 
     if (leader->GetMap() != _bot->GetMap() || _bot->GetDistance(leader) > BOT_TELEPORT_DIST)
         TeleportToLeader(leader);
@@ -2187,25 +2227,7 @@ void PlayerbotAI::UpdateAI(uint32 diff)
                     note.resize(255);
                 sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
                     _bot->GetPositionZ(), note);
-                // Drop the combat and leave at once: queued, the teleport would
-                // find the bot back in combat (the mob re-aggroes within a second)
-                // and ProcessPendingTeleport refuses bots in combat.
-                _bot->CombatStop();
-                _bot->getHostileRefManager().deleteReferences();
-                // Bound where it is stuck: the hearth would put it straight back.
-                uint32 rescueMap = 0;
-                float rescueX = 0.0f, rescueY = 0.0f, rescueZ = 0.0f;
-                if (BotTeleportMaps::PickRescueSpot(_bot, rescueMap, rescueX, rescueY, rescueZ)
-                    && BotTeleportMaps::TeleportToSpawn(_bot, rescueMap, rescueX, rescueY, rescueZ))
-                {
-                    _lastStep = "unstuck";
-                    return;
-                }
-                if (!BotTeleportMaps::TeleportToHomebind(_bot))
-                    sBotFindings->RecordAt(BotFindingType::BadPosition, _bot, _bot->m_homebindX, _bot->m_homebindY,
-                        _bot->m_homebindZ, "hearth point the bot could not be teleported to",
-                        int32(_bot->m_homebindMapId));
-                _lastStep = "unstuck";
+                LeaveStuckSpot();
                 return;
             }
             sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
@@ -2255,10 +2277,21 @@ void PlayerbotAI::UpdateAI(uint32 diff)
     if (!_clientControlled && !_bot->IsInCombat())
     {
         int8 const wantPvp = _bot->GetMap()->IsBattlegroundOrArena() ? 1 : 0;
-        if (wantPvp != _gearSetPvp)
+        _gearSetRetryMs -= std::min<uint32>(_gearSetRetryMs, BOT_AI_UPDATE_INTERVAL);
+        // The core changes no gear during a cast; a bot that arrives buffing or summoning
+        // would keep its raid gear for the whole match.
+        if (wantPvp != _gearSetPvp && !_gearSetRetryMs && _bot->IsAlive() && !IsBusyCasting(_bot))
         {
-            BotGearSets::WearSet(_bot, wantPvp != 0);
-            _gearSetPvp = wantPvp;
+            if (wantPvp && sPlayerbotMgr->IsRandomBot(_bot->GetGUID()))
+                BotGearSets::EnsurePvpTrinket(_bot);
+            // A piece that still does not fit after a minute never will.
+            if (BotGearSets::WearSet(_bot, wantPvp != 0) || ++_gearSetTries >= 30)
+            {
+                _gearSetPvp = wantPvp;
+                _gearSetTries = 0;
+            }
+            else
+                _gearSetRetryMs = 2 * IN_MILLISECONDS;
         }
 
         // Spec, talents, glyphs and spells for the new level, as a player sets them on levelling.
@@ -2307,6 +2340,18 @@ void PlayerbotAI::UpdateAI(uint32 diff)
     {
         _lastStep = "quest test";
         return;
+    }
+    // Stunned, feared or confused by a player: break free or wait. Going on with the fight
+    // would stop the run of a feared bot.
+    if (!_clientControlled && IsInPvpMap())
+    {
+        if (BotRotation::HandleLossOfControl(_bot, _controlLostMs))
+        {
+            _controlLostMs += BOT_AI_UPDATE_INTERVAL;
+            _lastStep = "crowd controlled";
+            return;
+        }
+        _controlLostMs = 0;
     }
     if (HandleBattleground(BOT_AI_UPDATE_INTERVAL))
     {
@@ -2767,9 +2812,27 @@ bool PlayerbotAI::HandleCombat()
         // rotation opens with Ambush / Cheap Shot / Ravage / Pounce.
         bool const stealthed = TryStealthApproach(target);
 
+        // The chase counts as arrived by distance less both sizes, melee range by the
+        // full distance: on a slope both can stand just out of reach, and neither swings
+        // (Lomosefe, 4 yd above a wasp). Walk onto the target then.
+        bool const chaseShort = !inMelee && !_clientControlled && _bot->IsStopped()
+            && _chaseGuid == target->GetGUID() && _bot->GetDistance(target) <= NOMINAL_MELEE_RANGE;
+        if (!chaseShort)
+            _chaseShortMs = 0;
+        else if ((_chaseShortMs += BOT_AI_UPDATE_INTERVAL) >= BOT_CHASE_SHORT_MS && !IsBusyCasting(_bot))
+        {
+            _chaseShortMs = 0;
+            BotMovement::MoveTo(_bot, target->GetPositionX(), target->GetPositionY(), target->GetPositionZ());
+            _bot->Attack(target, true);
+            return true;
+        }
+
         // Always open with chase when out of melee — taunt spam must not replace
         // closing the gap (casts stop movement; MoveChase is blocked while casting).
-        if (!inMelee && BotMayMove())
+        // The walk onto the target above is left to finish.
+        bool const walkingOn = !_bot->IsStopped() && _bot->GetDistance(target) <= NOMINAL_MELEE_RANGE
+            && _bot->GetMotionMaster()->GetCurrentMovementGeneratorType() == POINT_MOTION_TYPE;
+        if (!inMelee && BotMayMove() && !walkingOn)
         {
             MovementGeneratorType moveType = _bot->GetMotionMaster()->GetCurrentMovementGeneratorType();
             bool const casting = IsBusyCasting(_bot);
@@ -2817,8 +2880,8 @@ bool PlayerbotAI::HandleCombat()
                 DoTankExtras(target, /*closing=*/true);
             else if (_bot->getClass() == CLASS_WARRIOR)
                 TryWarriorGapClose(target);
-            else
-                TryMeleeGapClose(target);
+            else if (!TryMeleeGapClose(target) && IsInPvpMap() && !_bot->HasAuraType(SPELL_AURA_MOD_STEALTH))
+                BotRotation::TryPvpActions(_bot, target->ToPlayer()); // slows and stuns with some reach
         }
 
         return true;
@@ -2856,6 +2919,15 @@ bool PlayerbotAI::HandleCombat()
                 || _bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != CHASE_MOTION_TYPE))
                 if (BotMovement::MoveChase(_bot, target, 0.0f))
                     _chaseGuid = target->GetGUID();
+            return true;
+        }
+        // A player at a tower or a banner: round it, onto him, and the spells work again.
+        // For a hunter or a mage swinging is as good as doing nothing.
+        if (!casting && IsInPvpMap() && BotMayMove()
+            && _bot->GetExactDist2d(target->GetPositionX(), target->GetPositionY()) > 1.0f)
+        {
+            if (_bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != POINT_MOTION_TYPE)
+                BotMovement::MoveTo(_bot, target->GetPositionX(), target->GetPositionY(), target->GetPositionZ());
             return true;
         }
         if (!casting)
@@ -2939,16 +3011,15 @@ bool PlayerbotAI::HandleCombat()
     if (_debugCombat && IsHunterRanged())
         HunterDebugLog("CombatGate SKIP DoRotation (move to cast range)");
 
-    // Too far, or in range but LoS blocked: keep closing until LoS opens.
-    // Parking at cast-range on the wrong side of a corner never clears LoS —
-    // step toward the focus instead of reissuing the same stand-off point.
+    // Too far, or in range but LoS blocked: a point this side of the target may be behind the
+    // same corner, so without LoS the way leads to the target itself until it is in sight.
     {
-        float destX, destY, destZ;
-        float const standDist = hasLos ? (castDist * 0.85f)
-                                       : std::max(5.0f, dist * 0.55f);
-        float const absAngle = target->GetAngle(_bot);
-        target->GetNearPoint(_bot, destX, destY, destZ, _bot->GetObjectSize(), standDist, absAngle);
-        _bot->UpdateAllowedPositionZ(destX, destY, destZ);
+        float destX = target->GetPositionX(), destY = target->GetPositionY(), destZ = target->GetPositionZ();
+        if (hasLos)
+        {
+            target->GetNearPoint(_bot, destX, destY, destZ, _bot->GetObjectSize(), castDist * 0.85f, target->GetAngle(_bot));
+            _bot->UpdateAllowedPositionZ(destX, destY, destZ);
+        }
 
         MovementGeneratorType moveType = _bot->GetMotionMaster()->GetCurrentMovementGeneratorType();
         bool reissue = _chaseGuid != target->GetGUID()
@@ -3122,7 +3193,7 @@ Unit* PlayerbotAI::SelectTarget()
         return nullptr;
     }
 
-    // Battleground or arena: the nearest enemy player in reach.
+    // Battleground or arena: the best enemy player in reach (BotPvp::TargetScore).
     if (Unit* enemy = SelectPvpTarget(BOT_PVP_ENGAGE_RANGE))
     {
         _targets.SetCurrentTarget(enemy);
@@ -3395,12 +3466,20 @@ bool PlayerbotAI::NoteCombatStalemate()
 {
     Unit::AttackerSet const& attackers = _bot->getAttackers();
     Map const* map = _bot->GetMap();
-    if (_clientControlled || _bot->GetGroup() || !_bot->IsInCombat() || attackers.empty()
+    // Nothing attacks the bot, but it attacks something: a training dummy that takes no
+    // damage. Not one it practises a spell on for a quest.
+    Unit* const victim = attackers.empty() ? _bot->GetVictim() : nullptr;
+    bool const onlyVictim = victim && victim->GetGUID() != _practiceGuid;
+    if (_clientControlled || _bot->GetGroup() || !_bot->IsInCombat() || (attackers.empty() && !onlyVictim)
         || !map || map->Instanceable())
     {
         _stalemateMs = 0;
         return false;
     }
+
+    std::vector<Unit*> foes(attackers.begin(), attackers.end());
+    if (onlyVictim)
+        foes.push_back(victim);
 
     // An attacker the bot can hit from where it stands makes it a real fight,
     // as long as the attackers lose health. Two bots stood in contact for 8+
@@ -3408,11 +3487,13 @@ bool PlayerbotAI::NoteCombatStalemate()
     // Theramore Sentries, both with no line of sight at 0-1 yd: #472).
     float nearest = std::numeric_limits<float>::max();
     bool contact = false;
+    bool attackable = false;
     uint64 foeHealth = 0;
-    for (Unit* attacker : attackers)
+    for (Unit* attacker : foes)
     {
         if (!attacker || !_bot->IsValidAttackTarget(attacker) || IsUnreachableTarget(attacker))
             continue;
+        attackable = true;
         foeHealth += attacker->GetHealth();
         float const dist = _bot->GetDistance(attacker);
         if (_bot->IsWithinMeleeRange(attacker) || (dist <= BOT_CAST_DIST && _bot->IsWithinLOSInMap(attacker)))
@@ -3436,8 +3517,10 @@ bool PlayerbotAI::NoteCombatStalemate()
         _stalemateFoeHealth = foeHealth;
         limit = BOT_CONTACT_STALEMATE_GIVE_UP_MS;
     }
-    // Out of reach: losing health, or getting closer to a mob, is progress.
-    else if (_stalemateContact || !_stalemateMs || health < _stalemateHealth || nearest < _stalemateBest - BOT_PROGRESS_STEP)
+    // Out of reach: losing health, or getting closer to a mob, is progress. Not when it can
+    // attack none of them: Rahon healed itself among 41 unselectable mines for hours (#866).
+    else if (_stalemateContact || !_stalemateMs || (attackable && health < _stalemateHealth)
+        || nearest < _stalemateBest - BOT_PROGRESS_STEP)
     {
         _stalemateMs = BOT_AI_UPDATE_INTERVAL;
         _stalemateContact = false;
@@ -3449,27 +3532,64 @@ bool PlayerbotAI::NoteCombatStalemate()
     if ((_stalemateMs += BOT_AI_UPDATE_INTERVAL) < limit)
         return false;
 
-    Unit* first = *attackers.begin();
+    Unit* first = foes.front();
     char note[220];
     snprintf(note, sizeof(note), "in combat for %u s %s (%u attacker(s), e.g. %s (entry %u) %.0f yd away%s); fight dropped",
         limit / IN_MILLISECONDS, contact ? "in reach but no attacker lost health" : "with nothing it could reach or hit",
-        uint32(attackers.size()), first->GetName().c_str(),
+        uint32(foes.size()), first->GetName().c_str(),
         first->ToCreature() ? first->ToCreature()->GetEntry() : 0u, _bot->GetDistance(first),
         _bot->IsValidAttackTarget(first) ? "" : ", not attackable");
     sBotFindings->RecordAt(BotFindingType::Stuck, _bot, _bot->GetPositionX(), _bot->GetPositionY(),
         _bot->GetPositionZ(), note);
     SF_LOG_INFO("modules", "[mod-playerbots] '%s' %s", _bot->GetName().c_str(), note);
 
-    // Copy first: dropping the fight empties the attacker set.
-    std::vector<Unit*> const held(attackers.begin(), attackers.end());
-    for (Unit* attacker : held)
+    for (Unit* attacker : foes)
         if (attacker)
             PassOverTarget(attacker);
     _bot->getHostileRefManager().deleteReferences();
     _bot->CombatStopWithPets(true);
     _stalemateMs = 0;
     _stalemateContact = false;
+
+    // Lomosefe dropped the same Sapphire Hive Wasp 1,421 times in a day and a half.
+    uint32 const now = getMSTime();
+    if (!_stalemateDrops || _stalemateMapId != _bot->GetMapId()
+        || getMSTimeDiff(_stalemateDropMs, now) > BOT_STALEMATE_REPEAT_MS
+        || _bot->GetExactDist2dSq(_stalemateX, _stalemateY) > BOT_STALEMATE_SITE * BOT_STALEMATE_SITE)
+    {
+        _stalemateDrops = 0;
+        _stalemateMapId = _bot->GetMapId();
+        _stalemateX = _bot->GetPositionX();
+        _stalemateY = _bot->GetPositionY();
+    }
+    _stalemateDropMs = now;
+    if (++_stalemateDrops < BOT_STALEMATE_LEAVE || _stay || IsQuestTesting() || IsHeldInPlace())
+        return true;
+    _stalemateDrops = 0;
+    SF_LOG_INFO("modules", "[mod-playerbots] '%s' keeps getting into a fight it cannot finish here: leaving.",
+        _bot->GetName().c_str());
+    DropQuestsAtStuckSite();
+    LeaveStuckSpot();
     return true;
+}
+
+// Out of combat and to another place at once: queued, the teleport would find the bot
+// back in combat (the mob re-aggroes within a second) and be refused.
+void PlayerbotAI::LeaveStuckSpot()
+{
+    ClearTravelDestination();
+    _bot->CombatStop();
+    _bot->getHostileRefManager().deleteReferences();
+    _lastStep = "unstuck";
+    // Bound where it is stuck: the hearth would put it straight back.
+    uint32 rescueMap = 0;
+    float rescueX = 0.0f, rescueY = 0.0f, rescueZ = 0.0f;
+    if (BotTeleportMaps::PickRescueSpot(_bot, rescueMap, rescueX, rescueY, rescueZ)
+        && BotTeleportMaps::TeleportToSpawn(_bot, rescueMap, rescueX, rescueY, rescueZ))
+        return;
+    if (!BotTeleportMaps::TeleportToHomebind(_bot))
+        sBotFindings->RecordAt(BotFindingType::BadPosition, _bot, _bot->m_homebindX, _bot->m_homebindY,
+            _bot->m_homebindZ, "hearth point the bot could not be teleported to", int32(_bot->m_homebindMapId));
 }
 
 Unit* PlayerbotAI::SelectQuestObjectiveTarget()
@@ -3998,7 +4118,12 @@ void PlayerbotAI::DoRotation(Unit* target)
         return;
     }
 
-    if (BotRotation::TryInterrupt(_bot, target))
+    if (IsInPvpMap())
+    {
+        if (BotRotation::TryPvpActions(_bot, target->ToPlayer()))
+            return;
+    }
+    else if (BotRotation::TryInterrupt(_bot, target))
         return;
     // Defensives, cleanses, battle rez, Bloodlust, threat redirects: the heal loop ran
     // these for healers only, so damage and tank specs never used them.
@@ -4305,6 +4430,8 @@ bool PlayerbotAI::HandleHealing(float belowPct)
                 }
             }
         }
+        if (IsInPvpMap() && BotRotation::TryPvpActions(_bot, utilityTarget ? utilityTarget->ToPlayer() : nullptr))
+            return true;
         if (BotRotation::TryCombatUtilities(_bot, utilityTarget))
             return true;
     }
@@ -4532,6 +4659,8 @@ bool PlayerbotAI::TryMeleeGapClose(Unit* target)
         case CLASS_DEATH_KNIGHT:
             // Solo only (a group's tank places the mobs): pull in a caster or a runner that is
             // not coming to us anyway.
+            if (target->GetTypeId() == TypeID::TYPEID_PLAYER)
+                return trySpell(49576, 10.0f, 30.0f, true);
             if (_bot->GetGroup() || BotRotation::IsBossTarget(target))
                 return false;
             if (target->GetVictim() == _bot && !target->HasUnitState(UNIT_STATE_CASTING | UNIT_STATE_FLEEING)
@@ -5059,12 +5188,14 @@ void PlayerbotAI::HoldRangedCombatPosition(Unit* focus, float maxRange)
         return;
     }
 
-    float destX, destY, destZ;
-    // Without LoS, keep closing on the focus instead of parking at max range.
-    float const standDist = hasLos ? (maxRange * 0.85f) : std::max(5.0f, dist * 0.55f);
-    float const absAngle = focus->GetAngle(_bot);
-    focus->GetNearPoint(_bot, destX, destY, destZ, _bot->GetObjectSize(), standDist, absAngle);
-    _bot->UpdateAllowedPositionZ(destX, destY, destZ);
+    // Without LoS, walk to the focus itself until it is in sight: a point this side of it may be
+    // behind the same pillar, or where the bot stands already.
+    float destX = focus->GetPositionX(), destY = focus->GetPositionY(), destZ = focus->GetPositionZ();
+    if (hasLos)
+    {
+        focus->GetNearPoint(_bot, destX, destY, destZ, _bot->GetObjectSize(), maxRange * 0.85f, focus->GetAngle(_bot));
+        _bot->UpdateAllowedPositionZ(destX, destY, destZ);
+    }
 
     MovementGeneratorType moveType = _bot->GetMotionMaster()->GetCurrentMovementGeneratorType();
     bool const reissue = _chaseGuid != focus->GetGUID()
@@ -6611,6 +6742,12 @@ bool PlayerbotAI::HandleLootRolls()
 // another map, or too far to catch up on foot, the bot teleports to them.
 void PlayerbotAI::HandleFollow()
 {
+    // A battleground puts the whole team in one raid, so every bot there has a
+    // "leader". HandleBattleground sends the bots about; following would pull a
+    // defender off its post, or across the field. An arena team does stay together.
+    if (_bot->InBattleground() && !_bot->InArena())
+        return;
+
     Group* group = _bot->GetGroup();
     uint64 leaderGuid = group ? group->GetLeaderGUID() : 0;
 
@@ -6647,7 +6784,8 @@ void PlayerbotAI::HandleFollow()
 
     // Warp to the leader when we can't reasonably run there (different map or
     // very far). Following resumes automatically once we arrive on the map.
-    if (leader->GetMap() != _bot->GetMap() || _bot->GetDistance(leader) > BOT_TELEPORT_DIST)
+    if (!_bot->InBattleground()
+        && (leader->GetMap() != _bot->GetMap() || _bot->GetDistance(leader) > BOT_TELEPORT_DIST))
     {
         TeleportToLeader(leader);
         return;
@@ -6792,7 +6930,8 @@ void PlayerbotAI::HandleWander()
     // A step that would leave the anchor's circle is taken toward the anchor instead.
     float const ax = x - _wanderAnchor.x;
     float const ay = y - _wanderAnchor.y;
-    if (ax * ax + ay * ay > BOT_WANDER_ANCHOR_RADIUS * BOT_WANDER_ANCHOR_RADIUS)
+    float const anchorRadius = IsAtGrindSite() ? BOT_WANDER_GRIND_RADIUS : BOT_WANDER_ANCHOR_RADIUS;
+    if (ax * ax + ay * ay > anchorRadius * anchorRadius)
     {
         angle = std::atan2(_wanderAnchor.y - _bot->GetPositionY(), _wanderAnchor.x - _bot->GetPositionX());
         x = _bot->GetPositionX() + dist * std::cos(angle);
@@ -8380,13 +8519,38 @@ bool PlayerbotAI::TravelToNextZone()
     }
 
     uint32 const now = getMSTime();
-    if (int32(_nextZoneMs - now) > 0)
+    if (int32(_nextZoneMs - now) > 0 || IsAtGrindSite())
         return false;
     _nextZoneMs = now + BOT_NEXT_ZONE_RETRY_MS;
+    _emptyZones[_bot->GetZoneId()] = now + BOT_EMPTY_ZONE_MS;
 
     uint32 mapId = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;
-    if (!BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z))
+    auto const canDo = [this, now](Quest const* quest, uint32 zoneMap)
+    {
+        uint32 const questId = quest->GetQuestId();
+        auto const empty = _emptyZones.find(uint32(quest->GetZoneOrSort()));
+        if (empty != _emptyZones.end() && int32(empty->second - now) > 0)
+            return false;
+        if (_bot->GetQuestStatus(questId) != QUEST_STATUS_NONE || !IsQuestWorthTaking(quest) || IsQuestAbandoned(questId)
+            || !_bot->CanTakeQuest(quest, false) || !CanReachQuestEnder(quest))
+            return false;
+        for (uint32 starter : sBotSpawnIndex->GetCreatureStarters(questId))
+        {
+            BotSpawn spawn;
+            if (!IsQuestGiverHostile(starter, false)
+                && sBotSpawnIndex->FindNearest(starter, false, zoneMap, 0.0f, 0.0f, 0.0f, true, spawn, _bot))
+                return true;
+        }
+        return false;
+    };
+    bool const questZone = BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z, canDo);
+    // With no quests anywhere the bot grinds, as AC's bots do. Going to a random zone
+    // instead, five bots made 84 to 144 moves each in 31 hours. The zone picked here is
+    // for when there is no place to grind.
+    bool const levelZone = questZone || BotTeleportMaps::PickLevelSpot(_bot, mapId, x, y, z);
+    bool const grind = !questZone && levelZone;
+    if (!levelZone)
     {
         // Below the level zone moves start at (or with no zone of its level): back
         // to the hearth, when that is somewhere else. Dipope, level 3, wandered
@@ -8409,7 +8573,7 @@ bool PlayerbotAI::TravelToNextZone()
             _bot->GetName().c_str(), uint32(_bot->getLevel()));
         return true;
     }
-    if (PlanFlight(mapId, x, y, z))
+    if (!grind && PlanFlight(mapId, x, y, z))
     {
         SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left here: flying to (%.1f, %.1f, %.1f).",
             _bot->GetName().c_str(), uint32(_bot->getLevel()), x, y, z);
@@ -8421,7 +8585,10 @@ bool PlayerbotAI::TravelToNextZone()
     _pendingTeleport.y = y;
     _pendingTeleport.z = z;
     _pendingTeleport.active = true;
+    _pendingGrind = grind;
     _starterRetry.clear();
+    if (grind)
+        return true;
     SF_LOG_INFO("modules", "[mod-playerbots] '%s' (level %u) has no quests worth doing left on map %u (%u grey dropped): "
         "moving to map %u (%.1f, %.1f, %.1f).", _bot->GetName().c_str(), uint32(_bot->getLevel()), _bot->GetMapId(),
         uint32(leftBehind.size()), mapId, x, y, z);
@@ -8709,10 +8876,13 @@ bool PlayerbotAI::GroupInCombat() const
     Group* group = _bot->GetGroup();
     if (!group)
         return false;
+    // The whole battleground team is one raid: a fight across the field is not this bot's.
+    bool const battleground = _bot->InBattleground() && !_bot->InArena();
     for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
     {
         Player* member = itr->GetSource();
-        if (member && member->IsAlive() && member->IsInCombat() && _bot->IsInMap(member))
+        if (member && member->IsAlive() && member->IsInCombat() && _bot->IsInMap(member)
+            && (!battleground || _bot->GetDistance(member) <= BOT_BG_GROUP_DIST))
             return true;
     }
     return false;
@@ -8938,8 +9108,8 @@ bool PlayerbotAI::IsMasterWaitingForRest() const
         return false;
 
     Group* group = _bot->GetGroup();
-    if (!group)
-        return true; // solo — drink whenever low
+    if (!group || (_bot->InBattleground() && !_bot->InArena()))
+        return true; // solo, or in a battleground — drink whenever low
 
     uint64 const leaderGuid = group->GetLeaderGUID();
     if (!leaderGuid || leaderGuid == _bot->GetGUID())
@@ -9916,6 +10086,11 @@ void PlayerbotAI::EnsureVisiblePhases()
 bool PlayerbotAI::TeleportToPlayer(Player* master)
 {
     if (!master || !_bot || _clientControlled || !master->IsInWorld() || !_bot->IsInWorld())
+        return false;
+
+    // In and out of a battleground or arena only through its queue, and no
+    // shortcuts across the field.
+    if (_bot->InBattleground() || master->InBattleground())
         return false;
 
     // A taxi spline keeps running after TeleportTo and walks the bot back off the summon point.

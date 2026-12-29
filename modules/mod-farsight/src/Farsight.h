@@ -91,6 +91,9 @@ namespace Farsight
         // GET /v1/units (io thread): live creatures near an online character (their in-map guids, which in
         // instances differ from the DB spawn guid), from the world thread. Same queue as /v1/path.
         std::pair<int, std::string> UnitsJson(std::string_view query);
+        // GET /v1/player (io thread): one online character's live stats (spell power, attack power, ratings),
+        // equipment and bags, and the state of the quests asked for, from the world thread. Same queue.
+        std::pair<int, std::string> PlayerJson(std::string_view query);
 
         CombatLog& Combat() { return _combat; }
 
@@ -130,6 +133,8 @@ namespace Farsight
         {
             uint32 guid = 0;
             bool units = false;          // GET /v1/units: creatures around the character instead of a path
+            bool player = false;         // GET /v1/player: the character's own live state
+            std::vector<uint32> quests;  // GET /v1/player: quests to report (status, rewarded)
             uint32 entry = 0;
             float radius = 0;
             bool hasSrc = false;
@@ -139,6 +144,7 @@ namespace Farsight
         std::mutex _pathLock;
         std::deque<std::shared_ptr<PathJob>> _pathJobs;
         void RunUnitsJob(PathJob& job, Player* player);
+        void RunPlayerJob(PathJob& job, Player* player);
         std::pair<int, std::string> QueueJob(std::shared_ptr<PathJob> const& job);
         void EvaluateBudget();
         void ApplyLevel();

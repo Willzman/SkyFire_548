@@ -3104,6 +3104,20 @@ void SpellMgr::LoadSpellInfoCustomAttributes()
             case 119450: // Camouflage
             case 145737: // Brutal Kinship
             case 147358: // Unbound Water Elemental Transform
+            case 60682: // Ride Vehicle, scales with gear: a saved one gives the driver the bonus again at login
+            case 60683:
+            case 60944: // Ride Shredder
+            case 60962: // Ride Tower Cannon
+            case 60968: // Ride Wintergrasp Vehicle
+            case 62309: // Ride Vehicle (Scales w/ Gear)
+            case 65030:
+            case 65031:
+            case 65266: // Gear Scaling
+            case 65635:
+            case 65636:
+            case 66666:
+            case 66667:
+            case 66668:
                 spellInfo->AttributesCu |= SPELL_ATTR0_CU_DONT_SAVE_AURA_TO_DB;
                 break;
             case 118: // Polymorph
@@ -4753,6 +4767,27 @@ void SpellMgr::LoadSpellInfoCorrections()
                 break;
             case 111669: // Summon Books (textures fix)
                 spellInfo->AttributesEx2 &= ~SPELL_ATTR2_CAN_TARGET_NOT_IN_LOS;
+                break;
+            // The vehicle scales with the driver's gear, not the driver, who would keep the bonus
+            // for good (from Legends of Azeroth Pandaria's LoadSpellInfoCorrections)
+            case 60682: // Ride Vehicle
+            case 60683: // Ride Vehicle
+            case 60944: // Ride Shredder
+            case 60962: // Ride Tower Cannon
+            case 60968: // Ride Wintergrasp Vehicle
+            case 62309: // Ride Vehicle (Scales w/ Gear)
+            case 65030: // Ride Vehicle (Scales w/ Gear)
+            case 65031: // Ride Vehicle (Scales w/ Gear)
+                spellInfo->Effects[EFFECT_1].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ANY);
+                spellInfo->Effects[EFFECT_1].TargetB = SpellImplicitTargetInfo(0);
+                break;
+            case 65266: // Gear Scaling
+            case 65635:
+            case 65636:
+            case 66666:
+            case 66667:
+            case 66668:
+                spellInfo->AttributesEx3 |= SPELL_ATTR3_STACK_FOR_DIFF_CASTERS;
                 break;
             case 107145: // Light Wall Active
                 spellInfo->Effects[EFFECT_0].TargetA = SpellImplicitTargetInfo(TARGET_SRC_CASTER);

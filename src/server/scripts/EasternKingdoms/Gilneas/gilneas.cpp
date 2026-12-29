@@ -1057,6 +1057,9 @@ struct npc_bloodfang_lurker : public ScriptedAI
 
     void StartAttack(Unit* who)
     {
+        // Revealed however it was drawn in (an area spell can hit it too), so it can be fought back.
+        me->RemoveAurasDueToSpell(SPELL_SHADOWSTALKER_STEALTH);
+        me->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NON_ATTACKABLE);
         me->SetReactState(REACT_AGGRESSIVE);
         me->SetInCombatWith(who);
         who->SetInCombatWith(me);

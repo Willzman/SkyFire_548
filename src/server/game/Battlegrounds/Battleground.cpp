@@ -7,6 +7,7 @@
 #include "ArenaTeamMgr.h"
 #include "RatedPvp.h"
 #include "Battleground.h"
+#include <algorithm>
 #include "ScriptMgr.h"
 #include "BattlegroundMgr.h"
 #include "BattlePetMgr.h"
@@ -226,6 +227,7 @@ void Battleground::Update(uint32 diff)
                     CheckArenaAfterTimerConditions();
                     return;
                 }
+                _ProcessDampening(diff);
             }
             else
             {
@@ -356,17 +358,24 @@ inline void Battleground::_ProcessRessurect(uint32 diff)
     }
     else if (m_LastResurrectTime > 500)    // Resurrect players only half a second later, to see spirit heal effect on NPC
     {
-        for (std::vector<uint64>::const_iterator itr = m_ResurrectQueue.begin(); itr != m_ResurrectQueue.end(); ++itr)
+        std::vector<uint64> ready;
+        ready.swap(m_ResurrectQueue); // Resurrection callbacks may remove queue entries.
+        for (uint64 guid : ready)
         {
-            Player* player = ObjectAccessor::FindPlayer(*itr);
-            if (!player)
+            Player* player = ObjectAccessor::FindPlayer(guid);
+            if (!player || player->GetBattleground() != this)
                 continue;
-            player->ResurrectPlayer(1.0f);
-            player->CastSpell(player, 6962, true);
-            player->CastSpell(player, SPELL_SPIRIT_HEAL_MANA, true);
-            sObjectAccessor->ConvertCorpseForPlayer(*itr);
+            if (!player->IsAlive())
+            {
+                player->ResurrectPlayer(1.0f);
+                player->CastSpell(player, 6962, true);
+                player->CastSpell(player, SPELL_SPIRIT_HEAL_MANA, true);
+                sObjectAccessor->ConvertCorpseForPlayer(guid);
+            }
+            // The guide queue was cleared before the visual delay. Leaving this
+            // aura behind makes the next death look queued when it is not.
+            player->RemoveAurasDueToSpell(SPELL_WAITING_FOR_RESURRECT);
         }
-        m_ResurrectQueue.clear();
     }
 }
 
@@ -421,6 +430,32 @@ inline void Battleground::_ProcessProgress(uint32 diff)
         }
         m_PrematureCountDownTimer = newtime;
     }
+}
+
+// Dampening: a match that drags on is decided in the end. After five minutes healing and
+// absorbs lose 1%, and another 1% every ten seconds.
+void Battleground::_ProcessDampening(uint32 diff)
+{
+    uint32 const start = 5 * MINUTE * IN_MILLISECONDS;
+    m_ArenaTime += diff;
+    if (m_ArenaTime < start)
+        return;
+    int32 const dampening = std::min<int32>(1 + (m_ArenaTime - start) / (10 * IN_MILLISECONDS), 100);
+    if (dampening == m_Dampening)
+        return;
+    m_Dampening = dampening;
+    for (auto const& entry : m_Players)
+        if (Player* player = ObjectAccessor::FindPlayer(entry.first))
+            if (player->FindMap() == m_Map)
+                ApplyDampening(player);
+}
+
+void Battleground::ApplyDampening(Player* player)
+{
+    if (AuraEffect* effect = player->GetAuraEffect(SPELL_ARENA_DAMPENING, EFFECT_0))
+        effect->ChangeAmount(m_Dampening);
+    else
+        player->CastCustomSpell(SPELL_ARENA_DAMPENING, SPELLVALUE_BASE_POINT0, m_Dampening, player, true);
 }
 
 inline void Battleground::_ProcessJoin(uint32 diff)
@@ -1077,6 +1112,7 @@ void Battleground::RemovePlayerAtLeave(uint64 guid, bool Transport, bool SendPac
     {
         if (player->HasAuraType(SPELL_AURA_SPIRIT_OF_REDEMPTION))
             player->RemoveAurasByType(SPELL_AURA_MOD_SHAPESHIFT);
+        player->RemoveAurasDueToSpell(SPELL_ARENA_DAMPENING);
 
         if (!player->IsAlive())                              // resurrect on exit
         {
@@ -1312,6 +1348,8 @@ void Battleground::AddPlayer(Player* player)
             player->CastSpell(player, SPELL_ARENA_PREPARATION, true);
             player->ResetAllPowers();
         }
+        else if (m_Dampening)
+            ApplyDampening(player);
     }
     else
     {
@@ -1543,8 +1581,18 @@ void Battleground::UpdatePlayerScore(Player* Source, uint32 type, uint32 value, 
     }
 }
 
+bool Battleground::IsPlayerInResurrectQueue(uint64 player_guid) const
+{
+    for (auto const& queue : m_ReviveQueue)
+        if (std::find(queue.second.begin(), queue.second.end(), player_guid) != queue.second.end())
+            return true;
+    return std::find(m_ResurrectQueue.begin(), m_ResurrectQueue.end(), player_guid) != m_ResurrectQueue.end();
+}
+
 void Battleground::AddPlayerToResurrectQueue(uint64 npc_guid, uint64 player_guid)
 {
+    if (IsPlayerInResurrectQueue(player_guid))
+        return; // Include the pending visual stage, not only guide waiting lists.
     m_ReviveQueue[npc_guid].push_back(player_guid);
 
     Player* player = ObjectAccessor::FindPlayer(player_guid);
@@ -1556,19 +1604,12 @@ void Battleground::AddPlayerToResurrectQueue(uint64 npc_guid, uint64 player_guid
 
 void Battleground::RemovePlayerFromResurrectQueue(uint64 player_guid)
 {
-    for (std::map<uint64, std::vector<uint64> >::iterator itr = m_ReviveQueue.begin(); itr != m_ReviveQueue.end(); ++itr)
-    {
-        for (std::vector<uint64>::iterator itr2 = (itr->second).begin(); itr2 != (itr->second).end(); ++itr2)
-        {
-            if (*itr2 == player_guid)
-            {
-                (itr->second).erase(itr2);
-                if (Player* player = ObjectAccessor::FindPlayer(player_guid))
-                    player->RemoveAurasDueToSpell(SPELL_WAITING_FOR_RESURRECT);
-                return;
-            }
-        }
-    }
+    // Clear the marker even after a wave has already emptied its guide list.
+    if (Player* player = ObjectAccessor::FindPlayer(player_guid))
+        player->RemoveAurasDueToSpell(SPELL_WAITING_FOR_RESURRECT);
+    for (auto& queue : m_ReviveQueue)
+        queue.second.erase(std::remove(queue.second.begin(), queue.second.end(), player_guid), queue.second.end());
+    m_ResurrectQueue.erase(std::remove(m_ResurrectQueue.begin(), m_ResurrectQueue.end(), player_guid), m_ResurrectQueue.end());
 }
 
 void Battleground::RelocateDeadPlayers(uint64 queueIndex)

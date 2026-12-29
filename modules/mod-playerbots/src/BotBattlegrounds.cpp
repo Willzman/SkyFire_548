@@ -8,6 +8,9 @@
 #include "Battleground.h"
 #include "BattlegroundMgr.h"
 #include "BattlegroundQueue.h"
+#include "Battlegrounds/Zones/BattlegroundAV.h"
+#include "Battlegrounds/Zones/BattlegroundIC.h"
+#include "Battlegrounds/Zones/BattlegroundSA.h"
 #include "DBCStores.h"
 #include "DisableMgr.h"
 #include "Group.h"
@@ -18,13 +21,20 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "BotBgCalls.h"
+#include "BotGearSets.h"
+#include "Item.h"
+#include "rotations/BotRotation_Pvp.h"
 #include "PlayerbotMgr.h"
 #include "SharedDefines.h"
 #include "World.h"
 #include "WorldSession.h"
 
 #include <algorithm>
+#include <map>
+#include <cctype>
 #include <set>
+#include <sstream>
 #include <tuple>
 #include <vector>
 
@@ -51,6 +61,23 @@ namespace
             return std::tie(queue, bracket) < std::tie(other.queue, other.bracket);
         }
     };
+
+    // A battleground bot nobody needs any more logs out after this long: the player may
+    // queue again right after a match.
+    uint32 const EXTRA_BOT_IDLE_MS = 2 * MINUTE * IN_MILLISECONDS;
+
+    // Bots logged in on top of the pool (PlayerbotMgr::SpawnBattlegroundBot).
+    struct ExtraBot
+    {
+        bool alliance = false;
+        uint8 minLevel = 0;
+        uint8 maxLevel = 0;
+        uint32 neededMs = 0; // getMSTime() it was last of use
+    };
+    std::map<uint64, ExtraBot> extraBots;
+
+    // Free bots to choose from before a bot team goes to the arena without a healer.
+    size_t const ARENA_CHOICE = 6;
 
     // Queues filled by the GM test command, with the time (getMSTime) they end.
     std::vector<std::pair<Demand, uint32>> forcedDemand;
@@ -222,7 +249,8 @@ namespace
             return false;
         PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(guid);
         bot = ai ? ai->GetBot() : nullptr;
-        if (!bot || !bot->IsInWorld() || ai->IsClientControlled() || ai->IsQuestTesting())
+        if (!bot || !bot->IsInWorld() || ai->IsClientControlled() || ai->IsQuestTesting()
+            || sPlayerbotMgr->IsInitPending(guid))
             return false;
         if (bot->GetGroup() || bot->InBattleground() || bot->InBattlegroundQueue() || bot->isUsingLfg())
             return false;
@@ -265,6 +293,21 @@ namespace
         }
     }
 
+    // Logs a battleground bot in on top of the pool, unless there are enough of them.
+    void LogInExtraBot(bool alliance, PvPDifficultyEntry const* bracket)
+    {
+        if (extraBots.size() >= sPlayerbotMgr->GetJoinBgExtraBots())
+            return;
+        uint64 const guid = sPlayerbotMgr->SpawnBattlegroundBot(alliance, uint8(bracket->minLevel), uint8(bracket->maxLevel));
+        if (!guid)
+            return;
+        ExtraBot& extra = extraBots[guid];
+        extra.alliance = alliance;
+        extra.minLevel = uint8(bracket->minLevel);
+        extra.maxLevel = uint8(bracket->maxLevel);
+        extra.neededMs = getMSTime();
+    }
+
     void FillBattleground(Demand const& demand, std::vector<uint64> const& guids)
     {
         Battleground* bgTemplate = TemplateFor(demand.queue);
@@ -274,7 +317,8 @@ namespace
         uint32 const perTeam = std::min(bgTemplate->GetMaxPlayersPerTeam(), sPlayerbotMgr->GetJoinBgMaxPerTeam());
         bool const forced = IsForced(demand);
 
-        // Bots already queued here or fighting in a battleground count toward the side.
+        // Bots already queued here or fighting in one of these count toward the side. Those in
+        // another battleground do not: two may be wanted at the same time.
         uint32 alliance = 0;
         uint32 horde = 0;
         for (uint64 guid : guids)
@@ -284,7 +328,8 @@ namespace
             if (!bot || !bot->IsInWorld())
                 continue;
             Battleground* bg = bot->GetBattleground();
-            bool const playing = bg && !bg->isArena() && bg->GetBracketId() == demand.bracket;
+            bool const playing = bg && !bg->isArena() && bg->GetBracketId() == demand.bracket
+                && BattlegroundMgr::BGQueueTypeId(bg->GetTypeID(), 0) == demand.queue;
             if (!playing && bot->GetBattlegroundQueueIndex(demand.queue) >= PLAYER_MAX_BATTLEGROUND_QUEUES)
                 continue;
             (bot->GetTeam() == ALLIANCE ? alliance : horde) += 1;
@@ -307,6 +352,89 @@ namespace
             if (JoinBattleground(bot, demand.queue))
                 ++side;
         }
+
+        // Too few bots of this level: log more in, one a side each time.
+        PvPDifficultyEntry const* bracketEntry = GetBattlegroundBracketById(bgTemplate->GetMapId(), demand.bracket);
+        if (!bracketEntry || !sPlayerbotMgr->GetJoinBgExtraBots())
+            return;
+        for (bool isAlliance : { true, false })
+        {
+            uint32 side = isAlliance ? alliance : horde;
+            for (auto& entry : extraBots)
+            {
+                if (entry.second.alliance != isAlliance || entry.second.minLevel != bracketEntry->minLevel)
+                    continue;
+                entry.second.neededMs = getMSTime();
+                // On its way: logging in or being geared.
+                Player* bot = ObjectAccessor::FindPlayer(entry.first);
+                if (!bot || !bot->IsInWorld() || sPlayerbotMgr->IsInitPending(entry.first))
+                    ++side;
+            }
+            if (side < perTeam)
+                LogInExtraBot(isAlliance, bracketEntry);
+        }
+    }
+
+    // Battleground bots log out once they are neither playing nor of use.
+    void ReleaseExtraBots()
+    {
+        for (auto itr = extraBots.begin(); itr != extraBots.end();)
+        {
+            uint64 const guid = itr->first;
+            if (sPlayerbotMgr->IsLoginPending(guid))
+            {
+                ++itr;
+                continue;
+            }
+            PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(guid);
+            Player* bot = ai ? ai->GetBot() : nullptr;
+            if (!bot)
+            {
+                itr = extraBots.erase(itr); // the login failed, or a GM removed it
+                continue;
+            }
+            if (!bot->IsInWorld() || bot->IsBeingTeleported() || bot->InBattleground() || bot->InBattlegroundQueue()
+                || bot->GetGroup() || sPlayerbotMgr->IsInitPending(guid))
+                itr->second.neededMs = getMSTime();
+            else if (getMSTimeDiff(itr->second.neededMs, getMSTime()) > EXTRA_BOT_IDLE_MS)
+            {
+                sPlayerbotMgr->RemoveBot(guid);
+                itr = extraBots.erase(itr);
+                continue;
+            }
+            ++itr;
+        }
+    }
+
+    // A healer and damage dealers of different classes as far as there are; empty when that is
+    // not to be had. Anyone goes when it cannot get better.
+    std::vector<Player*> ArenaTeamOf(std::vector<Player*> const& bots, size_t size, bool anyone)
+    {
+        std::vector<Player*> team;
+        if (bots.size() < size)
+            return team;
+        for (Player* bot : bots)
+            if (BotRotation::IsHealerSpec(bot))
+            {
+                team.push_back(bot);
+                break;
+            }
+        if (team.empty() && !anyone)
+            return team;
+        for (bool const newClass : { true, false })
+            for (Player* bot : bots)
+            {
+                if (team.size() >= size)
+                    return team;
+                bool const taken = std::find(team.begin(), team.end(), bot) != team.end();
+                bool const twice = std::any_of(team.begin(), team.end(),
+                    [bot](Player* mate) { return mate->getClass() == bot->getClass(); });
+                if (!taken && !BotRotation::IsHealerSpec(bot) && (!newClass || !twice))
+                    team.push_back(bot);
+            }
+        if (team.size() < size)
+            team.clear();
+        return team;
     }
 
     void FillArena(Demand const& demand, std::vector<uint64> const& guids)
@@ -316,34 +444,47 @@ namespace
         if (!arenaType || !bgTemplate)
             return;
 
-        // One bot team waiting in (or playing from) this queue is enough.
+        // One bot team waiting in (or playing from) this queue is enough; two for a match among bots.
+        uint32 teams = 0;
         for (uint32 lowGuid : arenaGroups)
         {
             Group* group = sGroupMgr->GetGroupByGUID(lowGuid);
             Player* leader = group ? ObjectAccessor::FindPlayer(group->GetLeaderGUID()) : nullptr;
+            Battleground const* playing = leader && leader->InBattleground() ? leader->GetBattleground() : nullptr;
             if (leader && (leader->GetBattlegroundQueueIndex(demand.queue) < PLAYER_MAX_BATTLEGROUND_QUEUES
-                || leader->InBattleground()))
-                return;
+                || (playing && playing->GetArenaType() == arenaType)))
+                ++teams;
         }
+        if (teams >= (IsForced(demand) ? 2u : 1u))
+            return;
 
         // Same faction and bracket, as CanJoinBattlegroundQueue demands of a team.
-        std::vector<Player*> team;
+        std::vector<Player*> free[2];
         for (uint64 guid : guids)
         {
             Player* bot = nullptr;
             if (!IsFreeBot(guid, bot) || !bot->CanJoinToBattleground(bgTemplate))
                 continue;
             BattlegroundBracketId bracket;
-            if (!BracketOf(bgTemplate, bot, bracket) || bracket != demand.bracket)
-                continue;
-            if (!team.empty() && team.front()->GetTeam() != bot->GetTeam())
-                continue;
-            team.push_back(bot);
-            if (team.size() == arenaType)
+            if (BracketOf(bgTemplate, bot, bracket) && bracket == demand.bracket)
+                free[bot->GetTeam() == ALLIANCE ? 0 : 1].push_back(bot);
+        }
+        bool const canLogIn = sPlayerbotMgr->GetJoinBgExtraBots() != 0;
+        std::vector<Player*> team;
+        for (std::vector<Player*> const& side : free)
+        {
+            team = ArenaTeamOf(side, arenaType, !canLogIn || side.size() >= arenaType + ARENA_CHOICE);
+            if (!team.empty())
                 break;
         }
-        if (team.size() != arenaType)
+        if (team.empty())
+        {
+            // Too few, or no healer among them: log another one in.
+            PvPDifficultyEntry const* bracketEntry = GetBattlegroundBracketById(bgTemplate->GetMapId(), demand.bracket);
+            if (canLogIn && bracketEntry)
+                LogInExtraBot(free[0].size() >= free[1].size(), bracketEntry);
             return;
+        }
 
         Group* group = new Group;
         if (!group->Create(team.front()))
@@ -486,10 +627,11 @@ void BotBattlegrounds::Update(uint32 diff)
     if (updateTimer < UPDATE_INTERVAL)
         return;
     updateTimer = 0;
+    BotBgCalls::Cleanup();
 
     std::vector<uint64> guids;
     sPlayerbotMgr->GetBotGuids(guids);
-    if (guids.empty())
+    if (guids.empty() && !sPlayerbotMgr->GetJoinBgExtraBots())
         return;
 
     std::set<Demand> battlegrounds;
@@ -501,7 +643,7 @@ void BotBattlegrounds::Update(uint32 diff)
     forcedDemand.erase(std::remove_if(forcedDemand.begin(), forcedDemand.end(),
         [now](std::pair<Demand, uint32> const& entry) { return int32(entry.second - now) <= 0; }), forcedDemand.end());
     for (auto const& entry : forcedDemand)
-        battlegrounds.insert(entry.first);
+        (BattlegroundMgr::BGArenaType(entry.first.queue) ? arenas : battlegrounds).insert(entry.first);
 
     for (uint64 guid : guids)
     {
@@ -515,22 +657,23 @@ void BotBattlegrounds::Update(uint32 diff)
     for (Demand const& demand : battlegrounds)
         FillBattleground(demand, guids);
 
-    if (sPlayerbotMgr->IsJoinArenaEnabled())
-        for (Demand const& demand : arenas)
+    for (Demand const& demand : arenas)
+        if (sPlayerbotMgr->IsJoinArenaEnabled() || IsForced(demand))
             FillArena(demand, guids);
     DisbandIdleArenaTeams(arenas);
+    ReleaseExtraBots();
 }
 
-std::string BotBattlegrounds::Force(uint32 bgTypeId, uint32 level, uint32 minutes)
+std::string BotBattlegrounds::Force(uint32 bgTypeId, uint32 level, uint32 minutes, uint8 arenaType)
 {
     Battleground* bgTemplate = sBattlegroundMgr->GetBattlegroundTemplate(BattlegroundTypeId(bgTypeId));
-    if (!bgTemplate || bgTemplate->isArena())
+    if (!bgTemplate || bgTemplate->isArena() != (arenaType != 0))
         return "no such battleground";
     PvPDifficultyEntry const* entry = GetBattlegroundBracketByLevel(bgTemplate->GetMapId(), level);
     if (!entry)
         return "no bracket for that level";
     Demand demand;
-    demand.queue = BattlegroundMgr::BGQueueTypeId(BattlegroundTypeId(bgTypeId), 0);
+    demand.queue = BattlegroundMgr::BGQueueTypeId(BattlegroundTypeId(bgTypeId), arenaType);
     demand.bracket = entry->GetBracketId();
     uint32 const until = getMSTime() + std::max<uint32>(minutes, 1) * MINUTE * IN_MILLISECONDS;
     for (auto& forced : forcedDemand)
@@ -543,12 +686,139 @@ std::string BotBattlegrounds::Force(uint32 bgTypeId, uint32 level, uint32 minute
     return "";
 }
 
-bool BotBattlegrounds::IsForcedBattleground(Battleground const* bg)
+std::vector<std::string> BotBattlegrounds::Status(bool details)
 {
-    if (!bg || bg->isArena())
-        return false;
-    Demand demand;
-    demand.queue = BattlegroundMgr::BGQueueTypeId(bg->GetTypeID(), 0);
-    demand.bracket = bg->GetBracketId();
-    return IsForced(demand);
+    std::vector<uint64> guids;
+    sPlayerbotMgr->GetBotGuids(guids);
+    std::set<Battleground*> matches;
+    uint32 queued = 0;
+    for (uint64 guid : guids)
+    {
+        PlayerbotAI* ai = sPlayerbotMgr->GetBotAI(guid);
+        Player* bot = ai ? ai->GetBot() : nullptr;
+        if (!bot || !bot->IsInWorld())
+            continue;
+        if (Battleground* bg = bot->GetBattleground())
+            matches.insert(bg);
+        else if (bot->InBattlegroundQueue())
+            ++queued;
+    }
+
+    std::vector<std::string> lines;
+    std::ostringstream head;
+    head << matches.size() << " match(es) with bots; " << queued << " bot(s) queued; " << extraBots.size()
+        << " logged in for battlegrounds (at most " << sPlayerbotMgr->GetJoinBgExtraBots() << ").";
+    lines.push_back(head.str());
+    BotRotation::PvpCounters const& fights = BotRotation::GetPvpCounters();
+    std::ostringstream fought;
+    fought << "Against players since the start: " << fights.interrupts << " interrupts, " << fights.controls
+        << " crowd controls, " << fights.stuns << " stuns, " << fights.slows << " slows, " << fights.escapes
+        << " escapes, " << fights.freed << " freed; broke free " << fights.classBreaks << " times with a class spell, "
+        << fights.trinkets << " with a trinket.";
+    lines.push_back(fought.str());
+    auto wearsPvp = [](Player* player)
+    {
+        uint32 pieces = 0;
+        for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+            if (Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                pieces += BotGearSets::IsPvpItem(item->GetTemplate());
+        return pieces >= 8;
+    };
+    for (Battleground* bg : matches)
+    {
+        std::ostringstream out;
+        uint32 alive[BG_TEAMS_COUNT] = { 0, 0 };
+        for (auto const& entry : bg->GetPlayers())
+            if (Player* player = ObjectAccessor::FindPlayer(entry.first))
+                if (player->IsAlive())
+                    ++alive[player->GetBGTeam() == ALLIANCE ? TEAM_ALLIANCE : TEAM_HORDE];
+        out << bg->GetName() << " " << bg->GetInstanceID() << ": status " << uint32(bg->GetStatus()) << ", "
+            << bg->GetElapsedTime() / IN_MILLISECONDS << " s, alive A " << alive[TEAM_ALLIANCE] << "/"
+            << bg->GetPlayersCountByTeam(ALLIANCE) << " H " << alive[TEAM_HORDE] << "/" << bg->GetPlayersCountByTeam(HORDE);
+        if (bg->isArena())
+            out << ", " << uint32(bg->GetArenaType()) << "v" << uint32(bg->GetArenaType()) << ", dampening " << bg->GetDampening() << "%";
+        if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_SA)
+        {
+            BattlegroundSA* sa = static_cast<BattlegroundSA*>(bg);
+            out << ", round state " << uint32(sa->GetSiegeStatus()) << ", " << (sa->Attackers == TEAM_ALLIANCE ? "Alliance" : "Horde")
+                << " attacks, " << sa->GetSiegeElapsed() / IN_MILLISECONDS << " s, gates (1 whole, 3 broken) green "
+                << sa->GetGateState(BG_SA_GREEN_GATE) << " blue " << sa->GetGateState(BG_SA_BLUE_GATE)
+                << " red " << sa->GetGateState(BG_SA_RED_GATE) << " purple " << sa->GetGateState(BG_SA_PURPLE_GATE)
+                << " yellow " << sa->GetGateState(BG_SA_YELLOW_GATE) << " ancient " << sa->GetGateState(BG_SA_ANCIENT_GATE);
+            for (uint32 n = BG_SA_DEMOLISHER_1; n <= BG_SA_DEMOLISHER_8; ++n)
+                if (Creature* demolisher = bg->GetBgMap()->GetCreature(bg->BgCreatures[n]))
+                {
+                    out << (n == BG_SA_DEMOLISHER_1 ? ", demolishers " : " ");
+                    if (demolisher->IsAlive())
+                        out << uint32(demolisher->GetHealthPct()) << "%" << (demolisher->GetCharmerGUID() ? " (driven)" : "");
+                    else
+                        out << "dead";
+                }
+        }
+        if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_IC)
+        {
+            BattlegroundIC* isle = static_cast<BattlegroundIC*>(bg);
+            out << ", reinforcements A " << isle->GetReinforcements(TEAM_ALLIANCE) << " H " << isle->GetReinforcements(TEAM_HORDE)
+                << ", gates (front west east) ";
+            static uint32 const gates[2][3] = { { BG_IC_GO_ALLIANCE_GATE_3, BG_IC_GO_ALLIANCE_GATE_1, BG_IC_GO_ALLIANCE_GATE_2 },
+                { BG_IC_GO_HORDE_GATE_1, BG_IC_GO_HORDE_GATE_2, BG_IC_GO_HORDE_GATE_3 } };
+            for (uint32 side = 0; side < 2; ++side)
+            {
+                out << (side ? " H" : "A");
+                for (uint32 const index : gates[side])
+                    if (GameObject* gate = bg->GetBgMap()->GetGameObject(bg->BgObjects[index]))
+                        out << " " << gate->GetGOValue()->Building.Health / 1000 << "k";
+            }
+            out << ", driven";
+            for (uint32 n = BG_IC_NPC_KEEP_CANNON_1; n <= BG_IC_NPC_GLAIVE_THROWER_2_H; ++n)
+                if (Creature* siege = bg->GetBgMap()->GetCreature(bg->BgCreatures[n]))
+                    if (siege->IsAlive() && siege->GetCharmerGUID())
+                        out << " " << siege->GetName() << " " << uint32(siege->GetHealthPct()) << "% ("
+                            << int32(siege->GetPositionX()) << " " << int32(siege->GetPositionY()) << ")";
+            out << BotBgCalls::Describe(bg);
+        }
+        else if (bg->GetTypeID(true) == BattlegroundTypeId::BATTLEGROUND_AV)
+        {
+            BattlegroundAV* av = static_cast<BattlegroundAV*>(bg);
+            out << ", reinforcements A " << av->GetReinforcements(TEAM_ALLIANCE) << " H "
+                << av->GetReinforcements(TEAM_HORDE) << ", captains A " << (av->IsCaptainAlive(TEAM_ALLIANCE) ? "up" : "dead")
+                << " H " << (av->IsCaptainAlive(TEAM_HORDE) ? "up" : "dead") << ", nodes (base to base) ";
+            for (uint32 n = 0; n < BG_AV_NODES_MAX; ++n)
+            {
+                BG_AV_NodeInfo const* info = av->GetNodeInfo(n);
+                if (n == BG_AV_NODES_DUNBALDAR_SOUTH || n == BG_AV_NODES_ICEBLOOD_TOWER)
+                    out << " | ";
+                char const side = info->Owner == ALLIANCE ? 'A' : info->Owner == HORDE ? 'H' : '-';
+                // Small letter: being taken by that side. x: burnt down.
+                out << (info->State == POINT_DESTROYED ? 'x' : info->State == POINT_ASSAULTED ? char(std::tolower(side)) : side);
+            }
+        }
+        else if (!bg->isArena())
+            out << ", score A " << bg->GetTeamScore(TEAM_ALLIANCE) << " H " << bg->GetTeamScore(TEAM_HORDE)
+                << BotBgCalls::Describe(bg);
+        uint64 kills[BG_TEAMS_COUNT] = { 0, 0 }, deaths[BG_TEAMS_COUNT] = { 0, 0 }, damage[BG_TEAMS_COUNT] = { 0, 0 },
+            healing[BG_TEAMS_COUNT] = { 0, 0 };
+        std::ostringstream each;
+        for (auto itr = bg->GetPlayerScoresBegin(); itr != bg->GetPlayerScoresEnd(); ++itr)
+            if (Player* player = ObjectAccessor::FindPlayer(itr->first))
+            {
+                uint32 const side = player->GetBGTeam() == ALLIANCE ? TEAM_ALLIANCE : TEAM_HORDE;
+                kills[side] += itr->second->KillingBlows;
+                deaths[side] += itr->second->Deaths;
+                damage[side] += itr->second->DamageDone;
+                healing[side] += itr->second->HealingDone;
+                each << " " << player->GetName() << "(" << (side == TEAM_ALLIANCE ? "A " : "H ") << uint32(player->getClass())
+                    << "/" << player->GetTalentSpecialization(player->GetActiveSpec()) << " " << itr->second->KillingBlows << "/"
+                    << itr->second->Deaths << " " << itr->second->DamageDone / 1000 << "k " << itr->second->HealingDone / 1000 << "k "
+                    << uint32(player->GetAverageItemLevel()) << (wearsPvp(player) ? " pvp" : " raid") << " "
+                    << int32(player->GetTotalAuraMultiplier(SPELL_AURA_MOD_HEALING_PCT) * 100.0f) << "%)";
+            }
+        out << ", kills A " << kills[TEAM_ALLIANCE] << " H " << kills[TEAM_HORDE] << ", deaths A " << deaths[TEAM_ALLIANCE]
+            << " H " << deaths[TEAM_HORDE] << ", damage A " << damage[TEAM_ALLIANCE] / 1000 << "k H " << damage[TEAM_HORDE] / 1000
+            << "k, healing A " << healing[TEAM_ALLIANCE] / 1000 << "k H " << healing[TEAM_HORDE] / 1000 << "k";
+        lines.push_back(out.str());
+        if (details)
+            lines.push_back("Players (side class/spec kills/deaths damage healing, item level and set worn, healing taken):" + each.str());
+    }
+    return lines;
 }

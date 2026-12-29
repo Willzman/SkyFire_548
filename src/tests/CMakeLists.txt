@@ -971,6 +971,10 @@ add_executable(deadmines_teleporter_rules_tests DeadminesTeleporterRulesTests.cp
 target_include_directories(deadmines_teleporter_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms/Deadmines)
 add_test(NAME deadmines_teleporter_rules_tests COMMAND deadmines_teleporter_rules_tests)
 
+add_executable(legacy_transport_start_state_tests LegacyTransportStartStateTests.cpp)
+target_include_directories(legacy_transport_start_state_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Entities/GameObject)
+add_test(NAME legacy_transport_start_state_tests COMMAND legacy_transport_start_state_tests)
+
 if(TARGET worldserver)
   add_executable(auction_replication_tests AuctionReplicationTests.cpp)
   target_include_directories(auction_replication_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
