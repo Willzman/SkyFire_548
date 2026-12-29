@@ -966,6 +966,8 @@ void Creature::UpdateDamagePhysical(WeaponAttackType attType)
     float total_value = GetModifierValue(unitMod, TOTAL_VALUE);
     float total_pct = GetModifierValue(unitMod, TOTAL_PCT);
     float dmg_multiplier = GetCreatureTemplate()->dmg_multiplier;
+    if (CreatureDifficultyStats const* difficultyStats = GetDifficultyStats())
+        dmg_multiplier = difficultyStats->ModDamage * _GetDamageMod(GetCreatureTemplate()->rank);
 
     if (!CanUseAttackType(attType))
     {

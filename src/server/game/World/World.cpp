@@ -1643,6 +1643,9 @@ void World::SetInitialWorldSettings()
     SF_LOG_INFO("server.loading", "Loading Creature Base Stats...");
     sObjectMgr->LoadCreatureClassLevelStats();
 
+    SF_LOG_INFO("server.loading", "Loading Creature Difficulty Stats...");
+    sObjectMgr->LoadCreatureDifficultyStats();                   // must be after LoadCreatureTemplates() and LoadCreatureClassLevelStats()
+
     SF_LOG_INFO("server.loading", "Loading Creature Data...");
     sObjectMgr->LoadCreatures();
 
