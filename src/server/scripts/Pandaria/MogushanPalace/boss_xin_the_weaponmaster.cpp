@@ -336,6 +336,7 @@ class boss_xin_the_weaponmaster : public CreatureScript
 
             void EnterCombat(Unit* /*who*/) override
             {
+                _EnterCombat();
                 events.ScheduleEvent(EVENT_RING_OF_FIRE, 15000);
                 events.ScheduleEvent(EVENT_GROUND_SLAM, urand(10000, 15000));
                 events.ScheduleEvent(EVENT_INCITING_ROAR, urand(15000, 25000));

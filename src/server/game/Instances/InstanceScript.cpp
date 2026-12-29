@@ -186,6 +186,10 @@ bool InstanceScript::SetBossState(uint32 id, EncounterState state)
     if (id < bosses.size())
     {
         BossInfo* bossInfo = &bosses[id];
+        // Loading never sets IN_PROGRESS: that is the first pull of a boss whose script set no state on spawn
+        if (bossInfo->state == TO_BE_DECIDED && state == IN_PROGRESS)
+            bossInfo->state = NOT_STARTED;
+
         if (bossInfo->state == TO_BE_DECIDED) // loading
         {
             bossInfo->state = state;
@@ -239,7 +243,7 @@ void InstanceScript::LoadBossState(const char* data)
     {
         loadStream >> buff;
         if (buff < TO_BE_DECIDED)
-            SetBossState(bossId, (EncounterState)buff);
+            SetBossState(bossId, buff == IN_PROGRESS ? NOT_STARTED : (EncounterState)buff); // the server stopped mid-fight
     }
     //OUT_LOAD_INST_DATA_COMPLETE
 }
