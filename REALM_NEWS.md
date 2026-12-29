@@ -6,6 +6,10 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-29
+
+- Alone or in a small group, dungeon and raid enemies give their loot, experience and quest credit on the first try again.
+
 ## 2026-12-28
 
 - Bots that have done every quest they can find go hunting creatures of their level instead of hopping from zone to zone.

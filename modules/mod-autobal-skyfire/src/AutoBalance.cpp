@@ -224,6 +224,7 @@ void AutoBalance::Apply(Creature* creature, InstanceState& state, float multipli
         return;
 
     bool alive = creature->IsAlive();
+    uint32 oldMaxHealth = creature->GetMaxHealth();
     float healthPct = creature->GetMaxHealth() ? creature->GetHealthPct() : 100.0f;
 
     if (current != 1.0f)
@@ -236,6 +237,12 @@ void AutoBalance::Apply(Creature* creature, InstanceState& state, float multipli
     {
         uint32 health = std::max<uint32>(1, uint32(double(creature->GetMaxHealth()) * healthPct / 100.0 + 0.5));
         creature->SetHealth(std::min(health, creature->GetMaxHealth()));
+
+        // The damage players must still deal for loot and kill credit (half the
+        // full health at spawn) follows the health: left alone, a creature
+        // scaled below half could never be looted.
+        if (oldMaxHealth)
+            creature->m_PlayerDamageReq = uint32(double(creature->m_PlayerDamageReq) * creature->GetMaxHealth() / oldMaxHealth);
     }
 
     if (multiplier == 1.0f)
