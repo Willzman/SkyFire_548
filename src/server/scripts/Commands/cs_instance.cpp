@@ -31,6 +31,8 @@ public:
             { "unbind",    rbac::RBAC_PERM_COMMAND_INSTANCE_UNBIND,    false, &HandleInstanceUnbindCommand,       "", },
             { "stats",     rbac::RBAC_PERM_COMMAND_INSTANCE_STATS,      true, &HandleInstanceStatsCommand,        "", },
             { "savedata",  rbac::RBAC_PERM_COMMAND_INSTANCE_SAVEDATA,  false, &HandleInstanceSaveDataCommand,     "", },
+            { "getbossstate", rbac::RBAC_PERM_COMMAND_INSTANCE_SAVEDATA, false, &HandleInstanceGetBossStateCommand, "", },
+            { "setbossstate", rbac::RBAC_PERM_COMMAND_INSTANCE_SAVEDATA, false, &HandleInstanceSetBossStateCommand, "", },
         };
 
         static std::vector<ChatCommand> commandTable =
@@ -170,6 +172,50 @@ public:
 
         ((InstanceMap*)map)->GetInstanceScript()->SaveToDB();
 
+        return true;
+    }
+
+    static InstanceScript* GetOwnInstanceScript(ChatHandler* handler)
+    {
+        InstanceMap* map = handler->GetSession()->GetPlayer()->GetMap()->ToInstanceMap();
+        InstanceScript* script = map ? map->GetInstanceScript() : nullptr;
+        if (!script)
+        {
+            handler->SendSysMessage("This map has no instance script.");
+            handler->SetSentErrorMessage(true);
+        }
+        return script;
+    }
+
+    // .instance getbossstate #boss
+    static bool HandleInstanceGetBossStateCommand(ChatHandler* handler, char const* args)
+    {
+        uint32 id;
+        if (sscanf(args, "%u", &id) != 1)
+            return false;
+
+        InstanceScript* script = GetOwnInstanceScript(handler);
+        if (!script)
+            return false;
+
+        handler->PSendSysMessage("Boss %u: state %u.", id, uint32(script->GetBossState(id)));
+        return true;
+    }
+
+    // .instance setbossstate #boss #state (0 not started, 1 in progress, 2 failed, 3 done, 4 special)
+    static bool HandleInstanceSetBossStateCommand(ChatHandler* handler, char const* args)
+    {
+        uint32 id, state;
+        if (sscanf(args, "%u %u", &id, &state) != 2 || state > SPECIAL)
+            return false;
+
+        InstanceScript* script = GetOwnInstanceScript(handler);
+        if (!script)
+            return false;
+
+        // an unknown boss reads as "to be decided" before and after
+        script->SetBossState(id, EncounterState(state));
+        handler->PSendSysMessage("Boss %u: state %u.", id, uint32(script->GetBossState(id)));
         return true;
     }
 };
