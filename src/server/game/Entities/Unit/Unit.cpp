@@ -1565,10 +1565,12 @@ void Unit::InterruptSpell(CurrentSpellTypes spellType, bool withDelayed, bool wi
         if (GetTypeId() == TypeID::TYPEID_UNIT && IsAIEnabled)
             ToCreature()->AI()->CastInterrupted(spell->GetSpellInfo());
 
+        // Free the slot first: a script may start a new spell during the cancel
+        m_currentSpells[spellType] = NULL;
+
         if (spell->getState() != SPELL_STATE_FINISHED)
             spell->cancel();
 
-        m_currentSpells[spellType] = NULL;
         spell->SetReferencedFromCurrent(false);
     }
 }

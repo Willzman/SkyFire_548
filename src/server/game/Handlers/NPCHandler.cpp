@@ -93,8 +93,24 @@ void WorldSession::HandleBankerActivateOpcode(WorldPacket& recvData)
     SendShowBank(guid);
 }
 
+// The banker (or the player, from the .bank command) that opened the bank must still be there
+bool WorldSession::CanUseBank() const
+{
+    if (!m_bankerGUID)
+        return false;
+
+    return m_bankerGUID == _player->GetGUID() || _player->GetNPCIfCanInteractWith(m_bankerGUID, UNIT_NPC_FLAG_BANKER);
+}
+
+bool WorldSession::CanMoveBetween(uint16 src, uint16 dst) const
+{
+    return (!Player::IsBankPos(src) && !Player::IsBankPos(dst)) || CanUseBank();
+}
+
 void WorldSession::SendShowBank(ObjectGuid guid)
 {
+    m_bankerGUID = guid;
+
     WorldPacket data(SMSG_SHOW_BANK, 1 + 8);
 
     data.WriteGuidMask(guid, 2, 4, 3, 6, 5, 1, 7, 0);

@@ -112,6 +112,13 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
             recvData.rfinish();
             return;
         }
+        // The client never says or yells in the language everyone understands
+        if (lang == Language::LANG_UNIVERSAL && (type == ChatMsg::CHAT_MSG_SAY || type == ChatMsg::CHAT_MSG_YELL) && !sender->IsGameMaster())
+        {
+            SendNotification(LANG_UNKNOWN_LANGUAGE);
+            recvData.rfinish();
+            return;
+        }
         if (langDesc->skill_id != 0 && !sender->HasSkill(langDesc->skill_id))
         {
             // also check SPELL_AURA_COMPREHEND_LANGUAGE (client offers option to speak in that language)

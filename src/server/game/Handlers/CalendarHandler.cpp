@@ -299,6 +299,13 @@ void WorldSession::HandleCalendarAddEvent(WorldPacket& recvData)
     title = recvData.ReadString(titleLength);
     description = recvData.ReadString(descriptionLength);
 
+    // The client doesn't offer past dates (a day of slack for its time zone)
+    if (time_t(eventPackedTime) < time(NULL) - DAY)
+    {
+        recvData.rfinish();
+        return;
+    }
+
     CalendarEvent* calendarEvent = new CalendarEvent(sCalendarMgr->GetFreeEventId(), guid, 0, CalendarEventType(type), dungeonId,
         time_t(eventPackedTime), flags, title, description);
 
@@ -389,6 +396,9 @@ void WorldSession::HandleCalendarUpdateEvent(WorldPacket& recvData)
         description.c_str(), type, maxInvites, dungeonId,
         eventPackedTime, flags);
 
+    if (time_t(eventPackedTime) < time(NULL) - DAY)
+        return;
+
     if (CalendarEvent* calendarEvent = sCalendarMgr->GetEvent(eventId))
     {
         calendarEvent->SetType(CalendarEventType(type));
@@ -428,6 +438,9 @@ void WorldSession::HandleCalendarCopyEvent(WorldPacket& recvData)
     recvData.ReadPackedTime(time);
     SF_LOG_DEBUG("network", "CMSG_CALENDAR_COPY_EVENT [" UI64FMTD "], EventId [" UI64FMTD
         "] inviteId [" UI64FMTD "] Time: %u", guid, eventId, inviteId, time);
+
+    if (time_t(time) < ::time(NULL) - DAY)
+        return;
 
     if (CalendarEvent* oldEvent = sCalendarMgr->GetEvent(eventId))
     {

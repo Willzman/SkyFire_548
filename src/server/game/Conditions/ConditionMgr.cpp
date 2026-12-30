@@ -414,13 +414,13 @@ bool Condition::Meets(ConditionSourceInfo& sourceInfo)
         {
             if (Creature* creature = object->ToCreature())
             {
-                if (creature->GetAIName() == "SmartAI" && !creature->IsPet() && creature->AI())
-                    condMeets = CAST_AI(SmartAI, creature->AI())->GetPhase() == ConditionValue1;
+                if (SmartAI* ai = CAST_AI(SmartAI, creature->AI()))
+                    condMeets = ai->GetPhase() == ConditionValue1;
             }
             else if (GameObject* go = object->ToGameObject())
             {
-                if (go->GetAIName() == "SmartGameObjectAI" && go->AI())
-                    condMeets = CAST_AI(SmartGameObjectAI, go->AI())->GetPhase() == ConditionValue1;
+                if (SmartGameObjectAI* ai = CAST_AI(SmartGameObjectAI, go->AI()))
+                    condMeets = ai->GetPhase() == ConditionValue1;
             }
             break;
         }

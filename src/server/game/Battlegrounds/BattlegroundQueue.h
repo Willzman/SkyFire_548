@@ -76,8 +76,8 @@ public:
     typedef std::map<uint64, PlayerQueueInfo> QueuedPlayersMap;
     QueuedPlayersMap m_QueuedPlayers;
 
-    //we need constant add to begin and constant remove / add from the end, therefore deque suits our problem well
-    typedef std::deque<GroupQueueInfo*> GroupsQueueType;
+    // A list: adding and removing groups keeps the iterators to the other groups valid
+    typedef std::list<GroupQueueInfo*> GroupsQueueType;
 
     /*
     This two dimensional array is used to store All queued groups

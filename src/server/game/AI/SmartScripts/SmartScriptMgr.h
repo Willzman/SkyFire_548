@@ -1030,7 +1030,7 @@ struct SmartAction
 
         struct
         {
-            uint32 wps[SMART_ACTION_PARAM_COUNT];
+            uint32 wps[6];
         } closestWaypoint;
 
         struct
@@ -1407,7 +1407,7 @@ public:
 typedef UNORDERED_MAP<uint32, WayPoint*> WPPath;
 
 typedef std::list<WorldObject*> ObjectList;
-typedef UNORDERED_MAP<uint32, ObjectList*> ObjectListMap;
+typedef UNORDERED_MAP<uint32, std::vector<uint64> > GuidListMap;
 
 class SmartWaypointMgr
 {

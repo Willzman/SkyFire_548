@@ -55,6 +55,13 @@ public:
         if (!handler->extractPlayerTarget((char*)args, &target, NULL, &playerName))
             return false;
 
+        if (!target)
+        {
+            handler->SendSysMessage(LANG_PLAYER_NOT_FOUND);
+            handler->SetSentErrorMessage(true);
+            return false;
+        }
+
         GetPlayerInfo(handler, target);
         return true;
     }
@@ -65,6 +72,13 @@ public:
         std::string playerName;
         if (!handler->extractPlayerTarget((char*)args, &target, NULL, &playerName))
             return false;
+
+        if (!target)
+        {
+            handler->SendSysMessage(LANG_PLAYER_NOT_FOUND);
+            handler->SetSentErrorMessage(true);
+            return false;
+        }
 
         Group* grp = target->GetGroup();
         if (!grp)

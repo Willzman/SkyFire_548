@@ -271,9 +271,12 @@ class boss_freya : public CreatureScript
             bool trioDefeated[2];
             bool random[3];
 
+            bool encounterFinished = false;
+
             void Reset() OVERRIDE
             {
                 _Reset();
+                encounterFinished = false;
                 trioWaveCount = 0;
                 trioWaveController = 0;
                 waveCount = 0;
@@ -302,6 +305,12 @@ class boss_freya : public CreatureScript
 
             void DamageTaken(Unit* who, uint32& damage) OVERRIDE
             {
+                if (encounterFinished)
+                {
+                    damage = 0;
+                    return;
+                }
+
                 if (damage >= me->GetHealth())
                 {
                     damage = 0;
@@ -567,6 +576,11 @@ class boss_freya : public CreatureScript
 
             void JustDied(Unit* /*killer*/) OVERRIDE
             {
+                // She stays for a few seconds, and one more hit would drop a second chest
+                if (encounterFinished)
+                    return;
+                encounterFinished = true;
+
                 //! Freya's chest is dynamically spawned on death by different spells.
                 const uint32 summonSpell[2][4] =
                 {

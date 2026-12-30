@@ -138,7 +138,7 @@ void WorldSession::HandleGroupInviteOpcode(WorldPacket& recvData)
     Player* player = sObjectAccessor->FindPlayerByName(memberName);
 
     // no player
-    if (!player)
+    if (!player || player == GetPlayer())
     {
         SendPartyResult(PartyOperation::PARTY_OP_INVITE, memberName, PartyResult::ERR_BAD_PLAYER_NAME_S);
         return;
@@ -247,6 +247,7 @@ void WorldSession::HandleGroupInviteOpcode(WorldPacket& recvData)
         }
         if (!group->AddInvite(player))
         {
+            group->RemoveAllInvites();
             delete group;
             return;
         }
@@ -549,6 +550,10 @@ void WorldSession::HandleLootMethodOpcode(WorldPacket& recvData)
 
     /** error handling **/
     if (!group->IsLeader(GetPlayer()->GetGUID()))
+        return;
+    if (lootMethod > NEED_BEFORE_GREED || lootThreshold < ITEM_QUALITY_UNCOMMON || lootThreshold > ITEM_QUALITY_ARTIFACT)
+        return;
+    if (lootMethod == MASTER_LOOT && !group->IsMember(lootMaster))
         return;
     /********************/
 

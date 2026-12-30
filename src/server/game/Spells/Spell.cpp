@@ -3685,7 +3685,7 @@ void Spell::cast(bool skipCheck)
             !(m_spellInfo->AttributesCu & SPELL_ATTR0_CU_DONT_SET_IN_COMBAT_STATE) &&
             (m_targets.GetTargetMask() & TARGET_FLAG_UNIT))
         {
-            if (Unit* attacked = m_targets.GetObjectTarget()->ToUnit())
+            if (Unit* attacked = m_targets.GetUnitTarget())
             {
                 for (Unit* controlled : playerCaster->m_Controlled)
                 {
@@ -7228,6 +7228,9 @@ SpellCastResult Spell::CheckItems()
         if (m_castItemGUID)
             return SpellCastResult::SPELL_FAILED_ITEM_NOT_READY;
     }
+    // One potion in a fight (the client enforces it too)
+    else if (m_CastItem->IsPotion() && player->GetLastPotionId() && player->IsInCombat())
+        return SpellCastResult::SPELL_FAILED_NOT_READY;
     else
     {
         uint32 itemid = m_CastItem->GetEntry();

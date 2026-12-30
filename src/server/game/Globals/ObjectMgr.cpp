@@ -1548,6 +1548,9 @@ bool ObjectMgr::SetCreatureLinkedRespawn(uint32 guidLow, uint32 linkedGuidLow)
         return false;
 
     const CreatureData* master = GetCreatureData(guidLow);
+    if (!master)
+        return false;
+
     uint64 guid = MAKE_NEW_GUID(guidLow, master->id, HIGHGUID_UNIT);
 
     if (!linkedGuidLow) // we're removing the linking
@@ -1560,6 +1563,8 @@ bool ObjectMgr::SetCreatureLinkedRespawn(uint32 guidLow, uint32 linkedGuidLow)
     }
 
     const CreatureData* slave = GetCreatureData(linkedGuidLow);
+    if (!slave)
+        return false;
 
     const MapEntry* const map = sMapStore.LookupEntry(master->mapid);
     if (!map || !map->Instanceable() || (master->mapid != slave->mapid))
@@ -7227,7 +7232,8 @@ void ObjectMgr::LoadQuestPOI()
         uint32 questObjectiveId = fields[8].GetUInt32();
 
         QuestPOI POI(id, objIndex, mapId, WorldMapAreaId, FloorId, unk3, unk4, questObjectiveId);
-        POI.points = POIs[questId][id];
+        if (questId < POIs.size() && id < POIs[questId].size())
+            POI.points = POIs[questId][id];
 
         _questPOIStore[questId].push_back(POI);
 
