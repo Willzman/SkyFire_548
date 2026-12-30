@@ -243,16 +243,6 @@ class boss_garajal : public CreatureScript
 
                 InitializeShadowySpells();
 
-                // Temp Hackfix
-                if (instance && instance->instance->GetSpawnMode() == DIFFICULTY_10MAN_NORMAL)
-                {
-                    // should be 117.8m in 10 normal
-                    me->SetCreateHealth(117800000);
-                    me->SetMaxHealth(117800000);
-                    me->SetHealth(117800000);
-                    me->ResetPlayerDamageReq();
-                }
-
                 Reset();
             }
 
@@ -279,16 +269,6 @@ class boss_garajal : public CreatureScript
 
                 me->AddAura(SPELL_STRONG_MOJO, me);
                 me->CastSpell(me, SPELL_TAP_THE_SPIRIT_WORLD, true);
-
-                // Temp Hackfix
-                if (instance && instance->instance->GetSpawnMode() == DIFFICULTY_10MAN_NORMAL)
-                {
-                    // should be 117.8m in 10 normal
-                    me->SetCreateHealth(117800000);
-                    me->SetMaxHealth(117800000);
-                    me->SetHealth(117800000);
-                    me->ResetPlayerDamageReq();
-                }
 
                 banishmentCount = 0;
             }
@@ -529,6 +509,10 @@ class boss_garajal : public CreatureScript
                                 Talk(TALK_VOO_DOO_DOLLS_DMG_ANN, pItr);
                                 pItr->AddAura(SPELL_VOODOO_DOLL_VISUAL, pItr);
                             }
+
+                            // Nobody to pick: no victim and no player in range
+                            if (voodooTargets.empty())
+                                break;
 
                             if (Unit* tank = ObjectAccessor::GetPlayer(*me, voodooTargets[0]))
                                 me->CastSpell(tank, SPELL_VOODOO_DOLL_SHARE, true);
