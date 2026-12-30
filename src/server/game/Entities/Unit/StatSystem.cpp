@@ -1009,6 +1009,9 @@ void Creature::UpdateDamagePhysical(WeaponAttackType attType)
 #define ENTRY_FELGUARD          17252
 #define ENTRY_WATER_ELEMENTAL   510
 #define ENTRY_TREANT            1964
+#define ENTRY_TREANT_RESTORATION 54983
+#define ENTRY_TREANT_FERAL      54984
+#define ENTRY_TREANT_GUARDIAN   54985
 #define ENTRY_FIRE_ELEMENTAL    15438
 #define ENTRY_GHOUL             26125
 #define ENTRY_BLOODWORM         28017
@@ -1169,6 +1172,11 @@ void Guardian::UpdateMaxHealth()
     value *= GetModifierValue(unitMod, TOTAL_PCT);
     value *= GetOwnerPetStatMultiplier(1);
 
+    // Force of Nature treants have 40% of their druid's health
+    if (GetEntry() == ENTRY_TREANT || GetEntry() == ENTRY_TREANT_RESTORATION || GetEntry() == ENTRY_TREANT_FERAL || GetEntry() == ENTRY_TREANT_GUARDIAN)
+        if (Unit* owner = GetOwner())
+            value = owner->GetMaxHealth() * 0.4f;
+
     SetMaxHealth((uint32)value);
 }
 
@@ -1257,6 +1265,14 @@ void Guardian::UpdateAttackPowerAndDamage(bool ranged)
                 frost = 0;
             SetBonusDamage(int32(frost * 0.4f));
         }
+        // Force of Nature: the treants fight with their druid's attack power or spell power (values from LoA's pet_scaling)
+        else if (GetEntry() == ENTRY_TREANT_FERAL || GetEntry() == ENTRY_TREANT_GUARDIAN)
+        {
+            val = 0.0f;
+            bonusAP = owner->GetTotalAttackPowerValue(WeaponAttackType::BASE_ATTACK) * (GetEntry() == ENTRY_TREANT_FERAL ? 1.2f : 0.24f);
+        }
+        else if (GetEntry() == ENTRY_TREANT || GetEntry() == ENTRY_TREANT_RESTORATION)
+            SetBonusDamage(std::max(0, owner->SpellBaseDamageBonusDone(SPELL_SCHOOL_MASK_NATURE)));
     }
 
     SetModifierValue(UNIT_MOD_ATTACK_POWER, BASE_VALUE, val + bonusAP);
