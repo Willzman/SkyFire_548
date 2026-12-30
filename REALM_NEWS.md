@@ -11,6 +11,7 @@ merged: what players will notice, not how it was done.
 - Alone or in a small group, dungeon and raid enemies give their loot, experience and quest credit on the first try again.
 - Pandaria dungeon and raid bosses drop a proper share of their loot, matching the difficulty: heroic gear on heroic, more pieces in 25-player raids, and no more whole loot tables at once.
 - Creatures on the Timeless Isle, across Pandaria and in its dungeons no longer drop heaps of gear on every kill: drop chances are back to normal.
+- Boss room doors in Pandaria dungeons and raids close on the first pull too, not only on later tries.
 
 ## 2026-12-28
 
