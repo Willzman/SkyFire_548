@@ -38,7 +38,7 @@ enum Gossip_Option
     GOSSIP_OPTION_LEARNDUALSPEC = 18,                   //UNIT_NPC_FLAG_TRAINER             (16) (bonus option for GOSSIP_OPTION_TRAINER)
     GOSSIP_OPTION_OUTDOORPVP = 19,                   //added by code (option for outdoor pvp creatures)
     GOSSIP_OPTION_UNLEARN_SPEC = 20,                   //UNIT_NPC_FLAG_TRAINER             (16) (bonus option for GOSSIP_OPTION_TRAINER)
-    GOSSIP_OPTION_BATTLE_PET_HEAL = 21,                //UNIT_NPC_FLAG_STABLEMASTER        (4194304) (heal and revive battle pets, spell 125801)
+    GOSSIP_OPTION_HEAL_BATTLE_PETS = 21,             // UNIT_NPC_FLAG_STABLE
     GOSSIP_OPTION_MAX
 };
 
@@ -252,6 +252,7 @@ public:
 
     bool Empty() const { return _gossipMenu.Empty() && _questMenu.Empty(); }
 
+    uint64 GetGossipSource() const { return _gossipSource; }
     void ClearMenus();
     uint32 GetGossipOptionSender(uint32 selection) const { return _gossipMenu.GetMenuItemSender(selection); }
     uint32 GetGossipOptionAction(uint32 selection) const { return _gossipMenu.GetMenuItemAction(selection); }
@@ -277,6 +278,7 @@ public:
     static void AddQuestLevelToTitle(std::string& title, int32 level);
 
 private:
+    mutable uint64 _gossipSource = 0;
     GossipMenu _gossipMenu;
     bool ShowQuestDebugRewards() const;
     QuestMenu  _questMenu;

@@ -4,6 +4,9 @@
 #
 
 add_executable(cinematic_camera_model_tests CinematicCameraModelTests.cpp)
+add_executable(pandaren_faction_choice_tests PandarenFactionChoiceTests.cpp)
+target_include_directories(pandaren_faction_choice_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Player)
+add_test(NAME pandaren_faction_choice_tests COMMAND pandaren_faction_choice_tests)
 add_executable(authnet_realm_presentation_tests AuthnetRealmPresentationTests.cpp)
 target_include_directories(authnet_realm_presentation_tests PRIVATE
   ${CMAKE_SOURCE_DIR}/src/server/authserver/Authentication
@@ -28,6 +31,21 @@ target_include_directories(pvp_team_state_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/
 add_test(NAME pvp_team_state_tests COMMAND pvp_team_state_tests)
 
 if(TARGET worldserver)
+  add_executable(injured_sailor_state_tests InjuredSailorStateTests.cpp)
+  target_include_directories(injured_sailor_state_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES> ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+  get_target_property(SAILOR_TEST_LIBRARIES worldserver LINK_LIBRARIES)
+  target_link_libraries(injured_sailor_state_tests ${SAILOR_TEST_LIBRARIES})
+  add_executable(pei_wu_healer_state_tests PeiWuHealerStateTests.cpp)
+  target_include_directories(pei_wu_healer_state_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES> ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+  target_link_libraries(pei_wu_healer_state_tests ${SAILOR_TEST_LIBRARIES})
+  add_test(NAME pei_wu_healer_state_tests COMMAND pei_wu_healer_state_tests)
+  set_tests_properties(pei_wu_healer_state_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+  add_test(NAME injured_sailor_state_tests COMMAND injured_sailor_state_tests)
+  set_tests_properties(injured_sailor_state_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+  if(MSVC)
+    skyfire_copy_windows_runtime_dependencies(injured_sailor_state_tests)
+    skyfire_copy_windows_runtime_dependencies(pei_wu_healer_state_tests)
+  endif()
   add_executable(pvp_script_hooks_tests PvpScriptHooksTests.cpp)
   target_include_directories(pvp_script_hooks_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
   get_target_property(PVP_TEST_LIBRARIES worldserver LINK_LIBRARIES)
@@ -100,6 +118,7 @@ target_include_directories(database_setup_tests PRIVATE
 add_test(NAME database_setup_tests COMMAND database_setup_tests)
 
 add_executable(realm_socket_tests
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Packets/ByteBuffer.cpp
   ${CMAKE_SOURCE_DIR}/src/server/authserver/Server/RealmSocket.cpp
   ${CMAKE_SOURCE_DIR}/src/server/shared/Debugging/Errors.cpp
   ${CMAKE_SOURCE_DIR}/src/server/shared/Packets/PacketLogServer.cpp
@@ -699,6 +718,16 @@ target_include_directories(gossip_schema_tests PRIVATE
 
 add_test(NAME gossip_schema_tests COMMAND gossip_schema_tests)
 
+add_executable(npc_text_locale_columns_tests
+  NpcTextLocaleColumnsTests.cpp
+)
+
+target_include_directories(npc_text_locale_columns_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Globals
+)
+
+add_test(NAME npc_text_locale_columns_tests COMMAND npc_text_locale_columns_tests)
+
 add_executable(legacy_transport_support_tests
   ${CMAKE_SOURCE_DIR}/src/server/game/Maps/LegacyTransportSupport.cpp
   LegacyTransportSupportTests.cpp
@@ -986,6 +1015,22 @@ target_include_directories(legacy_transport_start_state_tests PRIVATE ${CMAKE_SO
 add_test(NAME legacy_transport_start_state_tests COMMAND legacy_transport_start_state_tests)
 
 if(TARGET worldserver)
+  add_executable(auction_mail_delivery_tests AuctionMailDeliveryTests.cpp)
+  target_include_directories(auction_mail_delivery_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
+  target_link_libraries(auction_mail_delivery_tests ${PVP_TEST_LIBRARIES})
+  add_test(NAME auction_mail_delivery_tests COMMAND auction_mail_delivery_tests)
+  set_tests_properties(auction_mail_delivery_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+  if(MSVC)
+    skyfire_copy_windows_runtime_dependencies(auction_mail_delivery_tests)
+  endif()
+  add_executable(hook_adapter_tests HookAdapterTests.cpp)
+  target_include_directories(hook_adapter_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
+  target_link_libraries(hook_adapter_tests ${PVP_TEST_LIBRARIES})
+  add_test(NAME hook_adapter_tests COMMAND hook_adapter_tests)
+  set_tests_properties(hook_adapter_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+  if(MSVC)
+    skyfire_copy_windows_runtime_dependencies(hook_adapter_tests)
+  endif()
   add_executable(auction_replication_tests AuctionReplicationTests.cpp)
   target_include_directories(auction_replication_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
   target_link_libraries(auction_replication_tests ${PVP_TEST_LIBRARIES})
@@ -995,3 +1040,154 @@ if(TARGET worldserver)
     skyfire_copy_windows_runtime_dependencies(auction_replication_tests)
   endif()
 endif()
+
+# Module permission storage is independent of auth SQL and the game runtime.
+add_executable(module_permission_tests
+  ModulePermissionTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/server/game/Accounts/ModulePermissions.cpp
+)
+target_include_directories(module_permission_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Accounts)
+add_test(NAME module_permission_tests COMMAND module_permission_tests)
+
+if(TARGET worldserver)
+  add_executable(module_rbac_integration_tests ModuleRBACIntegrationTests.cpp)
+  target_include_directories(module_rbac_integration_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
+  get_target_property(MODULE_RBAC_TEST_LIBRARIES worldserver LINK_LIBRARIES)
+  target_link_libraries(module_rbac_integration_tests ${MODULE_RBAC_TEST_LIBRARIES})
+  add_test(NAME module_rbac_integration_tests COMMAND module_rbac_integration_tests)
+  set_tests_properties(module_rbac_integration_tests PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+
+add_executable(redridge_finale_rules_tests RedridgeFinaleRulesTests.cpp)
+target_include_directories(redridge_finale_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms)
+add_test(NAME redridge_finale_rules_tests COMMAND redridge_finale_rules_tests)
+
+add_executable(druid_stampede_removal_tests DruidStampedeRemovalTests.cpp)
+target_include_directories(druid_stampede_removal_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Spells)
+add_test(NAME druid_stampede_removal_tests COMMAND druid_stampede_removal_tests)
+
+add_executable(bot_client_update_policy_tests BotClientUpdatePolicyTests.cpp)
+target_include_directories(bot_client_update_policy_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Server/Protocol)
+add_test(NAME bot_client_update_policy_tests COMMAND bot_client_update_policy_tests)
+
+add_executable(legacy_transport_start_state_tests LegacyTransportStartStateTests.cpp)
+target_include_directories(legacy_transport_start_state_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Entities/GameObject)
+add_test(NAME legacy_transport_start_state_tests COMMAND legacy_transport_start_state_tests)
+
+add_executable(vendor_requirements_tests VendorRequirementsTests.cpp)
+target_include_directories(vendor_requirements_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Player)
+add_test(NAME vendor_requirements_tests COMMAND vendor_requirements_tests)
+
+add_executable(stranglethorn_fishing_tests
+  ${CMAKE_SOURCE_DIR}/src/server/game/Events/StranglethornFishingPolicy.cpp
+  StranglethornFishingTests.cpp
+)
+target_include_directories(stranglethorn_fishing_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/shared
+  ${CMAKE_SOURCE_DIR}/src/server/game/Events
+)
+add_test(NAME stranglethorn_fishing_tests COMMAND stranglethorn_fishing_tests)
+
+add_executable(booty_bay_quest_policy_tests BootyBayQuestPolicyTests.cpp)
+target_include_directories(booty_bay_quest_policy_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms)
+add_test(NAME booty_bay_quest_policy_tests COMMAND booty_bay_quest_policy_tests)
+
+add_executable(gurubashi_arena_policy_tests GurubashiArenaPolicyTests.cpp)
+target_include_directories(gurubashi_arena_policy_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms)
+add_test(NAME gurubashi_arena_policy_tests COMMAND gurubashi_arena_policy_tests)
+
+add_executable(daily_quest_status_tests DailyQuestStatusTests.cpp)
+target_include_directories(daily_quest_status_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Player)
+add_test(NAME daily_quest_status_tests COMMAND daily_quest_status_tests)
+
+add_executable(kezan_opening_rules_tests KezanOpeningRulesTests.cpp)
+target_include_directories(kezan_opening_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Maelstrom)
+add_test(NAME kezan_opening_rules_tests COMMAND kezan_opening_rules_tests)
+
+add_executable(quest_marker_phase_tests QuestMarkerPhaseTests.cpp)
+target_include_directories(quest_marker_phase_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Quests)
+add_test(NAME quest_marker_phase_tests COMMAND quest_marker_phase_tests)
+
+add_executable(wandering_isle_combat_rules_tests WanderingIsleCombatRulesTests.cpp)
+target_include_directories(wandering_isle_combat_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME wandering_isle_combat_rules_tests COMMAND wandering_isle_combat_rules_tests)
+
+add_executable(challenger_fire_visibility_tests ChallengerFireVisibilityTests.cpp)
+target_include_directories(challenger_fire_visibility_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME challenger_fire_visibility_tests COMMAND challenger_fire_visibility_tests)
+
+add_executable(tushui_meditation_tests TushuiMeditationTests.cpp)
+target_include_directories(tushui_meditation_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME tushui_meditation_tests COMMAND tushui_meditation_tests)
+
+add_executable(random_movement_eligibility_tests RandomMovementEligibilityTests.cpp)
+target_include_directories(random_movement_eligibility_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Movement/MovementGenerators)
+add_test(NAME random_movement_eligibility_tests COMMAND random_movement_eligibility_tests)
+
+add_executable(huo_temple_arrival_tests HuoTempleArrivalTests.cpp)
+target_include_directories(huo_temple_arrival_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME huo_temple_arrival_tests COMMAND huo_temple_arrival_tests)
+
+add_executable(huo_temple_scene_tests HuoTempleSceneTests.cpp)
+target_include_directories(huo_temple_scene_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME huo_temple_scene_tests COMMAND huo_temple_scene_tests)
+
+add_executable(temple_story_phases_tests TempleStoryPhasesTests.cpp)
+target_include_directories(temple_story_phases_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria ${CMAKE_SOURCE_DIR}/src/server/game/Quests)
+add_test(NAME temple_story_phases_tests COMMAND temple_story_phases_tests)
+
+add_executable(singing_pool_curses_tests SingingPoolCursesTests.cpp)
+target_include_directories(singing_pool_curses_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME singing_pool_curses_tests COMMAND singing_pool_curses_tests)
+
+add_executable(jojo_reed_scene_tests JojoReedSceneTests.cpp)
+target_include_directories(jojo_reed_scene_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME jojo_reed_scene_tests COMMAND jojo_reed_scene_tests)
+
+add_executable(water_wander_bounds_tests WaterWanderBoundsTests.cpp)
+target_include_directories(water_wander_bounds_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Movement/MovementGenerators)
+add_test(NAME water_wander_bounds_tests COMMAND water_wander_bounds_tests)
+
+add_executable(shu_rock_jump_route_tests ShuRockJumpRouteTests.cpp)
+target_include_directories(shu_rock_jump_route_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Spells)
+add_test(NAME shu_rock_jump_route_tests COMMAND shu_rock_jump_route_tests)
+
+add_executable(singing_pool_story_tests SingingPoolStoryTests.cpp)
+target_include_directories(singing_pool_story_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME singing_pool_story_tests COMMAND singing_pool_story_tests)
+
+add_executable(shu_water_game_tests ShuWaterGameTests.cpp)
+target_include_directories(shu_water_game_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME shu_water_game_tests COMMAND shu_water_game_tests)
+
+add_executable(singing_pools_cart_tests SingingPoolsCartTests.cpp)
+target_include_directories(singing_pools_cart_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME singing_pools_cart_tests COMMAND singing_pools_cart_tests)
+
+add_executable(wugou_wake_scene_tests WugouWakeSceneTests.cpp)
+target_include_directories(wugou_wake_scene_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME wugou_wake_scene_tests COMMAND wugou_wake_scene_tests)
+
+add_executable(fe_feng_quest_rules_tests FeFengQuestRulesTests.cpp)
+target_include_directories(fe_feng_quest_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME fe_feng_quest_rules_tests COMMAND fe_feng_quest_rules_tests)
+
+add_executable(dafeng_wind_rules_tests DafengWindRulesTests.cpp)
+target_include_directories(dafeng_wind_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME dafeng_wind_rules_tests COMMAND dafeng_wind_rules_tests)
+
+add_executable(skies_combat_rules_tests SkiesCombatRulesTests.cpp)
+target_include_directories(skies_combat_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME skies_combat_rules_tests COMMAND skies_combat_rules_tests)
+
+add_executable(balloon_scene_rules_tests BalloonSceneRulesTests.cpp)
+target_include_directories(balloon_scene_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME balloon_scene_rules_tests COMMAND balloon_scene_rules_tests)
+
+add_executable(bidden_gate_rules_tests BiddenGateRulesTests.cpp)
+target_include_directories(bidden_gate_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME bidden_gate_rules_tests COMMAND bidden_gate_rules_tests)
+
+add_executable(pei_wu_event_rules_tests PeiWuEventRulesTests.cpp)
+target_include_directories(pei_wu_event_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME pei_wu_event_rules_tests COMMAND pei_wu_event_rules_tests)

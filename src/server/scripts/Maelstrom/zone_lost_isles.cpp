@@ -1246,7 +1246,7 @@ private:
 
 } // namespace
 
-void AddSC_lost_isles()
+void AddSC_lost_isles_loa()
 {
     new creature_script<loi_npc_zapnozzle>("npc_Zapnozzle");
     new creature_script<loi_npc_foreman_dampwick>("npc_Mechumide");

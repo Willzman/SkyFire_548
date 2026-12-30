@@ -162,7 +162,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
                         if (msg.empty())
                             return;
 
-                        sScriptMgr->OnPlayerChat(sender, ChatMsg::CHAT_MSG_ADDON, lang, msg);
+                        if (!sScriptMgr->OnPlayerChat(sender, ChatMsg::CHAT_MSG_ADDON, lang, msg)) return;
                     }
 
                     // Disabled addon channel?
@@ -388,7 +388,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
             if (group->IsLeader(GetPlayer()->GetGUID()))
                 type = ChatMsg::CHAT_MSG_PARTY_LEADER;
 
-            sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, group);
+            if (!sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, group)) return;
 
             WorldPacket data;
             ChatHandler::BuildChatPacket(data, ChatMsg(type), Language(lang), _player, NULL, msg);
@@ -400,7 +400,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
             {
                 if (Guild* guild = sGuildMgr->GetGuildById(GetPlayer()->GetGuildId()))
                 {
-                    sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, guild);
+                    if (!sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, guild)) return;
 
                     guild->BroadcastToGuild(this, false, msg, lang == Language::LANG_ADDON ? Language::LANG_ADDON : Language::LANG_UNIVERSAL);
                 }
@@ -412,7 +412,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
             {
                 if (Guild* guild = sGuildMgr->GetGuildById(GetPlayer()->GetGuildId()))
                 {
-                    sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, guild);
+                    if (!sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, guild)) return;
 
                     guild->BroadcastToGuild(this, true, msg, lang == Language::LANG_ADDON ? Language::LANG_ADDON : Language::LANG_UNIVERSAL);
                 }
@@ -433,7 +433,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
             if (group->IsLeader(GetPlayer()->GetGUID()))
                 type = ChatMsg::CHAT_MSG_RAID_LEADER;
 
-            sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, group);
+            if (!sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, group)) return;
 
             WorldPacket data;
             ChatHandler::BuildChatPacket(data, ChatMsg(type), lang, _player, NULL, msg);
@@ -445,7 +445,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
             if (!group || !group->isRaidGroup() || !(group->IsLeader(GetPlayer()->GetGUID()) || group->IsAssistant(GetPlayer()->GetGUID())) || group->isBGGroup())
                 return;
 
-            sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, group);
+            if (!sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, group)) return;
 
             WorldPacket data;
             //in battleground, raid warning is sent only to players in battleground - code is ok
@@ -463,7 +463,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
             if (group->IsLeader(GetPlayer()->GetGUID()))
                 type = ChatMsg::CHAT_MSG_INSTANCE_LEADER;
 
-            sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, group);
+            if (!sScriptMgr->OnPlayerChat(GetPlayer(), type, lang, msg, group)) return;
 
             WorldPacket data;
             ChatHandler::BuildChatPacket(data, (ChatMsg)type, Language(lang), _player, NULL, msg);
@@ -484,7 +484,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
             {
                 if (Channel* chn = cMgr->GetChannel(channel, _player))
                 {
-                    sScriptMgr->OnPlayerChat(_player, type, lang, msg, chn);
+                    if (!sScriptMgr->OnPlayerChat(_player, type, lang, msg, chn)) return;
                     chn->Say(_player->GetGUID(), msg.c_str(), lang);
                 }
             }
@@ -510,7 +510,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
                     _player->ToggleAFK();
                 }
 
-                sScriptMgr->OnPlayerChat(_player, type, lang, msg);
+                if (!sScriptMgr->OnPlayerChat(_player, type, lang, msg)) return;
             }
             break;
         }
@@ -533,7 +533,7 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
                 _player->ToggleDND();
             }
 
-            sScriptMgr->OnPlayerChat(_player, type, lang, msg);
+            if (!sScriptMgr->OnPlayerChat(_player, type, lang, msg)) return;
             break;
         }
         default:
@@ -668,16 +668,6 @@ void WorldSession::HandleAddonMessagechatOpcode(WorldPacket& recvData)
         return;
     }
 
-    // Logging enabled?
-    if (sWorld->GetBoolConfig(WorldBoolConfigs::CONFIG_CHATLOG_ADDON))
-    {
-        if (message.empty())
-            return;
-
-        // Weird way to log stuff...
-        sScriptMgr->OnPlayerChat(sender, ChatMsg::CHAT_MSG_ADDON, Language::LANG_ADDON, message);
-    }
-
     // Disabled addon channel?
     if (!sWorld->GetBoolConfig(WorldBoolConfigs::CONFIG_ADDON_CHANNEL))
         return;
@@ -690,6 +680,8 @@ void WorldSession::HandleAddonMessagechatOpcode(WorldPacket& recvData)
             if (!group || (!group->isLFGGroup() && !group->isBGGroup()))
                 return;
 
+            std::string addonPayload = prefix + "\t" + message;
+            if (!sScriptMgr->OnPlayerChat(sender, type, Language::LANG_ADDON, addonPayload, group)) return;
             WorldPacket data;
             ChatHandler::BuildChatPacket(data, type, Language::LANG_ADDON, sender, NULL, message, 0U, "", DEFAULT_LOCALE, prefix);
             group->BroadcastAddonMessagePacket(&data, prefix, false);
@@ -700,7 +692,11 @@ void WorldSession::HandleAddonMessagechatOpcode(WorldPacket& recvData)
         {
             if (sender->GetGuildId())
                 if (Guild* guild = sGuildMgr->GetGuildById(sender->GetGuildId()))
+                {
+                    std::string addonPayload = prefix + "\t" + message;
+                    if (!sScriptMgr->OnPlayerChat(sender, type, Language::LANG_ADDON, addonPayload, guild)) return;
                     guild->BroadcastAddonToGuild(this, type == ChatMsg::CHAT_MSG_OFFICER, message, prefix);
+                }
             break;
         }
         case ChatMsg::CHAT_MSG_WHISPER:
@@ -722,6 +718,8 @@ void WorldSession::HandleAddonMessagechatOpcode(WorldPacket& recvData)
             if (!group || group->isBGGroup())
                 break;
 
+            std::string addonPayload = prefix + "\t" + message;
+            if (!sScriptMgr->OnPlayerChat(sender, type, Language::LANG_ADDON, addonPayload, group)) return;
             WorldPacket data;
             ChatHandler::BuildChatPacket(data, type, Language::LANG_ADDON, sender, NULL, message, 0U, "", DEFAULT_LOCALE, prefix);
             group->BroadcastAddonMessagePacket(&data, prefix, true, -1, group->GetMemberGroup(sender->GetGUID()));

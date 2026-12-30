@@ -63,6 +63,7 @@ void AddSC_rbac_commandscript();
 void AddSC_reload_commandscript();
 void AddSC_reset_commandscript();
 void AddSC_send_commandscript();
+void AddSC_auction_commandscript();
 void AddSC_server_commandscript();
 void AddSC_tele_commandscript();
 void AddSC_ticket_commandscript();
@@ -287,6 +288,7 @@ void AddSC_instance_zulaman();
 void AddSC_zulaman();
 void AddSC_arathi_highlands();
 void AddSC_blasted_lands();
+void AddSC_dun_morogh();
 void AddSC_duskwood();
 void AddSC_eastern_plaguelands();
 void AddSC_eastern_plaguelands_caravan();
@@ -795,6 +797,9 @@ void AddSC_boss_ozruk();
 void AddSC_boss_slabhide();
 void AddSC_instance_the_stonecore();
 void AddSC_the_stonecore();
+void AddSC_lost_isles_loa();
+void AddSC_lost_isles_volcano();
+void AddSC_lost_isles();
 
 // Events
 void AddSC_event_childrens_week();
@@ -1089,6 +1094,7 @@ void AddCommandScripts()
     AddSC_reload_commandscript();
     AddSC_reset_commandscript();
     AddSC_send_commandscript();
+    AddSC_auction_commandscript();
     AddSC_server_commandscript();
     AddSC_tele_commandscript();
     AddSC_ticket_commandscript();
@@ -1321,6 +1327,7 @@ void AddEasternKingdomsScripts()
 
     AddSC_arathi_highlands();
     AddSC_blasted_lands();
+    AddSC_dun_morogh();
     AddSC_duskwood();
     AddSC_undercity();
     AddSC_eastern_plaguelands();
@@ -1845,6 +1852,9 @@ void AddMaelstromScripts()
     AddSC_boss_slabhide();
     AddSC_instance_the_stonecore();
     AddSC_the_stonecore();
+    AddSC_lost_isles();
+    AddSC_lost_isles_loa();
+    AddSC_lost_isles_volcano();
 #endif
 }
 

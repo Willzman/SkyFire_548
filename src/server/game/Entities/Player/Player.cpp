@@ -32,6 +32,7 @@
 #include "DisableMgr.h"
 #include "Formulas.h"
 #include "GameEventMgr.h"
+#include "StranglethornFishing.h"
 #include "GossipDef.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -76,6 +77,7 @@
 #include "UpdateMask.h"
 #include "Util.h"
 #include "Vehicle.h"
+#include "VendorRequirements.h"
 #include "Weather.h"
 #include "WeatherMgr.h"
 #include "World.h"
@@ -84,6 +86,19 @@
 #include "WorldStateBuilder.h"
 #include "MovementStructures.h"
 #include "Config.h"
+
+namespace
+{
+    bool HasVendorAchievement(Player& player, uint32 achievementId)
+    {
+        AchievementEntry const* achievement = sAchievementStore.LookupEntry(achievementId);
+        if (!achievement)
+            return false;
+        Guild const* guild = player.GetGuild();
+        return VendorRequirements::MeetsAchievement(bool(achievement->flags & ACHIEVEMENT_FLAG_GUILD),
+            player.HasAchieved(achievementId), guild && guild->HasAchieved(achievementId));
+    }
+}
 
 #define ZONE_UPDATE_INTERVAL (1*IN_MILLISECONDS)
 
@@ -1179,6 +1194,7 @@ uint32 Player::EnvironmentalDamage(EnviromentalDamage type, uint32 damage)
     data << uint32(damage);
     SendMessageToSet(&data, true);
 
+    bool wasAlive = IsAlive();
     uint32 final_damage = DealDamage(this, damage, NULL, SELF_DAMAGE, SPELL_SCHOOL_MASK_NORMAL, NULL, false);
 
     if (!IsAlive())
@@ -1194,6 +1210,7 @@ uint32 Player::EnvironmentalDamage(EnviromentalDamage type, uint32 damage)
         UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_DEATHS_FROM, 1, type);
     }
 
+    if (wasAlive && !IsAlive()) sScriptMgr->OnAdapterPlayerKilledByEnvironment(this, uint8(type));
     return final_damage;
 }
 
@@ -1242,6 +1259,17 @@ bool Player::IsMirrorTimerActive(MirrorTimerType type)
 
 void Player::HandleDrowning(uint32 time_diff)
 {
+    // This scripted passenger flight crosses dark-water volumes above the sea.
+    // Derive the exemption from the current vehicle so exiting, disconnecting
+    // or finishing the ride cannot leave persistent fatigue immunity behind.
+    if (Unit const* vehicle = GetVehicleBase())
+        if (GetMapId() == 860 && vehicle->GetEntry() == 55649)
+        {
+            m_MirrorTimerFlags &= ~UNDERWARER_INDARKWATER;
+            if (m_MirrorTimer[FATIGUE_TIMER] != DISABLED_MIRROR_TIMER)
+                StopMirrorTimer(FATIGUE_TIMER);
+        }
+
     if (!m_MirrorTimerFlags)
         return;
 
@@ -3269,6 +3297,10 @@ void Player::GiveXP(uint32 xp, Unit* victim, float group_rate)
     else
         bonus_xp = victim ? GetXPRestBonus(xp) : 0; // XP resting bonus
 
+    sScriptMgr->OnGivePlayerXPWithBonus(this, xp, bonus_xp, victim);
+    if (!xp && !bonus_xp)
+        return;
+
     SendLogXPGain(xp, victim, bonus_xp, recruitAFriend, group_rate);
 
     uint32 curXP = GetUInt32Value(PLAYER_FIELD_XP);
@@ -4257,6 +4289,7 @@ void Player::learnSpell(uint32 spell_id, bool dependent)
 
     if (refreshQuestObjects)
         UpdateForQuestWorldObjects();
+    if (learning) sScriptMgr->OnAdapterLearnSpell(this, spell_id);
 }
 
 void Player::removeSpell(uint32 spell_id, bool disabled, bool learn_low_rank)
@@ -5645,6 +5678,7 @@ void Player::ResurrectPlayer(float restore_percent, bool applySickness)
             }
         }
     }
+    sScriptMgr->OnAdapterResurrected(this);
 }
 
 void Player::KillPlayer()
@@ -5954,6 +5988,8 @@ uint32 Player::DurabilityRepair(uint16 pos, bool cost, float discountMod, bool g
 
 void Player::RepopAtGraveyard()
 {
+    sScriptMgr->OnAdapterRepop(this);
+
     // note: this can be called also when the player is alive
     // for example from WorldSession::HandleMovementOpcodes
 
@@ -6534,6 +6570,9 @@ bool Player::UpdateSkill(uint32 skill_id, uint32 step)
         if (new_value > max)
             new_value = max;
 
+        uint32 hookValue = new_value;
+        sScriptMgr->OnAdapterSkillChange(this, skill_id, hookValue);
+        new_value = uint16(std::clamp<uint32>(hookValue, 1, max));
         SetUInt16Value(PLAYER_FIELD_SKILL_RANKS + field, offset, new_value);
         if (itr->second.uState != SkillUpdateState::SKILL_NEW)
             itr->second.uState = SkillUpdateState::SKILL_CHANGED;
@@ -6673,7 +6712,10 @@ bool Player::UpdateSkillPro(uint16 skillId, int32 chance, uint32 step)
     if (new_value > max)
         new_value = max;
 
-    SetUInt16Value(PLAYER_FIELD_SKILL_RANKS + field, offset, new_value);
+    uint32 hookValue = new_value;
+        sScriptMgr->OnAdapterSkillChange(this, skillId, hookValue);
+        new_value = uint16(std::clamp<uint32>(hookValue, 1, max));
+        SetUInt16Value(PLAYER_FIELD_SKILL_RANKS + field, offset, new_value);
     if (itr->second.uState != SkillUpdateState::SKILL_NEW)
         itr->second.uState = SkillUpdateState::SKILL_CHANGED;
 
@@ -6736,7 +6778,9 @@ void Player::UpdateSkillsForLevel()
         /// update only level dependent max skill values
         if (max != 1)
         {
-            SetUInt16Value(PLAYER_FIELD_SKILL_RANKS + field, offset, maxSkill);
+            uint32 hookValue = maxSkill;
+            sScriptMgr->OnAdapterSkillChange(this, pskill, hookValue);
+            SetUInt16Value(PLAYER_FIELD_SKILL_RANKS + field, offset, uint16(std::clamp<uint32>(hookValue, 1, maxSkill)));
             SetUInt16Value(PLAYER_FIELD_SKILL_MAX_RANKS + field, offset, maxSkill);
             if (itr->second.uState != SkillUpdateState::SKILL_NEW)
                 itr->second.uState = SkillUpdateState::SKILL_CHANGED;
@@ -6765,7 +6809,9 @@ void Player::UpdateSkillsToMaxSkillsForLevel()
 
         if (max > 1)
         {
-            SetUInt16Value(PLAYER_FIELD_SKILL_RANKS + field, offset, max);
+            uint32 hookValue = max;
+            sScriptMgr->OnAdapterSkillChange(this, pskill, hookValue);
+            SetUInt16Value(PLAYER_FIELD_SKILL_RANKS + field, offset, uint16(std::clamp<uint32>(hookValue, 1, max)));
 
             if (itr->second.uState != SkillUpdateState::SKILL_NEW)
                 itr->second.uState = SkillUpdateState::SKILL_CHANGED;
@@ -6780,6 +6826,9 @@ void Player::SetSkill(uint16 id, uint16 step, uint16 newVal, uint16 maxVal)
     if (!id)
         return;
 
+    uint32 hookValue = newVal;
+    sScriptMgr->OnAdapterSkillChange(this, id, hookValue);
+    newVal = uint16(std::min<uint32>(hookValue, 65535));
     WorldSession* session = GetSession();
     bool const refreshQuestObjects = IsInWorld() && session && !session->PlayerLoading();
     uint16 currVal;
@@ -8523,6 +8572,8 @@ uint32 Player::GetLevelFromDB(uint64 guid)
 
 void Player::UpdateArea(uint32 newArea)
 {
+    uint32 oldArea = m_areaUpdateId;
+
     // FFA_PVP flags are area and not zone id dependent
     // so apply them accordingly
     m_areaUpdateId = newArea;
@@ -8545,6 +8596,7 @@ void Player::UpdateArea(uint32 newArea)
     }
     else
         RemoveByteFlag(UNIT_FIELD_SHAPESHIFT_FORM, 1, UNIT_BYTE2_FLAG_SANCTUARY);
+    if (oldArea != newArea) sScriptMgr->OnAdapterUpdateArea(this, oldArea, newArea);
 }
 
 void Player::UpdateZone(uint32 newZone, uint32 newArea)
@@ -9989,6 +10041,10 @@ void Player::SendLoot(uint64 guid, LootType loot_type, bool isAoE)
         if (go->getLootState() == LootState::GO_READY)
         {
             uint32 lootid = go->GetGOInfo()->GetLootId();
+            // Since MoP 5.1, ordinary schools (including wreckage) supply contest fish.
+            if (loot_type == LootType::LOOT_FISHINGHOLE && StranglethornFishing::IsContestSchool(
+                go->GetMapId(), go->GetZoneId(), go->GetGOInfo()->type, sGameEventMgr->IsActiveEvent(15)))
+                lootid = StranglethornFishing::ContestLoot;
             if (Battleground* bg = GetBattleground())
                 if (!bg->CanActivateGO(go->GetEntry(), GetTeam()))
                 {
@@ -12440,6 +12496,10 @@ void Player::PrepareGossipMenu(WorldObject* source, uint32 menuId /*= 0*/, bool 
                     if (!creature->isCanInteractWithBattleMaster(this, false))
                         canTalk = false;
                     break;
+                case GOSSIP_OPTION_HEAL_BATTLE_PETS:
+                    if (!HasSpell(119467) || !GetBattlePetMgr()->HasInjuredBattlePets())
+                        canTalk = false;
+                    break;
                 case GOSSIP_OPTION_STABLEPET:
                     if (getClass() != CLASS_HUNTER)
                         canTalk = false;
@@ -12644,6 +12704,17 @@ void Player::OnGossipSelect(WorldObject* source, uint32 gossipListId, uint32 men
         case GOSSIP_OPTION_ARMORER:
             GetSession()->SendListInventory(guid);
             break;
+        case GOSSIP_OPTION_HEAL_BATTLE_PETS:
+            // Recheck eligibility: another session can heal the account's pets
+            // after this menu was opened. Never charge for an ineligible heal.
+            if (!source->ToCreature() || !source->ToCreature()->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_STABLEMASTER)
+                || !HasSpell(119467) || !GetBattlePetMgr()->HasInjuredBattlePets())
+                return;
+            // This spell heals the journal and grants each regional tutorial's credit.
+            CastSpell(this, 125801, true);
+            PlayerTalkClass->SendCloseGossip();
+            break;
+
         case GOSSIP_OPTION_STABLEPET:
             GetSession()->SendStablePet(guid);
             break;
@@ -14428,34 +14499,46 @@ void Player::_LoadQuestStatusRewarded(PreparedQueryResult result)
 
 void Player::_LoadDailyQuestStatus(PreparedQueryResult result)
 {
-    m_dailyquests.clear();
+    m_dailyQuestStatus.Reset();
     m_DFQuests.clear();
+    m_lastDailyQuestTime = 0;
 
-    //QueryResult* result = CharacterDatabase.PQuery("SELECT quest, time FROM character_queststatus_daily WHERE guid = '%u'", GetGUIDLow());
+    // Filter each character's rows, not the newest row across the realm.
+    // Calendar arithmetic preserves the local 06:00 boundary through DST.
+    time_t now = time(NULL);
+    tm reset;
+    Skyfire::LocalTime(now, reset);
+    reset.tm_hour = 6;
+    reset.tm_min = 0;
+    reset.tm_sec = 0;
+    reset.tm_isdst = -1;
+    time_t lastReset = mktime(&reset);
+    if (now < lastReset)
+    {
+        --reset.tm_mday;
+        reset.tm_isdst = -1;
+        lastReset = mktime(&reset);
+    }
 
     if (result)
     {
         do
         {
             Field* fields = result->Fetch();
-            uint32 quest_id = fields[0].GetUInt32();
-
-            // save _any_ from daily quest times (it must be after last reset anyway)
-            m_lastDailyQuestTime = time_t(fields[1].GetUInt32());
-
-            Quest const* quest = sObjectMgr->GetQuestTemplate(quest_id);
-            if (!quest)
+            uint32 questId = fields[0].GetUInt32();
+            time_t completed = time_t(fields[1].GetUInt64());
+            Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+            if (!quest || completed < lastReset)
                 continue;
-
             if (quest->IsDFQuest())
-                m_DFQuests.insert(quest_id);
+                m_DFQuests.insert(questId);
+            else if (quest->IsDaily())
+                m_dailyQuestStatus.Load(questId, uint64(completed), uint64(lastReset));
             else
-                m_dailyquests.insert(quest_id);
-
-            SF_LOG_DEBUG("entities.player.loading", "Daily quest (%u) cooldown for player (GUID: %u)", quest_id, GetGUIDLow());
+                continue;
+            m_lastDailyQuestTime = std::max(m_lastDailyQuestTime, completed);
         } while (result->NextRow());
     }
-
     m_DailyQuestChanged = false;
 }
 
@@ -15864,8 +15947,9 @@ void Player::_SaveQuestStatus(SQLTransaction& trans)
             stmt->setUInt32(1, saveItr->first);
             trans->Append(stmt);
         }
-        else if (!keepAbandoned)
+        else
         {
+            // Persist explicit reward-history removal even when abandoned quests are retained.
             stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_QUESTSTATUS_REWARDED_BY_QUEST);
             stmt->setUInt32(0, GetGUIDLow());
             stmt->setUInt32(1, saveItr->first);
@@ -15912,28 +15996,17 @@ void Player::_SaveDailyQuestStatus(SQLTransaction& trans)
         return;
 
     m_DailyQuestChanged = false;
-
-    // save last daily quest time for all quests: we need only mostly reset time for reset check anyway
-
-    // we don't need transactions here.
     PreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_QUEST_STATUS_DAILY_CHAR);
     stmt->setUInt32(0, GetGUIDLow());
     trans->Append(stmt);
 
-    for (QuestSet::const_iterator itr = m_dailyquests.begin(); itr != m_dailyquests.end(); ++itr)
+    std::set<uint32> completed = m_dailyQuestStatus.Completed();
+    completed.insert(m_DFQuests.begin(), m_DFQuests.end());
+    for (uint32 questId : completed)
     {
         stmt = CharacterDatabase.GetPreparedStatement(CHAR_INS_CHARACTER_DAILYQUESTSTATUS);
         stmt->setUInt32(0, GetGUIDLow());
-        stmt->setUInt32(1, (*itr));
-        stmt->setUInt64(2, uint64(m_lastDailyQuestTime));
-        trans->Append(stmt);
-    }
-
-    for (DFQuestsDoneList::iterator itr = m_DFQuests.begin(); itr != m_DFQuests.end(); ++itr)
-    {
-        stmt = CharacterDatabase.GetPreparedStatement(CHAR_INS_CHARACTER_DAILYQUESTSTATUS);
-        stmt->setUInt32(0, GetGUIDLow());
-        stmt->setUInt32(1, (*itr));
+        stmt->setUInt32(1, questId);
         stmt->setUInt64(2, uint64(m_lastDailyQuestTime));
         trans->Append(stmt);
     }
@@ -16299,6 +16372,7 @@ void Player::SendExplorationExperience(uint32 Area, uint32 Experience)
     data << uint32(Area);
     data << uint32(Experience);
     GetSession()->SendPacket(&data);
+    sScriptMgr->OnAdapterDiscoverArea(this, Area);
 }
 
 void Player::SendDungeonDifficulty(/*bool IsInGroup*/)
@@ -16620,37 +16694,37 @@ void Player::StopCastingCharm()
 void Player::Say(const std::string& text, const Language language)
 {
     std::string _text(text);
-    sScriptMgr->OnPlayerChat(this, ChatMsg::CHAT_MSG_SAY, language, _text);
+    if (!sScriptMgr->OnPlayerChat(this, ChatMsg::CHAT_MSG_SAY, language, _text)) return;
 
     WorldPacket data;
-    ChatHandler::BuildChatPacket(data, ChatMsg::CHAT_MSG_SAY, language, this, this, text);
+    ChatHandler::BuildChatPacket(data, ChatMsg::CHAT_MSG_SAY, language, this, this, _text);
     SendMessageToSetInRange(&data, sWorld->GetFloatConfig(WorldFloatConfigs::CONFIG_LISTEN_RANGE_SAY), true);
 }
 
 void Player::Yell(const std::string& text, const Language language)
 {
     std::string _text(text);
-    sScriptMgr->OnPlayerChat(this, ChatMsg::CHAT_MSG_YELL, language, _text);
+    if (!sScriptMgr->OnPlayerChat(this, ChatMsg::CHAT_MSG_YELL, language, _text)) return;
 
     WorldPacket data;
-    ChatHandler::BuildChatPacket(data, ChatMsg::CHAT_MSG_YELL, language, this, this, text);
+    ChatHandler::BuildChatPacket(data, ChatMsg::CHAT_MSG_YELL, language, this, this, _text);
     SendMessageToSetInRange(&data, sWorld->GetFloatConfig(WorldFloatConfigs::CONFIG_LISTEN_RANGE_YELL), true);
 }
 
 void Player::TextEmote(const std::string& text)
 {
     std::string _text(text);
-    sScriptMgr->OnPlayerChat(this, ChatMsg::CHAT_MSG_EMOTE, Language::LANG_UNIVERSAL, _text);
+    if (!sScriptMgr->OnPlayerChat(this, ChatMsg::CHAT_MSG_EMOTE, Language::LANG_UNIVERSAL, _text)) return;
 
     WorldPacket data;
-    ChatHandler::BuildChatPacket(data, ChatMsg::CHAT_MSG_EMOTE, Language::LANG_UNIVERSAL, this, this, text);
+    ChatHandler::BuildChatPacket(data, ChatMsg::CHAT_MSG_EMOTE, Language::LANG_UNIVERSAL, this, this, _text);
     SendMessageToSetInRange(&data, sWorld->GetFloatConfig(WorldFloatConfigs::CONFIG_LISTEN_RANGE_TEXTEMOTE), true, !GetSession()->HasPermission(rbac::RBAC_PERM_TWO_SIDE_INTERACTION_CHAT));
 }
 
 void Player::WhisperAddon(const std::string& text, const std::string& prefix, Player* receiver)
 {
-    std::string _text(text);
-    sScriptMgr->OnPlayerChat(this, ChatMsg::CHAT_MSG_WHISPER, Language::LANG_UNIVERSAL, _text, receiver);
+    std::string _text = prefix + "\t" + text;
+    if (!sScriptMgr->OnPlayerChat(this, ChatMsg::CHAT_MSG_WHISPER, Language::LANG_ADDON, _text, receiver)) return;
 
     if (!receiver->GetSession()->IsAddonRegistered(prefix))
         return;
@@ -16672,10 +16746,10 @@ void Player::Whisper(const std::string& text, Language language, uint64 receiver
         return;
 
     std::string _text(text);
-    sScriptMgr->OnPlayerChat(this, ChatMsg::CHAT_MSG_WHISPER, language, _text, rPlayer);
+    if (!sScriptMgr->OnPlayerChat(this, ChatMsg::CHAT_MSG_WHISPER, language, _text, rPlayer)) return;
 
     WorldPacket data;
-    ChatHandler::BuildChatPacket(data, ChatMsg::CHAT_MSG_WHISPER, language, this, this, text);
+    ChatHandler::BuildChatPacket(data, ChatMsg::CHAT_MSG_WHISPER, language, this, this, _text);
     rPlayer->GetSession()->SendPacket(&data);
 
     // rest stuff shouldn't happen in case of addon message
@@ -17977,13 +18051,13 @@ bool Player::BuyCurrencyFromVendorSlot(ObjectGuid VendorGUID, uint32 vendorSlot,
             return false;
         }
 
-        if (iece->RequiredGuildLevel && iece->RequiredGuildLevel < GetGuildLevel())
+        if (!VendorRequirements::MeetsGuildLevel(GetGuildLevel(), iece->RequiredGuildLevel))
         {
             SendEquipError(EQUIP_ERR_VENDOR_MISSING_TURNINS, NULL, NULL); // Find correct error
             return false;
         }
 
-        if (iece->RequiredAchievement && !HasAchieved(iece->RequiredAchievement))
+        if (iece->RequiredAchievement && !HasVendorAchievement(*this, iece->RequiredAchievement))
         {
             SendEquipError(EQUIP_ERR_VENDOR_MISSING_TURNINS, NULL, NULL); // Find correct error
             return false;
@@ -18068,6 +18142,39 @@ bool Player::BuyItemFromVendorSlot(uint64 vendorguid, uint32 vendorslot, uint32 
     {
         SendEquipError(EQUIP_ERR_ITEM_NOT_FOUND, NULL, NULL, 0);
         return false;
+    }
+
+    if (VendorRequirements::BrewMonthForItem(item))
+    {
+        time_t now = time(nullptr);
+        tm local = {};
+        if (!Skyfire::LocalTime(now, local) || !VendorRequirements::MonthlyBrewAvailable(item,
+            unsigned(local.tm_mon + 1), GetQuestRewardStatus(12420) || GetQuestRewardStatus(12421)))
+        {
+            SendEquipError(EQUIP_ERR_VENDOR_MISSING_TURNINS, NULL, NULL);
+            return false;
+        }
+    }
+
+    // Guild reward requirements belong to the guild, and must be checked on
+    // purchase as well as being advertised by the guild reward catalog.
+    for (GuildReward const& reward : sGuildMgr->GetGuildRewards())
+    {
+        if (reward.Entry != item)
+            continue;
+        Guild const* guild = GetGuild();
+        if (!VendorRequirements::MeetsGuildReward(reward, guild != nullptr, getRaceMask(),
+            uint32(GetReputationRank(1168)), [this, guild](uint32 achievement)
+            {
+                AchievementEntry const* entry = sAchievementStore.LookupEntry(achievement);
+                return entry && (!VendorRequirements::AchievementAppliesToFaction(entry->requiredFaction, GetTeam() == HORDE) ||
+                    (guild && guild->HasAchieved(achievement)));
+            }))
+        {
+            SendEquipError(EQUIP_ERR_VENDOR_MISSING_TURNINS, NULL, NULL);
+            return false;
+        }
+        break;
     }
 
     // check current item amount if it limited
@@ -18157,13 +18264,13 @@ bool Player::BuyItemFromVendorSlot(uint64 vendorguid, uint32 vendorslot, uint32 
             return false;
         }
 
-        if (iece->RequiredGuildLevel && iece->RequiredGuildLevel < GetGuildLevel())
+        if (!VendorRequirements::MeetsGuildLevel(GetGuildLevel(), iece->RequiredGuildLevel))
         {
             SendEquipError(EQUIP_ERR_VENDOR_MISSING_TURNINS, NULL, NULL); // Find correct error
             return false;
         }
 
-        if (iece->RequiredAchievement && !HasAchieved(iece->RequiredAchievement))
+        if (iece->RequiredAchievement && !HasVendorAchievement(*this, iece->RequiredAchievement))
         {
             SendEquipError(EQUIP_ERR_VENDOR_MISSING_TURNINS, NULL, NULL); // Find correct error
             return false;
@@ -19512,6 +19619,8 @@ template void Player::UpdateVisibilityOf(AreaTrigger* target, UpdateData& data, 
 
 void Player::UpdateObjectVisibility(bool forced)
 {
+    if (IsInWorld() && GetSession())
+        GetSession()->RefreshQuestMarkersForPhaseChange();
     if (!forced)
         AddToNotify(NOTIFY_VISIBILITY_CHANGED);
     else
@@ -20358,15 +20467,15 @@ void Player::SendAurasForTarget(Unit* target)
 
 void Player::SetDailyQuestStatus(uint32 quest_id)
 {
-    if (Quest const* qQuest = sObjectMgr->GetQuestTemplate(quest_id))
-    {
-        // the 5.4.8 client has no fixed-size daily quest fields (and no 25 a day limit), so the list lives here only
-        if (qQuest->IsDFQuest())
-            m_DFQuests.insert(quest_id);
-        else
-            m_dailyquests.insert(quest_id);
+    Quest const* quest = sObjectMgr->GetQuestTemplate(quest_id);
+    if (!quest)
+        return;
 
-        m_lastDailyQuestTime = time(NULL);              // last daily quest time
+    bool added = quest->IsDFQuest() ? m_DFQuests.insert(quest_id).second
+        : quest->IsDaily() && m_dailyQuestStatus.Record(quest_id);
+    if (added)
+    {
+        m_lastDailyQuestTime = time(NULL);
         m_DailyQuestChanged = true;
     }
 }
@@ -20400,10 +20509,10 @@ void Player::SetMonthlyQuestStatus(uint32 quest_id)
 
 void Player::ResetDailyQuestStatus()
 {
-    m_dailyquests.clear();
-    m_DFQuests.clear(); // Dungeon Finder Quests.
+    m_dailyQuestStatus.Reset();
+    m_DFQuests.clear();
 
-    // DB data deleted in caller
+    // World::ResetDailyQuests deletes the persisted rows for all characters.
     m_DailyQuestChanged = false;
     m_lastDailyQuestTime = 0;
 }
@@ -20664,11 +20773,7 @@ void Player::UpdateForQuestWorldObjects()
             if (!obj->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_SPELLCLICK))
                 continue;
 
-            uint32 spellClickEntry = obj->GetVehicleKit() ? obj->GetVehicleKit()->GetCreatureEntry() : obj->GetEntry();
-            SpellClickInfoMapBounds clickPair = sObjectMgr->GetSpellClickInfoMapBounds(spellClickEntry);
-            if (clickPair.first == clickPair.second)
-                continue;
-
+            // Script-owned clicks also change eligibility when quests change.
             obj->SetFieldNotifyFlag(UF_FLAG_VIEWER_DEPENDENT);
             obj->BuildValuesUpdateBlockForPlayer(&udata, this);
             obj->RemoveFieldNotifyFlag(UF_FLAG_VIEWER_DEPENDENT);
@@ -22420,6 +22525,7 @@ bool Player::LearnTalent(uint16 talentId)
     learnSpell(spellid, false);
 
     SF_LOG_INFO("misc", "TalentID: %u Spell: %u Spec: %u\n", talentId, spellid, GetActiveSpec());
+    sScriptMgr->OnAdapterLearnTalents(this, talentId, 0, spellid);
     return true;
 }
 
@@ -22503,7 +22609,7 @@ bool Player::CanSeeSpellClickOn(Creature const* c) const
     uint32 spellClickEntry = c->GetVehicleKit() ? c->GetVehicleKit()->GetCreatureEntry() : c->GetEntry();
     SpellClickInfoMapBounds clickPair = sObjectMgr->GetSpellClickInfoMapBounds(spellClickEntry);
     if (clickPair.first == clickPair.second)
-        return false;
+        return c->IsAIEnabled && c->AI()->CanSpellClick(this);
 
     for (SpellClickInfoContainer::const_iterator itr = clickPair.first; itr != clickPair.second; ++itr)
     {

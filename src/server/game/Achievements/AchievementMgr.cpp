@@ -2042,6 +2042,7 @@ void AchievementMgr<Player>::CompletedAchievement(AchievementEntry const* achiev
         draft.SendMailTo(trans, GetOwner(), MailSender(MAIL_CREATURE, reward->sender));
         CharacterDatabase.CommitTransaction(trans);
     }
+    sScriptMgr->OnAdapterAchievementComplete(GetOwner(), achievement->ID);
 }
 
 template<>
@@ -2443,6 +2444,12 @@ bool AchievementMgr<T>::HasAchieved(uint32 achievementId) const
 template<class T>
 bool AchievementMgr<T>::CanUpdateCriteria(CriteriaEntry const* criteria, AchievementEntry const* achievement, uint64 miscValue1, uint64 miscValue2, uint64 miscValue3, Unit const* unit, Player* referencePlayer)
 {
+    // Most combat events do not match a criterion's spell or creature ID.
+    // Reject those before walking completion trees or looking up disables.
+    // A mismatch is routine; avoid a trace-logger lookup for every such event.
+    if (!RequirementsSatisfied(criteria, miscValue1, miscValue2, miscValue3, unit, referencePlayer))
+        return false;
+
     if (DisableMgr::IsDisabledFor(DISABLE_TYPE_ACHIEVEMENT_CRITERIA, criteria->ID, NULL))
     {
         SF_LOG_TRACE("achievement", "CanUpdateCriteria: (Id: %u Type %s) Disabled",
@@ -2472,13 +2479,6 @@ bool AchievementMgr<T>::CanUpdateCriteria(CriteriaEntry const* criteria, Achieve
         return false;
     }
 
-
-    if (!RequirementsSatisfied(criteria, miscValue1, miscValue2, miscValue3, unit, referencePlayer))
-    {
-        SF_LOG_TRACE("achievement", "CanUpdateCriteria: (Id: %u Type %s) Requirements not satisfied",
-            criteria->ID, AchievementGlobalMgr::GetCriteriaTypeString(criteria->type));
-        return false;
-    }
 
     if (!AdditionalRequirementsSatisfied(criteria, miscValue1, miscValue2, miscValue3, unit, referencePlayer))
     {
@@ -3096,7 +3096,10 @@ bool AchievementMgr<T>::AdditionalRequirementsSatisfied(CriteriaEntry const* cri
                     return false;
                 break;
             case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_PET_BATTLE_AGAINST_TAMER: // 81
-                return false;
+                if (BattlePetAchievementCriteriaSource(battlePetPayload) != BATTLE_PET_ACHIEVEMENT_SOURCE_NPC ||
+                    !unit || unit->GetEntry() != reqValue)
+                    return false;
+                break;
             case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_BATTLE_PET_QUALITY: // 89
             {
                 uint32 quality = reqValue;

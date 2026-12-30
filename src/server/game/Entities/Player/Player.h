@@ -20,6 +20,7 @@
 #include "SceneMgr.h"
 #include "SpellMgr.h"
 #include "Unit.h"
+#include "DailyQuestStatus.h"
 #include "WorldSession.h"
 
 #include <string>
@@ -2052,6 +2053,7 @@ public:
     void SendComboPoints();
 
     void SendMailResult(uint32 mailId, MailResponseType mailAction, MailResponseResult mailError, uint32 equipError = 0, uint32 item_guid = 0, uint32 item_count = 0);
+    uint32 DeliverPendingAuctionPayments();
     void SendNewMail();
     void UpdateNextMailTimeAndUnreads();
     void AddNewMailDeliverTime(time_t deliver_time);
@@ -3000,6 +3002,7 @@ public:
 
     typedef std::set<uint32> DFQuestsDoneList;
     DFQuestsDoneList m_DFQuests;
+    DailyQuestStatus m_dailyQuestStatus;
 
     // Temporarily removed pet cache
     uint32 GetTemporaryUnsummonedPetNumber() const

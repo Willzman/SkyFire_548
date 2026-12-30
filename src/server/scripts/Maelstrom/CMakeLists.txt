@@ -7,7 +7,6 @@ set(scripts_STAT_SRCS
   ${scripts_STAT_SRCS}
   Maelstrom/zone_deepholm.cpp
   Maelstrom/kezan.cpp
-  Maelstrom/zone_kezan.cpp
   Maelstrom/zone_lost_isles.cpp
   Maelstrom/zone_lost_isles_volcano.cpp
   Maelstrom/TheStonecore/boss_corborus.cpp
@@ -17,6 +16,7 @@ set(scripts_STAT_SRCS
   Maelstrom/TheStonecore/instance_the_stonecore.cpp
   Maelstrom/TheStonecore/the_stonecore.cpp
   Maelstrom/TheStonecore/the_stonecore.h
+  Maelstrom/lost_isles.cpp
 )
 
 message("  -> Prepared: The Maelstrom")

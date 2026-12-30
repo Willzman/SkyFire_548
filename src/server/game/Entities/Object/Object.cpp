@@ -11,6 +11,7 @@
 #include "Common.h"
 #include "Creature.h"
 #include "CreatureAI.h"
+#include "GameObjectAI.h"
 #include "DynamicTree.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -43,6 +44,7 @@
 #include "WaypointMovementGenerator.h"
 #include "World.h"
 #include "WorldPacket.h"
+#include "WorldSession.h"
 
 TypeID GuidHigh2TypeId(uint32 guid_hi)
 {
@@ -273,6 +275,9 @@ void Object::SendUpdateToPlayer(Player* player)
 
 void Object::BuildValuesUpdateBlockForPlayer(UpdateData* data, Player* target) const
 {
+    if (!target->GetSession() || !target->GetSession()->NeedsObjectUpdates())
+        return;
+
     ByteBuffer buf(500);
 
     buf << uint8(UPDATETYPE_VALUES);
@@ -978,6 +983,9 @@ void Object::ClearUpdateMask(bool remove)
 
 void Object::BuildFieldsUpdate(Player* player, UpdateDataMapType& data_map) const
 {
+    if (!player->GetSession() || !player->GetSession()->NeedsObjectUpdates())
+        return;
+
     UpdateDataMapType::iterator iter = data_map.find(player);
 
     if (iter == data_map.end())
@@ -2192,9 +2200,14 @@ bool WorldObject::CanSeeOrDetect(WorldObject const* obj, bool ignoreStealth, boo
 
     if (!m_serverSideVisibilityDetect.GetValue(SERVERSIDE_VISIBILITY_GM))
         if (Player const* player = ToPlayer())
+        {
             if (Creature const* creature = obj->ToCreature())
                 if (creature->IsAIEnabled && !creature->AI()->CanBeSeenBy(player))
                     return false;
+            if (GameObject const* object = obj->ToGameObject())
+                if (object->AI() && !object->AI()->CanBeSeenBy(player))
+                    return false;
+        }
 
     if (obj->IsAlwaysVisibleFor(this) || CanAlwaysSee(obj))
         return true;
@@ -3862,6 +3875,11 @@ struct WorldObjectChangeAccumulator
 
     void BuildPacket(Player* player)
     {
+        // Check the recipient before visibility lookups or field serialization.
+        // Shared-vision human recipients are still visited independently.
+        if (!player->GetSession() || !player->GetSession()->NeedsObjectUpdates())
+            return;
+
         // Only send update once to a player
         if (plr_list.find(player->GetGUID()) == plr_list.end() && player->HaveAtClient(&i_object))
         {

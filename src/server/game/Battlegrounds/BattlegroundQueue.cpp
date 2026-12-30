@@ -8,6 +8,9 @@
 #include "BattlegroundMgr.h"
 #include "BattlegroundQueue.h"
 #include "RatedPvp.h"
+#include "BattlegroundBotPolicy.h"
+#include "Config.h"
+#include "WorldSession.h"
 #include "ScriptMgr.h"
 #include "Chat.h"
 #include "Group.h"
@@ -402,11 +405,38 @@ uint32 BattlegroundQueue::GetPlayersInQueue(TeamId id)
     return m_SelectionPools[id].GetPlayerCount();
 }
 
+bool BattlegroundQueue::CanStartBotMatch(uint32 maximum) const
+{
+    bool bots=false,human=false;unsigned online[BG_TEAMS_COUNT]={};
+    for(uint32 side=0;side<BG_TEAMS_COUNT;++side)
+        for(auto const* group:m_SelectionPools[side].SelectedGroups)
+            for(auto const& member:group->Players)
+                if(Player* player=ObjectAccessor::FindPlayer(member.first))
+                    if(player->IsInWorld() && player->GetSession())
+                    {
+                        ++online[side];
+                        if(player->GetSession()->IsBot())bots=true;else human=true;
+                    }
+    // Recheck the actual selected players immediately before creation. A
+    // human who left after bots joined must never seed an all-bot match.
+    return BattlegroundBotPolicy::CanStart(bots,human,
+        online[TEAM_ALLIANCE],online[TEAM_HORDE],
+        maximum,sConfigMgr->GetBoolDefault("Playerbots.Battlegrounds.Enable",false));
+}
+
 bool BattlegroundQueue::InviteGroupToBG(GroupQueueInfo* ginfo, Battleground* bg, uint32 side)
 {
     // set side if needed
     if (side)
         ginfo->Team = side;
+
+    // A random queue can select a smaller concrete battleground. Never
+    // over-invite bot groups using the random template's larger team limit.
+    if(bg->isBattleground())
+        for(auto const& member:ginfo->Players)
+            if(Player* player=ObjectAccessor::FindPlayer(member.first))
+                if(player->GetSession() && player->GetSession()->IsBot() &&
+                    ginfo->Players.size()>bg->GetFreeSlotsForTeam(ginfo->Team))return false;
 
     if (!ginfo->IsInvitedToBGInstanceGUID)
     {
@@ -604,9 +634,18 @@ bool BattlegroundQueue::CheckPremadeMatch(BattlegroundBracketId bracket_id, uint
 }
 
 // this method tries to create battleground or arena with MinPlayersPerTeam against MinPlayersPerTeam
-bool BattlegroundQueue::CheckNormalMatch(Battleground* /*bg_template*/, BattlegroundBracketId bracket_id, uint32 minPlayers, uint32 maxPlayers)
+bool BattlegroundQueue::CheckNormalMatch(Battleground* bg_template, BattlegroundBracketId bracket_id, uint32 minPlayers, uint32 maxPlayers)
 {
     uint8 BracketID = uint8(bracket_id);
+    bool queuedBots=false;
+    if(bg_template->isBattleground() && sConfigMgr->GetBoolDefault("Playerbots.Battlegrounds.Enable",false))
+        for(uint32 side=0;side<BG_TEAMS_COUNT;++side)
+            for(auto const* group:m_QueuedGroups[BracketID][BG_QUEUE_NORMAL_ALLIANCE+side])
+                if(!group->IsInvitedToBGInstanceGUID)
+                    for(auto const& member:group->Players)
+                        if(Player* player=ObjectAccessor::FindPlayer(member.first))
+                            if(player->IsInWorld() && player->GetSession() && player->GetSession()->IsBot())queuedBots=true;
+    minPlayers=BattlegroundBotPolicy::SelectionMinimum(minPlayers,maxPlayers,true,queuedBots);
     GroupsQueueType::const_iterator itr_team[BG_TEAMS_COUNT];
     for (uint32 i = 0; i < BG_TEAMS_COUNT; i++)
     {
@@ -796,6 +835,7 @@ void BattlegroundQueue::BattlegroundQueueUpdate(uint32 /*diff*/, BattlegroundTyp
     {
         if (CheckPremadeMatch(bracket_id, MinPlayersPerTeam, MaxPlayersPerTeam))
         {
+            if(!CanStartBotMatch(MaxPlayersPerTeam))return;
             // create new battleground
             Battleground* bg2 = sBattlegroundMgr->CreateNewBattleground(bgTypeId, bracketEntry, 0, false);
             if (!bg2)
@@ -823,6 +863,7 @@ void BattlegroundQueue::BattlegroundQueueUpdate(uint32 /*diff*/, BattlegroundTyp
                              : CheckNormalMatch(bg_template, bracket_id, MinPlayersPerTeam, MaxPlayersPerTeam))
             || (bg_template->isArena() && CheckSkirmishForSameFaction(bracket_id, MinPlayersPerTeam)))
         {
+            if(bg_template->isBattleground() && !CanStartBotMatch(MaxPlayersPerTeam))return;
             // we successfully created a pool
             Battleground* bg2 = sBattlegroundMgr->CreateNewBattleground(bgTypeId, bracketEntry, arenaType, false);
             if (!bg2)
