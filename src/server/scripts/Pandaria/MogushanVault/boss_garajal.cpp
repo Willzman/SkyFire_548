@@ -450,12 +450,20 @@ class boss_garajal : public CreatureScript
                     {
                         case EVENT_SECONDARY_ATTACK:
                         {
+                            // No target: the dolls or the banishment took him away, try again soon
+                            Unit* victim = me->GetVictim();
+                            if (!victim)
+                            {
+                                events.ScheduleEvent(EVENT_SECONDARY_ATTACK, 1 * IN_MILLISECONDS);
+                                break;
+                            }
+
                             if (shadowySpells.empty())
                                 InitializeShadowySpells();
 
                             uint32 spellId = GetRandomShadowySpells();
                             shadowySpells.erase(std::find(shadowySpells.begin(), shadowySpells.end(), spellId));
-                            me->CastSpell((Unit*)NULL, spellId, true);
+                            me->CastSpell(victim, spellId, true);
                             events.ScheduleEvent(EVENT_SECONDARY_ATTACK, 8 * IN_MILLISECONDS);
                             break;
                         }

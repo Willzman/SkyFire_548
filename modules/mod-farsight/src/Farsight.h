@@ -133,6 +133,7 @@ namespace Farsight
         {
             uint32 guid = 0;
             bool units = false;          // GET /v1/units: creatures around the character instead of a path
+            bool objects = false;        // GET /v1/units?objects=1: game objects (chests, doors) instead of creatures
             bool player = false;         // GET /v1/player: the character's own live state
             std::vector<uint32> quests;  // GET /v1/player: quests to report (status, rewarded)
             uint32 entry = 0;
