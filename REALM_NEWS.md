@@ -9,6 +9,7 @@ merged: what players will notice, not how it was done.
 ## 2026-12-29
 
 - Alone or in a small group, dungeon and raid enemies give their loot, experience and quest credit on the first try again.
+- Pandaria dungeon and raid bosses drop a proper share of their loot, matching the difficulty: heroic gear on heroic, more pieces in 25-player raids, and no more whole loot tables at once.
 
 ## 2026-12-28
 
