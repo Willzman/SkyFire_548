@@ -2400,6 +2400,68 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
             delete targets;
             break;
         }
+        case SMART_ACTION_DISABLE_EVADE:
+        {
+            if (!IsSmart())
+                break;
+
+            CAST_AI(SmartAI, me->AI())->SetEvadeDisabled(e.action.disableEvade.disable != 0);
+            break;
+        }
+        case SMART_ACTION_START_CLOSEST_WAYPOINT:
+        {
+            if (!IsSmart())
+                break;
+
+            uint32 closestPath = 0;
+            float closestDistance = std::numeric_limits<float>::max();
+            for (uint32 pathId : e.action.closestWaypoint.wps)
+            {
+                WPPath const* path = pathId ? sSmartWaypointMgr->GetPath(pathId) : nullptr;
+                if (!path)
+                    continue;
+
+                for (WPPath::const_iterator itr = path->begin(); itr != path->end(); ++itr)
+                {
+                    float const distance = me->GetDistance(itr->second->x, itr->second->y, itr->second->z);
+                    if (distance < closestDistance)
+                    {
+                        closestDistance = distance;
+                        closestPath = pathId;
+                    }
+                }
+            }
+
+            if (closestPath)
+                CAST_AI(SmartAI, me->AI())->StartPath(false, closestPath, false, unit);
+            break;
+        }
+        case SMART_ACTION_PAUSE_MOVEMENT:
+        {
+            ObjectList* targets = GetTargets(e, unit);
+            if (!targets)
+                break;
+
+            for (ObjectList::const_iterator itr = targets->begin(); itr != targets->end(); ++itr)
+                if (IsCreature(*itr))
+                    (*itr)->ToCreature()->PauseMovement(e.action.pauseMovement.pauseTime);
+
+            delete targets;
+            break;
+        }
+        case SMART_ACTION_PLAY_ANIMKIT:
+        {
+            ObjectList* targets = GetTargets(e, unit);
+            if (!targets)
+                break;
+
+            for (ObjectList::const_iterator itr = targets->begin(); itr != targets->end(); ++itr)
+                if (IsUnit(*itr))
+                    (*itr)->ToUnit()->PlayOneShotAnimKit(e.action.animKit.animKit);
+
+            delete targets;
+            break;
+        }
         case SMART_ACTION_SET_IMMUNE_PC:
         case SMART_ACTION_SET_IMMUNE_NPC:
         case SMART_ACTION_SET_UNINTERACTIBLE:
@@ -3107,6 +3169,7 @@ void SmartScript::ProcessEvent(SmartScriptHolder& e, Unit* unit, uint32 var0, ui
         }
         case SMART_EVENT_SPELLHIT_TARGET:
         case SMART_EVENT_SPELLHIT:
+        case SMART_EVENT_ON_AURA_REMOVED:
         {
             if (!spell)
                 return;

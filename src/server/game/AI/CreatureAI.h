@@ -109,6 +109,9 @@ public:
     // Called when hit by a spell
     virtual void SpellHit(Unit* /*caster*/, SpellInfo const* /*spell*/) { }
 
+    // Called when an aura is taken off this creature (after its effects are gone)
+    virtual void OnAuraRemoved(SpellInfo const* /*spell*/) { }
+
     // Called when spell hits a target
     virtual void SpellHitTarget(Unit* /*target*/, SpellInfo const* /*spell*/) { }
 

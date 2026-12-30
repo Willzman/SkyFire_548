@@ -8816,6 +8816,16 @@ void Player::DuelComplete(DuelCompleteType type)
 
 //---------------------------------------------------------//
 
+// Challenge modes turn off item set bonuses and the procs of the legendary cloaks. Their stats stay (scaled).
+static bool IsEquipSpellDisabledByCap(Item const* item)
+{
+    if (!item)
+        return true;                                        // item set bonus
+
+    ItemTemplate const* proto = item->GetTemplate();
+    return proto->Quality == ITEM_QUALITY_LEGENDARY && proto->InventoryType == INVTYPE_CLOAK;
+}
+
 void Player::UpdateItemLevelCap()
 {
     uint32 cap = 0;
@@ -8857,6 +8867,31 @@ void Player::UpdateItemLevelCap()
         }
 
         ApplyEnchantment(item, true);
+    }
+
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+    {
+        Item* item = m_items[slot];
+        if (item && !item->IsBroken() && IsEquipSpellDisabledByCap(item))
+        {
+            ApplyItemEquipSpell(item, false);
+            ApplyItemEquipSpell(item, true);                // does nothing while the cap is on
+        }
+    }
+
+    for (ItemSetEffect* eff : ItemSetEff)
+    {
+        if (!eff)
+            continue;
+
+        for (SpellInfo const* spellInfo : eff->spells)
+        {
+            if (!spellInfo)
+                continue;
+
+            ApplyEquipSpell(spellInfo, NULL, false);
+            ApplyEquipSpell(spellInfo, NULL, true);
+        }
     }
 }
 
@@ -9360,6 +9395,9 @@ void Player::ApplyEquipSpell(SpellInfo const* spellInfo, Item* item, bool apply,
 {
     if (apply)
     {
+        if (m_itemLevelCap && IsEquipSpellDisabledByCap(item))
+            return;
+
         // Cannot be used in this stance/form
         if (spellInfo->CheckShapeshift(GetShapeshiftForm()) != SpellCastResult::SPELL_CAST_OK)
             return;
@@ -11745,6 +11783,13 @@ void Player::ApplyEnchantment(Item* item, EnchantmentSlot slot, bool apply, bool
     if (ItemTemplate const* gem = sObjectMgr->GetItemTemplate(pEnchant->GemID))
         if (gem->RequiredSkill && GetSkillValue(gem->RequiredSkill) < gem->RequiredSkillRank)
             return;
+
+    // Sha-Touched gems (hydraulic, Crystallized Dread / Horror / Terror) do nothing in challenge modes
+    if (item->GetStatItemLevelCap())
+        if (ItemTemplate const* gem = sObjectMgr->GetItemTemplate(pEnchant->GemID))
+            if (GemPropertiesEntry const* gemProperties = sGemPropertiesStore.LookupEntry(gem->GemProperties))
+                if (gemProperties->color & SOCKET_COLOR_HYDRAULIC)
+                    return;
 
     // If we're dealing with a gem inside a prismatic socket we need to check the prismatic socket requirements
     // rather than the gem requirements itself. If the socket has no color it is a prismatic socket.

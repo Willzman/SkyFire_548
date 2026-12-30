@@ -89,6 +89,9 @@ public:
     // Called when hit by a spell
     void SpellHit(Unit* unit, const SpellInfo* spellInfo) OVERRIDE;
 
+    // Called when an aura is taken off this creature
+    void OnAuraRemoved(SpellInfo const* spellInfo) OVERRIDE;
+
     // Called when spell hits a target
     void SpellHitTarget(Unit* target, const SpellInfo* spellInfo) OVERRIDE;
 
@@ -191,6 +194,8 @@ public:
 
     void SetGossipReturn(bool value) { _gossipReturn = value; }
 
+    void SetEvadeDisabled(bool disable) { mEvadeDisabled = disable; }
+
 private:
     uint32 mFollowCreditType;
     uint32 mFollowArrivedTimer;
@@ -217,6 +222,7 @@ private:
     bool mCanAutoAttack;
     bool mCanCombatMove;
     bool mForcedPaused;
+    bool mEvadeDisabled = false;
     uint32 mInvincibilityHpLevel;
     bool AssistPlayerInCombat(Unit* who);
 

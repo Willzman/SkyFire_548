@@ -334,6 +334,10 @@ void Unit::_UnapplyAura(AuraApplicationMap::iterator& i, AuraRemoveMode removeMo
 
     aura->HandleAuraSpecificMods(aurApp, caster, false, false);
 
+    if (Creature* creature = ToCreature())
+        if (creature->IsAIEnabled && creature->IsInWorld() && creature->IsAlive())
+            creature->AI()->OnAuraRemoved(aura->GetSpellInfo());
+
     // only way correctly remove all auras from list
     //if (removedAuras != m_removedAurasCount) new aura may be added
     i = m_appliedAuras.begin();

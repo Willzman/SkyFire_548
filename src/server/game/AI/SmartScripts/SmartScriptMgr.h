@@ -152,8 +152,10 @@ enum SMART_EVENT
     SMART_EVENT_RESERVED_80 = 80,
     SMART_EVENT_RESERVED_81 = 81,
     SMART_EVENT_SUMMONED_UNIT_DIES = 82,      // CreatureId(0 all), CooldownMin, CooldownMax
+    // 83-89: TrinityCore scene, gossip and aura applied events, not ported
+    SMART_EVENT_ON_AURA_REMOVED = 90,      // SpellID, CooldownMin, CooldownMax
 
-    SMART_EVENT_END = 83
+    SMART_EVENT_END = 91
 };
 
 struct SmartEvent
@@ -522,7 +524,11 @@ enum SMART_ACTION
     SMART_ACTION_RANDOM_SOUND = 115,    // soundId1, soundId2, soundId3, soundId4, soundId5, onlySelf
 
     SMART_ACTION_SELF_CAST = 116,    // spellID, castFlags: each target casts the spell on itself (TrinityCore's 85; 85 here is the invoker cast)
-    // 117-143 and 147-151: TrinityCore actions that are not ported; the numbers below are TrinityCore's.
+    // From here on the numbers are TrinityCore's, except 120 (TrinityCore's 113; 113 here is set health).
+    SMART_ACTION_DISABLE_EVADE = 117,    // 0/1
+    SMART_ACTION_START_CLOSEST_WAYPOINT = 120,    // wp1, wp2, wp3, wp4, wp5, wp6: runs the path with the nearest point
+    SMART_ACTION_PAUSE_MOVEMENT = 127,    // movementSlot (unused here), pauseTime (ms, 0 = until evade or respawn): random and waypoint movement
+    SMART_ACTION_PLAY_ANIMKIT = 128,    // animKitId: played once
     SMART_ACTION_SET_IMMUNE_PC = 144,    // 0/1
     SMART_ACTION_SET_IMMUNE_NPC = 145,    // 0/1
     SMART_ACTION_SET_UNINTERACTIBLE = 146,    // 0/1
@@ -1017,6 +1023,27 @@ struct SmartAction
             uint32 onlySelf;
         } randomSound;
 
+        struct
+        {
+            uint32 disable;
+        } disableEvade;
+
+        struct
+        {
+            uint32 wps[SMART_ACTION_PARAM_COUNT];
+        } closestWaypoint;
+
+        struct
+        {
+            uint32 movementSlot;
+            uint32 pauseTime;
+        } pauseMovement;
+
+        struct
+        {
+            uint32 animKit;
+        } animKit;
+
         //! Note for any new future actions
         //! All parameters must have type uint32
 
@@ -1314,6 +1341,14 @@ const uint32 SmartAIEventMask[SMART_EVENT_END][2] =
     {SMART_EVENT_RESERVED_80,               0 },
     {SMART_EVENT_RESERVED_81,               0 },
     {SMART_EVENT_SUMMONED_UNIT_DIES,        SMART_SCRIPT_TYPE_MASK_CREATURE + SMART_SCRIPT_TYPE_MASK_GAMEOBJECT },
+    {83,                                    0 },
+    {84,                                    0 },
+    {85,                                    0 },
+    {86,                                    0 },
+    {87,                                    0 },
+    {88,                                    0 },
+    {89,                                    0 },
+    {SMART_EVENT_ON_AURA_REMOVED,           SMART_SCRIPT_TYPE_MASK_CREATURE },
 };
 
 enum SmartEventFlags
