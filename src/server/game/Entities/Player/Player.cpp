@@ -44,6 +44,7 @@
 #include "LFGMgr.h"
 #include "Language.h"
 #include "Log.h"
+#include "LootModeRules.h"
 #include "MapInstanced.h"
 #include "MapManager.h"
 #include "ObjectAccessor.h"
@@ -9950,7 +9951,8 @@ void Player::SendLoot(uint64 guid, LootType loot_type, bool isAoE)
                 if (groupRules)
                     group->UpdateLooterGuid(go, true);
 
-                loot->FillLoot(lootid, LootTemplates_Gameobject, this, !groupRules, false, go->GetLootMode());
+                loot->FillLoot(lootid, LootTemplates_Gameobject, this, !groupRules, false,
+                    Skyfire::LootMode::WithDifficulty(go->GetLootMode(), go->GetMap()->GetDifficulty()));
 
                 // get next RR player (for next loot)
                 if (groupRules)

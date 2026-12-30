@@ -948,6 +948,16 @@ target_include_directories(kill_reward_rules_tests PRIVATE
 
 add_test(NAME kill_reward_rules_tests COMMAND kill_reward_rules_tests)
 
+add_executable(loot_mode_rules_tests
+  LootModeRulesTests.cpp
+)
+
+target_include_directories(loot_mode_rules_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
+)
+
+add_test(NAME loot_mode_rules_tests COMMAND loot_mode_rules_tests)
+
 add_executable(item_spec_rules_tests
   ItemSpecRulesTests.cpp
 )

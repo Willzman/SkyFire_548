@@ -1020,7 +1020,11 @@ void Map::RemoveFromMap(T* obj, bool remove)
         sBattlePetSpawnMgr->OnCreatureRemoved(creature);
 
     obj->RemoveFromWorld();
-    if (obj->isActiveObject())
+
+    // Look in the list, not at isActiveObject(): a creature that despawns itself in DamageTaken is out of the world
+    // when the same blow kills it, and setActive(false) then clears the flag but leaves it in the list. Deleted
+    // while listed, it stops the server in the next Update.
+    if (m_activeNonPlayers.find(obj) != m_activeNonPlayers.end())
         RemoveFromActive(obj);
 
     obj->UpdateObjectVisibility(true);
@@ -3001,7 +3005,10 @@ void Map::AddToActive(DynamicObject* d)
 }
 
 template<class T>
-void Map::RemoveFromActive(T* /*obj*/) { }
+void Map::RemoveFromActive(T* obj)
+{
+    RemoveFromActiveHelper(obj);
+}
 
 template <>
 void Map::RemoveFromActive(Creature* c)

@@ -1820,7 +1820,13 @@ void Spell::SelectImplicitCasterObjectTargets(SpellEffIndex effIndex, SpellImpli
 
 void Spell::SelectImplicitTargetObjectTargets(SpellEffIndex effIndex, SpellImplicitTargetInfo const& targetType)
 {
-    ASSERT((m_targets.GetObjectTarget() || m_targets.GetItemTarget()) && "Spell::SelectImplicitTargetObjectTargets - no explicit object or item target available!");
+    // A script cast the spell with no target and there was none to fall back on: the effect hits nothing
+    if (!m_targets.GetObjectTarget() && !m_targets.GetItemTarget())
+    {
+        SF_LOG_ERROR("spells", "Spell::SelectImplicitTargetObjectTargets: spell %u effect %u needs a target, but caster %s (entry %u) has none",
+            m_spellInfo->Id, uint32(effIndex), m_caster->GetName().c_str(), m_caster->GetEntry());
+        return;
+    }
 
     WorldObject* target = m_targets.GetObjectTarget();
 

@@ -123,12 +123,12 @@ bool AssistDelayEvent::Execute(uint64 /*e_time*/, uint32 /*p_time*/)
     return true;
 }
 
-uint32 CreatureBaseStats::GenerateHealth(CreatureTemplate const* info) const
+uint32 CreatureBaseStats::GenerateHealth(float modHealth) const
 {
     // MoP uses the current client health curve for all creatures.  The
     // template expansion controls content/XP, not which historical health
     // curve the 5.4.8 client displays.
-    return uint32(ceil(BaseHealth[CURRENT_CONTENT_EXP] * info->ModHealth));
+    return uint32(ceil(BaseHealth[CURRENT_CONTENT_EXP] * modHealth));
 }
 
 CreatureBaseStats const* CreatureBaseStats::GetBaseStats(uint8 level, uint8 unitClass)
@@ -148,7 +148,7 @@ m_PlayerDamageReq(0), m_lootRecipient(0), m_lootRecipientGroup(0), m_corpseRemov
 m_respawnDelay(300), m_corpseDelay(60), m_respawnradius(0.0f), m_reactState(REACT_AGGRESSIVE),
 m_defaultMovementType(IDLE_MOTION_TYPE), m_DBTableGuid(0), m_equipmentId(0), m_originalEquipmentId(0), m_AlreadyCallAssistance(false),
 m_AlreadySearchedAssistance(false), m_regenHealth(true), m_AI_locked(false), m_cannotReachTarget(false), m_cannotReachTimer(0), m_meleeDamageSchoolMask(SPELL_SCHOOL_MASK_NORMAL),
-m_creatureInfo(NULL), m_creatureData(NULL), m_path_id(0), m_formation(NULL), m_inhabitType(INHABIT_GROUND)
+m_creatureInfo(NULL), m_difficultyStats(nullptr), m_creatureData(NULL), m_path_id(0), m_formation(NULL), m_inhabitType(INHABIT_GROUND)
 {
     m_regenTimer = CREATURE_REGEN_INTERVAL;
     m_valuesCount = UNIT_END;
@@ -298,6 +298,7 @@ bool Creature::InitEntry(uint32 entry, uint32 /*team*/, const CreatureData* data
 
     SetEntry(entry);                                        // normal entry always
     m_creatureInfo = cinfo;                                 // map mode related always
+    m_difficultyStats = IsPet() ? nullptr : sObjectMgr->GetCreatureDifficultyStats(entry, GetMap()->GetDifficulty(), cinfo != normalInfo);
     m_inhabitType = cinfo->InhabitType;
 
     // equal to player Race field, but creature does not have race
@@ -1156,8 +1157,8 @@ void Creature::SelectLevel(const CreatureTemplate* cinfo)
     uint32 rank = IsPet() ? 0 : cinfo->rank;
 
     // level
-    uint8 minlevel = std::min(cinfo->maxlevel, cinfo->minlevel);
-    uint8 maxlevel = std::max(cinfo->maxlevel, cinfo->minlevel);
+    uint8 minlevel = m_difficultyStats ? m_difficultyStats->MinLevel : std::min(cinfo->maxlevel, cinfo->minlevel);
+    uint8 maxlevel = m_difficultyStats ? m_difficultyStats->MaxLevel : std::max(cinfo->maxlevel, cinfo->minlevel);
     uint8 level = minlevel == maxlevel ? minlevel : uint8(std::rand() % (maxlevel - minlevel + 1) + minlevel);
     SetLevel(level);
 
@@ -1166,7 +1167,7 @@ void Creature::SelectLevel(const CreatureTemplate* cinfo)
     // health
     float healthmod = _GetHealthMod(rank);
 
-    uint32 basehp = stats->GenerateHealth(cinfo);
+    uint32 basehp = stats->GenerateHealth(m_difficultyStats ? m_difficultyStats->ModHealth : cinfo->ModHealth);
     uint32 health = uint32(basehp * healthmod);
 
     SetCreateHealth(health);
@@ -1206,11 +1207,19 @@ void Creature::SelectLevel(const CreatureTemplate* cinfo)
     float mindmg = cinfo->mindmg;
     float maxdmg = cinfo->maxdmg;
     uint32 attackpower = cinfo->attackpower;
+    uint32 expansion = cinfo->expansion;
 
-    // Templates without melee damage use the class/level base stats
+    if (m_difficultyStats)
+    {
+        mindmg = m_difficultyStats->MinDamage;
+        maxdmg = m_difficultyStats->MaxDamage;
+        expansion = CURRENT_CONTENT_EXP;                    // Scholomance and the Scarlet dungeons have old templates
+    }
+
+    // Creatures without melee damage use the class/level base stats
     if (!maxdmg)
     {
-        float basedamage = stats->BaseDamage[cinfo->expansion < MAX_CREATURE_BASE_DAMAGE ? cinfo->expansion : 0];
+        float basedamage = stats->BaseDamage[expansion < MAX_CREATURE_BASE_DAMAGE ? expansion : 0];
         if (!basedamage)
             basedamage = stats->BaseDamage[0];
 

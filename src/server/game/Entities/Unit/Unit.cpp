@@ -23,6 +23,7 @@
 #include "InstanceSaveMgr.h"
 #include "InstanceScript.h"
 #include "Log.h"
+#include "LootModeRules.h"
 #include "Map.h"
 #include "MapManager.h"
 #include "MovementStructures.h"
@@ -5811,6 +5812,31 @@ uint32 Unit::GetPowerIndex(uint32 powerType) const
     //if (ToPet() && ToPet()->getPetType() == HUNTER_PET)
     //    classId = CLASS_HUNTER;
 
+    // These use a power their class doesn't have; without a slot it always reads 0 (Shek'zeer then retreats at once).
+    if (GetTypeId() == TypeID::TYPEID_UNIT)
+    {
+        switch (GetEntry())
+        {
+            case 30161: // Wyrmrest Skytalon
+            case 62837: // Grand Empress Shek'zeer
+            case 71420: // Hungry Kunchong
+            case 71466: // Iron Juggernaut
+            case 71543: // Immerseus
+            case 71578: // Amber Parasite
+            case 71734: // Sha of Pride
+            case 72272: // Minion of Y'Shaarj
+                if (powerType == POWER_ENERGY)
+                    return 0;
+                break;
+            case 60708: // Meng the Demented
+                if (powerType == POWER_RAGE)
+                    return 0;
+                break;
+            default:
+                break;
+        }
+    }
+
     // The client shows the energy of energy-using vehicles from the first power slot.
     if (classId == CLASS_ROGUE)
         if (Creature const* creature = ToCreature())
@@ -7002,7 +7028,8 @@ void Unit::Kill(Unit* victim, bool durabilityLoss)
 
             loot->clear();
             if (uint32 lootid = creature->GetCreatureTemplate()->lootid)
-                loot->FillLoot(lootid, LootTemplates_Creature, looter, false, false, creature->GetLootMode());
+                loot->FillLoot(lootid, LootTemplates_Creature, looter, false, false,
+                    Skyfire::LootMode::WithDifficulty(creature->GetLootMode(), creature->GetMap()->GetDifficulty()));
 
             loot->generateMoneyLoot(creature->GetCreatureTemplate()->mingold, creature->GetCreatureTemplate()->maxgold);
         }

@@ -1034,6 +1034,7 @@ public:
     bool LoadSkyFireStrings() { return LoadSkyFireStrings("skyfire_string", MIN_SKYFIRE_STRING_ID, MAX_SKYFIRE_STRING_ID); }
     void LoadDbScriptStrings();
     void LoadCreatureClassLevelStats();
+    void LoadCreatureDifficultyStats();
     void LoadCreatureLocales();
     void LoadGraveyardOrientations();
     void LoadCreatureTemplates();
@@ -1195,6 +1196,11 @@ public:
     void ReturnOrDeleteOldMails(bool serverUp);
 
     CreatureBaseStats const* GetCreatureBaseStats(uint8 level, uint8 unitClass);
+
+    // The creature's own numbers for the map difficulty, or null when its template already has them.
+    // hasDifficultyTemplate: the creature uses a `difficulty_entry_N` template; only a row for exactly
+    // this difficulty beats that, never a similar one.
+    CreatureDifficultyStats const* GetCreatureDifficultyStats(uint32 entry, DifficultyID difficulty, bool hasDifficultyTemplate) const;
 
     void SetHighestGuids();
     uint32 GenerateLowGuid(HighGuid guidhigh);
@@ -1637,6 +1643,7 @@ private:
     MailLevelRewardContainer _mailLevelRewardStore;
 
     CreatureBaseStatsContainer _creatureBaseStatsStore;
+    CreatureDifficultyStatsContainer _creatureDifficultyStatsStore;
 
     typedef std::map<uint32, PetLevelInfo*> PetLevelInfoContainer;
     // PetLevelInfoContainer[creature_id][level]

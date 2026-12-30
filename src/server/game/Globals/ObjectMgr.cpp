@@ -1955,7 +1955,7 @@ uint32 ObjectMgr::AddCreData(uint32 entry, uint32 /*team*/, uint32 mapId, float 
     data.spawntimesecs = spawntimedelay;
     data.spawndist = 0;
     data.currentwaypoint = 0;
-    data.curhealth = stats->GenerateHealth(cInfo);
+    data.curhealth = stats->GenerateHealth(cInfo->ModHealth);
     data.curmana = stats->GenerateMana(cInfo);
     data.movementType = cInfo->MovementType;
     data.spawnMask = 1;
@@ -8804,6 +8804,93 @@ void ObjectMgr::LoadCreatureClassLevelStats()
     }
 
     SF_LOG_INFO("server.loading", ">> Loaded %u creature base stats in %u ms", count, GetMSTimeDiffToNow(oldMSTime));
+}
+
+void ObjectMgr::LoadCreatureDifficultyStats()
+{
+    uint32 oldMSTime = getMSTime();
+
+    //                                                 0        1           2         3         4          5          6       7
+    QueryResult result = WorldDatabase.Query("SELECT entry, difficulty, minlevel, maxlevel, Health_mod, Damage_mod, mindmg, maxdmg FROM creature_difficulty_stats");
+
+    if (!result)
+    {
+        SF_LOG_INFO("server.loading", ">> Loaded 0 creature difficulty stats. DB table `creature_difficulty_stats` is empty.");
+        return;
+    }
+
+    uint32 count = 0;
+    do
+    {
+        Field* fields = result->Fetch();
+
+        uint32 entry = fields[0].GetUInt32();
+        uint8 difficulty = fields[1].GetUInt8();
+
+        CreatureTemplate const* cInfo = GetCreatureTemplate(entry);
+        if (!cInfo)
+        {
+            SF_LOG_ERROR("sql.sql", "Creature %u in `creature_difficulty_stats` does not exist, skipped.", entry);
+            continue;
+        }
+
+        if (!sDifficultyStore.LookupEntry(difficulty))
+        {
+            SF_LOG_ERROR("sql.sql", "Creature %u in `creature_difficulty_stats` has invalid difficulty %u, skipped.", entry, difficulty);
+            continue;
+        }
+
+        CreatureDifficultyStats stats;
+        stats.MinLevel = std::min(fields[2].GetUInt8(), fields[3].GetUInt8());
+        stats.MaxLevel = std::max(fields[2].GetUInt8(), fields[3].GetUInt8());
+        stats.ModHealth = fields[4].GetFloat();
+        stats.ModDamage = fields[5].GetFloat();
+        stats.MinDamage = fields[6].GetFloat();
+        stats.MaxDamage = fields[7].GetFloat();
+
+        bool hasBaseStats = stats.MinLevel > 0;
+        for (uint16 level = stats.MinLevel; level <= stats.MaxLevel; ++level)
+            if (_creatureBaseStatsStore.find(MAKE_PAIR16(level, cInfo->unit_class)) == _creatureBaseStatsStore.end())
+                hasBaseStats = false;
+
+        if (!hasBaseStats || stats.ModHealth <= 0.0f || stats.MaxDamage < stats.MinDamage)
+        {
+            SF_LOG_ERROR("sql.sql", "Creature %u in `creature_difficulty_stats` has invalid level, health or damage for difficulty %u, skipped.", entry, difficulty);
+            continue;
+        }
+
+        _creatureDifficultyStatsStore[MAKE_PAIR64(entry, difficulty)] = stats;
+        ++count;
+    } while (result->NextRow());
+
+    SF_LOG_INFO("server.loading", ">> Loaded %u creature difficulty stats in %u ms", count, GetMSTimeDiffToNow(oldMSTime));
+}
+
+CreatureDifficultyStats const* ObjectMgr::GetCreatureDifficultyStats(uint32 entry, DifficultyID difficulty, bool hasDifficultyTemplate) const
+{
+    auto find = [this, entry](DifficultyID id) -> CreatureDifficultyStats const*
+    {
+        auto itr = _creatureDifficultyStatsStore.find(MAKE_PAIR64(entry, uint32(id)));
+        return itr != _creatureDifficultyStatsStore.end() ? &itr->second : nullptr;
+    };
+
+    if (CreatureDifficultyStats const* stats = find(difficulty))
+        return stats;
+
+    if (hasDifficultyTemplate)
+        return nullptr;
+
+    // Closest difficulty with numbers of its own. 10-player heroic and flexible raids stay on the template (10-player normal).
+    switch (difficulty)
+    {
+        case DifficultyID::DIFFICULTY_25MAN_HEROIC:
+        case DifficultyID::DIFFICULTY_25MAN_LFR:
+            return find(DifficultyID::DIFFICULTY_25MAN_NORMAL);
+        case DifficultyID::DIFFICULTY_CHALLENGE:
+            return find(DifficultyID::DIFFICULTY_HEROIC);
+        default:
+            return nullptr;
+    }
 }
 
 void ObjectMgr::LoadFactionChangeAchievements()

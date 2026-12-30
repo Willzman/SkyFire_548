@@ -935,8 +935,10 @@ class spell_mutation_primordius : public SpellScriptLoader
 
                             unit->CastSpell(unit, SPELL_FULLY_MUTATED, true);
 
-                            if (Pet* pet = unit->ToPlayer()->GetPet())
-                                unit->AddAura(SPELL_FULLY_MUTATED_PET, pet);
+                            // also cast on creatures: a mutating fluid has no pet
+                            if (Player* player = unit->ToPlayer())
+                                if (Pet* pet = player->GetPet())
+                                    unit->AddAura(SPELL_FULLY_MUTATED_PET, pet);
                         }
                     }
                 }
