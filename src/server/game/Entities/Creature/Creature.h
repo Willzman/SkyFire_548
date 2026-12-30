@@ -210,7 +210,7 @@ struct CreatureBaseStats
 
     // Helpers
 
-    uint32 GenerateHealth(CreatureTemplate const* info) const;
+    uint32 GenerateHealth(float modHealth) const;
 
     float GenerateBaseDamage(CreatureTemplate const* info) const
     {
@@ -235,6 +235,21 @@ struct CreatureBaseStats
 };
 
 typedef UNORDERED_MAP<uint16, CreatureBaseStats> CreatureBaseStatsContainer;
+
+// Level, health and melee damage of a creature on one map difficulty (`creature_difficulty_stats`),
+// for creatures without a template of their own for it (`difficulty_entry_N`).
+struct CreatureDifficultyStats
+{
+    uint8 MinLevel;
+    uint8 MaxLevel;
+    float ModHealth;
+    float ModDamage;                                        // replaces CreatureTemplate::dmg_multiplier
+    float MinDamage;                                        // 0: class and level base damage
+    float MaxDamage;
+};
+
+// Key: MAKE_PAIR64(creature entry, DifficultyID)
+typedef UNORDERED_MAP<uint64, CreatureDifficultyStats> CreatureDifficultyStatsContainer;
 
 struct CreatureLocale
 {
@@ -548,6 +563,7 @@ public:
     TrainerSpellData const* GetTrainerSpells() const;
 
     CreatureTemplate const* GetCreatureTemplate() const { return m_creatureInfo; }
+    CreatureDifficultyStats const* GetDifficultyStats() const { return m_difficultyStats; }
     CreatureData const* GetCreatureData() const { return m_creatureData; }
     CreatureAddon const* GetCreatureAddon() const;
 
@@ -746,6 +762,7 @@ protected:
     bool DisableReputationGain;
 
     CreatureTemplate const* m_creatureInfo;                 // Can differ from sObjectMgr->GetCreatureTemplate(GetEntry()) in difficulty mode > 0
+    CreatureDifficultyStats const* m_difficultyStats;       // null: the template's own level, health and damage
     CreatureData const* m_creatureData;
 
     uint16 m_LootMode;                                  // Bitmask (default: LOOT_MODE_DEFAULT) that determines what loot will be lootable
