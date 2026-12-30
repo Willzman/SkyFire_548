@@ -1020,8 +1020,15 @@ void Map::RemoveFromMap(T* obj, bool remove)
         sBattlePetSpawnMgr->OnCreatureRemoved(creature);
 
     obj->RemoveFromWorld();
-    if (obj->isActiveObject())
+
+    // An object left in this list after its deletion stops the server in the next Update, so look in the list itself
+    if (m_activeNonPlayers.find(obj) != m_activeNonPlayers.end())
+    {
+        if (!obj->isActiveObject())
+            SF_LOG_ERROR("maps", "Map::RemoveFromMap: type %u entry %u (GUID: %u) leaves map %u as inactive, but was still in the list of active objects",
+                uint32(obj->GetTypeId()), obj->GetEntry(), obj->GetGUIDLow(), GetId());
         RemoveFromActive(obj);
+    }
 
     obj->UpdateObjectVisibility(true);
     obj->RemoveFromGrid();
@@ -3001,7 +3008,10 @@ void Map::AddToActive(DynamicObject* d)
 }
 
 template<class T>
-void Map::RemoveFromActive(T* /*obj*/) { }
+void Map::RemoveFromActive(T* obj)
+{
+    RemoveFromActiveHelper(obj);
+}
 
 template <>
 void Map::RemoveFromActive(Creature* c)
