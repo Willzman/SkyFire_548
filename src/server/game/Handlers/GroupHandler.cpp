@@ -551,9 +551,9 @@ void WorldSession::HandleLootMethodOpcode(WorldPacket& recvData)
     /** error handling **/
     if (!group->IsLeader(GetPlayer()->GetGUID()))
         return;
-    if (lootMethod > NEED_BEFORE_GREED || lootThreshold < ITEM_QUALITY_UNCOMMON || lootThreshold > ITEM_QUALITY_ARTIFACT)
+    if (lootMethod > LootMethod::NEED_BEFORE_GREED || lootThreshold < ITEM_QUALITY_UNCOMMON || lootThreshold > ITEM_QUALITY_ARTIFACT)
         return;
-    if (lootMethod == MASTER_LOOT && !group->IsMember(lootMaster))
+    if (lootMethod == LootMethod::MASTER_LOOT && !group->IsMember(lootMaster))
         return;
     /********************/
 
