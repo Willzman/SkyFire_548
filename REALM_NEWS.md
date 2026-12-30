@@ -10,6 +10,7 @@ merged: what players will notice, not how it was done.
 
 - Mogu'shan Vaults opens on every raid size, and fighting Gara'jal, Primordius or Grand Empress Shek'zeer no longer takes the realm down.
 - Grand Empress Shek'zeer fights her first phase instead of hiding in her chrysalis at once, and other raid bosses that build up energy do so.
+- Immerseus splits into puddles again and again until his corruption is gone, instead of giving up at the first deadly blow.
 - Megaera's treasure chest can be seen and opened after the kill, in raid finder too.
 - Heroic Scarlet Halls, Scarlet Monastery and Scholomance now have level 90-92 enemies instead of their normal level 30-40 ones, and Pandaria raid bosses have the right health and damage on 25-player, heroic and raid finder.
 - Alone or in a small group, dungeon and raid enemies give their loot, experience and quest credit on the first try again.
