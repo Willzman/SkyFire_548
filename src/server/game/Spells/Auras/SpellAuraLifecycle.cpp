@@ -663,8 +663,12 @@ void Aura::UnregisterSingleTarget()
     /// @todo find a better way to do this.
     if (!caster)
         caster = ObjectAccessor::GetObjectInOrOutOfWorld(GetCasterGUID(), (Unit*)NULL);
-    ASSERT(caster);
-    caster->GetSingleCastAuras().remove(this);
+    // The caster and its list are gone: nothing to take the aura out of
+    if (caster)
+        caster->GetSingleCastAuras().remove(this);
+    else
+        SF_LOG_ERROR("spells", "Aura::UnregisterSingleTarget: caster " UI64FMTD " (entry %u) of spell %u no longer exists.",
+            GetCasterGUID(), GUID_ENPART(GetCasterGUID()), GetId());
     SetIsSingleTarget(false);
 }
 
