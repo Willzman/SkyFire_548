@@ -303,16 +303,6 @@ class boss_zorlok : public CreatureScript
                     }
                 });
 
-                // Temp Hackfix
-                if (instance && instance->instance->GetSpawnMode() == DIFFICULTY_10MAN_NORMAL)
-                {
-                    // should be 174.5m in 10 normal
-                    me->SetCreateHealth(174500000);
-                    me->SetMaxHealth(174500000);
-                    me->SetHealth(174500000);
-                    me->ResetPlayerDamageReq();
-                }
-
                 std::fill(std::begin(zealousBugs), std::end(zealousBugs), 0);
             }
 
@@ -341,16 +331,6 @@ class boss_zorlok : public CreatureScript
                 {
                     instance->SendEncounterUnit(ENCOUNTER_FRAME_DISENGAGE, me);
                     LoaCompat::RemoveBloodLustDebuffs(instance->instance);
-                }
-
-                // Temp Hackfix
-                if (instance && instance->instance->GetSpawnMode() == DIFFICULTY_10MAN_NORMAL)
-                {
-                    // should be 174.5m in 10 normal
-                    me->SetCreateHealth(174500000);
-                    me->SetMaxHealth(174500000);
-                    me->SetHealth(174500000);
-                    me->ResetPlayerDamageReq();
                 }
 
                 // Platform Dictionary
@@ -830,13 +810,18 @@ class boss_zorlok : public CreatureScript
                 std::vector<uint32> choice = { EVENT_FORCE_AND_VERVE, EVENT_ATTENUATION, EVENT_CONVERT };
                 uint32 m_action;
 
-                for (auto&& itr : choice)
+                for (auto itr = choice.begin(); itr != choice.end();)
                 {
-                    if (m_RepEvents.find(itr)->second >= 2)
+                    uint32& repeats = m_RepEvents[*itr];
+
+                    // Keep at least one event to choose from
+                    if (repeats >= 2 && choice.size() > 1)
                     {
-                        choice.erase(std::find(choice.begin(), choice.end(), itr));
-                        m_RepEvents.find(itr)->second = 0;
+                        repeats = 0;
+                        itr = choice.erase(itr);
                     }
+                    else
+                        ++itr;
                 }
 
                 m_action = Skyfire::Containers::SelectRandomContainerElement(choice);

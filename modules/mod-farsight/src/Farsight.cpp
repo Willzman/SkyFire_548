@@ -327,12 +327,14 @@ namespace Farsight
         job->units = true;
         float g = 0, e = 0, r = 50;
         if (!PathParam(query, "guid", g) || g < 1 || g > 4294967295.0f)
-            return { 400, R"j({"error":"need guid (character low guid); optional entry, radius (yards, max 200)"})j" };
+            return { 400, R"j({"error":"need guid (character low guid); optional entry, radius (yards, max 200), objects=1 (game objects)"})j" };
         job->guid = uint32(g);
         if (PathParam(query, "entry", e) && e > 0 && e < 16777216.0f)
             job->entry = uint32(e);
         PathParam(query, "radius", r);
         job->radius = std::clamp(r, 1.0f, 200.0f);
+        float o = 0;
+        job->objects = PathParam(query, "objects", o) && o > 0;
         return QueueJob(job);
     }
 
@@ -453,9 +455,58 @@ namespace Farsight
         }
     }
 
+    // World thread: game objects around the character, nearest first (at most 100), the hidden ones (a chest
+    // that waits for its boss) included. Read-only.
+    static std::string ObjectsJson(Player* player, uint32 entry, float radius)
+    {
+        std::list<GameObject*> found;
+        Skyfire::GameObjectInRangeCheck check(player->GetPositionX(), player->GetPositionY(), player->GetPositionZ(), radius, entry);
+        Skyfire::GameObjectListSearcher<Skyfire::GameObjectInRangeCheck> searcher(player, found, check);
+        player->VisitNearbyGridObject(radius, searcher);
+        std::vector<std::pair<float, GameObject*>> list;
+        for (GameObject* go : found)
+            if (go->IsInWorld())
+                list.emplace_back(player->GetDistance(go), go);
+        std::sort(list.begin(), list.end(), [](auto const& a, auto const& b) { return a.first < b.first; });
+        if (list.size() > 100)
+            list.resize(100);
+        std::string out;
+        out.reserve(256 + list.size() * 200);
+        JsonWriter w(out);
+        w.BeginObject();
+        w.Key("map").Value(player->GetMapId());
+        w.Key("instance").Value(player->GetInstanceId());
+        w.Key("objects").BeginArray();
+        for (auto const& [dist, go] : list)
+        {
+            w.BeginObject();
+            w.Key("guid").Value(uint64(go->GetGUID()));
+            w.Key("entry").Value(go->GetEntry());
+            w.Key("spawn").Value(go->GetDBTableGUIDLow());
+            w.Key("name").Value(go->GetName());
+            w.Key("type").Value(uint32(go->GetGoType()));
+            w.Key("pos").BeginArray().Value(double(go->GetPositionX()), 2).Value(double(go->GetPositionY()), 2)
+                .Value(double(go->GetPositionZ()), 2).EndArray();
+            w.Key("dist").Value(double(dist), 1);
+            w.Key("spawned").Value(go->isSpawned());
+            w.Key("state").Value(uint32(go->GetGoState()));
+            w.Key("loot").Value(go->GetGOInfo()->GetLootId());
+            w.EndObject();
+        }
+        w.EndArray();
+        w.EndObject();
+        return out;
+    }
+
     // World thread: creatures around the character, nearest first (at most 100). Read-only.
     void Core::RunUnitsJob(PathJob& job, Player* player)
     {
+        if (job.objects)
+        {
+            job.done.set_value({ 200, ObjectsJson(player, job.entry, job.radius) });
+            return;
+        }
+
         std::list<Creature*> found;
         if (job.entry)
             player->GetCreatureListWithEntryInGrid(found, job.entry, job.radius);

@@ -488,7 +488,11 @@ class boss_megaera : public CreatureScript
                         }
 
                         // Set defeated head into inactivity list
-                        activityHead.erase(std::find(activityHead.begin(), activityHead.end(), actionId));
+                        {
+                            auto itr = std::find(activityHead.begin(), activityHead.end(), uint32(actionId));
+                            if (itr != activityHead.end())
+                                activityHead.erase(itr);
+                        }
                         inActivityHead.push_back(actionId);
 
                         // Take first inactivity head from list and pull in combat

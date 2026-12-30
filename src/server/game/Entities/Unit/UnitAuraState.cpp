@@ -135,7 +135,10 @@ void Unit::_AddAura(UnitAura* aura, Unit* caster)
     if (aura->IsRemoved())
         return;
 
-    aura->SetIsSingleTarget(caster && (aura->GetSpellInfo()->IsSingleTarget() || aura->HasEffectType(SPELL_AURA_CONTROL_VEHICLE)));
+    // A caster on its way out of the world has already dropped its single target auras and would never drop this one
+    bool const casterStays = caster && (caster == this || caster->GetTypeId() == TypeID::TYPEID_PLAYER ||
+        (caster->IsInWorld() && !caster->IsDuringRemoveFromWorld()));
+    aura->SetIsSingleTarget(casterStays && (aura->GetSpellInfo()->IsSingleTarget() || aura->HasEffectType(SPELL_AURA_CONTROL_VEHICLE)));
     if (aura->IsSingleTarget())
     {
         ASSERT((IsInWorld() && !IsDuringRemoveFromWorld()) || (aura->GetCasterGUID() == GetGUID()) ||

@@ -81,10 +81,11 @@ uint32 Unit::DealDamage(Unit* victim, uint32 damage, CleanDamage const* cleanDam
             if (pet && pet->IsAlive() && pet->AI())
                 pet->AI()->OwnerAttackedBy(this);
         }
-
-        if (victim->ToPlayer()->GetCommandStatus(CHEAT_GOD))
-            return 0;
     }
+
+    // Ground effects often make the player cast the damage on themselves: only damage without a spell (.die) gets through then.
+    if (victim->GetTypeId() == TypeID::TYPEID_PLAYER && (this != victim || spellProto) && victim->ToPlayer()->GetCommandStatus(CHEAT_GOD))
+        return 0;
 
     // Signal the pet it was attacked so the AI can respond if needed
     if (victim->GetTypeId() == TypeID::TYPEID_UNIT && this != victim && victim->IsPet() && victim->IsAlive())

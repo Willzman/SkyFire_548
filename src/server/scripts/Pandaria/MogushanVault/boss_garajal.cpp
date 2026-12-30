@@ -243,16 +243,6 @@ class boss_garajal : public CreatureScript
 
                 InitializeShadowySpells();
 
-                // Temp Hackfix
-                if (instance && instance->instance->GetSpawnMode() == DIFFICULTY_10MAN_NORMAL)
-                {
-                    // should be 117.8m in 10 normal
-                    me->SetCreateHealth(117800000);
-                    me->SetMaxHealth(117800000);
-                    me->SetHealth(117800000);
-                    me->ResetPlayerDamageReq();
-                }
-
                 Reset();
             }
 
@@ -279,16 +269,6 @@ class boss_garajal : public CreatureScript
 
                 me->AddAura(SPELL_STRONG_MOJO, me);
                 me->CastSpell(me, SPELL_TAP_THE_SPIRIT_WORLD, true);
-
-                // Temp Hackfix
-                if (instance && instance->instance->GetSpawnMode() == DIFFICULTY_10MAN_NORMAL)
-                {
-                    // should be 117.8m in 10 normal
-                    me->SetCreateHealth(117800000);
-                    me->SetMaxHealth(117800000);
-                    me->SetHealth(117800000);
-                    me->ResetPlayerDamageReq();
-                }
 
                 banishmentCount = 0;
             }
@@ -470,12 +450,20 @@ class boss_garajal : public CreatureScript
                     {
                         case EVENT_SECONDARY_ATTACK:
                         {
+                            // No target: the dolls or the banishment took him away, try again soon
+                            Unit* victim = me->GetVictim();
+                            if (!victim)
+                            {
+                                events.ScheduleEvent(EVENT_SECONDARY_ATTACK, 1 * IN_MILLISECONDS);
+                                break;
+                            }
+
                             if (shadowySpells.empty())
                                 InitializeShadowySpells();
 
                             uint32 spellId = GetRandomShadowySpells();
                             shadowySpells.erase(std::find(shadowySpells.begin(), shadowySpells.end(), spellId));
-                            me->CastSpell((Unit*)NULL, spellId, true);
+                            me->CastSpell(victim, spellId, true);
                             events.ScheduleEvent(EVENT_SECONDARY_ATTACK, 8 * IN_MILLISECONDS);
                             break;
                         }
@@ -529,6 +517,10 @@ class boss_garajal : public CreatureScript
                                 Talk(TALK_VOO_DOO_DOLLS_DMG_ANN, pItr);
                                 pItr->AddAura(SPELL_VOODOO_DOLL_VISUAL, pItr);
                             }
+
+                            // Nobody to pick: no victim and no player in range
+                            if (voodooTargets.empty())
+                                break;
 
                             if (Unit* tank = ObjectAccessor::GetPlayer(*me, voodooTargets[0]))
                                 me->CastSpell(tank, SPELL_VOODOO_DOLL_SHARE, true);
