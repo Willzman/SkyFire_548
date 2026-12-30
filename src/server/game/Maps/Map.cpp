@@ -1021,14 +1021,11 @@ void Map::RemoveFromMap(T* obj, bool remove)
 
     obj->RemoveFromWorld();
 
-    // An object left in this list after its deletion stops the server in the next Update, so look in the list itself
+    // Look in the list, not at isActiveObject(): a creature that despawns itself in DamageTaken is out of the world
+    // when the same blow kills it, and setActive(false) then clears the flag but leaves it in the list. Deleted
+    // while listed, it stops the server in the next Update.
     if (m_activeNonPlayers.find(obj) != m_activeNonPlayers.end())
-    {
-        if (!obj->isActiveObject())
-            SF_LOG_ERROR("maps", "Map::RemoveFromMap: type %u entry %u (GUID: %u) leaves map %u as inactive, but was still in the list of active objects",
-                uint32(obj->GetTypeId()), obj->GetEntry(), obj->GetGUIDLow(), GetId());
         RemoveFromActive(obj);
-    }
 
     obj->UpdateObjectVisibility(true);
     obj->RemoveFromGrid();
