@@ -9,7 +9,7 @@ merged: what players will notice, not how it was done.
 ## 2026-12-29
 
 - Mogu'shan Vaults opens on every raid size, and fighting Gara'jal, Primordius or Grand Empress Shek'zeer no longer takes the realm down.
-- Megaera's treasure chest appears in raid finder too.
+- Megaera's treasure chest can be seen and opened after the kill, in raid finder too.
 - Heroic Scarlet Halls, Scarlet Monastery and Scholomance now have level 90-92 enemies instead of their normal level 30-40 ones, and Pandaria raid bosses have the right health and damage on 25-player, heroic and raid finder.
 - Alone or in a small group, dungeon and raid enemies give their loot, experience and quest credit on the first try again.
 - Pandaria dungeon and raid bosses drop a proper share of their loot, matching the difficulty: heroic gear on heroic, more pieces in 25-player raids, and no more whole loot tables at once.
