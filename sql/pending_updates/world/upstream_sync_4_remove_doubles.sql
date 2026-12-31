@@ -279,3 +279,12 @@ DELETE FROM `creature` WHERE `guid` IN (8334000, 9500064, 9565746, 9565747, 9565
 DELETE FROM `creature_addon` WHERE `guid` IN (8334000, 9500064, 9565746, 9565747, 9565748, 9783647, 9310203, 9695002, 9695003,
     9648013, 9648017, 9648018, 9648022, 9648024, 9648026, 9648032, 9648033, 9648035, 9648043, 9648044, 9648061, 9648062);
 DELETE FROM `creature` WHERE `guid` BETWEEN 9648046 AND 9648060 AND `id` = 60488;
+
+-- Rows left behind by the removed copies.
+DELETE FROM `game_event_gameobject` WHERE `guid` NOT IN (SELECT `guid` FROM `gameobject`);
+DELETE FROM `game_event_creature` WHERE `guid` NOT IN (SELECT `guid` FROM `creature`);
+DELETE FROM `creature_addon` WHERE `guid` NOT IN (SELECT `guid` FROM `creature`);
+DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` IN (-171891, -171895, -171896);
+
+-- Naralex in the Emerald Nightmare: his counters used the action number of another core (116 is a self cast here).
+UPDATE `smart_scripts` SET `action_type` = 63 WHERE `entryorguid` = -9257300 AND `source_type` = 0 AND `action_type` = 116 AND `comment` LIKE '%Counter%';
