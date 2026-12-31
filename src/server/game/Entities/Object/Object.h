@@ -780,6 +780,7 @@ public:
 
     void SetZoneScript();
     ZoneScript* GetZoneScript() const { return m_zoneScript; }
+    void ClearZoneScript() { m_zoneScript = NULL; }
 
     TempSummon* SummonCreature(uint32 id, Position const& pos, TempSummonType spwtype = TempSummonType::TEMPSUMMON_MANUAL_DESPAWN, uint32 despwtime = 0, uint32 vehId = 0) const;
     TempSummon* SummonCreature(uint32 id, float x, float y, float z, float ang = 0, TempSummonType spwtype = TempSummonType::TEMPSUMMON_MANUAL_DESPAWN, uint32 despwtime = 0) const;

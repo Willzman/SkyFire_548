@@ -1677,6 +1677,14 @@ void Map::RemoveAllPlayers()
     }
 }
 
+void Map::ClearZoneScripts()
+{
+    for (WorldObject* object : i_worldObjects)
+        object->ClearZoneScript();
+    for (Transport* transport : _transports)
+        transport->ClearZoneScript();
+}
+
 void Map::UnloadAll()
 {
     // clear all delayed moves, useless anyway do this moves before map unload.
@@ -3076,6 +3084,9 @@ InstanceMap::InstanceMap(uint32 id, time_t expiry, uint32 InstanceId, uint8 Spaw
 
 InstanceMap::~InstanceMap()
 {
+    // ~Map removes what UnloadAll left behind (transports, world objects), after the instance script is gone: they must
+    // not report to it any more.
+    ClearZoneScripts();
     delete i_data;
     i_data = NULL;
 }

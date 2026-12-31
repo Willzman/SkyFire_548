@@ -2739,6 +2739,55 @@ class spell_gen_oracle_wolvar_reputation : public SpellScriptLoader
         }
 };
 
+// 81310 - Getting In With the Bloodsail: Set Bloodsail Faction Friendly
+// 139962 - Hozen Faction Set, Hated
+// Effect 0 holds the faction and effect 1 the standing. A standing that is already past it stays.
+class spell_gen_set_faction_standing : public SpellScriptLoader
+{
+    public:
+        spell_gen_set_faction_standing() : SpellScriptLoader("spell_gen_set_faction_standing") { }
+
+        class spell_gen_set_faction_standing_SpellScript : public SpellScript
+        {
+            PrepareSpellScript(spell_gen_set_faction_standing_SpellScript);
+
+            bool Load() OVERRIDE
+            {
+                return GetCaster()->GetTypeId() == TypeID::TYPEID_PLAYER;
+            }
+
+            void HandleDummy(SpellEffIndex /*effIndex*/)
+            {
+                FactionEntry const* faction = sFactionStore.LookupEntry(GetSpellInfo()->Effects[EFFECT_0].CalcValue());
+                if (!faction || faction->reputationListID < 0)
+                    return;
+
+                int32 const standing = GetSpellInfo()->Effects[EFFECT_1].CalcValue();
+                ReputationMgr& reputation = GetCaster()->ToPlayer()->GetReputationMgr();
+                int32 const current = reputation.GetReputation(faction);
+                if (standing > 0 ? current < standing : current > standing)
+                    // this faction only: its enemies don't notice
+                    reputation.SetOneFactionReputation(faction, standing, false);
+
+                if (standing > 0)
+                    reputation.SetNotAtWar(FactionIndex(faction->reputationListID));
+
+                if (FactionState const* state = reputation.GetState(faction))
+                    reputation.SendState(state);
+            }
+
+            void Register() OVERRIDE
+            {
+                OnEffectHit += SpellEffectFn(spell_gen_set_faction_standing_SpellScript::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+            }
+        };
+
+        SpellScript* GetSpellScript() const OVERRIDE
+        {
+            return new spell_gen_set_faction_standing_SpellScript();
+        }
+};
+
 enum OrcDisguiseSpells
 {
     SPELL_ORC_DISGUISE_TRIGGER       = 45759,
@@ -4566,6 +4615,7 @@ void AddSC_generic_spell_scripts()
     new spell_gen_obsidian_armor();
     new spell_gen_on_tournament_mount();
     new spell_gen_oracle_wolvar_reputation();
+    new spell_gen_set_faction_standing();
     new spell_gen_orc_disguise();
     new spell_gen_parachute();
     new spell_gen_parachute_ic();

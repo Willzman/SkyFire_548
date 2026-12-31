@@ -618,6 +618,7 @@ protected:
 
     // Objects that must update even in inactive grids without activating them
     typedef std::set<Transport*> TransportsContainer;
+    void ClearZoneScripts();
     TransportsContainer _transports;
     TransportsContainer::iterator _transportsUpdateIter;
 
