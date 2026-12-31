@@ -264,3 +264,18 @@ DELETE FROM `smart_scripts` WHERE `entryorguid` IN (1494, 2487, 2663, 14508, 333
 57466, 57710, 59496, 59497, 59986, 59988, 59989, 60042, 60488, 60554, 60770, 60834, 60858, 60877,
 60900, 64505, 64506) AND `source_type` = 0;
 
+
+-- Actors upstream's Kezan, Lost Isles and Wandering Isle scripts summon for each player. Our static copies (LoA import)
+-- were invisible to everyone or stood next to the real one: party guests, the footbomb target, pod survivors, Doc
+-- Zapnozzle, Gallywix walking around his villa, the extra villa mooks and homie, Shu and his water spouts, Wugou, the
+-- temple companions, the Battle for the Skies helpers, the balloon and the two faction guides. Stitches walks only in
+-- his quest's phase.
+DELETE FROM `creature_addon` WHERE `guid` IN (SELECT `guid` FROM `creature` WHERE `guid` >= 8000000 AND (`id` IN (35175, 35186)
+    OR (`id` = 34748 AND `guid` BETWEEN 9921764 AND 9921781)));
+DELETE FROM `creature` WHERE `guid` >= 8000000 AND `id` IN (35175, 35186);
+DELETE FROM `creature` WHERE `guid` BETWEEN 9921764 AND 9921781 AND `id` = 34748;
+DELETE FROM `creature` WHERE `guid` IN (8334000, 9500064, 9565746, 9565747, 9565748, 9783647, 9310203, 9695002, 9695003,
+    9648013, 9648017, 9648018, 9648022, 9648024, 9648026, 9648032, 9648033, 9648035, 9648043, 9648044, 9648061, 9648062);
+DELETE FROM `creature_addon` WHERE `guid` IN (8334000, 9500064, 9565746, 9565747, 9565748, 9783647, 9310203, 9695002, 9695003,
+    9648013, 9648017, 9648018, 9648022, 9648024, 9648026, 9648032, 9648033, 9648035, 9648043, 9648044, 9648061, 9648062);
+DELETE FROM `creature` WHERE `guid` BETWEEN 9648046 AND 9648060 AND `id` = 60488;
