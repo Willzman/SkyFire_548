@@ -6,6 +6,16 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-30
+
+- More than 3,300 creatures that were still level 1 have their real level, health and damage.
+- About 120 creatures and quest characters that stood idle or did very little act their part again: Roanauk Icemist's rescue in Dragonblight, the Blam Turret's troggs in the Badlands, the prisoner in Skettis, and many ordinary fighters who now use all their abilities.
+- Ranged fighters draw their melee weapon when you close in on them.
+- Escape from Skettis and the Children's Week outings with your Outland orphan complete when you do the deed, not the moment you accept them, and there is one prisoner to free instead of three.
+- Druids: the treants of Force of Nature hit with your own attack power or spell power and have a share of your health.
+- Challenge modes turn off set bonuses, legendary cloak effects and Sha-Touched gems, as they should.
+- One potion per fight, also for potions that share no cooldown; the bank only opens next to a banker.
+
 ## 2026-12-29
 
 - Mogu'shan Vaults opens on every raid size, and fighting Gara'jal, Primordius or Grand Empress Shek'zeer no longer takes the realm down.
