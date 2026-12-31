@@ -24,7 +24,8 @@
 #ifndef BRAWLERS_GUILD_H_
 #define BRAWLERS_GUILD_H_
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
+
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "InstanceScript.h"
@@ -78,6 +79,9 @@ const Position bizmoPath[5]=
     { -104.7063f, 2486.469f, -38.27213f, 0.0f },
     { -140.4696f, 2485.249f, -38.27213f, 0.0f },
 };
+
+// Upstream's text for bouncers: how to join the guild (gossip_menu 60023)
+const uint32 GOSSIP_MENU_BECOME_A_BRAWLER = 60023;
 
 enum eCreatures
 {

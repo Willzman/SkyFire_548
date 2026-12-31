@@ -104,7 +104,6 @@ set(scripts_STAT_SRCS
   Pandaria/HeartOfFear/instance_heart_of_fear.cpp
   Pandaria/zone_valley_of_the_four_winds.cpp
   Pandaria/pandaria_madeup_quests.cpp
-  Pandaria/zone_wandering_island.cpp
   Pandaria/zone_wandering_island_loa.cpp
   Pandaria/zone_wandering_island_spells.cpp
   Pandaria/Scenarios/IsleOfThunder/isle_of_thunder.h
@@ -189,22 +188,11 @@ set(scripts_STAT_SRCS
   Pandaria/TimelessIsle/boss_xuen.cpp
   Pandaria/TimelessIsle/boss_yu_lon.cpp
   Pandaria/TimelessIsle/zone_timeless_isle.cpp
-  Pandaria/wandering_isle_huo_arrival.cpp
-  Pandaria/wandering_isle_temple_phases.cpp
-  Pandaria/wandering_isle_singing_pools.cpp
-  Pandaria/wandering_isle_carts.cpp
-  Pandaria/wandering_isle_jojo.cpp
-  Pandaria/wandering_isle_wugou.cpp
-  Pandaria/wandering_isle_fe_feng.cpp
-  Pandaria/wandering_isle_dafeng.cpp
-  Pandaria/wandering_isle_skies.cpp
-  Pandaria/wandering_isle_balloon.cpp
-  Pandaria/wandering_isle_gates.cpp
-  Pandaria/wandering_isle_pei_wu.cpp
-  Pandaria/wandering_isle_faction_choice.cpp
-  Pandaria/wandering_isle_challenger_fires.cpp
-  Pandaria/wandering_isle_fus_pond.cpp
-  Pandaria/wandering_isle_tushui.cpp
+  Pandaria/WanderingIsle/zone_wandering_isle.cpp
+  Pandaria/WanderingIsle/zone_wandering_isle_north.cpp
+  Pandaria/WanderingIsle/zone_wandering_isle_south.cpp
+  Pandaria/WanderingIsle/zone_wandering_isle_east.cpp
+  Pandaria/WanderingIsle/zone_wandering_isle_west.cpp
 )
 
 message("  -> Prepared: Pandaria")
