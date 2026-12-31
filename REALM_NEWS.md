@@ -20,6 +20,7 @@ merged: what players will notice, not how it was done.
 - The realm no longer stops in some boss fights when a creature loses its last movement.
 - Join the Bloodsail Buccaneers in the Cape of Stranglethorn: once you are in, the pirates talk to you instead of attacking, and their quests can be done.
 - 142 quests that belong to one side are no longer offered to the other.
+- Goblin bots drive the Hot Rod to all three friends in Kezan again and finish Rolling with my Homies.
 
 ## 2026-12-30
 
