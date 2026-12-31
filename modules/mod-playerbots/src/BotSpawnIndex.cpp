@@ -348,8 +348,12 @@ void BotSpawnIndex::Load()
     // the friend waiting in the city.
     static constexpr std::pair<uint32, uint32> scriptedCredits[] =
         {{34957, 34892}, {34959, 34890}, {34958, 34954}}; // Ace, Izzy, Gobber
+    _vehicleCredits.clear();
     for (auto const& [credit, source] : scriptedCredits)
+    {
         _killCreditSources[credit].push_back(source);
+        _vehicleCredits.insert(credit);
+    }
 
     LoadItemDroppers();
     LoadScriptCreditSources();

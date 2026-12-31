@@ -366,7 +366,13 @@ bool PlayerbotAI::HandleQuestItemPlacement()
                 || _bot->GetQuestSlotCounter(slot, objective->Index) >= ObjectiveNeed(objective))
                 continue;
             uint32 const entry = uint32(objective->ObjectId);
-            if (sBotSpawnIndex->HasSpawn(entry, false) || !sBotSpawnIndex->GetKillCreditSources(entry).empty()
+            // On foot, the item calls the vehicle again (it is gone after a relog).
+            if (sBotSpawnIndex->IsVehicleCredit(entry))
+            {
+                if (_bot->GetVehicle())
+                    continue;
+            }
+            else if (sBotSpawnIndex->HasSpawn(entry, false) || !sBotSpawnIndex->GetKillCreditSources(entry).empty()
                 || !sBotSpawnIndex->GetScriptCreditSources(entry).empty())
                 continue;
             open = objective;
