@@ -18,6 +18,8 @@ merged: what players will notice, not how it was done.
 - Veranus answers the theft of her eggs in the Storm Peaks, and Razormaw comes down to his pyre on Bloodmyst Isle.
 - Nearly 2,000 doubled objects are gone: doors, lifts, ore veins and decorations that stood inside a copy of themselves, and a second Riggle Bassbait at the fishing contest.
 - The realm no longer stops in some boss fights when a creature loses its last movement.
+- Join the Bloodsail Buccaneers in the Cape of Stranglethorn: once you are in, the pirates talk to you instead of attacking, and their quests can be done.
+- 142 quests that belong to one side are no longer offered to the other.
 
 ## 2026-12-30
 
