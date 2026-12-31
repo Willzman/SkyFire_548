@@ -167,6 +167,7 @@ class boss_high_prophet_barim : public CreatureScript
                 uiEventPhase = 0;
                 Repentance = false;
                 Kneeling = false;
+                instance->DoRemoveAurasDueToSpellOnPlayers(SPELL_REPENTANCE_PLAYER_CHANGE_PHASE);
                 me->SetReactState(REACT_AGGRESSIVE);
 
                 instance->DoResetAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_BE_SPELL_TARGET, ACHIEVEMENT_CRITERIA_CONDITION_NO_SPELL_HIT, SPELL_CLEAR_ACHIEVEMENT);
@@ -215,6 +216,7 @@ class boss_high_prophet_barim : public CreatureScript
                     instance->DoResetAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, ACHIEVEMENT_CRITERIA_CONDITION_NO_SPELL_HIT, SPELL_CLEAR_ACHIEVEMENT);
 
                     DespawnCreatures(NPC_SOUL_FRAGMENT);
+                    instance->DoRemoveAurasDueToSpellOnPlayers(SPELL_REPENTANCE_PLAYER_CHANGE_PHASE);
 
                     std::list<Creature*> creatures;
                     GetCreatureListWithEntryInGrid(creatures, me, NPC_REPENTANCE_MIRROR, 1000.0f);
@@ -724,6 +726,9 @@ class npc_harbinger_of_darkness : public CreatureScript
 
             void EnterEvadeMode() override
             {
+                if (Dead) // its death ends Repentance, not the fight
+                    return;
+
                 instance->SetData64(DATA_HARBINGER, 0);
 
                 if (Creature* barim = Unit::GetCreature(*me, instance->GetData64(DATA_HIGH_PROPHET_BARIM)))
@@ -738,12 +743,12 @@ class npc_harbinger_of_darkness : public CreatureScript
 
                     if (!Dead)
                     {
+                        Dead = true;
                         instance->SetData64(DATA_HARBINGER, 0);
 
                         if (Creature* barim = me->FindNearestCreature(BOSS_HIGH_PROPHET_BARIM, 300.0f))
                             barim->AI()->DoAction(ACTION_REPENTANCE_DONE);
 
-                        Dead = true;
                         events.Reset();
                         me->SetReactState(REACT_PASSIVE);
                         me->AttackStop();
@@ -782,7 +787,7 @@ class npc_harbinger_of_darkness : public CreatureScript
                         uiBirthTimer -= diff;
                 }
 
-                if (!UpdateVictim())
+                if (Birth || Dead || !UpdateVictim())
                     return;
 
                 events.Update(diff);
