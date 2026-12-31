@@ -17,3 +17,8 @@ INSERT INTO `smart_scripts` (`entryorguid`, `source_type`, `id`, `link`, `event_
 (26237, 0, 10, 0, 54, 100, 48, 1, 1, 'Keristrasza - On Summoned - Set Active'),
 (14353, 0, 10, 0, 54, 100, 48, 1, 1, 'Mizzle the Crafty - On Summoned - Set Active'),
 (3395, 0, 3, 0, 54, 100, 48, 1, 1, 'Verog the Dervish - On Summoned - Set Active');
+
+-- Shannox's Crystal Prison (99837) stuns without end and was saved with the character: whoever left Firelands trapped
+-- stayed stunned everywhere, and got a new prison at each login. It only holds in Firelands now.
+DELETE FROM `spell_area` WHERE `spell` = 99837;
+INSERT INTO `spell_area` (`spell`, `area`, `autocast`) VALUES (99837, 5723, 0);

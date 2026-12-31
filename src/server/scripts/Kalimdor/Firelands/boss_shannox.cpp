@@ -202,6 +202,8 @@ class boss_shannox : public CreatureScript
             void Reset() override
             {
                 _Reset();
+                // The prison's stun never ends by itself: a player still trapped kept it after the fight.
+                instance->DoRemoveAurasDueToSpellOnPlayers(SPELL_CRYSTAL_PRISON_TRAP);
 
                 me->SummonCreature(NPC_RIPLIMB, dogPos[0]);
                 me->SummonCreature(NPC_RAGEFACE, dogPos[1]);
@@ -293,6 +295,7 @@ class boss_shannox : public CreatureScript
             void JustDied(Unit* /*killer*/) override
             {
                 _JustDied();
+                instance->DoRemoveAurasDueToSpellOnPlayers(SPELL_CRYSTAL_PRISON_TRAP);
                 Talk(SAY_DEATH);
 
                 AddSmoulderingAura(me);
