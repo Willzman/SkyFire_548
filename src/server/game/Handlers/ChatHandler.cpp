@@ -112,6 +112,17 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
             recvData.rfinish();
             return;
         }
+        // The client never says or yells in the language everyone understands: use the faction's own
+        if (lang == Language::LANG_UNIVERSAL && (type == ChatMsg::CHAT_MSG_SAY || type == ChatMsg::CHAT_MSG_YELL) && !sender->IsGameMaster())
+        {
+            switch (sender->GetTeam())
+            {
+                case ALLIANCE: lang = Language::LANG_COMMON; break;
+                case HORDE:    lang = Language::LANG_ORCISH; break;
+                default:       lang = Language::LANG_PANDAREN_NEUTRAL; break;
+            }
+            langDesc = GetLanguageDescByID(lang);
+        }
         if (langDesc->skill_id != 0 && !sender->HasSkill(langDesc->skill_id))
         {
             // also check SPELL_AURA_COMPREHEND_LANGUAGE (client offers option to speak in that language)

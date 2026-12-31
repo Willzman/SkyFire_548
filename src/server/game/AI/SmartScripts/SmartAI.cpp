@@ -171,8 +171,9 @@ void SmartAI::EndPath(bool fail)
     else
         GetScript()->SetPathId(0);
 
-    ObjectList* targets = GetScript()->GetTargetList(SMART_ESCORT_TARGETS);
-    if (targets && mEscortQuestID)
+    ObjectList stored;
+    ObjectList* targets = &stored;
+    if (GetScript()->GetTargetList(SMART_ESCORT_TARGETS, stored) && mEscortQuestID)
     {
         if (targets->size() == 1 && GetScript()->IsPlayer((*targets->begin())))
         {
@@ -344,8 +345,9 @@ void SmartAI::UpdateAI(uint32 diff)
 
 bool SmartAI::IsEscortInvokerInRange()
 {
-    ObjectList* targets = GetScript()->GetTargetList(SMART_ESCORT_TARGETS);
-    if (targets)
+    ObjectList stored;
+    ObjectList* targets = &stored;
+    if (GetScript()->GetTargetList(SMART_ESCORT_TARGETS, stored))
     {
         if (targets->size() == 1 && GetScript()->IsPlayer((*targets->begin())))
         {
@@ -415,6 +417,12 @@ void SmartAI::RemoveAuras()
 
 void SmartAI::EnterEvadeMode()
 {
+    if (mEvadeDisabled)
+    {
+        GetScript()->ProcessEventsFor(SMART_EVENT_EVADE);
+        return;
+    }
+
     if (!me->IsAlive() || me->IsInEvadeMode())
         return;
 
@@ -428,6 +436,7 @@ void SmartAI::EnterEvadeMode()
     }
 
     RemoveAuras();
+    me->ResumeMovement();
 
     me->AddUnitState(UNIT_STATE_EVADE);
     me->DeleteThreatList();
@@ -556,6 +565,8 @@ bool SmartAI::AssistPlayerInCombat(Unit* who)
 
 void SmartAI::JustRespawned()
 {
+    mEvadeDisabled = false;
+    me->ResumeMovement();
     mDespawnTime = 0;
     mDespawnState = 0;
     mEscortState = SMART_ESCORT_NONE;
@@ -646,6 +657,11 @@ void SmartAI::AttackStart(Unit* who)
 
         me->GetPosition(&mLastOOCPos);
     }
+}
+
+void SmartAI::OnAuraRemoved(SpellInfo const* spellInfo)
+{
+    GetScript()->ProcessEventsFor(SMART_EVENT_ON_AURA_REMOVED, NULL, 0, 0, false, spellInfo);
 }
 
 void SmartAI::SpellHit(Unit* unit, const SpellInfo* spellInfo)

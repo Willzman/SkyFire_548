@@ -430,6 +430,8 @@ public:
     // bank hello
     void HandleBankerActivateOpcode(WorldPacket& recvPacket);
     void SendShowBank(ObjectGuid guid);
+    bool CanUseBank() const;
+    bool CanMoveBetween(uint16 src, uint16 dst) const;
 
     // TODO: tabard hello. client message run away?
     void SendTabardVendorActivate(uint64 guid);
@@ -1274,6 +1276,7 @@ private:
 
     uint32 m_GUIDLow;                                   // set loggined or recently logout player (while m_playerRecentlyLogout set)
     Player* _player;
+    uint64 m_bankerGUID = 0;                            // who opened the bank window
     WorldSocket* m_Socket;
     WorldSocket* m_InstanceSocket;
     std::string m_Address;

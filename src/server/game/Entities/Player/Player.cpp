@@ -214,7 +214,7 @@ void TradeData::SetSpell(uint32 spell_id, Item* castItem /*= NULL*/)
 
 void TradeData::SetMoney(uint64 money)
 {
-    if (m_money == money)
+    if (m_money == money || !m_player->HasEnoughMoney(money))
         return;
 
     m_money = money;
@@ -2414,26 +2414,31 @@ void Player::ProcessDelayedOperations()
 
     if (m_DelayedOperations & DELAYED_RESURRECT_PLAYER)
     {
-        ResurrectPlayer(0.0f, false);
+        // Gone if the player declined it before the teleport was done
+        if (_resurrectionData)
+        {
+            ResurrectionData const data = *_resurrectionData;       // the resurrection itself may clear it
+            ResurrectPlayer(0.0f, false);
 
-        if (GetMaxHealth() > _resurrectionData->Health)
-            SetHealth(_resurrectionData->Health);
-        else
-            SetFullHealth();
+            if (GetMaxHealth() > data.Health)
+                SetHealth(data.Health);
+            else
+                SetFullHealth();
 
-        if (uint32(GetMaxPower(POWER_MANA)) > _resurrectionData->Mana)
-            SetPower(POWER_MANA, _resurrectionData->Mana);
-        else
-            SetPower(POWER_MANA, GetMaxPower(POWER_MANA));
+            if (uint32(GetMaxPower(POWER_MANA)) > data.Mana)
+                SetPower(POWER_MANA, data.Mana);
+            else
+                SetPower(POWER_MANA, GetMaxPower(POWER_MANA));
 
-        SetPower(POWER_RAGE, 0);
-        SetPower(POWER_ENERGY, GetMaxPower(POWER_ENERGY));
-        SetPower(POWER_ECLIPSE, 0);
+            SetPower(POWER_RAGE, 0);
+            SetPower(POWER_ENERGY, GetMaxPower(POWER_ENERGY));
+            SetPower(POWER_ECLIPSE, 0);
 
-        if (uint32 aura = _resurrectionData->Aura)
-            CastSpell(this, aura, true, NULL, NULL, _resurrectionData->GUID);
+            if (data.Aura)
+                CastSpell(this, data.Aura, true, NULL, NULL, data.GUID);
 
-        SpawnCorpseBones();
+            SpawnCorpseBones();
+        }
     }
 
     if (m_DelayedOperations & DELAYED_SAVE_PLAYER)
@@ -8696,9 +8701,13 @@ bool Player::IsOutdoorPvPActive()
 
 void Player::DuelComplete(DuelCompleteType type)
 {
-    // duel not requested
-    if (!duel)
+    // duel not requested, or already ending (ending it can kill or teleport a player)
+    if (!duel || duel->isCompleted)
         return;
+
+    duel->isCompleted = true;
+    if (duel->opponent->duel)
+        duel->opponent->duel->isCompleted = true;
 
     SF_LOG_DEBUG("entities.unit", "Duel Complete %s %s", GetName().c_str(), duel->opponent->GetName().c_str());
 
@@ -8816,6 +8825,16 @@ void Player::DuelComplete(DuelCompleteType type)
 
 //---------------------------------------------------------//
 
+// Challenge modes turn off item set bonuses and the procs of the legendary cloaks. Their stats stay (scaled).
+static bool IsEquipSpellDisabledByCap(Item const* item)
+{
+    if (!item)
+        return true;                                        // item set bonus
+
+    ItemTemplate const* proto = item->GetTemplate();
+    return proto->Quality == ITEM_QUALITY_LEGENDARY && proto->InventoryType == INVTYPE_CLOAK;
+}
+
 void Player::UpdateItemLevelCap()
 {
     uint32 cap = 0;
@@ -8857,6 +8876,31 @@ void Player::UpdateItemLevelCap()
         }
 
         ApplyEnchantment(item, true);
+    }
+
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+    {
+        Item* item = m_items[slot];
+        if (item && !item->IsBroken() && IsEquipSpellDisabledByCap(item))
+        {
+            ApplyItemEquipSpell(item, false);
+            ApplyItemEquipSpell(item, true);                // does nothing while the cap is on
+        }
+    }
+
+    for (ItemSetEffect* eff : ItemSetEff)
+    {
+        if (!eff)
+            continue;
+
+        for (SpellInfo const* spellInfo : eff->spells)
+        {
+            if (!spellInfo)
+                continue;
+
+            ApplyEquipSpell(spellInfo, NULL, false);
+            ApplyEquipSpell(spellInfo, NULL, true);
+        }
     }
 }
 
@@ -9360,6 +9404,9 @@ void Player::ApplyEquipSpell(SpellInfo const* spellInfo, Item* item, bool apply,
 {
     if (apply)
     {
+        if (m_itemLevelCap && IsEquipSpellDisabledByCap(item))
+            return;
+
         // Cannot be used in this stance/form
         if (spellInfo->CheckShapeshift(GetShapeshiftForm()) != SpellCastResult::SPELL_CAST_OK)
             return;
@@ -9609,6 +9656,8 @@ void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets, uint8
         return;
     }
 
+    uint64 const itemGuid = item->GetGUID();
+
     // use triggered flag only for items with many spell casts and for not first cast
     uint8 count = 0;
 
@@ -9644,6 +9693,10 @@ void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets, uint8
         spell->prepare(&targets);
 
         ++count;
+
+        // The cast may have used the item up
+        if (GetItemByGuid(itemGuid) != item)
+            return;
     }
 
     // Item enchantments spells casted at use
@@ -9675,6 +9728,9 @@ void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets, uint8
             spell->prepare(&targets);
 
             ++count;
+
+            if (GetItemByGuid(itemGuid) != item)
+                return;
         }
     }
 }
@@ -11746,6 +11802,13 @@ void Player::ApplyEnchantment(Item* item, EnchantmentSlot slot, bool apply, bool
         if (gem->RequiredSkill && GetSkillValue(gem->RequiredSkill) < gem->RequiredSkillRank)
             return;
 
+    // Sha-Touched gems (hydraulic, Crystallized Dread / Horror / Terror) do nothing in challenge modes
+    if (item->GetStatItemLevelCap())
+        if (ItemTemplate const* gem = sObjectMgr->GetItemTemplate(pEnchant->GemID))
+            if (GemPropertiesEntry const* gemProperties = sGemPropertiesStore.LookupEntry(gem->GemProperties))
+                if (gemProperties->color & SOCKET_COLOR_HYDRAULIC)
+                    return;
+
     // If we're dealing with a gem inside a prismatic socket we need to check the prismatic socket requirements
     // rather than the gem requirements itself. If the socket has no color it is a prismatic socket.
     if ((slot == SOCK_ENCHANTMENT_SLOT || slot == SOCK_ENCHANTMENT_SLOT_2 || slot == SOCK_ENCHANTMENT_SLOT_3)
@@ -12916,8 +12979,8 @@ bool Player::LoadFromDB(uint32 guid, SQLQueryHolder* holder)
     SetUInt32Value(UNIT_FIELD_LEVEL, fields[6].GetUInt8());
     SetUInt32Value(PLAYER_FIELD_XP, fields[7].GetUInt32());
 
-    _LoadIntoDataField(fields[55].GetCString(), PLAYER_FIELD_EXPLORED_ZONES, PLAYER_EXPLORED_ZONES_SIZE);
-    _LoadIntoDataField(fields[57].GetCString(), PLAYER_FIELD_KNOWN_TITLES, KNOWN_TITLES_SIZE * 2);
+    _LoadIntoDataField(fields[55].GetString(), PLAYER_FIELD_EXPLORED_ZONES, PLAYER_EXPLORED_ZONES_SIZE);
+    _LoadIntoDataField(fields[57].GetString(), PLAYER_FIELD_KNOWN_TITLES, KNOWN_TITLES_SIZE * 2);
 
     SetObjectScale(1.0f);
     SetFloatValue(UNIT_FIELD_HOVER_HEIGHT, 1.0f);
@@ -13223,6 +13286,8 @@ bool Player::LoadFromDB(uint32 guid, SQLQueryHolder* holder)
         {
             SF_LOG_ERROR("entities.player", "Player %s(GUID: %u) logged in to a reset instance (map: %u) and there is no area-trigger leading to this map. Thus he can't be ported back to the entrance. This _might_ be an exploit attempt.", GetName().c_str(), GetGUIDLow(), mapId);
             RelocateToHomebind();
+            if (Map* homeMap = sMapMgr->CreateMap(mapId, this))
+                map = homeMap;
         }
     }
 
@@ -20986,6 +21051,9 @@ bool Player::IsAtRecruitAFriendDistance(WorldObject const* pOther) const
 void Player::ResurectUsingRequestData()
 {
     /// Teleport before resurrecting by player, otherwise the player might get attacked from creatures near his corpse
+    if (!_resurrectionData)
+        return;
+
     float x, y, z, o;
     _resurrectionData->Location.GetPosition(x, y, z, o);
     TeleportTo(_resurrectionData->Location.GetMapId(), x, y, z, o);
@@ -20996,15 +21064,16 @@ void Player::ResurectUsingRequestData()
         return;
     }
 
+    ResurrectionData const data = *_resurrectionData;       // the resurrection itself may clear it
     ResurrectPlayer(0.0f, false);
 
-    if (GetMaxHealth() > _resurrectionData->Health)
-        SetHealth(_resurrectionData->Health);
+    if (GetMaxHealth() > data.Health)
+        SetHealth(data.Health);
     else
         SetFullHealth();
 
-    if (uint32(GetMaxPower(POWER_MANA)) > _resurrectionData->Mana)
-        SetPower(POWER_MANA, _resurrectionData->Mana);
+    if (uint32(GetMaxPower(POWER_MANA)) > data.Mana)
+        SetPower(POWER_MANA, data.Mana);
     else
         SetPower(POWER_MANA, GetMaxPower(POWER_MANA));
 
@@ -21013,8 +21082,8 @@ void Player::ResurectUsingRequestData()
     SetPower(POWER_FOCUS, GetMaxPower(POWER_FOCUS));
     SetPower(POWER_ECLIPSE, 0);
 
-    if (uint32 aura = _resurrectionData->Aura)
-        CastSpell(this, aura, true, NULL, NULL, _resurrectionData->GUID);
+    if (data.Aura)
+        CastSpell(this, data.Aura, true, NULL, NULL, data.GUID);
 
     SpawnCorpseBones();
 }
@@ -21488,7 +21557,7 @@ void Player::SetViewpoint(WorldObject* target, bool apply)
         // farsight dynobj or puppet may be very far away
         UpdateVisibilityOf(target);
 
-        if (target->isType(TYPEMASK_UNIT) && !GetVehicle())
+        if (target->isType(TYPEMASK_UNIT) && target != GetVehicleBase())
             ((Unit*)target)->AddPlayerToVision(this);
     }
     else
@@ -21501,7 +21570,7 @@ void Player::SetViewpoint(WorldObject* target, bool apply)
             return;
         }
 
-        if (target->isType(TYPEMASK_UNIT) && !GetVehicle())
+        if (target->isType(TYPEMASK_UNIT) && target != GetVehicleBase())
             ((Unit*)target)->RemovePlayerFromVision(this);
 
         //must immediately set seer back otherwise may crash
@@ -21933,6 +22002,13 @@ void Player::StoreLootItem(uint8 lootSlot, Loot* loot, uint64 lootGuid)
 
     // questitems use the blocked field for other purposes
     if (!qitem && item->is_blocked)
+    {
+        SendLootRelease(lootGuid);
+        return;
+    }
+
+    // The client only asks for what it was shown: conditions and quests are checked again here
+    if (!item->AllowedForPlayer(this))
     {
         SendLootRelease(lootGuid);
         return;

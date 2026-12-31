@@ -304,6 +304,14 @@ void WorldSession::HandleLootOpcode(WorldPacket& recvData)
     if (!_player->IsAlive())
         return;
 
+    // Items and locked objects are opened by their own packet or spell. Finds of archaeology do come this way.
+    if (!IS_CRE_OR_VEH_GUID(guid))
+    {
+        GameObject* go = IS_GAMEOBJECT_GUID(guid) ? _player->GetMap()->GetGameObject(guid) : NULL;
+        if (!go || !go->CanBeOpenedBy(_player))
+            return;
+    }
+
     std::list<Creature*> corpses;
     float const lootDistance = sWorld->GetFloatConfig(WorldFloatConfigs::CONFIG_LOOT_AOE_RADIUS);
     AELootCreatureCheck check(_player, guid, lootDistance);
@@ -443,7 +451,8 @@ void WorldSession::DoLootRelease(uint64 lguid)
         }
         else
         {
-            if (pItem->loot.isLooted()) // Only delete item if no loot or money (unlooted loot is saved to db)
+            // Only delete item if no loot or money (unlooted loot is saved to db). A disenchanted item is gone either way.
+            if (pItem->loot.isLooted() || !(proto->Flags & ITEM_PROTO_FLAG_OPENABLE))
                 player->DestroyItem(pItem->GetBagSlot(), pItem->GetSlot(), true);
         }
         return;                                             // item can be looted only single player
@@ -508,7 +517,7 @@ void WorldSession::HandleLootMasterGiveOpcode(WorldPacket& recvData)
     }
 
     Player* target = ObjectAccessor::FindPlayer(MAKE_NEW_GUID(target_playerguid, 0, HIGHGUID_PLAYER));
-    if (!target)
+    if (!target || !_player->IsInRaidWith(target) || !_player->IsInMap(target))
         return;
 
     SF_LOG_DEBUG("network", "WorldSession::HandleLootMasterGiveOpcode (CMSG_LOOT_MASTER_GIVE, 0x02A3) Target = [%s].", target->GetName().c_str());

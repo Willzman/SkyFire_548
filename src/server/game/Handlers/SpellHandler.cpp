@@ -1471,6 +1471,9 @@ void WorldSession::HandleGameObjectUseOpcode(WorldPacket& recvData)
             if (!(_player->IsOnVehicle(_player->m_mover) || _player->IsMounted()) && !obj->GetGOInfo()->IsUsableMounted())
                 return;
 
+        if (!obj->IsWithinUseRange(_player))
+            return;
+
         obj->Use(_player);
     }
 }

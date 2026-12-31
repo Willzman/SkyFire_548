@@ -178,6 +178,10 @@ Battleground::~Battleground()
     // remove from bg free slot queue
     RemoveFromBGFreeSlotQueue();
 
+    // the raids may outlive the battleground
+    SetBgRaid(ALLIANCE, NULL);
+    SetBgRaid(HORDE, NULL);
+
     for (BattlegroundScoreMap::const_iterator itr = PlayerScores.begin(); itr != PlayerScores.end(); ++itr)
         delete itr->second;
 }

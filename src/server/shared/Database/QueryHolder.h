@@ -38,6 +38,7 @@ private:
 public:
     SQLQueryHolderTask(SQLQueryHolder* holder, QueryResultHolderFuture res)
         : m_holder(holder), m_result(res) { };
+    ~SQLQueryHolderTask() { delete m_holder; }              // only when it never ran
     bool Execute();
 };
 

@@ -207,6 +207,13 @@ void WorldSession::HandleActivateTaxiExpressOpcode(WorldPacket& recvData)
         uint32 node;
         recvData >> node;
         nodes.push_back(node);
+
+        if (!GetPlayer()->isTaxiCheater() && !GetPlayer()->m_taxi.IsTaximaskNodeKnown(node))
+        {
+            SendActivateTaxiReply(ERR_TAXI_NO_SUCH_PATH);
+            recvData.rfinish();
+            return;
+        }
     }
 
     recvData.ReadGuidBytes(guid, 0, 5, 3, 6, 4);
@@ -316,6 +323,15 @@ void WorldSession::HandleActivateTaxiOpcode(WorldPacket& recvData)
     {
         SF_LOG_DEBUG("network", "WORLD: HandleActivateTaxiOpcode - Unit (GUID: %u) not found or you can't interact with it.", uint32(GUID_LOPART(guid)));
         return;
+    }
+
+    for (uint32 node : nodes)
+    {
+        if (!GetPlayer()->isTaxiCheater() && !GetPlayer()->m_taxi.IsTaximaskNodeKnown(node))
+        {
+            SendActivateTaxiReply(ERR_TAXI_NO_SUCH_PATH);
+            return;
+        }
     }
 
     GetPlayer()->ActivateTaxiPathTo(nodes, npc);

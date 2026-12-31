@@ -221,6 +221,9 @@ bool WaypointMovementGenerator<Creature>::DoUpdate(Creature* creature, uint32 di
     if (!i_path || i_path->empty())
         return false;
 
+    if (creature->UpdateMovementPause(diff))
+        return true;
+
     if (m_smoothPath)
     {
         if (creature->movespline->Finalized() || creature->movespline->GetId() != m_smoothSplineId)

@@ -253,10 +253,11 @@ public:
         std::string msg = ticket->FormatMessageString(*handler, NULL, NULL, NULL, handler->GetSession() ? handler->GetSession()->GetPlayer()->GetName().c_str() : "Console");
         handler->SendGlobalGMSysMessage(msg.c_str());
 
-        sTicketMgr->RemoveTicket<GmTicket>(ticket->GetTicketId());
+        Player* player = ticket->GetPlayer();
+        sTicketMgr->RemoveTicket<GmTicket>(ticketId);       // deletes the ticket
         sTicketMgr->UpdateLastChange();
 
-        if (Player* player = ticket->GetPlayer())
+        if (player)
         {
             if (player->IsInWorld())
             {
@@ -533,9 +534,10 @@ public:
         std::string msg = ticket->FormatMessageString(*handler, NULL, NULL, NULL, handler->GetSession() ? handler->GetSession()->GetPlayer()->GetName().c_str() : "Console");
         handler->SendGlobalGMSysMessage(msg.c_str());
 
-        sTicketMgr->RemoveTicket<T>(ticket->GetTicketId());
+        Player* player = ticket->GetPlayer();
+        sTicketMgr->RemoveTicket<T>(ticketId);              // deletes the ticket
 
-        if (Player* player = ticket->GetPlayer())
+        if (player)
             sTicketMgr->SendGmTicketUpdate(SMSG_GM_TICKET_UPDATE, GMTicketResponse::GMTICKET_RESPONSE_TICKET_DELETED, player);
 
         return true;

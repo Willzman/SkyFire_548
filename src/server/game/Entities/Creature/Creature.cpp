@@ -1646,6 +1646,23 @@ void Creature::setDeathState(DeathState s)
     }
 }
 
+void Creature::PauseMovement(uint32 time)
+{
+    m_movementPause = time ? time : std::numeric_limits<uint32>::max();
+    StopMoving();
+}
+
+bool Creature::UpdateMovementPause(uint32 diff)
+{
+    if (!m_movementPause)
+        return false;
+
+    if (m_movementPause != std::numeric_limits<uint32>::max())
+        m_movementPause = m_movementPause > diff ? m_movementPause - diff : 0;
+
+    return m_movementPause != 0;
+}
+
 void Creature::Respawn(bool force)
 {
     DestroyForNearbyPlayers();

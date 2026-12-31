@@ -362,6 +362,7 @@ bool SmartAIMgr::IsEventValid(SmartScriptHolder& e)
                 break;
             case SMART_EVENT_SPELLHIT:
             case SMART_EVENT_SPELLHIT_TARGET:
+            case SMART_EVENT_ON_AURA_REMOVED:
                 if (e.event.spellHit.spell)
                 {
                     SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(e.event.spellHit.spell);
@@ -1080,6 +1081,19 @@ bool SmartAIMgr::IsEventValid(SmartScriptHolder& e)
         case SMART_ACTION_SET_HEALTH:
         case SMART_ACTION_MOVE_OFFSET:
         case SMART_ACTION_COMBAT_STOP:
+        case SMART_ACTION_DISABLE_EVADE:
+        case SMART_ACTION_PAUSE_MOVEMENT:
+        case SMART_ACTION_PLAY_ANIMKIT:
+            break;
+        case SMART_ACTION_START_CLOSEST_WAYPOINT:
+            for (uint32 i = 0; i < SMART_ACTION_PARAM_COUNT; ++i)
+            {
+                if (e.action.closestWaypoint.wps[i] && !sSmartWaypointMgr->GetPath(e.action.closestWaypoint.wps[i]))
+                {
+                    SF_LOG_ERROR("sql.sql", "SmartAIMgr: Creature %d Event %u Action %u uses non-existent WaypointPath id %u, skipped.", e.entryOrGuid, e.event_id, e.GetActionType(), e.action.closestWaypoint.wps[i]);
+                    return false;
+                }
+            }
             break;
         default:
             SF_LOG_ERROR("sql.sql", "SmartAIMgr: Not handled action_type(%u), event_type(%u), Entry %d SourceType %u Event %u, skipped.", e.GetActionType(), e.GetEventType(), e.entryOrGuid, e.GetScriptType(), e.event_id);

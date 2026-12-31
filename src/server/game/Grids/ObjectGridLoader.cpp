@@ -238,7 +238,8 @@ void ObjectGridStoper::Visit(CreatureMapType& m)
         {
             iter->GetSource()->CombatStop();
             iter->GetSource()->DeleteThreatList();
-            iter->GetSource()->AI()->EnterEvadeMode();
+            if (iter->GetSource()->IsAIEnabled)
+                iter->GetSource()->AI()->EnterEvadeMode();
         }
     }
 }

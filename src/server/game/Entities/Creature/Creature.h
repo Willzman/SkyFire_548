@@ -637,6 +637,11 @@ public:
     bool _IsTargetAcceptable(const Unit* target) const;
 
     MovementGeneratorType GetDefaultMovementType() const { return m_defaultMovementType; }
+
+    // Holds random and waypoint movement for a time (0: until ResumeMovement)
+    void PauseMovement(uint32 time);
+    void ResumeMovement() { m_movementPause = 0; }
+    bool UpdateMovementPause(uint32 diff);
     void SetDefaultMovementType(MovementGeneratorType mgt) { m_defaultMovementType = mgt; }
 
     void RemoveCorpse(bool setSpawnTime = true);
@@ -742,6 +747,7 @@ protected:
     void RegenerateHealth();
     void Regenerate(Powers power);
     MovementGeneratorType m_defaultMovementType;
+    uint32 m_movementPause = 0;                         // ms left, see PauseMovement
     uint32 m_DBTableGuid;                               ///< For new or temporary creatures is 0 for saved it is lowguid
     uint8 m_equipmentId;
     int8 m_originalEquipmentId; // can be -1

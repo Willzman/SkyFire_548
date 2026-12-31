@@ -78,6 +78,12 @@ void WorldSession::HandleSplitItemOpcode(WorldPacket& recvData)
         return;
     }
 
+    if (!CanMoveBetween(src, dst))
+    {
+        SF_LOG_DEBUG("network", "WORLD: %s tried to use the bank without a banker.", _player->GetName().c_str());
+        return;
+    }
+
     _player->SplitItem(src, dst, count);
 }
 
@@ -107,6 +113,12 @@ void WorldSession::HandleSwapInvItemOpcode(WorldPacket& recvData)
 
     uint16 src = ((INVENTORY_SLOT_BAG_0 << 8) | srcSlot);
     uint16 dst = ((INVENTORY_SLOT_BAG_0 << 8) | dstSlot);
+
+    if (!CanMoveBetween(src, dst))
+    {
+        SF_LOG_DEBUG("network", "WORLD: %s tried to use the bank without a banker.", _player->GetName().c_str());
+        return;
+    }
 
     _player->SwapItem(src, dst);
 }
@@ -162,6 +174,12 @@ void WorldSession::HandleAutoEquipItemSlotOpcode(WorldPacket& recvData)
     if (item->GetPos() == dstpos)
         return;
 
+    if (!CanMoveBetween(item->GetPos(), dstpos))
+    {
+        SF_LOG_DEBUG("network", "WORLD: %s tried to use the bank without a banker.", _player->GetName().c_str());
+        return;
+    }
+
     GetPlayer()->SwapItem(item->GetPos(), dstpos);
 }
 
@@ -212,6 +230,12 @@ void WorldSession::HandleSwapItem(WorldPacket& recvData)
         return;
     }
 
+    if (!CanMoveBetween(src, dst))
+    {
+        SF_LOG_DEBUG("network", "WORLD: %s tried to use the bank without a banker.", _player->GetName().c_str());
+        return;
+    }
+
     _player->SwapItem(src, dst);
 }
 
@@ -239,6 +263,12 @@ void WorldSession::HandleAutoEquipItemOpcode(WorldPacket& recvData)
     uint16 src = pSrcItem->GetPos();
     if (dest == src)                                           // prevent equip in same slot, only at cheat
         return;
+
+    if (!CanMoveBetween(src, dest))
+    {
+        SF_LOG_DEBUG("network", "WORLD: %s tried to use the bank without a banker.", _player->GetName().c_str());
+        return;
+    }
 
     Item* pDstItem = _player->GetItemByPos(dest);
     if (!pDstItem)                                         // empty slot, simple case
@@ -878,6 +908,12 @@ void WorldSession::HandleAutoStoreBagItemOpcode(WorldPacket& recvData)
 
     uint16 src = pItem->GetPos();
 
+    if (!CanMoveBetween(src, uint16(dstBag << 8) | uint16(dstBag == INVENTORY_SLOT_BAG_0 ? 0 : NULL_SLOT)))
+    {
+        SF_LOG_DEBUG("network", "WORLD: %s tried to use the bank without a banker.", _player->GetName().c_str());
+        return;
+    }
+
     // check unequip potability for equipped items and bank bags
     if (_player->IsEquipmentPos(src) || _player->IsBagPos(src))
     {
@@ -918,15 +954,11 @@ void WorldSession::HandleBuyBankSlotOpcode(WorldPacket& recvData)
     recvData.ReadGuidMask(guid, 7, 6, 1, 3, 2, 0, 4, 5);
     recvData.ReadGuidBytes(guid, 3, 5, 1, 6, 7, 2, 0, 4);
 
-    // cheating protection
-    /* not critical if "cheated", and check skip allow by slots in bank windows open by .bank command.
-    Creature* creature = GetPlayer()->GetNPCIfCanInteractWith(guid, UNIT_NPC_FLAG_BANKER);
-    if (!creature)
+    if (!CanUseBank())
     {
-        SF_LOG_DEBUG("WORLD: HandleBuyBankSlotOpcode - Unit (GUID: %u) not found or you can't interact with him.", uint32(GUID_LOPART(guid)));
+        SF_LOG_DEBUG("network", "WORLD: HandleBuyBankSlotOpcode - Unit (GUID: %u) not found or you can't interact with him.", uint32(GUID_LOPART(guid)));
         return;
     }
-    */
 
     uint32 slot = _player->GetBankBagSlotCount();
 
@@ -974,6 +1006,12 @@ void WorldSession::HandleAutoBankItemOpcode(WorldPacket& recvPacket)
 
     SF_LOG_DEBUG("network", "STORAGE: receive srcbag = %u, srcslot = %u", srcBag, srcSlot);
 
+    if (!CanUseBank())
+    {
+        SF_LOG_DEBUG("network", "WORLD: %s tried to use the bank without a banker.", _player->GetName().c_str());
+        return;
+    }
+
     Item* pItem = _player->GetItemByPos(srcBag, srcSlot);
     if (!pItem)
         return;
@@ -1004,6 +1042,12 @@ void WorldSession::HandleAutoStoreBankItemOpcode(WorldPacket& recvPacket)
 
     recvPacket >> srcSlot >> srcBag;
     SF_LOG_DEBUG("network", "STORAGE: receive srcbag = %u, srcslot = %u", srcBag, srcSlot);
+
+    if (!CanUseBank())
+    {
+        SF_LOG_DEBUG("network", "WORLD: %s tried to use the bank without a banker.", _player->GetName().c_str());
+        return;
+    }
 
     Item* pItem = _player->GetItemByPos(srcBag, srcSlot);
     if (!pItem)
@@ -1334,8 +1378,9 @@ void WorldSession::HandleSocketOpcode(WorldPacket& recvData)
                 return;
 
             // not first not-colored (not normaly used) socket
-            if (i != 0 && !itemProto->Socket[i - 1].Color && (i + 1 >= MAX_GEM_SOCKETS || itemProto->Socket[i + 1].Color))
-                return;
+            for (int j = 0; j < i; ++j)
+                if (!itemProto->Socket[j].Color)
+                    return;
 
             // ok, this is first not colored socket for item with prismatic socket
         }
@@ -1561,6 +1606,10 @@ void WorldSession::HandleItemRefund(WorldPacket& recvData)
         SF_LOG_DEBUG("network", "Item refund: item not found!");
         return;
     }
+
+    // Not while its disenchant window is open
+    if (_player->GetLootGUID() == guid)
+        return;
 
     GetPlayer()->RefundItem(item);
 }

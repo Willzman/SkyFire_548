@@ -560,6 +560,10 @@ void WorldSession::HandleMovementOpcodes(WorldPacket& recvPacket)
     if (!sScriptMgr->OnPlayerValidateMovement(_player, mover, movementInfo, opcode))
         return;
 
+    // Moving ends sitting, and with it food and drink
+    if (plrMover && plrMover->IsSitState() && movementInfo.HasMovementFlag(MOVEMENTFLAG_MASK_MOVING))
+        plrMover->SetStandState(UNIT_STAND_STATE_STAND);
+
     MovementInfo const clientMovement = movementInfo;
     Transport* pendingPetTransportRemoval = NULL;
 

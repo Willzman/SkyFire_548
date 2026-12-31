@@ -26,8 +26,8 @@ class Creature;
 struct ChallengeDungeonData;
 struct RealmCompletedChallenge;
 
-typedef std::set<GameObject*> DoorSet;
-typedef std::set<Creature*> MinionSet;
+typedef std::set<uint64> DoorSet;                           // GUIDs: they may be gone before the instance
+typedef std::set<uint64> MinionSet;
 
 // Challenge medals shown in the scenario frame (Proving Grounds).
 enum ChallengeMedals
@@ -285,8 +285,15 @@ public:
 
 protected:
     void SetBossNumber(uint32 number) { bosses.resize(number); }
-    void LoadDoorData(DoorData const* data);
-    void LoadMinionData(MinionData const* data);
+    // Tables are read up to their size or a row with entry 0; a plain pointer needs that last row
+    template<std::size_t N>
+    void LoadDoorData(DoorData const (&data)[N]) { LoadDoors(data, N); }
+    template<typename P, typename = std::enable_if_t<std::is_pointer_v<P>>>
+    void LoadDoorData(P const& data) { LoadDoors(data, std::size_t(-1)); }
+    template<std::size_t N>
+    void LoadMinionData(MinionData const (&data)[N]) { LoadMinions(data, N); }
+    template<typename P, typename = std::enable_if_t<std::is_pointer_v<P>>>
+    void LoadMinionData(P const& data) { LoadMinions(data, std::size_t(-1)); }
 
     void AddDoor(GameObject* door, bool add);
     void AddMinion(Creature* minion, bool add);
@@ -297,6 +304,9 @@ protected:
     void LoadBossState(char const* data);
     std::string GetBossSaveData();
 private:
+    void LoadDoors(DoorData const* data, std::size_t count);
+    void LoadMinions(MinionData const* data, std::size_t count);
+
     std::vector<BossInfo> bosses;
     DoorInfoMap doors;
     MinionInfoMap minions;
