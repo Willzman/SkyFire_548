@@ -15,6 +15,15 @@ merged: what players will notice, not how it was done.
 - Druids: the treants of Force of Nature hit with your own attack power or spell power and have a share of your health.
 - Challenge modes turn off set bonuses, legendary cloak effects and Sha-Touched gems, as they should.
 - One potion per fight, also for potions that share no cooldown; the bank only opens next to a banker.
+- Goblins: Kezan plays out as it should, from the Hot Rod and footbomb to the party, the pirates, the bank heist and the evacuation, and so does the landing on the Lost Isles.
+- Pandaren: the Wandering Isle has its story scenes: Jojo's demonstrations, Shu's water spouts, the cart rides, the temple's winds and fires, the battle in the skies, the balloon over Shen-zin Su, and the choice between Alliance and Horde.
+- Redridge, Duskwood and Northern Stranglethorn quests move their story along, with the missing patrols, quest characters and loot in place.
+- The Gurubashi Arena treasure run and its challenges are back, and so is the Stranglethorn Fishing Extravaganza.
+- Elwynn Forest, Dun Morogh, Gnomeregan and Ironforge: missing quests, trainers, vendors and patrols restored.
+- Winter Veil has its full decorations, characters and quests.
+- Battlegrounds: Strand of the Ancients' boats and rounds work, and looting fallen players and joining the queue are more reliable.
+- Daily quests stay done until the next day, also after dropping or repeating them.
+- Hunters: Stampede no longer gets stuck when its pets die.
 
 ## 2026-12-29
 
