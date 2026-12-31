@@ -2052,8 +2052,9 @@ bool PlayerbotAI::UpdateQuestTest(uint32 elapsed)
             return true;
 
         // The combat engine pulls objective mobs within its hunt radius; from
-        // farther away the test brings the bot to the nearest spawn.
-        if (haveSpawn && !HasTravelDestination() && !SelectQuestObjectiveTarget()
+        // farther away the test brings the bot to the nearest spawn. Not out of a
+        // vehicle: UpdateVehicle drives it there (the Hot Rod's three friends).
+        if (haveSpawn && !_bot->GetVehicle() && !HasTravelDestination() && !SelectQuestObjectiveTarget()
             && (spawn.mapId != _bot->GetMapId()
                 || _bot->GetExactDist(spawn.x, spawn.y, spawn.z) > QUEST_HUNT_RADIUS))
         {
