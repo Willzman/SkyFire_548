@@ -3,6 +3,7 @@
 * See LICENSE.md file for Copyright information
 */
 
+#include "ScriptMgr.h"
 #include "BattlegroundMgr.h"
 #include "BattlePet.h"
 #include "BattlePetSpawnMgr.h"
@@ -172,6 +173,8 @@ m_creatureInfo(NULL), m_difficultyStats(nullptr), m_creatureData(NULL), m_path_i
 
 Creature::~Creature()
 {
+    if (m_uint32Values)
+        sScriptMgr->OnAdapterCreatureDeleted(this);
     delete i_AI;
     i_AI = NULL;
 
@@ -188,6 +191,7 @@ void Creature::AddToWorld()
             m_zoneScript->OnCreatureCreate(this);
         sObjectAccessor->AddObject(this);
         Unit::AddToWorld();
+        sScriptMgr->OnAdapterCreatureAdded(this);
         SearchFormation();
         AIM_Initialize();
         TriggerJustAppeared = true;
@@ -198,6 +202,8 @@ void Creature::AddToWorld()
 
 void Creature::RemoveFromWorld()
 {
+    if (IsInWorld()) sScriptMgr->OnAdapterCreatureRemoved(this);
+
     if (IsInWorld())
     {
         if (m_zoneScript)
@@ -1644,6 +1650,23 @@ void Creature::setDeathState(DeathState s)
         // After ALIVE: AddAura skips units that are not alive, so the addon's auras would be lost on every respawn.
         LoadCreaturesAddon(true);
     }
+}
+
+void Creature::PauseMovement(uint32 time)
+{
+    m_movementPause = time ? time : std::numeric_limits<uint32>::max();
+    StopMoving();
+}
+
+bool Creature::UpdateMovementPause(uint32 diff)
+{
+    if (!m_movementPause)
+        return false;
+
+    if (m_movementPause != std::numeric_limits<uint32>::max())
+        m_movementPause = m_movementPause > diff ? m_movementPause - diff : 0;
+
+    return m_movementPause != 0;
 }
 
 void Creature::Respawn(bool force)

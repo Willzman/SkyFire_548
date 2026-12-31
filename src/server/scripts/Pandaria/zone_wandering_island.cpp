@@ -6,441 +6,16 @@
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
+#include "SmartAI.h"
+#include "ObjectAccessor.h"
+#include "Vehicle.h"
+#include "WanderingIsleCombatRules.h"
+#include <set>
 #include "Player.h"
 #include "Spell.h"
 #include "SpellScript.h"
-
-const Position balloonPos1 = { 915.123, 4564.1523, 231.37447 };
-const Position balloonPos2 = { 922.3584, 4567.7495, 234.48523 };
-const Position balloonPos3 = { 954.0022, 4578.619, 230.6169 };
-const Position balloonPos4 = { 1005.63586, 4599.781, 219.48938 };
-const Position balloonPos5 = { 1035.7178, 4621.3955, 205.60277 };
-const Position balloonPos6 = { 1056.7085, 4664.024, 186.15259 };
-const Position balloonPos7 = { 1079.8335, 4795.34, 157.87029 };
-const Position balloonPos8 = { 1091.337, 4865.452, 144.9579 };
-const Position balloonPos9 = { 1090.1652, 4928.4194, 138.01312 };
-const Position balloonPos10 = { 1062.7473, 5065.7837, 137.5515 };
-const Position balloonPos11 = { 992.0422, 5163.364, 137.56874 };
-const Position balloonPos12 = { 885.60614, 5206.965, 135.15846 };
-const Position balloonPos13 = { 779.9042, 5208.6396, 135.60544 };
-const Position balloonPos14 = { 736.7593, 5192.4, 137.05084 };
-const Position balloonPos15 = { 649.841, 5145.8667, 141.09795 };
-const Position balloonPos16 = { 623.2541, 5131.7183, 142.2216 };
-const Position balloonPos17 = { 560.43494, 5053.6377, 132.38977 };
-const Position balloonPos18 = { 485.70917, 4949.409, 125.14896 };
-const Position balloonPos19 = { 429.59842, 4820.912, 110.39427 };
-const Position balloonPos20 = { 305.63647, 4435.072, 79.58694 };
-const Position balloonPos21 = { 156.1306, 4266.2583, 116.03974 };
-const Position balloonPos22 = { 112.64921, 4032.78, 125.91718 };
-const Position balloonPos23 = { 203.35933, 3835.7214, 136.13402 };
-const Position balloonPos24 = { 395.93735, 3764.5327, 160.51057 };
-const Position balloonPos25 = { 744.496, 3664.6455, 193.9989 };
-class npc_hot_air_balloon_vehicle : public CreatureScript
-{
-    enum airBalloonEvents
-    {
-        EVENT_BALOON_MOVE_POS_1 = 1,
-        EVENT_BALLON_MOVE_POS_2  = 2,
-        EVENT_BALLON_AYSA_TALK_1 = 3,
-        EVENT_BALLON_JI_TALK_2 = 4,
-        EVENT_BALLOON_AYSA_TALK_2 = 5,
-        EVENT_BALLON_JI_TALK_3 = 6,
-        EVENT_BALLOON_AYSA_TALK_3 = 8,
-        EVENT_BALLOON_AYSA_YELL_1 = 9,
-        EVENT_BALLOON_AYSA_YELL_2 = 10,
-        EVENT_BALLOON_SHENZINSU_TALK_1 = 11,
-        EVENT_BALLOON_SHENZINSU_TALK_2 =12,
-        EVENT_BALLOON_SHENZINSU_TALK_3 = 13,
-        EVENT_BALLOON_SHENZINSU_TALK_4 = 14,
-        EVENT_BALLOON_AYSA_YELL_3 = 15,
-        EVENT_BALLOON_SHENZINSU_TALK_5 = 16,
-        EVENT_BALLOON_AYSA_YELL_4 = 17,
-        EVENT_BALLOON_SHENZINSU_TALK_6 = 18,
-        EVENT_BALLON_JI_TALK_4 = 19,
-        EVENT_BALLON_JI_TALK_5 = 20,
-        EVENT_BALLON_AYSA_TALK_4 = 21,
-        EVENT_BALLOON_JI_TALK_6 = 22,
-        EVENT_BALLON_AYSA_TALK_5 = 23,
-        EVENT_BALLOON_JI_TALK_7 = 24,
-        EVENT_BALLON_AYSA_TALK_6 = 25,
-        EVENT_BALLON_AYSA_TALK_7 = 26,
-        EVENT_BALLON_DESPAWN = 27
-    };
-public:
-    npc_hot_air_balloon_vehicle() : CreatureScript("npc_hot_air_balloon_vehicle") { }
-
-    struct npc_hot_air_balloon_vehicleAI : public CreatureAI
-    {
-        EventMap events;
-        npc_hot_air_balloon_vehicleAI(Creature* creature) : CreatureAI(creature) { }
-
-        void MovementInform(uint32 type, uint32 id) OVERRIDE
-        {
-            if (type != POINT_MOTION_TYPE)
-                return;
-
-            switch (id)
-            {
-            case 0:
-            {
-                events.ScheduleEvent(EVENT_BALOON_MOVE_POS_1, 1000);
-                break;
-            }
-            default:
-                break;
-            }
-        }
-        void UpdateAI(uint32 diff) OVERRIDE
-        {
-            events.Update(diff);
-            while (uint32 eventId = events.ExecuteEvent())
-            {
-                switch (eventId)
-                {
-                    case EVENT_BALOON_MOVE_POS_1:
-                    {
-                        me->GetMotionMaster()->MovePoint(1, balloonPos1);
-                        events.ScheduleEvent(EVENT_BALLON_MOVE_POS_2, 1000);
-                        break;
-                    }
-                    case EVENT_BALLON_MOVE_POS_2:
-                    {
-                        me->GetMotionMaster()->MovePoint(2, balloonPos2);
-                        events.ScheduleEvent(EVENT_BALLON_AYSA_TALK_1, 2000);
-                        break;
-                    }
-                    case EVENT_BALLON_AYSA_TALK_1:
-                    {
-                        me->GetMotionMaster()->MovePoint(3, balloonPos3);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterSay("...Ji, were in the Wood of Staves. You know where Master Shang is now.", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27431, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLON_JI_TALK_2, 8000);
-                        break;
-                    }
-                    case EVENT_BALLON_JI_TALK_2:
-                    {
-                        me->GetMotionMaster()->MovePoint(4, balloonPos4);
-                        if (Creature* ji = me->FindNearestCreature(56663, 15.0f, true))
-                        {
-                            ji->MonsterSay("Bah, let a pandaren hope, would you? I'm going to miss the old man.", Language::LANG_UNIVERSAL, ji);
-                            ji->SendPlaySound(27298, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_AYSA_TALK_2, 12000);
-                        break;
-                    }
-                    case EVENT_BALLOON_AYSA_TALK_2:
-                    {
-                        me->GetMotionMaster()->MovePoint(5, balloonPos5);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterSay("Ji, be respectful when we speak to Shen-zin Su.", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27432, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLON_JI_TALK_3, 4000);
-                        break;
-                    }
-                    case EVENT_BALLON_JI_TALK_3:
-                    {
-                        me->GetMotionMaster()->MovePoint(6, balloonPos6);
-                        if (Creature* ji = me->FindNearestCreature(56663, 15.0f, true))
-                        {
-                            ji->MonsterSay("When am I not respectful? You hurt me, Aysa.", Language::LANG_UNIVERSAL, ji);
-                            ji->SendPlaySound(27299, true);
-                        }
-                        
-                        events.ScheduleEvent(EVENT_BALLOON_AYSA_TALK_3, 5000);
-                        break;
-                    }
-                    case EVENT_BALLOON_AYSA_TALK_3:
-                    {
-                        me->GetMotionMaster()->MovePoint(7, balloonPos7);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterSay("I might if you embarrass us.", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27433, true);
-                        }
-
-                        events.ScheduleEvent(EVENT_BALLOON_AYSA_YELL_1, 8000);
-                        break;
-                    }
-                    case EVENT_BALLOON_AYSA_YELL_1:
-                    {
-                        me->GetMotionMaster()->MovePoint(8, balloonPos8);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterYell("Shen-zin Su, we are the descendants of Liu Lang. We've sensed your pain, and we want to help.", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27434, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_AYSA_YELL_2, 12000);
-                        break;
-                    }
-                    case EVENT_BALLOON_AYSA_YELL_2:
-                    {
-                        me->GetMotionMaster()->MovePoint(9, balloonPos9);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterYell("What ails you Shen-zin Su? What can we do?", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27435, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_SHENZINSU_TALK_1, 7000);
-                        break;
-                    }
-                    case EVENT_BALLOON_SHENZINSU_TALK_1:
-                    {
-                        me->GetMotionMaster()->MovePoint(10, balloonPos10);
-                        if (Creature* shenzinsu = me->FindNearestCreature(57769, 90.0f, true))
-                        {
-                            shenzinsu->MonsterSay("I am in pain, but it warms my heart that Liu Lang's grandchildren have not forgotten me.", Language::LANG_UNIVERSAL, shenzinsu);
-                            shenzinsu->SendPlaySound(27435, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_SHENZINSU_TALK_2, 15000);
-                        break;
-                    }
-                    case EVENT_BALLOON_SHENZINSU_TALK_2:
-                    {
-                        me->GetMotionMaster()->MovePoint(11, balloonPos11);
-                        if (Creature* shenzinsu = me->FindNearestCreature(57769, 90.0f, true))
-                        {
-                            shenzinsu->MonsterSay("There is a thorn in my side.  I cannot remove it.", Language::LANG_UNIVERSAL, shenzinsu);
-                            shenzinsu->SendPlaySound(27823, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_SHENZINSU_TALK_3, 14000);
-                        break;
-                    }
-                    case EVENT_BALLOON_SHENZINSU_TALK_3:
-                    {
-                        me->GetMotionMaster()->MovePoint(12, balloonPos12);
-                        if (Creature* shenzinsu = me->FindNearestCreature(57769, 90.0f, true))
-                        {
-                            shenzinsu->MonsterSay("The pain is unbearable, and I can no longer swim straight.", Language::LANG_UNIVERSAL, shenzinsu);
-                            shenzinsu->SendPlaySound(27824, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_SHENZINSU_TALK_4, 15000);
-                        break;
-                    }
-                    case EVENT_BALLOON_SHENZINSU_TALK_4:
-                    {
-                        me->GetMotionMaster()->MovePoint(13, balloonPos13);
-                        if (Creature* shenzinsu = me->FindNearestCreature(57769, 90.0f, true))
-                        {
-                            shenzinsu->MonsterSay("Please grandchildren, can you remove this thorn?  I cannot do so on my own.", Language::LANG_UNIVERSAL, shenzinsu);
-                            shenzinsu->SendPlaySound(27825, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_AYSA_YELL_3, 15000);
-                        break;
-                    }
-                    case EVENT_BALLOON_AYSA_YELL_3:
-                    {
-                        me->GetMotionMaster()->MovePoint(14, balloonPos14);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterYell("Of course, Shen-zin Su!  But your shell is large, and I do not know where this thorn could be.", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27436, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_SHENZINSU_TALK_5, 7000);
-                        break;
-                    }
-                    case EVENT_BALLOON_SHENZINSU_TALK_5:
-                    {
-                        me->GetMotionMaster()->MovePoint(15, balloonPos15);
-                        if (Creature* shenzinsu = me->FindNearestCreature(57769, 90.0f, true))
-                        {
-                            shenzinsu->MonsterSay("It is in the forest where your feet do not walk.  Continue along the mountains and you will find it.", Language::LANG_UNIVERSAL, shenzinsu);
-                            shenzinsu->SendPlaySound(27826, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_AYSA_YELL_4, 18000);
-                        break;
-                    }
-                    case EVENT_BALLOON_AYSA_YELL_4:
-                    {
-                        me->GetMotionMaster()->MovePoint(16, balloonPos16);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterYell("We will find it, and we will remove it.  You have our word!", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27437, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_SHENZINSU_TALK_6, 8000);
-                        break;
-                    }
-                    case EVENT_BALLOON_SHENZINSU_TALK_6:
-                    {
-                        me->GetMotionMaster()->MovePoint(17, balloonPos17);
-                        if (Creature* shenzinsu = me->FindNearestCreature(57769, 90.0f, true))
-                        {
-                            shenzinsu->MonsterSay("Thank you, grandchildren.", Language::LANG_UNIVERSAL, shenzinsu);
-                            shenzinsu->SendPlaySound(27827, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLON_JI_TALK_4, 5000);
-                        break;
-                    }
-                    case EVENT_BALLON_JI_TALK_4:
-                    {
-                        me->SetSpeed(MOVE_RUN, 4.0f);
-                        me->GetMotionMaster()->MovePoint(18, balloonPos18);
-                        if (Creature* ji = me->FindNearestCreature(56663, 15.0f, true))
-                        {
-                            ji->MonsterSay("A thorn?  And I left my tweezers at home.", Language::LANG_UNIVERSAL, ji);
-                            ji->SendPlaySound(27300, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLON_JI_TALK_5, 7000);
-                        break;
-                    }
-                    case EVENT_BALLON_JI_TALK_5:
-                    {
-                        me->GetMotionMaster()->MovePoint(19, balloonPos19);
-                        if (Creature* ji = me->FindNearestCreature(56663, 15.0f, true))
-                        {
-                            ji->MonsterSay("How could such a thing cause pain to something so large?", Language::LANG_UNIVERSAL, ji);
-                            ji->SendPlaySound(27301, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLON_AYSA_TALK_4, 7000);
-                        break;
-                    }
-                    case EVENT_BALLON_AYSA_TALK_4:
-                    {
-                        me->GetMotionMaster()->MovePoint(20, balloonPos20);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterSay("We'll know soon enough.", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27438, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLOON_JI_TALK_6, 14000);
-                        break;
-                    }
-                    case EVENT_BALLOON_JI_TALK_6:
-                    {
-                        me->GetMotionMaster()->MovePoint(21, balloonPos21);
-                        if (Creature* ji = me->FindNearestCreature(56663, 15.0f, true))
-                        {
-                            ji->MonsterSay("Are you seeing what I'm seeing?!  Is that a boat?!", Language::LANG_UNIVERSAL, ji);
-                            ji->SendPlaySound(27302, true);
-                        }
-
-                        events.ScheduleEvent(EVENT_BALLON_AYSA_TALK_5, 6000);
-                        break;
-                    }
-                    case EVENT_BALLON_AYSA_TALK_5:
-                    {
-                        me->GetMotionMaster()->MovePoint(22, balloonPos22);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterSay("It is a boat... a whole airship!  That's a bigger thorn than I was expecting.", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27439, true);
-                        }
-
-                        events.ScheduleEvent(EVENT_BALLOON_JI_TALK_7, 8000);
-                        break;
-                    }
-                    case EVENT_BALLOON_JI_TALK_7:
-                    {
-                        me->GetMotionMaster()->MovePoint(23, balloonPos23);
-                        if (Creature* ji = me->FindNearestCreature(56663, 15.0f, true))
-                        {
-                            ji->MonsterSay("And those aren't pandaren down there.  They've got no fur.", Language::LANG_UNIVERSAL, ji);
-                            ji->SendPlaySound(27303, true);
-                        }
-                        events.ScheduleEvent(EVENT_BALLON_AYSA_TALK_6, 7000);
-                        break;
-                    }
-                    case EVENT_BALLON_AYSA_TALK_6:
-                    {
-                        me->GetMotionMaster()->MovePoint(24, balloonPos24);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterSay("Someone has crashed into our island.  Removing this thorn may be more complicated than we thought.", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27440, true);
-                        }
-
-                        events.ScheduleEvent(EVENT_BALLON_AYSA_TALK_7, 8000);
-                        break;
-                    }
-                    case EVENT_BALLON_AYSA_TALK_7:
-                    {
-                        me->GetMotionMaster()->MovePoint(25, balloonPos25);
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->MonsterSay("We should let Elder Shaopai know and then plan our next move.", Language::LANG_UNIVERSAL, aysa);
-                            aysa->SendPlaySound(27441, true);
-                        }
-
-                        events.ScheduleEvent(EVENT_BALLON_DESPAWN, 20000);
-                        break;
-                    }
-                    case EVENT_BALLON_DESPAWN:
-                    {
-                        std::list<Player*> playerList;
-                        GetPlayerListInGrid(playerList, me, 15.0f);
-
-                        for (auto&& player : playerList)
-                        {
-                            player->KilledMonsterCredit(56378);
-                            player->KilledMonsterCredit(55939);
-                        }
-
-                        if (Creature* aysa = me->FindNearestCreature(56661, 15.0f, true))
-                        {
-                            aysa->DespawnOrUnsummon();
-                        }
-                        if (Creature* ji = me->FindNearestCreature(56663, 15.0f, true))
-                        {
-                            ji->DespawnOrUnsummon();
-                        }
-                        me->DespawnOrUnsummon();
-                        break;
-                    }
-                }
-            }
-        }
-    };
-
-    CreatureAI* GetAI(Creature* creature) const OVERRIDE
-    {
-        return new npc_hot_air_balloon_vehicleAI(creature);
-    }
-};
-
-class npc_hot_air_balloon : public CreatureScript
-{
-public:
-    npc_hot_air_balloon() : CreatureScript("npc_hot_air_balloon") { }
-
-    struct npc_hot_air_balloonAI : public CreatureAI
-    {
-        npc_hot_air_balloonAI(Creature* creature) : CreatureAI(creature) { }
-
-        void OnSpellClick(Unit* Clicker, bool& /*result*/) OVERRIDE
-        {
-            Player* player = Clicker->ToPlayer();
-            if (!player)
-                return;
-
-            if (Creature* vehicle = me->SummonCreature(55649, me->GetHomePosition(), TempSummonType::TEMPSUMMON_MANUAL_DESPAWN, 500000))
-            {
-                player->EnterVehicle(vehicle, 0);
-
-                if (Creature* ji = me->SummonCreature(56663, me->GetHomePosition(), TempSummonType::TEMPSUMMON_MANUAL_DESPAWN, 500000))
-                {
-                    ji->EnterVehicle(vehicle, 1);
-                    ji->MonsterSay("$n, where's Master Shang?", Language::LANG_UNIVERSAL, Clicker);
-                    ji->SendPlaySound(27297, true);
-                }
-
-                if (Creature* aysa = me->SummonCreature(56661, me->GetHomePosition(), TempSummonType::TEMPSUMMON_MANUAL_DESPAWN, 500000))
-                    aysa->EnterVehicle(vehicle, 2);
-
-
-                vehicle->GetMotionMaster()->MovePoint(0, me->GetHomePosition());
-            }
-        }
-    };
-    CreatureAI* GetAI(Creature* creature) const OVERRIDE
-    {
-        return new npc_hot_air_balloonAI(creature);
-    }
-};
+#include "TemporarySummon.h"
+#include "ShuWaterGame.h"
 
 const Position masterShangXiWoodsPos1 = { 871.0573f, 4460.548f, 241.33667f };
 const Position masterShangXiWoodsPos2 = { 868.00696f, 4464.8384f, 241.60161f };
@@ -683,6 +258,7 @@ const Position masterShangXiWorthyPos9 = { 830.25867f, 4368.5503f, 223.94623f };
 const Position masterShangXiWorthyPos10 = { 845.59398f, 4372.6298f, 224.06399f };
 const Position masterShangXiWorthyPos11 = { 844.69406f, 4401.2700f, 237.26740f };
 const Position masterShangXiWorthyEndPos = { 874.10767f, 4459.6313f, 241.18892f };
+bool HasBattleMaster(Player const* player);
 class npc_master_shang_xi_worthy_questgiver : public CreatureScript
 {
 public:
@@ -705,6 +281,10 @@ public:
     struct npc_master_shang_xi_worthy_questgiverAI : public CreatureAI
     {
         npc_master_shang_xi_worthy_questgiverAI(Creature* creature) : CreatureAI(creature) { }
+        bool CanBeSeenBy(Player const* player) const OVERRIDE
+        {
+            return me->GetDistance(723.163f,4163.8f,196.4f)>120.0f || !HasBattleMaster(player);
+        }
     };
 
     CreatureAI* GetAI(Creature* creature) const OVERRIDE
@@ -1252,145 +832,7 @@ public:
 };
 
 
-const Position shuPos1 = { 650.30f, 3127.16f, 89.62f };
-const Position shuPos2 = { 625.25f, 3127.88f, 87.95f };
-const Position shuPos3 = { 624.44f, 3142.94f, 87.75f };
-class npc_shu_dailo : public CreatureScript
-{
-public:
-    npc_shu_dailo() : CreatureScript("npc_shu_dailo") { }
-
-    enum ShuDailoEvents
-    {
-        EVENT_MOVE_POS1 = 1,
-        EVENT_MOVE_POS2 = 2,
-        EVENT_MOVE_POS3 = 3,
-        EVENT_CAST = 5,
-        EVENT_GIVE_CREDIT = 6,
-    };
-
-
-    bool OnGossipHello(Player* player, Creature* creature) OVERRIDE
-    {
-        if (creature->IsQuestGiver())
-            player->PrepareQuestMenu(creature->GetGUID());
-
-        if (player->GetQuestStatus(29774) == QUEST_STATUS_INCOMPLETE || player->GetQuestStatus(29774) == QUEST_STATUS_REWARDED)
-            player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Can you please help us to wake up Wugou ?", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
-
-        player->SEND_GOSSIP_MENU(player->GetGossipTextId(creature), creature->GetGUID());
-
-        return true;
-    }
-
-    bool OnGossipSelect(Player* player, Creature* creature, uint32 /*sender*/, uint32 action) OVERRIDE
-    {
-        player->PlayerTalkClass->ClearMenus();
-        if (action == GOSSIP_ACTION_INFO_DEF + 1)
-        {
-            player->CLOSE_GOSSIP_MENU();
-            player->KilledMonsterCredit(55548);
-
-            creature->GetMotionMaster()->MovePoint(0, shuPos1);
-        }
-        return true;
-    }
-
-    struct npc_shu_dailoAI : public CreatureAI
-    {
-        EventMap events;
-
-        npc_shu_dailoAI(Creature* creature) : CreatureAI(creature) { }
-
-        void MovementInform(uint32 type, uint32 id) OVERRIDE
-        {
-            if (type != POINT_MOTION_TYPE)
-                return;
-
-            switch (id)
-            {
-            case 0:
-            {
-                events.ScheduleEvent(EVENT_MOVE_POS1, 1000);
-                break;
-            }
-            default:
-                break;
-            }
-        }
-
-        void UpdateAI(uint32 diff) OVERRIDE
-        {
-            events.Update(diff);
-
-            switch (events.ExecuteEvent())
-            {
-                case EVENT_MOVE_POS1:
-                {
-                    me->GetMotionMaster()->MovePoint(1, shuPos1);
-                    events.ScheduleEvent(EVENT_MOVE_POS2, 500);
-                    break;
-                }
-                case EVENT_MOVE_POS2:
-                {
-                    me->GetMotionMaster()->MovePoint(2, shuPos2);
-                    events.ScheduleEvent(EVENT_MOVE_POS3, 4000);
-                    break;
-                }
-                case EVENT_MOVE_POS3:
-                {
-                    me->GetMotionMaster()->MovePoint(3, shuPos3);
-                    events.ScheduleEvent(EVENT_CAST, 3000);
-                    break;
-                }
-                case EVENT_CAST:
-                {
-                    if (Creature* wugou = me->FindNearestCreature(55539, 15.0f, true))
-                    {
-                        wugou->CastSpell(wugou, 118027);
-                        me->SetFacingToObject(wugou);
-                        events.ScheduleEvent(EVENT_GIVE_CREDIT, 5000);
-                    }
-                    break;
-                }
-                case EVENT_GIVE_CREDIT:
-                {
-                    if (Creature* wugou = me->FindNearestCreature(55539, 15.0f, true))
-                    {
-                        std::list<Player*> playerList;
-                        GetPlayerListInGrid(playerList, wugou, 15.0f);
-
-                        for (auto&& player : playerList)
-                        {
-                            player->KilledMonsterCredit(55547);
-
-                            if (Creature* wugouCopy = player->SummonCreature(55539, wugou->GetHomePosition(), TempSummonType::TEMPSUMMON_MANUAL_DESPAWN))
-                            {
-                                wugouCopy->SetOwnerGUID(player->GetGUID());
-                                wugouCopy->GetMotionMaster()->MoveFollow(player, PET_FOLLOW_DIST, PET_FOLLOW_ANGLE);
-                            }
-
-                            if (Creature* shuCopy = player->SummonCreature(55558, me->GetPositionX(), me->GetPositionY(), me->GetPositionZ(), 0.0f, TempSummonType::TEMPSUMMON_MANUAL_DESPAWN))
-                            {
-                                shuCopy->SetOwnerGUID(player->GetGUID());
-                                shuCopy->GetMotionMaster()->MoveFollow(player, PET_FOLLOW_DIST, -PET_FOLLOW_ANGLE);
-                            }
-                        }
-                        wugou->DespawnOrUnsummon();
-                        me->DespawnOrUnsummon();
-                    }
-                }
-                default:
-                    break;
-            }
-        }
-    };
-
-    CreatureAI* GetAI(Creature* creature) const OVERRIDE
-    {
-        return new npc_shu_dailoAI(creature);
-    }
-};
+void AddSC_wugou_wake_scene();
 
 const Position shuJumpPos1 { 1102.05f, 2882.11f, 94.32f, 0.11f };
 const Position shuJumpPos2 { 1120.01f, 2883.20f, 96.44f, 4.17f };
@@ -1660,43 +1102,16 @@ public:
     }
 };
 
-#define MASTER_SHANG_XI_TEXT_1 "You have conquered every challenge I put before you, $n. You have found Huo and brought him safely to the temple."
-#define MASTER_SHANG_XI_TEXT_2 "There is a much larger problem we face now, my students. Shen-zin Su is in pain. If we do not act the very land on which we stand could die, and all of us with it."
-#define MASTER_SHANG_XI_TEXT_3 "We need to speak to Shen-zin Su and discover how to heal it. And to do that, we need the four elemental spirits returned. Huo was the first."
-#define MASTER_SHANG_XI_TEXT_4 "Ji, I'd like you to go to the Dai-Lo Farmstead in search of Wugou, the spirit of earth."
-#define JI_TEXT_1 "On It!"
-#define MASTER_SHANG_XI_TEXT_5 "Aysa, I want you to go to the Singing Pools to find Shu, the spirit of water."
-#define AYSA_TEXT_1 "Yes master."
-#define MASTER_SHANG_XI_TEXT_6 "And $n, you shall be the hand that guides us all. Speak with me for a moment before you join Aysa at the Singing Pools to the east."
-
 #define MASTER_SHANG_XI_TEXT_7 "You've returned with the spirits of water and earth. You make an old master proud."
 #define MASTER_SHANG_XI_TEXT_8 "Wugou and Shu are welcome here. We will care for them well."
 #define MASTER_SHANG_XI_TEXT_9 "The only remaining spirit is Dafeng, who hides somewhere across the Dawning Span to the west."
 
 
-const Position jiTempleMovePoint_1 = { 966.1493f, 3607.0894f, 196.51373f };
-const Position jiTempleMovePoint_2 = { 958.9819f, 3594.94f, 196.6083f };
-const Position jiTempleMovePoint_3 = { 950.7555f, 3588.809f, 196.8154f };
-
-const Position aysaTempleMovePoint_1 = { 966.3715f, 3602.764f, 196.47968f };
-const Position aysaTempleMovePoint_2 = { 943.1327f, 3572.154f, 193.6543f };
-
-const Position jiTempleSpawnPos = { 971.5566f, 3607.8015f, 195.71495f };
-const Position aysaTempleSpawnPos = { 968.2688f, 3602.207f, 196.6442f }; 
-const Position masterShangXiPos = { 960.043030f, 3606.050049f, 196.414001f, 0.0f };
-
 class npc_master_shang_xi_temple : public CreatureScript
 {
     enum EventsMasterShangXi
     {
-        EVENT_MASTER_SHANG_XI_SPAWN_POS = 1,
-        EVENT_MASTER_SHANG_XI_TALK_1,
-        EVENT_MASTER_SHANG_XI_TALK_2,
-        EVENT_MASTER_SHANG_XI_TALK_3,
-        EVENT_MASTER_SHANG_XI_TALK_4,
-        EVENT_MASTER_SHANG_XI_TALK_5,
-        EVENT_MASTER_SHANG_XI_TALK_6,
-        EVENT_MASTER_SHANG_XI_TALK_7,
+        EVENT_MASTER_SHANG_XI_TALK_7 = 1,
         EVENT_MASTER_SHANG_XI_TALK_8,
         EVENT_MASTER_SHANG_XI_TALK_9,
     };
@@ -1748,11 +1163,18 @@ public:
 
     struct npc_master_shang_xi_templeAI : public CreatureAI
     {
-        std::vector<Player*> players;
         EventMap events;
         bool started = false;
 
         npc_master_shang_xi_templeAI(Creature* creature) : CreatureAI(creature) { }
+
+        bool CanBeSeenBy(Player const*) const OVERRIDE
+        {
+            // Retain old class-phase rows, but use one canonical story
+            // placement instead of overlapping copies at the same position.
+            uint32 guid = me->GetDBTableGUIDLow();
+            return !(me->GetMapId() == 860 && guid >= 134482 && guid <= 134488);
+        }
 
         void Reset() OVERRIDE
         {
@@ -1762,36 +1184,18 @@ public:
         void MoveInLineOfSight(Unit* who) OVERRIDE
         {
             Player* const player = who->ToPlayer();
-            if (!player)
+            if (!player || !player->CanSeeOrDetect(me))
                 return;
 
-            if (player->GetQuestStatus(29423) != QUEST_STATUS_REWARDED || started)
+            // The first Huo handoff belongs to the player's summoned 56550
+            // controller. Keep this persistent actor's later spirits dialogue.
+            if (!player->GetQuestRewardStatus(29775) || started)
                 return;
-
-            if (me->GetAreaId() == 5820) // Temple of Five Dawns Area
+            if (me->GetAreaId() == 5820)
             {
                 started = true;
-                if (player->GetQuestStatus(29775) == QUEST_STATUS_REWARDED)
-                {
-                    events.ScheduleEvent(EVENT_MASTER_SHANG_XI_TALK_7, 1000);
-                }
-                else
-                {
-                    events.ScheduleEvent(EVENT_MASTER_SHANG_XI_TALK_1, 1000);
-                }
+                events.ScheduleEvent(EVENT_MASTER_SHANG_XI_TALK_7, 1000);
             }
-        }
-
-        void UpdatePlayerList()
-        {
-            players.clear();
-
-            std::list<Player*> PlayerList;
-            me->GetPlayerListInGrid(PlayerList, 20.0f);
-
-            for (auto&& player : PlayerList)
-                if (!player->IsGameMaster() && player->GetQuestStatus(29423) == QUEST_STATUS_REWARDED)
-                    players.push_back(player);
         }
 
         void UpdateAI(uint32 diff) OVERRIDE
@@ -1802,61 +1206,6 @@ public:
             {
                 switch (eventId)
                 {
-                    case EVENT_MASTER_SHANG_XI_TALK_1:
-                    {
-                        UpdatePlayerList();
-                        for (auto&& player : players)
-                        {
-                            me->MonsterSay(MASTER_SHANG_XI_TEXT_1, Language::LANG_UNIVERSAL, player);
-                            events.ScheduleEvent(EVENT_MASTER_SHANG_XI_TALK_2, 10000);
-                        }
-                        break;
-                    }
-                    case EVENT_MASTER_SHANG_XI_TALK_2:
-                    {
-                        me->MonsterSay(MASTER_SHANG_XI_TEXT_2, Language::LANG_UNIVERSAL, me);
-                        events.ScheduleEvent(EVENT_MASTER_SHANG_XI_TALK_3, 10000);
-                        break;
-                    }
-                    case EVENT_MASTER_SHANG_XI_TALK_3:
-                    {
-                        me->MonsterSay(MASTER_SHANG_XI_TEXT_3, Language::LANG_UNIVERSAL, me);
-                        events.ScheduleEvent(EVENT_MASTER_SHANG_XI_TALK_4, 10000);
-                        break;
-                    }
-                    case EVENT_MASTER_SHANG_XI_TALK_4:
-                    {
-                        me->MonsterSay(MASTER_SHANG_XI_TEXT_4, Language::LANG_UNIVERSAL, me);
-                        events.ScheduleEvent(EVENT_MASTER_SHANG_XI_TALK_5, 10000);
-                        if (Creature* ji = me->FindNearestCreature(61127, 20.0f, true))
-                        {
-                            ji->MonsterSay(JI_TEXT_1, Language::LANG_UNIVERSAL, ji);
-                            ji->GetMotionMaster()->MovePoint(1, jiTempleMovePoint_2);
-                            ji->DespawnOrUnsummon(2500);
-                        }
-                        break;
-                    }
-                    case EVENT_MASTER_SHANG_XI_TALK_5:
-                    {
-                        me->MonsterSay(MASTER_SHANG_XI_TEXT_5, Language::LANG_UNIVERSAL, me);
-                        events.ScheduleEvent(EVENT_MASTER_SHANG_XI_TALK_6, 10000);
-                        if (Creature* aysa = me->FindNearestCreature(61126, 20.0f, true))
-                        {
-                            aysa->MonsterSay(AYSA_TEXT_1, Language::LANG_UNIVERSAL, aysa);
-                            aysa->GetMotionMaster()->MovePoint(2, aysaTempleMovePoint_2);
-                            aysa->DespawnOrUnsummon(2500);
-                        }
-                        break;
-                    }
-                    case EVENT_MASTER_SHANG_XI_TALK_6:
-                    {
-                        UpdatePlayerList();
-                        for (auto&& player : players)
-                        {
-                            me->MonsterSay(MASTER_SHANG_XI_TEXT_6, Language::LANG_UNIVERSAL, player);
-                        }
-                        break;
-                    }
                     case EVENT_MASTER_SHANG_XI_TALK_7:
                     {
                         me->MonsterSay(MASTER_SHANG_XI_TEXT_7, Language::LANG_UNIVERSAL, me);
@@ -1878,43 +1227,6 @@ public:
             }
         }
     };
-};
-
-const Position huoPos = { 955.11584f, 3604.04f, 200.71805f, 0.0f };
-// at 7835
-class AreaTrigger_at_temple_of_five_dawns : AreaTriggerScript
-{
-public:
-    AreaTrigger_at_temple_of_five_dawns() : AreaTriggerScript("at_temple_of_five_dawns") { }
-
-    bool OnTrigger(Player* player, AreaTriggerEntry const* /*trigger*/) OVERRIDE
-    {
-        if (player->GetQuestStatus(29423) == QUEST_STATUS_INCOMPLETE)
-        {
-            if (Creature* huo = player->FindNearestCreature(54958, 15.0f, true)) // Check if Huo is with us.
-            {
-                if (Creature* master = player->FindNearestCreature(54786, 25.0f, true))
-                {
-                    master->MonsterSay("Welcome, Huo. The people have missed your warmth.", Language::LANG_UNIVERSAL, player);
-                    master->SendPlaySound(27788, true);
-                    if (Creature* aysa = master->SummonCreature(61126, aysaTempleSpawnPos, TempSummonType::TEMPSUMMON_TIMED_OR_CORPSE_DESPAWN, 120000))
-                    {
-                        aysa->GetMotionMaster()->MovePoint(0, aysaTempleMovePoint_1);
-                    }
-                    if (Creature* ji = master->SummonCreature(61127, jiTempleSpawnPos, TempSummonType::TEMPSUMMON_TIMED_OR_CORPSE_DESPAWN, 120000))
-                    {
-                        ji->GetMotionMaster()->MovePoint(0, jiTempleMovePoint_1);
-                    }
-                    player->KilledMonsterCredit(61128);
-                    huo->GetMotionMaster()->MovePoint(0, huoPos);
-                    huo->DeleteCharmInfo();
-                    huo->DespawnOrUnsummon(60000);
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
 };
 
 enum HuoSpiritOfFire
@@ -1985,369 +1297,6 @@ public:
     }
 };
 
-enum CaveOfMeditation
-{
-    SPELL_SUMMON_LI_FEI = 102445, //
-    //SPELL_LI_FEI_VISUAL_GHOST_AURA = 22650,
-    //SPELL_Aysa_Cave_of_Scrolls_Comp_Timer_Aura = 128598,
-    SPELL_SEE_QUEST_INVIS_7 = 102396,
-    //SPELL_GENERIC_QUEST_INVISIBILITY_7 = 85096,
-    //SPELL_AYSA_BAR = 116421,
-};
-
-
-/*####
-# npc_li_fei
-####*/
-
-Position const LiFeiSpawnPos = { 1126.9323f, 3428.6692f, 105.89006f };
-Position const LiFeiMovePos1 = { 1131.3281f, 3437.5156f, 105.45826f };
-Position const LiFeiMovePos2 = { 1131.8889f, 3428.2065f, 105.51409f };
-Position const LiFeiMovePos3 = { 1130.5278f, 3425.5027f, 105.88636f };
-Position const LiFeiMovePos4 = { 1130.5278f, 3425.5027f, 105.88636f };
-Position const LiFeiMovePos5 = { 1129.7743f, 3433.302f, 105.531296f };
-Position const LiFeiMovePos6 = { 1130.5573f, 3436.087f, 105.483864f };
-class npc_li_fei : public CreatureScript
-{
-    enum EventsLiFei
-    {
-        EVENT_LI_FEI_SPAWN_POS = 1,
-        EVENT_LI_FEI_MOVE_POS_1,
-        EVENT_LI_FEI_MOVE_POS_2,
-        EVENT_LI_FEI_MOVE_POS_3,
-        EVENT_LI_FEI_MOVE_POS_4,
-        EVENT_LI_FEI_MOVE_POS_5,
-        EVENT_LI_FEI_MOVE_POS_6,
-        EVENT_LI_FEI_DESPAWN,
-    };
-public:
-    npc_li_fei() : CreatureScript("npc_li_fei") { }
-
-    CreatureAI* GetAI(Creature* creature) const OVERRIDE
-    {
-        return new npc_li_feiAI(creature);
-    }
-    struct npc_li_feiAI : public ScriptedAI
-    {
-        EventMap events;
-        npc_li_feiAI(Creature* creature) : ScriptedAI(creature)
-        {
-            if (me->GetAreaId() == 5848) // Cave of Meditation Area
-            {
-                me->SetWalk(true);
-                me->GetMotionMaster()->MovePoint(0, LiFeiSpawnPos);
-            }
-        }
-        void MovementInform(uint32 type, uint32 id) OVERRIDE
-        {
-            if (type != POINT_MOTION_TYPE)
-                return;
-
-            switch (id)
-            {
-            case 0:
-                events.ScheduleEvent(EVENT_LI_FEI_MOVE_POS_1, 10000);
-                me->GetMotionMaster()->MovePoint(1, LiFeiMovePos1);
-                return;
-            default:
-                break;
-            }
-        }
-        void UpdateAI(uint32 diff) OVERRIDE
-        {
-            events.Update(diff);
-
-            while (uint32 eventId = events.ExecuteEvent())
-            {
-                switch (eventId)
-                {
-                case EVENT_LI_FEI_MOVE_POS_1:
-                    me->GetMotionMaster()->MovePoint(1, LiFeiMovePos1);
-                    events.ScheduleEvent(EVENT_LI_FEI_MOVE_POS_2, 10000);
-                    break;
-                case EVENT_LI_FEI_MOVE_POS_2:
-                    me->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
-                    me->MonsterTextEmote("Master Li Fei's voice echoes, \"The way of the Tushui... enlightenment through patience and meditation... the principled life.\"", me, false);
-                    me->GetMotionMaster()->MovePoint(2, LiFeiMovePos2);
-                    events.ScheduleEvent(EVENT_LI_FEI_MOVE_POS_3, 10000);
-                    break;
-                case EVENT_LI_FEI_MOVE_POS_3:
-                    me->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
-                    me->MonsterTextEmote("Master Li Fei's voice echoes, \"It is good to see you again, Aysa.You've come with respect, and so I shall give you the answers you seek.\"", me, false);
-                    me->GetMotionMaster()->MovePoint(3, LiFeiMovePos3);
-                    events.ScheduleEvent(EVENT_LI_FEI_MOVE_POS_4, 10000);
-                    break;
-                case EVENT_LI_FEI_MOVE_POS_4:
-                    me->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
-                    me->MonsterTextEmote("Master Li Fei's voice echoes, \"Huo, the spirit of fire, is known for his hunger.He wants for tinder to eat.He needs the caress of the wind to rouse him.\"", me, false);
-                    me->GetMotionMaster()->MovePoint(4, LiFeiMovePos4);
-                    events.ScheduleEvent(EVENT_LI_FEI_MOVE_POS_5, 10000);
-                    break;
-                case EVENT_LI_FEI_MOVE_POS_5:
-                    me->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
-                    me->MonsterTextEmote("Master Li Fei's voice echoes, \"If you find these things and bring them to his cave, on the far side of Wu - Song Village, you will face a challenge within.\"", me, false);
-                    me->GetMotionMaster()->MovePoint(5, LiFeiMovePos5);
-                    events.ScheduleEvent(EVENT_LI_FEI_MOVE_POS_6, 10000);
-                    break;
-                case EVENT_LI_FEI_MOVE_POS_6:
-                    me->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
-                    me->MonsterTextEmote("Master Li Fei's voice echoes, \"Overcome that challenge, and you shall be graced by Huo's presence. Rekindle his flame, and if your spirit is pure, he shall follow you.\"", me, false);
-                    me->GetMotionMaster()->MovePoint(6, LiFeiMovePos6);
-                    events.ScheduleEvent(EVENT_LI_FEI_DESPAWN, 10000);
-                    break;
-                case EVENT_LI_FEI_DESPAWN:
-                    me->MonsterTextEmote("Master Li Fei's voice echoes, \"Go, children.We shall meet again very soon.\"", me, false);
-                    me->MonsterTextEmote("Master Li Fei fades away.", me, false);
-                    me->DespawnOrUnsummon(1000);
-                    break;
-                }
-            }
-        }
-    };
-};
-
-const Position AddSpawnPos[2] =
-{
-    { 1184.7f, 3448.3f, 102.5f, 0.0f },
-    { 1186.7f, 3439.8f, 102.5f, 0.0f },
-};
-
-const Position AddPointPos[2] =
-{
-    { 1145.13f, 3432.88f, 105.268f, 0.0f },
-    { 1143.36f, 3437.39f, 104.973f, 0.0f },
-};
-/*####
-# npc_aysa_meditation
-####*/
-class npc_aysa_meditation : public CreatureScript
-{
-    enum EventsAysaMeditation
-    {
-        EVENT_POWER = 1,
-        EVENT_ADDS,
-        EVENT_FINISHED,
-    };
-
-public:
-    npc_aysa_meditation() : CreatureScript("npc_aysa_meditation") { }
-
-    CreatureAI* GetAI(Creature* creature) const OVERRIDE
-    {
-        return new npc_aysa_meditationAI(creature);
-    }
-    struct npc_aysa_meditationAI : public ScriptedAI
-    {
-        npc_aysa_meditationAI(Creature* creature) : ScriptedAI(creature) { }
-
-        EventMap events;
-        uint32 Power = 0;
-        bool started = false;
-        std::vector<Player*> playersParticipate;
-
-        void Reset() OVERRIDE
-        {
-            Power = 0;
-            started = false;
-        }
-
-        void UpdatePlayerList()
-        {
-            playersParticipate.clear();
-
-            std::list<Player*> PlayerList;
-            me->GetPlayerListInGrid(PlayerList, 20.0f);
-
-            for (auto&& player : PlayerList)
-                if (!player->IsGameMaster() && player->GetQuestStatus(29414) == QUEST_STATUS_INCOMPLETE)
-                    playersParticipate.push_back(player);
-        }
-
-        void UpdateAI(uint32 diff) OVERRIDE
-        {
-            if (playersParticipate.empty())
-            {
-                UpdatePlayerList();
-                return;
-            }
-            else
-            {
-                for (auto&& player : playersParticipate)
-                {
-                    if (!started && player->GetQuestStatus(29414) == QUEST_STATUS_INCOMPLETE)
-                    {
-                        if (me->GetAreaId() == 5848) // Cave of Meditation Area
-                        {
-                            started = true;
-                            events.ScheduleEvent(EVENT_POWER, 1000);
-                            events.ScheduleEvent(EVENT_ADDS, 1000);
-                        }
-                    }
-                }
-            }
-
-            events.Update(diff);
-            while (uint32 eventId = events.ExecuteEvent())
-            {
-                switch (eventId)
-                {
-                    case EVENT_POWER:
-                    {
-                        Power++;
-
-                        if (Power == 1)
-                        {
-                            Talk(0);
-                            me->CastSpell(me, SPELL_SUMMON_LI_FEI);
-                        }
-
-                        for (auto&& player : playersParticipate)
-                        {
-                            player->SetPower(POWER_ALTERNATE_POWER, Power);
-                            player->SetMaxPower(POWER_ALTERNATE_POWER, 90);
-                        }
-
-                        if (Power >= 90)
-                            events.ScheduleEvent(EVENT_FINISHED, 100);
-
-                        events.ScheduleEvent(EVENT_POWER, 1000);
-                        break;
-                    }
-                    case EVENT_ADDS:
-                    {
-                        for (uint8 i = 0; i < 2; ++i)
-                        {
-                            if (Creature* troublemaker = me->SummonCreature(61801, AddSpawnPos[i], TempSummonType::TEMPSUMMON_CORPSE_TIMED_DESPAWN, 30000))
-                            {
-                                troublemaker->GetMotionMaster()->MovePoint(0, AddPointPos[i]);
-                            }
-                        }
-                        events.ScheduleEvent(EVENT_ADDS, 60000);
-                        break;
-                    }
-                    case EVENT_FINISHED:
-                    {
-                        Talk(1);
-                        events.CancelEvent(EVENT_POWER);
-                        events.CancelEvent(EVENT_ADDS);
-                        for (auto&& player : playersParticipate)
-                        {
-                            player->CastSpell(player, SPELL_SEE_QUEST_INVIS_7);
-                            player->KilledMonsterCredit(54856, 0);
-                            player->RemoveAura(116421);
-                        }
-                        Reset();
-                        break;
-                    }
-                    default:
-                        break;
-                }
-            }
-        }
-    };
-};
-
-/*####
-# npc_aysa_cloudsinger
-####*/
-Position const AysaSpawnPos = { 1206.31f, 3507.45f, 85.99f };
-Position const AysaJumpPos1 = { 1196.72f, 3492.85f, 90.9836f, 0 };
-Position const AysaJumpPos2 = { 1192.29f, 3478.69f, 108.788f, 0 };
-Position const AysaJumpPos3 = { 1197.99f, 3460.63f, 103.04f, 0 };
-Position const AysaMovePos4 = { 1176.1909f, 3444.8743f, 103.35291f, 0 };
-Position const AysaMovePos5 = { 1149.9497f, 3437.1702f, 104.967064f, 0 };
-
-class npc_aysa_cloudsinger : public CreatureScript
-{
-    enum EventsAysaCloudsinger
-    {
-        EVENT_AYSA_JUMP_POS_1 = 1,
-        EVENT_AYSA_JUMP_POS_2,
-        EVENT_AYSA_JUMP_POS_3,
-        EVENT_AYSA_MOVE_POS_4,
-        EVENT_AYSA_MOVE_POS_5,
-        EVENT_AYSA_DESPAWN,
-    };
-
-public:
-    npc_aysa_cloudsinger() : CreatureScript("npc_aysa_cloudsinger") { }
-
-    bool OnQuestAccept(Player* player, Creature* creature, Quest const* quest) OVERRIDE
-    {
-        if (quest->GetQuestId() == 29414)
-        {
-            creature->MonsterSay("Meet me up in the cave if you would. friend.", Language::LANG_UNIVERSAL, player);
-            creature->SendPlaySound(27397, true);
-            creature->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
-            creature->GetMotionMaster()->MovePoint(0, AysaSpawnPos);
-            return true;
-        }
-        return false;
-    }
-
-    struct npc_aysa_cloudsingerAI : public ScriptedAI
-    {
-        npc_aysa_cloudsingerAI(Creature* creature) : ScriptedAI(creature) { }
-
-        EventMap events;
-
-        void MovementInform(uint32 type, uint32 id) OVERRIDE
-        {
-            if (type != POINT_MOTION_TYPE && type != EFFECT_MOTION_TYPE)
-                return;
-
-            switch (id)
-            {
-            case 0:
-                events.ScheduleEvent(EVENT_AYSA_JUMP_POS_1, 5000);
-                return;
-            default:
-                break;
-            }
-        }
-
-        void UpdateAI(uint32 diff) OVERRIDE
-        {
-            events.Update(diff);
-
-            while (uint32 eventId = events.ExecuteEvent())
-            {
-                switch (eventId)
-                {
-                case EVENT_AYSA_JUMP_POS_1:
-                    me->GetMotionMaster()->MoveJump(AysaJumpPos1, 15.0f, 15.0f, 1);
-                    events.ScheduleEvent(EVENT_AYSA_JUMP_POS_2, 2000);
-                    break;
-                case EVENT_AYSA_JUMP_POS_2:
-                    me->GetMotionMaster()->MoveJump(AysaJumpPos2, 15.0f, 25.0f, 2);
-                    events.ScheduleEvent(EVENT_AYSA_JUMP_POS_3, 2000);
-                    break;
-                case EVENT_AYSA_JUMP_POS_3:
-                    me->GetMotionMaster()->MoveJump(AysaJumpPos3, 15.0f, 15.0f, 3);
-                    events.ScheduleEvent(EVENT_AYSA_MOVE_POS_4, 2000);
-                    break;
-                case EVENT_AYSA_MOVE_POS_4:
-                    me->GetMotionMaster()->MovePoint(4, AysaMovePos4);
-                    events.ScheduleEvent(EVENT_AYSA_MOVE_POS_5, 2000);
-                    break;
-                case EVENT_AYSA_MOVE_POS_5:
-                    me->GetMotionMaster()->MovePoint(5, AysaMovePos5);
-                    events.ScheduleEvent(EVENT_AYSA_DESPAWN, 4000);
-                    break;
-                case EVENT_AYSA_DESPAWN:
-                    me->DespawnOrUnsummon(1000);
-                    break;
-                }
-            }
-        }
-    };
-
-    CreatureAI* GetAI(Creature* creature) const OVERRIDE
-    {
-        return new npc_aysa_cloudsingerAI(creature);
-    }
-};
-
 class npc_jaomin_ro : public CreatureScript
 {
     public:
@@ -2370,6 +1319,8 @@ class npc_jaomin_ro : public CreatureScript
             };
  
             EventMap events;
+            bool surrendered = false;
+            std::set<uint64> participants;
  
             void EnterCombat(Unit* /*who*/) OVERRIDE
             {
@@ -2379,58 +1330,68 @@ class npc_jaomin_ro : public CreatureScript
             void Reset() OVERRIDE
             {
                 events.Reset();
+                surrendered = false;
+                participants.clear();
+                me->RestoreFaction();
+                // Relocation only dispatches MoveInLineOfSight to aggressive creatures.
+                me->SetReactState(REACT_AGGRESSIVE);
+                me->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC);
             }
  
             void MoveInLineOfSight(Unit*  who) OVERRIDE
             {
-                Player * const player = who->ToPlayer();
-                if (!player)
+                Player* const player = who->ToPlayer();
+                if (!player || !player->IsAlive() || player->IsGameMaster() || surrendered ||
+                    me->IsInCombat() || me->HasUnitState(UNIT_STATE_EVADE))
                     return;
  
                 if (player->GetQuestStatus(29409) != QUEST_STATUS_INCOMPLETE)
                     return;
  
-                if (who->GetDistance(me) < 15.f)
+                if (me->IsWithinDistInMap(player, 15.0f) && me->IsWithinLOSInMap(player))
                 {
                     if (me->getStandState() != UNIT_STAND_STATE_STAND)
                     {
                         Talk(0);
                         me->SetStandState(UNIT_STAND_STATE_STAND);
                     }
+                    // The idle faction is friendly; explicitly begin the sparring match.
+                    me->setFaction(14);
+                    AttackStart(player);
                 }
             }
  
+            void JustReachedHome() OVERRIDE
+            {
+                me->SetStandState(UNIT_STAND_STATE_SIT);
+            }
+
             void DamageTaken(Unit* attacker, uint32& damage) OVERRIDE
             {
-                if (HealthBelowPct(10))
-                {
-                    std::list<Player*> playerList;
-                    GetPlayerListInGrid(playerList, me, 10.0f);
-                    for (auto&& player: playerList)
-                        player->KilledMonsterCredit(me->GetEntry(), 0);
- 
-                    me->HandleEmoteCommand(EMOTE_ONESHOT_SALUTE);
-                    Talk(1);
-                    
-                    if (damage > me->GetHealth())
-                        damage = 0;
-                    
-                    events.CancelEvent(EVENT_JAOMIN_JUMP);
-                    events.CancelEvent(EVENT_JAOMIN_JUMP_DAMAGE);
-                    events.CancelEvent(EVENT_FALCON);
-                    events.CancelEvent(EVENT_FALCON_VEHICLE);
-                    events.CancelEvent(EVENT_FALCON_VEHICLE_EXIT);
-                    events.CancelEvent(EVENT_FALCON_STUN);
-                    events.CancelEvent(EVENT_FALCON_STOP);
-
-                    events.ScheduleEvent(EVENT_END_OF_COMBAT, 1000);
-                }
- 
+                if (surrendered) { damage = 0; return; }
+                if (Player* player = attacker ? attacker->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr)
+                    if (player->GetQuestStatus(29409) == QUEST_STATUS_INCOMPLETE)
+                        participants.insert(player->GetGUID());
+                if (!WanderingIsleCombat::ReachesSurrender(me->GetHealth(), me->GetMaxHealth(), damage)) return;
+                surrendered = true;
+                damage = WanderingIsleCombat::SurrenderDamage(me->GetHealth(), me->GetMaxHealth());
+                me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC);
+                for (uint64 guid : participants)
+                    if (Player* player = ObjectAccessor::GetPlayer(*me, guid))
+                        if (player->IsAlive() && player->GetQuestStatus(29409) == QUEST_STATUS_INCOMPLETE &&
+                            me->IsWithinDistInMap(player, 50.0f))
+                            player->RewardPlayerAndGroupAtEvent(me->GetEntry(), me);
+                me->ExitVehicle();
+                me->InterruptNonMeleeSpells(true);
+                me->HandleEmoteCommand(EMOTE_ONESHOT_SALUTE);
+                Talk(1);
+                events.Reset();
+                events.ScheduleEvent(EVENT_END_OF_COMBAT, 1000);
             }
- 
+
             void UpdateAI(uint32 diff) OVERRIDE
             {
-                if (!UpdateVictim())
+                if (!surrendered && !UpdateVictim())
                     return;
                 
                 events.Update(diff);
@@ -2474,7 +1435,7 @@ class npc_jaomin_ro : public CreatureScript
                         }
                         case EVENT_FALCON_VEHICLE:
                         {
-                            if (Creature* hawk = me->FindNearestCreature(57750, 25.0f))
+                            if (Creature* hawk = me->GetVehicleCreatureBase())
                             {
                                 float x, y, z;
                                 me->GetClosePoint(x, y, z, me->GetObjectSize() / 3, 20.0f);
@@ -2511,7 +1472,7 @@ class npc_jaomin_ro : public CreatureScript
                     }
                 }
  
-                DoMeleeAttackIfReady();
+                if (!surrendered) DoMeleeAttackIfReady();
             }
         };
  
@@ -2521,10 +1482,80 @@ class npc_jaomin_ro : public CreatureScript
         }
 };
 
+// Retail introduces each turn-in actor only after its lesson is complete.
+// Other copies of entry 53566 serve earlier and later lessons at different sites.
+class npc_master_shang_xi_training : public CreatureScript
+{
+public:
+    npc_master_shang_xi_training() : CreatureScript("npc_master_shang_xi_training") { }
+
+    struct AI : SmartAI
+    {
+        explicit AI(Creature* creature) : SmartAI(creature)
+        {
+            if (creature->GetMapId() != 860) return;
+            if (creature->GetHomePosition().GetExactDist(1445.49f, 3385.15f, 173.886f) < 3.0f)
+                visibilityQuest = 29524; // Indoor Stifled Pride turn-in.
+            else if (creature->GetHomePosition().GetExactDist(1379.64f, 3217.03f, 141.721f) < 3.0f)
+                visibilityQuest = 29409; // Bridge Disciple's Challenge turn-in.
+        }
+
+        uint32 visibilityQuest = 0;
+        uint32 visibilityTimer = 500;
+
+        bool CanBeSeenBy(Player const* player) const OVERRIDE
+        {
+            return !visibilityQuest || player->GetQuestStatus(visibilityQuest) == QUEST_STATUS_COMPLETE ||
+                player->GetQuestRewardStatus(visibilityQuest);
+        }
+
+        void UpdateAI(uint32 diff) OVERRIDE
+        {
+            SmartAI::UpdateAI(diff);
+            if (!visibilityQuest) return;
+            // Completion and abandonment can change visibility while both players
+            // stand still. Re-evaluate each viewer without despawning a shared NPC.
+            if (visibilityTimer > diff) { visibilityTimer -= diff; return; }
+            visibilityTimer = 500;
+            me->UpdateObjectVisibility();
+        }
+    };
+
+    CreatureAI* GetAI(Creature* creature) const OVERRIDE { return new AI(creature); }
+};
+
+void AddSC_wandering_isle_faction_choice();
+void AddSC_fus_pond_rescue();
+void AddSC_tushui_meditation();
+void AddSC_challenger_fires();
+void AddSC_huo_temple_arrival();
+void AddSC_temple_story_phases();
+void AddSC_singing_pool_curses();
+void AddSC_fe_feng_village();
+void AddSC_dafeng_wind_chamber();
+void AddSC_battle_for_the_skies();
+void AddSC_shen_zin_su_balloon();
+void AddSC_bidden_to_greatness();
+void AddSC_pei_wu_forest();
+void AddSC_jojo_reed_scene();
+
 void AddSC_wandering_island()
 {
-    new npc_hot_air_balloon_vehicle();
-    new npc_hot_air_balloon();
+    AddSC_wandering_isle_faction_choice();
+    AddSC_fus_pond_rescue();
+    AddSC_tushui_meditation();
+    AddSC_challenger_fires();
+    AddSC_huo_temple_arrival();
+    AddSC_temple_story_phases();
+    AddSC_singing_pool_curses();
+    AddSC_jojo_reed_scene();
+    AddSC_fe_feng_village();
+    AddSC_dafeng_wind_chamber();
+    AddSC_battle_for_the_skies();
+    new npc_master_shang_xi_training();
+    AddSC_shen_zin_su_balloon();
+    AddSC_bidden_to_greatness();
+    AddSC_pei_wu_forest();
     new npc_master_shang_xi_wood_of_staves();
     new npc_guardian_of_the_elders();
     new npc_master_shang_xi_worthy_questgiver();
@@ -2534,14 +1565,10 @@ void AddSC_wandering_island()
     new npc_aysa_in_wind_temple();
     new npc_aysa_chamber_of_whispers();
     new npc_uplift_draft();
-    new npc_shu_dailo();
+    AddSC_wugou_wake_scene();
     new npc_shu_pool_of_reflection();
     new npc_master_shang_xi_temple();
-    new AreaTrigger_at_temple_of_five_dawns();
     new npc_huo();
     new spell_item_huo_offering();
-    new npc_li_fei();
-    new npc_aysa_meditation();
-    new npc_aysa_cloudsinger();
     new npc_jaomin_ro();
 }

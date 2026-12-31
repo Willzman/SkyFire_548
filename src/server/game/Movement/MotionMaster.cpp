@@ -657,7 +657,8 @@ void MotionMaster::propagateSpeedChange()
 
 MovementGeneratorType MotionMaster::GetCurrentMovementGeneratorType() const
 {
-    if (empty())
+    // Mutate empties the slot before the old generator ends, and its end may ask (Finalize > StopMoving)
+    if (empty() || !top())
         return IDLE_MOTION_TYPE;
 
     return top()->GetMovementGeneratorType();

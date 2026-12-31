@@ -318,9 +318,15 @@ public:
     void SetBot(bool on) { m_isBot = on; }
     bool IsBot() const { return m_isBot; }
 
-    // Sees every packet sent to this session, including socketless ones.
+    // Sees packets sent to this session, including socketless ones. Observers
+    // may opt socketless bots out of unused object-value update generation.
     typedef std::function<void(WorldPacket const&)> PacketObserver;
-    void SetPacketObserver(PacketObserver observer) { m_packetObserver = std::move(observer); }
+    void SetPacketObserver(PacketObserver observer, bool needsObjectUpdates = true)
+    {
+        m_packetObserver = std::move(observer);
+        m_packetObserverNeedsObjectUpdates = needsObjectUpdates;
+    }
+    bool NeedsObjectUpdates() const;
 
     // How much of the map update a socket bot should pay for. The playerbots
     // module sets this; Map::Update skips creature-cell visits (and, when
@@ -430,6 +436,8 @@ public:
     // bank hello
     void HandleBankerActivateOpcode(WorldPacket& recvPacket);
     void SendShowBank(ObjectGuid guid);
+    bool CanUseBank() const;
+    bool CanMoveBetween(uint16 src, uint16 dst) const;
 
     // TODO: tabard hello. client message run away?
     void SendTabardVendorActivate(uint64 guid);
@@ -1145,6 +1153,9 @@ public:                                                 // opcodes handlers
     void HandleWorldStateUITimerUpdate(WorldPacket& recvData);
     void HandleReadyForAccountDataTimes(WorldPacket& recvData);
     void HandleQuestNPCQuery(WorldPacket& recvData);
+    void SendQuestNPCResponse(std::vector<uint32> const& questIds);
+    void SendQuestPOIResponse(std::vector<uint32> const& questIds);
+    void RefreshQuestMarkersForPhaseChange();
     void HandleQueryQuestsCompleted(WorldPacket& recvData);
     void HandleQuestPOIQuery(WorldPacket& recvData);
     void HandleEjectPassenger(WorldPacket& data);
@@ -1274,6 +1285,7 @@ private:
 
     uint32 m_GUIDLow;                                   // set loggined or recently logout player (while m_playerRecentlyLogout set)
     Player* _player;
+    uint64 m_bankerGUID = 0;                            // who opened the bank window
     WorldSocket* m_Socket;
     WorldSocket* m_InstanceSocket;
     std::string m_Address;
@@ -1301,6 +1313,14 @@ private:
     bool m_playerSave;
     bool m_isBot;                                       // socketless session owned by a module
     PacketObserver m_packetObserver;
+    bool m_packetObserverNeedsObjectUpdates = true;
+    bool m_questMarkerCacheValid = false;
+    uint64 m_questMarkerPlayerGuid = 0;
+    uint32 m_questMarkerMap = 0;
+    bool m_questMarkerGm = false;
+    std::set<uint32> m_questMarkerPhases;
+    std::set<uint32> m_questMarkerTerrains;
+    std::set<uint32> m_questMarkerWorldMaps;
     BotActivity m_botActivity;
     uint32 m_botSlowAccumulator;
     uint32 m_botSlowInterval;

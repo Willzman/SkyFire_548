@@ -192,6 +192,8 @@ bool SQLQueryHolderTask::Execute()
         }
     }
 
-    m_result.set(m_holder);
+    SQLQueryHolder* holder = m_holder;
+    m_holder = NULL;                                        // now belongs to the receiver
+    m_result.set(holder);
     return true;
 }

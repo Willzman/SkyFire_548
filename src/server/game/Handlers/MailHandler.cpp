@@ -3,6 +3,7 @@
 * See LICENSE.md file for Copyright information
 */
 
+#include "ScriptMgr.h"
 #include "AccountMgr.h"
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
@@ -546,6 +547,8 @@ void WorldSession::HandleSendMail(WorldPacket& recvData)
     uint32 cost = itemCount ? 30 * itemCount : 30;  // price hardcoded in client
 
     uint64 reqmoney = cost + money;
+    if (reqmoney < money || COD > std::numeric_limits<uint32>::max())     // wrapped around, or more than the mail can store
+        return;
 
     if (!ValidateSendMailCost(player, reqmoney))
         return;
@@ -613,6 +616,7 @@ void WorldSession::HandleSendMail(WorldPacket& recvData)
 
     player->SendMailResult(0, MAIL_SEND, MAIL_OK);
 
+    if (!sScriptMgr->OnAdapterSendMail(player, receiverGuid)) { player->SendMailResult(0, MAIL_SEND, MAIL_ERR_INTERNAL_ERROR); return; }
     player->ModifyMoney(-int64(reqmoney));
     player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_GOLD_SPENT_FOR_MAIL, cost);
 
@@ -670,7 +674,7 @@ void WorldSession::HandleSendMail(WorldPacket& recvData)
     // will delete item or place to receiver mail list
     draft
         .AddMoney(money)
-        .AddCOD(COD)
+        .AddCOD(itemCount ? COD : 0)
         .SendMailTo(trans, MailReceiver(receiver, GUID_LOPART(receiverGuid)), MailSender(player), body.empty() ? MAIL_CHECK_MASK_COPIED : MAIL_CHECK_MASK_HAS_BODY, deliver_delay);
 
     player->SaveInventoryAndGoldToDB(trans);
@@ -851,7 +855,7 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
                     .SendMailTo(trans, MailReceiver(receiver, m->sender), MailSender(MAIL_NORMAL, m->receiver), MAIL_CHECK_MASK_COD_PAYMENT);
             }
 
-            player->ModifyMoney(-int32(m->COD));
+            player->ModifyMoney(-int64(m->COD));
         }
         m->COD = 0;
         m->state = MailState::MAIL_STATE_CHANGED;

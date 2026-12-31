@@ -262,11 +262,16 @@ void Vehicle::RemoveAllPassengers()
     // We don't need to iterate over Seats
     _me->RemoveAurasByType(SPELL_AURA_CONTROL_VEHICLE);
 
-    // Following the above logic, this assertion should NEVER fail.
-    // Even in 'hacky' cases, there should at least be VEHICLE_SPELL_RIDE_HARDCODED on us.
-    // SeatMap::const_iterator itr;
-    // for (itr = Seats.begin(); itr != Seats.end(); ++itr)
-    //    ASSERT(!itr->second.passenger);
+    // When the aura is already being removed the call above skips it: nobody may keep a pointer to this vehicle
+    std::vector<Unit*> left;
+    for (SeatMap::const_iterator itr = Seats.begin(); itr != Seats.end(); ++itr)
+        if (itr->second.Passenger.Guid)
+            if (Unit* passenger = ObjectAccessor::GetUnit(*_me, itr->second.Passenger.Guid))
+                if (passenger->GetVehicle() == this)
+                    left.push_back(passenger);
+
+    for (Unit* passenger : left)
+        passenger->_ExitVehicle();
 }
 
 /**
@@ -538,6 +543,8 @@ void Vehicle::RelocatePassengers()
 {
     ASSERT(_me->GetMap());
 
+    std::vector<std::pair<Unit*, Position> > moved;
+
     // not sure that absolute position calculation is correct, it must depend on vehicle pitch angle
     for (SeatMap::const_iterator itr = Seats.begin(); itr != Seats.end(); ++itr)
     {
@@ -549,9 +556,13 @@ void Vehicle::RelocatePassengers()
             passenger->m_movementInfo.transport.pos.GetPosition(px, py, pz, po);
             CalculatePassengerPosition(px, py, pz, &po);
 
-            passenger->UpdatePosition(px, py, pz, po);
+            moved.push_back(std::make_pair(passenger, Position{ px, py, pz, po }));
         }
     }
+
+    // Moving a passenger can run scripts that change the seats
+    for (std::pair<Unit*, Position> const& entry : moved)
+        entry.first->UpdatePosition(entry.second);
 }
 
 /**
@@ -823,7 +834,13 @@ bool VehicleJoinEvent::Execute(uint64, uint32)
     // on air at the exit height until relogging. The control seat needs no gravity change at all.
     if (Target->GetBase()->GetTypeId() == TypeID::TYPEID_UNIT && Passenger->GetTypeId() == TypeID::TYPEID_PLAYER &&
         Seat->second.SeatInfo->m_flags & VEHICLE_SEAT_FLAG_CAN_CONTROL)
-        ASSERT(Target->GetBase()->SetCharmedBy(Passenger, CHARM_TYPE_VEHICLE));  // SMSG_CLIENT_CONTROL
+    {
+        if (!Target->GetBase()->SetCharmedBy(Passenger, CHARM_TYPE_VEHICLE))        // SMSG_CLIENT_CONTROL
+        {
+            Abort(0);
+            return true;
+        }
+    }
     else
         Passenger->SetDisableGravity(true);                  // SMSG_MOVE_GRAVITY_DISABLE
 

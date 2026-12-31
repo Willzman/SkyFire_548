@@ -6,6 +6,41 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-31
+
+- Heroic Cataclysm dungeons and raids are real again: the enemies of Grim Batol, Halls of Origination, Blackrock Caverns, the Stonecore, Throne of the Tides, Firelands and Dragon Soul were level 1 and friendly on heroic. So were many on 25-player Wrath raids, and Ook-Ook and Hoptallus in heroic Stormstout Brewery.
+- About 190 heroic creatures and bosses can no longer be stunned, feared or polymorphed when their normal version can't.
+- The troggs of Troggish Troubles in the Badlands no longer destroy the turret in the first wave.
+- Only one Foreman Oslow stands at the Redridge bridge, and he answers.
+- High Prophet Barim in the Lost City of the Tol'vir finishes his fight: the soul phase brings everyone back, and he can be killed and looted.
+- Lady Naz'jar, Majordomo Staghelm, Festergut, Rotface and Asaad count as real boss fights again: doors close and the kill is saved.
+- Shannox's Crystal Prison lets you go when the fight is over; you no longer stay frozen after leaving Firelands.
+- Veranus answers the theft of her eggs in the Storm Peaks, and Razormaw comes down to his pyre on Bloodmyst Isle.
+- Nearly 2,000 doubled objects are gone: doors, lifts, ore veins and decorations that stood inside a copy of themselves, and a second Riggle Bassbait at the fishing contest.
+- The realm no longer stops in some boss fights when a creature loses its last movement.
+- Join the Bloodsail Buccaneers in the Cape of Stranglethorn: once you are in, the pirates talk to you instead of attacking, and their quests can be done.
+- 142 quests that belong to one side are no longer offered to the other.
+- The Hot Rod in Kezan no longer throws you out as soon as you drive it, so Rolling with my Homies can be finished. Other vehicles and pets no longer count as swimming when there is water far below them.
+
+## 2026-12-30
+
+- More than 3,300 creatures that were still level 1 have their real level, health and damage.
+- About 120 creatures and quest characters that stood idle or did very little act their part again: Roanauk Icemist's rescue in Dragonblight, the Blam Turret's troggs in the Badlands, the prisoner in Skettis, and many ordinary fighters who now use all their abilities.
+- Ranged fighters draw their melee weapon when you close in on them.
+- Escape from Skettis and the Children's Week outings with your Outland orphan complete when you do the deed, not the moment you accept them, and there is one prisoner to free instead of three.
+- Druids: the treants of Force of Nature hit with your own attack power or spell power and have a share of your health.
+- Challenge modes turn off set bonuses, legendary cloak effects and Sha-Touched gems, as they should.
+- One potion per fight, also for potions that share no cooldown; the bank only opens next to a banker.
+- Goblins: Kezan plays out as it should, from the Hot Rod and footbomb to the party, the pirates, the bank heist and the evacuation, and so does the landing on the Lost Isles.
+- Pandaren: the Wandering Isle has its story scenes: Jojo's demonstrations, Shu's water spouts, the cart rides, the temple's winds and fires, the battle in the skies, the balloon over Shen-zin Su, and the choice between Alliance and Horde.
+- Redridge, Duskwood and Northern Stranglethorn quests move their story along, with the missing patrols, quest characters and loot in place.
+- The Gurubashi Arena treasure run and its challenges are back, and so is the Stranglethorn Fishing Extravaganza.
+- Elwynn Forest, Dun Morogh, Gnomeregan and Ironforge: missing quests, trainers, vendors and patrols restored.
+- Winter Veil has its full decorations, characters and quests.
+- Battlegrounds: Strand of the Ancients' boats and rounds work, and looting fallen players and joining the queue are more reliable.
+- Daily quests stay done until the next morning, also after you log out and back in.
+- Hunters: dying while Stampede is ready or running no longer causes trouble.
+
 ## 2026-12-29
 
 - Mogu'shan Vaults opens on every raid size, and fighting Gara'jal, Primordius or Grand Empress Shek'zeer no longer takes the realm down.

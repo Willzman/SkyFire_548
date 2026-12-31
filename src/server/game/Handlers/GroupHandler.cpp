@@ -3,6 +3,7 @@
 * See LICENSE.md file for Copyright information
 */
 
+#include "ScriptMgr.h"
 #include "Common.h"
 #include "DatabaseEnv.h"
 #include "Group.h"
@@ -138,7 +139,7 @@ void WorldSession::HandleGroupInviteOpcode(WorldPacket& recvData)
     Player* player = sObjectAccessor->FindPlayerByName(memberName);
 
     // no player
-    if (!player)
+    if (!player || player == GetPlayer())
     {
         SendPartyResult(PartyOperation::PARTY_OP_INVITE, memberName, PartyResult::ERR_BAD_PLAYER_NAME_S);
         return;
@@ -247,6 +248,7 @@ void WorldSession::HandleGroupInviteOpcode(WorldPacket& recvData)
         }
         if (!group->AddInvite(player))
         {
+            group->RemoveAllInvites();
             delete group;
             return;
         }
@@ -285,6 +287,7 @@ void WorldSession::HandleGroupInviteResponseOpcode(WorldPacket& recvData)
     if (accept)
     {
         // Remove player from invitees in any case
+        if (!sScriptMgr->OnAdapterGroupAccept(group, GetPlayer())) return;
         group->RemoveInvite(GetPlayer());
 
         if (group->GetLeaderGUID() == GetPlayer()->GetGUID())
@@ -549,6 +552,10 @@ void WorldSession::HandleLootMethodOpcode(WorldPacket& recvData)
 
     /** error handling **/
     if (!group->IsLeader(GetPlayer()->GetGUID()))
+        return;
+    if (lootMethod > uint8(LootMethod::NEED_BEFORE_GREED) || lootThreshold < ITEM_QUALITY_UNCOMMON || lootThreshold > ITEM_QUALITY_ARTIFACT)
+        return;
+    if (lootMethod == uint8(LootMethod::MASTER_LOOT) && !group->IsMember(lootMaster))
         return;
     /********************/
 

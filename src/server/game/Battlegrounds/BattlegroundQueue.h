@@ -76,8 +76,8 @@ public:
     typedef std::map<uint64, PlayerQueueInfo> QueuedPlayersMap;
     QueuedPlayersMap m_QueuedPlayers;
 
-    //we need constant add to begin and constant remove / add from the end, therefore deque suits our problem well
-    typedef std::deque<GroupQueueInfo*> GroupsQueueType;
+    // A list: adding and removing groups keeps the iterators to the other groups valid
+    typedef std::list<GroupQueueInfo*> GroupsQueueType;
 
     /*
     This two dimensional array is used to store All queued groups
@@ -110,6 +110,7 @@ public:
     uint32 GetPlayersInQueue(TeamId id);
 
 private:
+    bool CanStartBotMatch(uint32 maximum) const;
     bool InviteGroupToBG(GroupQueueInfo* ginfo, Battleground* bg, uint32 side);
     uint32 m_WaitTimes[BG_TEAMS_COUNT][MAX_BATTLEGROUND_BRACKETS][COUNT_OF_PLAYERS_TO_AVERAGE_WAIT_TIME];
     uint32 m_WaitTimeLastPlayer[BG_TEAMS_COUNT][MAX_BATTLEGROUND_BRACKETS];

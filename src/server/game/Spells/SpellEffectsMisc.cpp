@@ -176,8 +176,8 @@ void Spell::EffectInebriate(SpellEffIndex /*effIndex*/)
         return;
 
     Player* player = unitTarget->ToPlayer();
-    uint8 currentDrunk = player->GetDrunkValue();
-    uint8 drunkMod = damage;
+    int32 currentDrunk = player->GetDrunkValue();
+    int32 const drunkMod = damage;                          // negative for spells that sober up
     if (currentDrunk + drunkMod > 100)
     {
         currentDrunk = 100;
@@ -187,7 +187,7 @@ void Spell::EffectInebriate(SpellEffIndex /*effIndex*/)
     else
         currentDrunk += drunkMod;
 
-    player->SetDrunkValue(currentDrunk, m_CastItem ? m_CastItem->GetEntry() : 0);
+    player->SetDrunkValue(uint8(std::max(currentDrunk, 0)), m_CastItem ? m_CastItem->GetEntry() : 0);
 }
 
 void Spell::EffectForceDeselect(SpellEffIndex /*effIndex*/)
@@ -210,8 +210,10 @@ void Spell::EffectSkinPlayerCorpse(SpellEffIndex /*effIndex*/)
     SF_LOG_DEBUG("spells", "Effect: SkinPlayerCorpse");
 
     Player* player = m_caster->ToPlayer();
-    Player* target = unitTarget->ToPlayer();
-    if (!player || !target || target->IsAlive())
+    Player* target = unitTarget ? unitTarget->ToPlayer() : nullptr;
+    if (!player || !target || target->IsAlive() || !player->GetBattlegroundId() ||
+        player->GetBattlegroundId() != target->GetBattlegroundId() ||
+        player->GetBGTeam() == target->GetBGTeam())
         return;
 
     target->RemovedInsignia(player);

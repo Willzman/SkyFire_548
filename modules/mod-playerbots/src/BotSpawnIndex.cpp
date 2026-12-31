@@ -343,6 +343,18 @@ void BotSpawnIndex::Load()
                 if (credit && credit != kv.first)
                     _killCreditSources[credit].push_back(kv.first);
 
+    // Credit given by a C++ script (kezan.cpp, Rolling with my Homies): the credit
+    // entry is the passenger, who is only summoned when the Hot Rod drives up to
+    // the friend waiting in the city.
+    static constexpr std::pair<uint32, uint32> scriptedCredits[] =
+        {{34957, 34892}, {34959, 34890}, {34958, 34954}}; // Ace, Izzy, Gobber
+    _vehicleCredits.clear();
+    for (auto const& [credit, source] : scriptedCredits)
+    {
+        _killCreditSources[credit].push_back(source);
+        _vehicleCredits.insert(credit);
+    }
+
     LoadItemDroppers();
     LoadScriptCreditSources();
     LoadQuestAreaTriggers();

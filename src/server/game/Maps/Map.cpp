@@ -596,7 +596,8 @@ bool Map::EnsureGridLoaded(const Cell& cell)
         // Add resurrectable corpses to world object list in grid
         sObjectAccessor->AddCorpsesToGrid(GridCoord(cell.GridX(), cell.GridY()), grid->GetGridType(cell.CellX(), cell.CellY()), this);
         Balance();
-        return true;
+        sScriptMgr->OnAdapterGridLoad(this);
+    return true;
     }
 
     return false;
@@ -1655,6 +1656,7 @@ bool Map::UnloadGrid(NGridType& ngrid, bool unloadAll)
         GridMaps[gx][gy] = NULL;
     }
     SF_LOG_DEBUG("maps", "Unloading grid[%u, %u] for map %u finished", x, y, GetId());
+    sScriptMgr->OnAdapterGridUnload(this);
     return true;
 }
 
@@ -1673,6 +1675,14 @@ void Map::RemoveAllPlayers()
             }
         }
     }
+}
+
+void Map::ClearZoneScripts()
+{
+    for (WorldObject* object : i_worldObjects)
+        object->ClearZoneScript();
+    for (Transport* transport : _transports)
+        transport->ClearZoneScript();
 }
 
 void Map::UnloadAll()
@@ -3074,6 +3084,9 @@ InstanceMap::InstanceMap(uint32 id, time_t expiry, uint32 InstanceId, uint8 Spaw
 
 InstanceMap::~InstanceMap()
 {
+    // ~Map removes what UnloadAll left behind (transports, world objects), after the instance script is gone: they must
+    // not report to it any more.
+    ClearZoneScripts();
     delete i_data;
     i_data = NULL;
 }
@@ -3537,6 +3550,7 @@ BattlegroundMap::~BattlegroundMap()
 {
     if (m_bg)
     {
+        sScriptMgr->OnAdapterBGDestroy(m_bg);
         //unlink to prevent crash, always unlink all pointer reference before destruction
         m_bg->SetBgMap(NULL);
         m_bg = NULL;

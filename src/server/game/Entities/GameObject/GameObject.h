@@ -749,6 +749,8 @@ public:
     void EnableCollision(bool enable);
 
     void Use(Unit* user);
+    bool IsWithinUseRange(Player const* player) const;
+    bool CanBeOpenedBy(Player const* player) const;
 
     LootState getLootState() const { return m_lootState; }
     // Note: unit is only used when s = GO_ACTIVATED
@@ -873,7 +875,7 @@ protected:
     // For traps this: spell casting cooldown, for doors/buttons: reset time.
     std::list<uint32> m_SkillupList;
 
-    Player* m_ritualOwner;                              // used for GAMEOBJECT_TYPE_SUMMONING_RITUAL where GO is not summoned (no owner)
+    uint64 m_ritualOwnerGUID;                            // used for GAMEOBJECT_TYPE_SUMMONING_RITUAL where GO is not summoned (no owner)
     std::set<uint64> m_unique_users;
     uint32 m_usetimes;
 

@@ -25,6 +25,11 @@
 
 namespace
 {
+    bool IsStranglethornFishingEvent(uint16 eventId)
+    {
+        return eventId == 14 || eventId == 15 || eventId == 62;
+    }
+
     bool IsLegacyLocalTransport(GameObjectData const* data)
     {
         if (!data)
@@ -116,6 +121,25 @@ bool GameEventMgr::CheckOneGameEvent(uint16 entry) const
             time_t currenttime = time(NULL);
             GameEventData const& event = mGameEvent[entry];
 
+            if (IsStranglethornFishingEvent(entry))
+            {
+                auto override = mCalendarOverrides.find(entry);
+                if (override != mCalendarOverrides.end() && currenttime < override->second.Until)
+                    return currenttime < event.end && override->second.Active;
+                return currenttime < event.end
+                    && GameEventSchedule::IsWeeklyDateActive(currenttime, event.start, event.length);
+            }
+
+            // Winter Veil, gifts (52), and Pirates' Day (50) follow local calendar dates.
+            if (event.holiday_id == HolidayIds::HOLIDAY_FEAST_OF_WINTER_VEIL || entry == 52 || entry == 50)
+            {
+                auto override = mCalendarOverrides.find(entry);
+                if (override != mCalendarOverrides.end() && currenttime < override->second.Until)
+                    return currenttime < event.end && override->second.Active;
+                return currenttime < event.end
+                    && GameEventSchedule::IsAnnualDateActive(currenttime, event.start, event.length);
+            }
+
             if (event.holiday_id == HolidayIds::HOLIDAY_PILGRIMS_BOUNTY)
                 return event.start <= currenttime && currenttime < event.end
                     && GameEventSchedule::IsPilgrimsBountyActive(currenttime);
@@ -176,9 +200,29 @@ uint32 GameEventMgr::NextCheck(uint16 entry) const
     if (currenttime > mGameEvent[entry].end)
         return max_ge_check_delay;
 
+    auto override = mCalendarOverrides.find(entry);
+    if (override != mCalendarOverrides.end() && currenttime < override->second.Until)
+        return uint32(std::min(override->second.Until, mGameEvent[entry].end) - currenttime);
+
     // never started event, we return delay before start
     if (mGameEvent[entry].start > currenttime)
         return uint32(mGameEvent[entry].start - currenttime);
+
+    if (IsStranglethornFishingEvent(entry))
+    {
+        uint32 delay = GameEventSchedule::GetSecondsUntilWeeklyDateTransition(currenttime, mGameEvent[entry].start, mGameEvent[entry].length);
+        return delay ? uint32(std::min(currenttime + delay, mGameEvent[entry].end) - currenttime) : max_ge_check_delay;
+    }
+
+    if (mGameEvent[entry].holiday_id == HolidayIds::HOLIDAY_FEAST_OF_WINTER_VEIL || entry == 52 || entry == 50)
+    {
+        uint32 delay = GameEventSchedule::GetSecondsUntilAnnualDateTransition(currenttime, mGameEvent[entry].start, mGameEvent[entry].length);
+        if (!delay)
+            return max_ge_check_delay;
+        if (mGameEvent[entry].end < time_t(currenttime + delay))
+            return uint32(mGameEvent[entry].end - currenttime);
+        return delay;
+    }
 
     if (mGameEvent[entry].holiday_id == HolidayIds::HOLIDAY_PILGRIMS_BOUNTY)
     {
@@ -232,6 +276,8 @@ void GameEventMgr::StartInternalEvent(uint16 event_id)
 
 bool GameEventMgr::StartEvent(uint16 event_id, bool overwrite)
 {
+    bool const wasActive = IsActiveEvent(event_id);
+
     GameEventData& data = mGameEvent[event_id];
     if (data.state == GAMEEVENT_NORMAL || data.state == GAMEEVENT_INTERNAL)
     {
@@ -239,10 +285,28 @@ bool GameEventMgr::StartEvent(uint16 event_id, bool overwrite)
         ApplyNewEvent(event_id);
         if (overwrite)
         {
-            mGameEvent[event_id].start = time(NULL);
-            if (data.end <= data.start)
-                data.end = data.start + data.length;
+            if (IsStranglethornFishingEvent(event_id))
+            {
+                // Test starts are bounded overrides; the saved Sunday anchor stays intact.
+                time_t now = time(NULL);
+                mCalendarOverrides[event_id] = { true, now + time_t(data.length) * MINUTE };
+                sWorld->ForceGameEventUpdate();
+            }
+            else if (data.holiday_id == HolidayIds::HOLIDAY_FEAST_OF_WINTER_VEIL || event_id == 52 || event_id == 50)
+            {
+                GameEventSchedule::CalendarOverride override;
+                if (GameEventSchedule::GetAnnualOverride(time(NULL), data.start, data.length, true, override))
+                    mCalendarOverrides[event_id] = override;
+                sWorld->ForceGameEventUpdate();
+            }
+            else
+            {
+                data.start = time(NULL);
+                if (data.end <= data.start)
+                    data.end = data.start + time_t(data.length) * MINUTE;
+            }
         }
+        if (!wasActive) sScriptMgr->OnAdapterGameEventStart(event_id);
         return false;
     }
     else
@@ -266,12 +330,15 @@ bool GameEventMgr::StartEvent(uint16 event_id, bool overwrite)
         if (overwrite && conditions_met)
             sWorld->ForceGameEventUpdate();
 
+        if (!wasActive) sScriptMgr->OnAdapterGameEventStart(event_id);
         return conditions_met;
     }
 }
 
 void GameEventMgr::StopEvent(uint16 event_id, bool overwrite)
 {
+    bool const wasActive = IsActiveEvent(event_id);
+
     GameEventData& data = mGameEvent[event_id];
     bool serverwide_evt = data.state != GAMEEVENT_NORMAL && data.state != GAMEEVENT_INTERNAL;
 
@@ -280,9 +347,26 @@ void GameEventMgr::StopEvent(uint16 event_id, bool overwrite)
 
     if (overwrite && !serverwide_evt)
     {
-        data.start = time(NULL) - data.length * MINUTE;
-        if (data.end <= data.start)
-            data.end = data.start + data.length;
+        if (IsStranglethornFishingEvent(event_id))
+        {
+            time_t now = time(NULL);
+            uint32 delay = GameEventSchedule::GetSecondsUntilWeeklyDateTransition(now, data.start, data.length);
+            mCalendarOverrides[event_id] = { false, now + delay };
+            sWorld->ForceGameEventUpdate();
+        }
+        else if (data.holiday_id == HolidayIds::HOLIDAY_FEAST_OF_WINTER_VEIL || event_id == 52 || event_id == 50)
+        {
+            GameEventSchedule::CalendarOverride override;
+            if (GameEventSchedule::GetAnnualOverride(time(NULL), data.start, data.length, false, override))
+                mCalendarOverrides[event_id] = override;
+            sWorld->ForceGameEventUpdate();
+        }
+        else
+        {
+            data.start = time(NULL) - data.length * MINUTE;
+            if (data.end <= data.start)
+                data.end = data.start + time_t(data.length) * MINUTE;
+        }
     }
     else if (serverwide_evt)
     {
@@ -308,6 +392,7 @@ void GameEventMgr::StopEvent(uint16 event_id, bool overwrite)
             CharacterDatabase.CommitTransaction(trans);
         }
     }
+    if (wasActive) sScriptMgr->OnAdapterGameEventStop(event_id);
 }
 
 void GameEventMgr::LoadFromDB()

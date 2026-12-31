@@ -11,7 +11,19 @@
 #include "MoveSplineInit.h"
 #include "ObjectAccessor.h"
 #include "RandomMovementGenerator.h"
+#include "RandomMovementEligibility.h"
+#include "WaterWanderBounds.h"
 #include "Util.h"
+
+static_assert(Skyfire::Movement::RandomWanderImmobileFlags == (UNIT_FLAG_STUNNED | UNIT_FLAG_DISABLE_POWERS), "Random wander flag mapping changed");
+static_assert(Skyfire::Movement::RandomWanderFeignDeathFlag2 == UNIT_FLAG2_FEIGN_DEATH, "Feign-death flag mapping changed");
+
+static bool CanCreatureRandomWander(Creature const* creature)
+{
+    return Skyfire::Movement::CanRandomWander(creature->IsAlive(),
+        creature->getStandState() == UNIT_STAND_STATE_DEAD, creature->HasUnitState(UNIT_STATE_DIED),
+        creature->GetUInt32Value(UNIT_FIELD_FLAGS), creature->GetUInt32Value(UNIT_FIELD_FLAGS2));
+}
 
 #define RUNNING_CHANCE_RANDOMMV 20                                  //will be "1 / RUNNING_CHANCE_RANDOMMV"
 
@@ -22,6 +34,8 @@
 template<>
 void RandomMovementGenerator<Creature>::_setRandomLocation(Creature* creature)
 {
+    if (!CanCreatureRandomWander(creature)) return;
+
     float respX, respY, respZ, respO, destX, destY, destZ, travelDistZ;
     creature->GetHomePosition(respX, respY, respZ, respO);
     Map const* map = creature->GetBaseMap();
@@ -30,6 +44,10 @@ void RandomMovementGenerator<Creature>::_setRandomLocation(Creature* creature)
     //bool is_land_ok  = creature.CanWalk();                // not used?
     //bool is_water_ok = creature.CanSwim();                // not used?
     bool is_air_ok = creature->CanFly();
+    LiquidData homeLiquid;
+    bool is_water_ok = creature->CanSwim() && !is_air_ok &&
+        (map->getLiquidStatus(respX,respY,respZ,MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN,&homeLiquid) &
+            (LIQUID_MAP_WATER_WALK | LIQUID_MAP_IN_WATER | LIQUID_MAP_UNDER_WATER));
 
     const float angle = float(rand_norm()) * static_cast<float>(M_PI * 2.0f);
     // Avoid near-zero steps: tiny XY deltas make the Z tolerance fail every retry.
@@ -63,7 +81,32 @@ void RandomMovementGenerator<Creature>::_setRandomLocation(Creature* creature)
             return;
         }
     }
-    //else if (is_water_ok)                                 // 3D system under water and above ground (swimming mode)
+    else if (is_water_ok)
+    {
+        LiquidData liquid;
+        ZLiquidStatus status = map->getLiquidStatus(destX,destY,respZ,MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN,&liquid);
+        if (status == LIQUID_MAP_NO_WATER || !Skyfire::Movement::WaterWanderHeight(
+                respZ,homeLiquid.level,liquid.level,liquid.depth_level,destZ))
+        {
+            i_nextMoveTime.Reset(200);
+            return;
+        }
+        // Direct splines must stay in water along the way, including around
+        // rocks and shores. A wet destination alone is insufficient.
+        for (uint32 i = 1; i <= 4; ++i)
+        {
+            float t = float(i)/4.0f;
+            ZLiquidStatus step = map->getLiquidStatus(creature->GetPositionX()+(destX-creature->GetPositionX())*t,
+                creature->GetPositionY()+(destY-creature->GetPositionY())*t,
+                creature->GetPositionZ()+(destZ-creature->GetPositionZ())*t,
+                MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN);
+            if (!(step & (LIQUID_MAP_WATER_WALK | LIQUID_MAP_IN_WATER | LIQUID_MAP_UNDER_WATER)))
+            {
+                i_nextMoveTime.Reset(200);
+                return;
+            }
+        }
+    }
     else                                                    // 2D only
     {
         // 10.0 is the max that vmap high can check (MAX_CAN_FALL_DISTANCE)
@@ -114,7 +157,7 @@ void RandomMovementGenerator<Creature>::_setRandomLocation(Creature* creature)
 template<>
 void RandomMovementGenerator<Creature>::DoInitialize(Creature* creature)
 {
-    if (!creature->IsAlive())
+    if (!CanCreatureRandomWander(creature))
         return;
 
     if (!wander_distance)
@@ -140,7 +183,16 @@ void RandomMovementGenerator<Creature>::DoFinalize(Creature* creature)
 template<>
 bool RandomMovementGenerator<Creature>::DoUpdate(Creature* creature, const uint32 diff)
 {
-    if (creature->IsInCombat())
+    if (!CanCreatureRandomWander(creature))
+    {
+        if (!creature->movespline->Finalized())
+            creature->StopMoving();
+        creature->ClearUnitState(UNIT_STATE_ROAMING_MOVE);
+        i_nextMoveTime.Reset(0);
+        return true;
+    }
+
+    if (creature->IsInCombat() || creature->UpdateMovementPause(diff))
         return true;
 
     if (creature->HasUnitState(UNIT_STATE_ROOT | UNIT_STATE_STUNNED | UNIT_STATE_DISTRACTED))

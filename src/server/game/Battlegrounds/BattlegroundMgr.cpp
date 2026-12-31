@@ -318,7 +318,7 @@ void BattlegroundMgr::BuildBattlegroundStatusPacket(WorldPacket* data, Battlegro
 
             data->WriteByteSeq(playerGuid[3]);
             *data << uint32(Time1);                     // Join Time
-            *data << uint32(bg->GetRemainingTime());    // Remaining Time
+            *data << uint32(bg->GetClientCloseTime());  // Actual closing countdown; zero during preparation/full play.
             data->WriteByteSeq(bgGuid[7]);
             data->WriteByteSeq(bgGuid[5]);
             data->WriteByteSeq(playerGuid[1]);
@@ -1212,7 +1212,9 @@ void BattlegroundMgr::BuildBattlegroundListPacket(WorldPacket* data, uint64 guid
     data->WriteBit(guidBytes[4]);
     data->WriteBit(0);            // fake bit ?
     data->WriteBit(guidBytes[2]);
-    data->WriteBit(0);            // fake bit ?
+    // Requests without a battlemaster refresh the anywhere queue list. Sending
+    // these as NPC interactions fires BATTLEFIELDS_SHOW and reopens the PvP UI.
+    data->WriteBit(guid == 0);    // PvpAnywhere
     data->WriteBit(guidBytes[7]);
     data->WriteBit(guidBytes[6]);
     data->WriteBit(guidBytes[5]);

@@ -91,6 +91,7 @@ enum eCreatures
     NPC_BLAZE_OF_THE_HEAVENS_SUMMONER          = 48904,
     NPC_REPENTANCE_MIRROR                      = 43817,
     NPC_WAIL_OF_DARKNESS                       = 43926,
+    NPC_HARBINGER_OF_DARKNESS                  = 43927,
     NPC_SOUL_FRAGMENT                          = 43934,
 };
 
@@ -165,6 +166,8 @@ class boss_high_prophet_barim : public CreatureScript
                 DespawnCreatures(NPC_SOUL_FRAGMENT);
                 uiEventPhase = 0;
                 Repentance = false;
+                Kneeling = false;
+                instance->DoRemoveAurasDueToSpellOnPlayers(SPELL_REPENTANCE_PLAYER_CHANGE_PHASE);
                 me->SetReactState(REACT_AGGRESSIVE);
 
                 instance->DoResetAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_BE_SPELL_TARGET, ACHIEVEMENT_CRITERIA_CONDITION_NO_SPELL_HIT, SPELL_CLEAR_ACHIEVEMENT);
@@ -172,6 +175,23 @@ class boss_high_prophet_barim : public CreatureScript
 
                 if (Creature* blaze = Unit::GetCreature(*me, instance->GetData64(DATA_BLAZE)))
                     blaze->AI()->EnterEvadeMode();
+            }
+
+            // Repentance puts the players in phase 173 (82139); what they fight there must be in it too, and in the
+            // default phase (169) as well, where he is
+            void JustSummoned(Creature* summon) override
+            {
+                BossAI::JustSummoned(summon);
+
+                switch (summon->GetEntry())
+                {
+                    case NPC_WAIL_OF_DARKNESS:
+                    case NPC_HARBINGER_OF_DARKNESS:
+                    case NPC_SOUL_FRAGMENT:
+                        summon->SetPhased(169, false, true);
+                        summon->SetPhased(173, true, true);
+                        break;
+                }
             }
 
             void JustReachedHome() override
@@ -196,6 +216,7 @@ class boss_high_prophet_barim : public CreatureScript
                     instance->DoResetAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, ACHIEVEMENT_CRITERIA_CONDITION_NO_SPELL_HIT, SPELL_CLEAR_ACHIEVEMENT);
 
                     DespawnCreatures(NPC_SOUL_FRAGMENT);
+                    instance->DoRemoveAurasDueToSpellOnPlayers(SPELL_REPENTANCE_PLAYER_CHANGE_PHASE);
 
                     std::list<Creature*> creatures;
                     GetCreatureListWithEntryInGrid(creatures, me, NPC_REPENTANCE_MIRROR, 1000.0f);
@@ -253,6 +274,7 @@ class boss_high_prophet_barim : public CreatureScript
                 if (!Repentance && me->GetHealthPct() <= 50.0f)
                 {
                     Repentance = true;
+                    Kneeling = true;
                     uiEventPhase = 0; // the steps of Repentance count from the start, the Blaze of the Heavens has used it before
                     events.Reset();
                     events.SetPhase(PHASE_REPENTANCE);
@@ -264,7 +286,9 @@ class boss_high_prophet_barim : public CreatureScript
 
             void UpdateAI(uint32 diff) override
             {
-                if (!UpdateVictim())
+                // Repentance sends the players to another phase: he has nobody to fight then and must not give up.
+                // The Harbinger of Darkness resets him when it kills everyone.
+                if (!Kneeling && !UpdateVictim())
                     return;
 
                 events.Update(diff);
@@ -315,8 +339,10 @@ class boss_high_prophet_barim : public CreatureScript
                                         break;
                                     case 6:
                                         {
+                                            Kneeling = false;
                                             me->SetReactState(REACT_AGGRESSIVE);
                                             me->RemoveAura(SPELL_REPENTANCE_START);
+                                            DoZoneInCombat();
                                             events.Reset();
                                             events.SetPhase(PHASE_BARIM);
                                             events.ScheduleEvent(EVENT_FIFTY_LASHINGS, 5000, 0, PHASE_BARIM);
@@ -383,12 +409,14 @@ class boss_high_prophet_barim : public CreatureScript
                     }
                 }
 
-                DoMeleeAttackIfReady();
+                if (!Kneeling)
+                    DoMeleeAttackIfReady();
             }
 
             private:
                 uint8 uiEventPhase;
                 bool Repentance;
+                bool Kneeling;
                 void DespawnCreatures(uint32 entry)
                 {
                     std::list<Creature*> creatures;
@@ -698,6 +726,9 @@ class npc_harbinger_of_darkness : public CreatureScript
 
             void EnterEvadeMode() override
             {
+                if (Dead) // its death ends Repentance, not the fight
+                    return;
+
                 instance->SetData64(DATA_HARBINGER, 0);
 
                 if (Creature* barim = Unit::GetCreature(*me, instance->GetData64(DATA_HIGH_PROPHET_BARIM)))
@@ -712,12 +743,12 @@ class npc_harbinger_of_darkness : public CreatureScript
 
                     if (!Dead)
                     {
+                        Dead = true;
                         instance->SetData64(DATA_HARBINGER, 0);
 
                         if (Creature* barim = me->FindNearestCreature(BOSS_HIGH_PROPHET_BARIM, 300.0f))
                             barim->AI()->DoAction(ACTION_REPENTANCE_DONE);
 
-                        Dead = true;
                         events.Reset();
                         me->SetReactState(REACT_PASSIVE);
                         me->AttackStop();
@@ -756,7 +787,7 @@ class npc_harbinger_of_darkness : public CreatureScript
                         uiBirthTimer -= diff;
                 }
 
-                if (!UpdateVictim())
+                if (Birth || Dead || !UpdateVictim())
                     return;
 
                 events.Update(diff);

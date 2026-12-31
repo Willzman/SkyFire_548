@@ -20,6 +20,7 @@
 #include "SceneMgr.h"
 #include "SpellMgr.h"
 #include "Unit.h"
+#include "DailyQuestStatus.h"
 #include "WorldSession.h"
 
 #include <string>
@@ -473,7 +474,7 @@ struct PvPInfo
 
 struct DuelInfo
 {
-    DuelInfo() : initiator(NULL), opponent(NULL), startTimer(0), startTime(0), outOfBound(0), isMounted(false)
+    DuelInfo() : initiator(NULL), opponent(NULL), startTimer(0), startTime(0), outOfBound(0), isMounted(false), isCompleted(false)
     { }
 
     Player* initiator;
@@ -482,6 +483,7 @@ struct DuelInfo
     time_t startTime;
     time_t outOfBound;
     bool isMounted;
+    bool isCompleted;
 };
 
 struct Areas
@@ -2051,6 +2053,7 @@ public:
     void SendComboPoints();
 
     void SendMailResult(uint32 mailId, MailResponseType mailAction, MailResponseResult mailError, uint32 equipError = 0, uint32 item_guid = 0, uint32 item_count = 0);
+    uint32 DeliverPendingAuctionPayments();
     void SendNewMail();
     void UpdateNextMailTimeAndUnreads();
     void AddNewMailDeliverTime(time_t deliver_time);
@@ -2271,6 +2274,7 @@ public:
     void _SaveSpellCooldowns(SQLTransaction& trans);
     void _LoadSpellCharges(PreparedQueryResult result);
     void _SaveSpellCharges(SQLTransaction& trans);
+    uint32 GetLastPotionId() const { return m_lastPotionId; }
     void SetLastPotionId(uint32 item_id)
     {
         m_lastPotionId = item_id;
@@ -2998,6 +3002,7 @@ public:
 
     typedef std::set<uint32> DFQuestsDoneList;
     DFQuestsDoneList m_DFQuests;
+    DailyQuestStatus m_dailyQuestStatus;
 
     // Temporarily removed pet cache
     uint32 GetTemporaryUnsummonedPetNumber() const

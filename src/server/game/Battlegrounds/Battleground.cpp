@@ -8,6 +8,7 @@
 #include "RatedPvp.h"
 #include "Battleground.h"
 #include <algorithm>
+#include "BattlegroundMessageFormat.h"
 #include "ScriptMgr.h"
 #include "BattlegroundMgr.h"
 #include "BattlePetMgr.h"
@@ -60,7 +61,8 @@ namespace Skyfire
     private:
         void do_helper(WorldPacket& data, char const* text)
         {
-            ChatHandler::BuildChatPacket(data, _msgtype, Language::LANG_UNIVERSAL, _source, _target, text);
+            std::string message=BattlegroundMessageFormat::ActorNames(text,_source?_source->GetName():"",_target?_target->GetName():"");
+            ChatHandler::BuildChatPacket(data, _msgtype, Language::LANG_UNIVERSAL, _source, _target, message);
         }
 
         ChatMsg _msgtype;
@@ -85,7 +87,8 @@ namespace Skyfire
             char str[2048];
             snprintf(str, sizeof(str), text, arg1str, arg2str);
 
-            ChatHandler::BuildChatPacket(data, _msgtype, Language::LANG_UNIVERSAL, _source, _target, str);
+            std::string message=BattlegroundMessageFormat::ActorNames(str,_source?_source->GetName():"",_target?_target->GetName():"");
+            ChatHandler::BuildChatPacket(data, _msgtype, Language::LANG_UNIVERSAL, _source, _target, message);
         }
 
     private:
@@ -156,6 +159,7 @@ m_PrematureCountDown(false), m_PrematureCountDownTimer(0), m_HonorMode(BGHonorMo
 
 Battleground::~Battleground()
 {
+    if (FindBgMap()) sScriptMgr->OnAdapterBGDestroy(this);
     // remove objects and creatures
     // (this is done automatically in mapmanager update, when the instance is reset after the reset time)
     uint32 size = uint32(BgCreatures.size());
@@ -177,6 +181,10 @@ Battleground::~Battleground()
     }
     // remove from bg free slot queue
     RemoveFromBGFreeSlotQueue();
+
+    // the raids may outlive the battleground
+    SetBgRaid(ALLIANCE, NULL);
+    SetBgRaid(HORDE, NULL);
 
     for (BattlegroundScoreMap::const_iterator itr = PlayerScores.begin(); itr != PlayerScores.end(); ++itr)
         delete itr->second;
@@ -465,9 +473,6 @@ inline void Battleground::_ProcessJoin(uint32 diff)
     // *********************************************************
     ModifyStartDelayTime(diff);
 
-    if (!isArena())
-        SetRemainingTime(300000);
-
     if (m_ResetStatTimer > 5000)
     {
         m_ResetStatTimer = 0;
@@ -538,6 +543,7 @@ inline void Battleground::_ProcessJoin(uint32 diff)
 
         SendWarningToAll(StartMessageIds[BG_STARTING_EVENT_FOURTH]);
         SetStatus(STATUS_IN_PROGRESS);
+        sScriptMgr->OnAdapterBGStart(this);
         SetStartDelayTime(StartDelayTimes[BG_STARTING_EVENT_FOURTH]);
 
         // Remove preparation
@@ -598,8 +604,6 @@ inline void Battleground::_ProcessJoin(uint32 diff)
         }
     }
 
-    if (GetRemainingTime() > 0 && (m_EndTime -= diff) > 0)
-        SetRemainingTime(GetRemainingTime() - diff);
 }
 
 inline void Battleground::_ProcessLeave(uint32 diff)
@@ -1068,6 +1072,7 @@ void Battleground::EndBattleground(uint32 winner)
 
     if (winmsg_id)
         SendMessageToAll(winmsg_id, ChatMsg::CHAT_MSG_BG_SYSTEM_NEUTRAL);
+    sScriptMgr->OnAdapterBGEnd(this, winner);
 }
 
 uint32 Battleground::GetBonusHonorFromKill(uint32 kills) const

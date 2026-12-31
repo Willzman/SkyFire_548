@@ -215,7 +215,7 @@ bool Condition::Meets(ConditionSourceInfo& sourceInfo)
         }
         case CONDITION_NEAR_CREATURE:
         {
-            condMeets = GetClosestCreatureWithEntry(object, ConditionValue1, (float)ConditionValue2) ? true : false;
+            condMeets = GetClosestCreatureWithEntry(object, ConditionValue1, (float)ConditionValue2, !ConditionValue3) ? true : false;
             break;
         }
         case CONDITION_NEAR_GAMEOBJECT:
@@ -414,13 +414,13 @@ bool Condition::Meets(ConditionSourceInfo& sourceInfo)
         {
             if (Creature* creature = object->ToCreature())
             {
-                if (creature->GetAIName() == "SmartAI" && !creature->IsPet() && creature->AI())
-                    condMeets = CAST_AI(SmartAI, creature->AI())->GetPhase() == ConditionValue1;
+                if (SmartAI* ai = CAST_AI(SmartAI, creature->AI()))
+                    condMeets = ai->GetPhase() == ConditionValue1;
             }
             else if (GameObject* go = object->ToGameObject())
             {
-                if (go->GetAIName() == "SmartGameObjectAI" && go->AI())
-                    condMeets = CAST_AI(SmartGameObjectAI, go->AI())->GetPhase() == ConditionValue1;
+                if (SmartGameObjectAI* ai = CAST_AI(SmartGameObjectAI, go->AI()))
+                    condMeets = ai->GetPhase() == ConditionValue1;
             }
             break;
         }
@@ -2068,8 +2068,6 @@ bool ConditionMgr::isConditionTypeValid(Condition* cond)
                 SF_LOG_ERROR("sql.sql", "NearCreature condition has non existing creature template entry (%u), skipped", cond->ConditionValue1);
                 return false;
             }
-            if (cond->ConditionValue3)
-                SF_LOG_ERROR("sql.sql", "NearCreature condition has useless data in value3 (%u)!", cond->ConditionValue3);
             break;
         }
         case CONDITION_NEAR_GAMEOBJECT:

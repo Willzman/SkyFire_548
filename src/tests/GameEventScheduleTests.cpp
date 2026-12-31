@@ -89,6 +89,119 @@ namespace
         return passed;
     }
 
+    bool TestWinterVeil()
+    {
+        bool passed = true;
+        // Retail opens at 10:00 Pacific, noon on the Central-time realm.
+        time_t anchor = MakeLocalTime(2026, 12, 15, 12);
+        uint32 const duration = 18 * 24 * 60;
+        GameEventSchedule::EventWindow window;
+        for (int year = 2026; year <= 2036; ++year)
+        {
+            time_t start = MakeLocalTime(year, 12, 15, 12);
+            time_t end = MakeLocalTime(year + 1, 1, 2, 12);
+            passed &= Expect(GameEventSchedule::GetAnnualDateWindow(start, anchor, duration, window)
+                && window.Start == start && window.End == end, "Winter Veil must preserve calendar dates across leap years");
+            passed &= Expect(!GameEventSchedule::IsAnnualDateActive(start - 1, anchor, duration)
+                && GameEventSchedule::IsAnnualDateActive(start, anchor, duration)
+                && GameEventSchedule::IsAnnualDateActive(end - 1, anchor, duration)
+                && !GameEventSchedule::IsAnnualDateActive(end, anchor, duration), "Winter Veil boundaries failed");
+            passed &= Expect(GameEventSchedule::GetSecondsUntilAnnualDateTransition(start - 1, anchor, duration) == 1
+                && GameEventSchedule::GetSecondsUntilAnnualDateTransition(end - 1, anchor, duration) == 1,
+                "Winter Veil transitions must use the same calendar as activity checks");
+            passed &= Expect(end + GameEventSchedule::GetSecondsUntilAnnualDateTransition(end, anchor, duration)
+                == MakeLocalTime(year + 1, 12, 15, 12), "Winter Veil next season must not drift");
+        }
+        time_t giftStart = MakeLocalTime(2026, 12, 25, 12);
+        passed &= Expect(!GameEventSchedule::IsAnnualDateActive(giftStart - 1, giftStart, 8 * 24 * 60)
+            && GameEventSchedule::IsAnnualDateActive(MakeLocalTime(2027, 1, 2, 11, 59, 59), giftStart, 8 * 24 * 60)
+            && !GameEventSchedule::IsAnnualDateActive(MakeLocalTime(2027, 1, 2, 12), giftStart, 8 * 24 * 60),
+            "Gifts must close at noon Central on January 2");
+        time_t early = MakeLocalTime(2026, 12, 13);
+        passed &= Expect(GameEventSchedule::IsAnnualDateActive(early, early, 21 * 24 * 60)
+            && !GameEventSchedule::IsAnnualDateActive(MakeLocalTime(2027, 1, 3), early, 21 * 24 * 60),
+            "An explicitly configured early test season must survive restart and end correctly");
+        passed &= Expect(!GameEventSchedule::GetAnnualDateWindow(anchor, anchor, 0, window), "An empty annual season must be rejected");
+        return passed;
+    }
+
+    bool TestAnnualOverrides()
+    {
+        bool passed = true;
+        time_t anchor = MakeLocalTime(2026, 12, 25, 12);
+        GameEventSchedule::CalendarOverride override;
+        for (int year = 2026; year <= 2036; ++year)
+        {
+            time_t early = MakeLocalTime(year, 12, 16, 18, 25, 54);
+            time_t start = MakeLocalTime(year, 12, 25, 12);
+            time_t end = MakeLocalTime(year + 1, 1, 2, 12);
+            passed &= Expect(GameEventSchedule::GetAnnualOverride(early, anchor, 8 * 24 * 60, true, override)
+                && override.Active && override.Until == end,
+                "Early gifts must close on January 2, not eight days after the GM command");
+            passed &= Expect(GameEventSchedule::GetAnnualOverride(early, anchor, 8 * 24 * 60, false, override)
+                && !override.Active && override.Until == start,
+                "Stopping an early test must preserve the December 25 automatic opening");
+            passed &= Expect(GameEventSchedule::GetAnnualOverride(start, anchor, 8 * 24 * 60, false, override)
+                && !override.Active && override.Until == end,
+                "A manual stop during the season must last only through that season");
+            passed &= Expect(GameEventSchedule::GetAnnualOverride(end - 1, anchor, 8 * 24 * 60, true, override)
+                && override.Until == end,
+                "Starting gifts one second before closing must not extend the season");
+            passed &= Expect(!GameEventSchedule::IsAnnualDateActive(end, anchor, 8 * 24 * 60)
+                && GameEventSchedule::IsAnnualDateActive(MakeLocalTime(year + 1, 12, 25, 12), anchor, 8 * 24 * 60),
+                "Manual overrides must not shift the configured next year's season");
+        }
+        passed &= Expect(!GameEventSchedule::GetAnnualOverride(anchor, anchor, 0, true, override),
+            "An invalid annual calendar cannot acquire a manual override");
+        return passed;
+    }
+
+    bool TestWeeklyFishing()
+    {
+        bool passed = true;
+        time_t anchor = MakeLocalTime(2026, 12, 13, 14);
+        for (int year = 2027; year <= 2036; ++year)
+            for (int month = 1; month <= 12; ++month)
+                for (int day = 1; day <= 28; ++day)
+                {
+                    time_t now = MakeLocalTime(year, month, day, 18);
+                    GameEventSchedule::EventWindow window;
+                    passed &= Expect(GameEventSchedule::GetWeeklyDateWindow(now, anchor, 120, window), "Weekly fishing window missing");
+                    tm date;
+                    Skyfire::LocalTime(window.Start, date);
+                    passed &= Expect(date.tm_wday == 0 && date.tm_hour == 14, "Fishing start must remain Sunday 14:00");
+                    passed &= Expect(window.End - window.Start == 7200, "Fishing must last two hours");
+                    passed &= Expect(!GameEventSchedule::IsWeeklyDateActive(window.Start - 1, anchor, 120)
+                        && GameEventSchedule::IsWeeklyDateActive(window.Start, anchor, 120)
+                        && GameEventSchedule::IsWeeklyDateActive(window.End - 1, anchor, 120)
+                        && !GameEventSchedule::IsWeeklyDateActive(window.End, anchor, 120), "Weekly fishing boundaries failed");
+                    time_t next = window.End + GameEventSchedule::GetSecondsUntilWeeklyDateTransition(window.End, anchor, 120);
+                    Skyfire::LocalTime(next, date);
+                    passed &= Expect(date.tm_wday == 0 && date.tm_hour == 14 && next > window.Start, "Next Sunday must preserve local time across DST");
+                }
+        GameEventSchedule::EventWindow invalid;
+        passed &= Expect(!GameEventSchedule::GetWeeklyDateWindow(anchor, anchor, 0, invalid)
+            && !GameEventSchedule::GetWeeklyDateWindow(anchor, anchor, 10080, invalid), "Invalid weekly duration accepted");
+        return passed;
+    }
+
+    bool TestPiratesDay()
+    {
+        bool passed=true;
+        time_t anchor=MakeLocalTime(2026,9,19);
+        for (int year=2026;year<=2036;++year)
+        {
+            time_t start=MakeLocalTime(year,9,19),end=MakeLocalTime(year,9,20);
+            passed &= Expect(!GameEventSchedule::IsAnnualDateActive(start-1,anchor,1440), "Pirates Day started early");
+            passed &= Expect(GameEventSchedule::IsAnnualDateActive(start,anchor,1440), "Pirates Day did not start on September 19");
+            passed &= Expect(GameEventSchedule::IsAnnualDateActive(end-1,anchor,1440), "Pirates Day ended early");
+            passed &= Expect(!GameEventSchedule::IsAnnualDateActive(end,anchor,1440), "Pirates Day did not end on September 20");
+            uint32 delay=GameEventSchedule::GetSecondsUntilAnnualDateTransition(end,anchor,1440);
+            passed &= Expect(HasLocalDate(end+delay,year+1,9,19), "Pirates Day drifted across a leap year");
+        }
+        return passed;
+    }
+
     bool TestMonthlyTransitions()
     {
         bool passed = true;
@@ -124,8 +237,12 @@ namespace
 int main()
 {
     bool passed = true;
+    passed &= TestPiratesDay();
+    passed &= TestWeeklyFishing();
     passed &= TestPilgrimsBounty();
     passed &= TestSeptemberBoundaries();
     passed &= TestMonthlyTransitions();
+    passed &= TestWinterVeil();
+    passed &= TestAnnualOverrides();
     return passed ? 0 : 1;
 }

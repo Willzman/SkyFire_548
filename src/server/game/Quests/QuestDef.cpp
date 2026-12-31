@@ -7,7 +7,31 @@
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "QuestDef.h"
+#include "QuestRewardDisplay.h"
 #include "World.h"
+
+namespace
+{
+    template <typename SpellId>
+    SpellId ClientRewardSpell(SpellId spellId, bool debug)
+    {
+        if (spellId <= 0 || debug)
+            return spellId;
+
+        return Skyfire::QuestRewards::VisibleSpell(spellId, debug,
+            sObjectMgr->IsQuestRewardSpellHidden(uint32(spellId)));
+    }
+}
+
+uint32 Quest::GetRewSpellForClient(bool debug) const
+{
+    return ClientRewardSpell(RewardSpell, debug);
+}
+
+int32 Quest::GetRewSpellCastForClient(bool debug) const
+{
+    return ClientRewardSpell(RewardSpellCast, debug);
+}
 
 Quest::Quest(Field* questRecord)
 {

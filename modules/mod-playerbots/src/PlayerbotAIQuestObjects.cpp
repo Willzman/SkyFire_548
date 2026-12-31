@@ -54,6 +54,8 @@ namespace
     float const QUEST_CAST_RANGE = 15.0f;
     uint32 const QUEST_CAST_RETRY_MS = 3 * IN_MILLISECONDS;
     // Quest items used in the quest area (HandleQuestItemPlacement).
+    // How near its creature a quest's vehicle is called (the Hot Rod picks up within 8 yd).
+    float const QUEST_PLACE_VEHICLE_REACH = 6.0f;
     float const QUEST_PLACE_MIN_RADIUS = 15.0f;
     float const QUEST_PLACE_MAX_RADIUS = 60.0f;
     float const QUEST_PLACE_SPACING = 12.0f;
@@ -366,7 +368,13 @@ bool PlayerbotAI::HandleQuestItemPlacement()
                 || _bot->GetQuestSlotCounter(slot, objective->Index) >= ObjectiveNeed(objective))
                 continue;
             uint32 const entry = uint32(objective->ObjectId);
-            if (sBotSpawnIndex->HasSpawn(entry, false) || !sBotSpawnIndex->GetKillCreditSources(entry).empty()
+            // On foot, the item calls the vehicle again (it is gone after a relog).
+            if (sBotSpawnIndex->IsVehicleCredit(entry))
+            {
+                if (_bot->GetVehicle())
+                    continue;
+            }
+            else if (sBotSpawnIndex->HasSpawn(entry, false) || !sBotSpawnIndex->GetKillCreditSources(entry).empty()
                 || !sBotSpawnIndex->GetScriptCreditSources(entry).empty())
                 continue;
             open = objective;
@@ -429,6 +437,25 @@ bool PlayerbotAI::HandleQuestItemPlacement()
         for (QuestPOIPoint const& point : area->points)
             radius = std::max(radius, std::hypot(float(point.x) - cx, float(point.y) - cy));
         radius = std::min(std::max(radius, QUEST_PLACE_MIN_RADIUS), QUEST_PLACE_MAX_RADIUS);
+
+        // A lost vehicle is called beside the next creature it is needed for, not in the
+        // middle of the quest area (which may be a roof).
+        bool const vehicleCredit = sBotSpawnIndex->IsVehicleCredit(uint32(open->ObjectId));
+        if (vehicleCredit)
+        {
+            BotSpawn spawn;
+            if (!FindObjectiveSpawn(quest, spawn))
+                continue;
+            if (spawn.mapId != _bot->GetMapId()
+                || _bot->GetExactDist(spawn.x, spawn.y, spawn.z) > QUEST_PLACE_VEHICLE_REACH)
+            {
+                if (!TravelToSpawn(spawn))
+                    continue;
+                return !HasTravelDestination(); // walking: the travel action takes it from here
+            }
+            cx = spawn.x;
+            cy = spawn.y;
+        }
 
         if (_placement.questId != questId)
         {
@@ -606,7 +633,7 @@ bool PlayerbotAI::HandleQuestItemPlacement()
         }
         // A fresh spot for each use: many of these spells refuse a place already used
         // (no Swoop Egg within 10 yd).
-        else if (_placement.uses && std::hypot(_bot->GetPositionX() - _placement.lastX,
+        else if (!vehicleCredit && _placement.uses && std::hypot(_bot->GetPositionX() - _placement.lastX,
                 _bot->GetPositionY() - _placement.lastY) < QUEST_PLACE_SPACING)
         {
             float const angle = frand(0.0f, 2.0f * float(M_PI));

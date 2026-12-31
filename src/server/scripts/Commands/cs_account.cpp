@@ -43,8 +43,8 @@ public:
         };
         static std::vector<ChatCommand> accountLockCommandTable =
         {
-            { "country",        rbac::RBAC_PERM_COMMAND_ACCOUNT_LOCK_COUNTRY,    true,  &HandleAccountLockCountryCommand,  "",      },
-            { "ip",             rbac::RBAC_PERM_COMMAND_ACCOUNT_LOCK_IP,         true,  &HandleAccountLockIpCommand,       "",      },
+            { "country",        rbac::RBAC_PERM_COMMAND_ACCOUNT_LOCK_COUNTRY,    false, &HandleAccountLockCountryCommand,  "",      },
+            { "ip",             rbac::RBAC_PERM_COMMAND_ACCOUNT_LOCK_IP,         false, &HandleAccountLockIpCommand,       "",      },
         };
         static std::vector<ChatCommand> accountBoostCommandTable =
         {

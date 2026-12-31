@@ -83,13 +83,17 @@ public:
 
     void StoreTargetList(ObjectList* targets, uint32 id);
 
+    static bool HasSmartAI(Creature const* c);
+    static bool HasSmartAI(GameObject const* g);
+
     bool IsSmart(Creature* c = NULL)
     {
         bool smart = true;
-        if (c && c->GetAIName() != "SmartAI")
+        // Tamed, charmed and summoned as pet it has the name but another AI
+        if (c && !HasSmartAI(c))
             smart = false;
 
-        if (!me || me->GetAIName() != "SmartAI")
+        if (!me || !HasSmartAI(me))
             smart = false;
 
         if (!smart)
@@ -101,10 +105,10 @@ public:
     bool IsSmartGO(GameObject* g = NULL)
     {
         bool smart = true;
-        if (g && g->GetAIName() != "SmartGameObjectAI")
+        if (g && !HasSmartAI(g))
             smart = false;
 
-        if (!go || go->GetAIName() != "SmartGameObjectAI")
+        if (!go || !HasSmartAI(go))
             smart = false;
         if (!smart)
             SF_LOG_ERROR("sql.sql", "SmartScript: Action target GameObject (GUID: %u Entry: %u) is not using SmartGameObjectAI, action skipped to prevent crash.", g ? g->GetDBTableGUIDLow() : (go ? go->GetDBTableGUIDLow() : 0), g ? g->GetEntry() : (go ? go->GetEntry() : 0));
@@ -112,13 +116,8 @@ public:
         return smart;
     }
 
-    ObjectList* GetTargetList(uint32 id)
-    {
-        ObjectListMap::iterator itr = mTargetStorage->find(id);
-        if (itr != mTargetStorage->end())
-            return (*itr).second;
-        return NULL;
-    }
+    // The stored targets that still exist. False when nothing was stored under this id.
+    bool GetTargetList(uint32 id, ObjectList& targets) const;
 
     GameObject* FindGameObjectNear(WorldObject* searchObject, uint32 guid) const
     {
@@ -151,7 +150,9 @@ public:
         return creature;
     }
 
-    ObjectListMap* mTargetStorage;
+    GuidListMap mTargetStorage;
+    uint32 mNestedEvents = 0;
+    bool mProcessingTimedActionList = false;
 
     void OnReset();
     void ResetBaseObject();

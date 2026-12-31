@@ -24,6 +24,7 @@
 #include "ObjectAccessor.h"
 #include "ObjectDefines.h"
 #include "QuestDef.h"
+#include "QuestRewardDisplay.h"
 #include "TemporarySummon.h"
 #include "VehicleDefines.h"
 #include "Platform/Singleton.h"
@@ -963,6 +964,8 @@ public:
         return NULL;
     }
 
+    void LoadQuestRewardHiddenSpells();
+    bool IsQuestRewardSpellHidden(uint32 spellId) const { return _questRewardHiddenSpells.Contains(spellId); }
     void LoadQuests();
     void LoadQuestObjectives();
     void LoadQuestObjectiveVisualEffects();
@@ -1231,6 +1234,12 @@ public:
     CellObjectGuids const& GetCellObjectGuids(uint16 mapid, uint8 spawnMode, uint32 cell_id)
     {
         return _mapObjectGuidsStore[MAKE_PAIR32(mapid, spawnMode)][cell_id];
+    }
+
+    CellObjectGuidsMap const* FindMapObjectGuids(uint16 mapid, uint8 spawnMode) const
+    {
+        auto map = _mapObjectGuidsStore.find(MAKE_PAIR32(mapid, spawnMode));
+        return map == _mapObjectGuidsStore.end() ? nullptr : &map->second;
     }
 
     CellObjectGuidsMap const& GetMapObjectGuids(uint16 mapid, uint8 spawnMode)
@@ -1565,6 +1574,7 @@ private:
     uint32 m_battlePetId;
 
     QuestMap _questTemplates;
+    Skyfire::QuestRewards::HiddenSpellStore _questRewardHiddenSpells;
     QuestObjectiveLookupMap m_questObjectiveLookup;
 
     typedef UNORDERED_MAP<uint32, GossipText> GossipTextContainer;

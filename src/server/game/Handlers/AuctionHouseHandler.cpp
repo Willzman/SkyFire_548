@@ -349,6 +349,17 @@ void WorldSession::HandleAuctionSellItem(WorldPacket& recvData)
             return;
         }
 
+        // The stacks are merged into one auction: they must be different stacks of the same item
+        bool valid = !i || item->GetEntry() == items[0]->GetEntry();
+        for (uint32 j = 0; valid && j < i; ++j)
+            valid = items[j] != item;
+
+        if (!valid)
+        {
+            SendAuctionCommandResult(NULL, AUCTION_SELL_ITEM, ERR_AUCTION_DATABASE_ERROR);
+            return;
+        }
+
         items[i] = item;
         finalCount += count[i];
     }

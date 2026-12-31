@@ -18,6 +18,8 @@
 #include "ObjectMgr.h"
 #include "OutdoorPvPMgr.h"
 #include "Player.h"
+#include "GameEventMgr.h"
+#include "StranglethornFishing.h"
 #include "PoolMgr.h"
 #include "ScriptMgr.h"
 #include "SpellMgr.h"
@@ -43,7 +45,7 @@ m_model(NULL), m_goValue(), m_AI(NULL)
     m_spellId = 0;
     m_cooldownTime = 0;
     m_goInfo = NULL;
-    m_ritualOwner = NULL;
+    m_ritualOwnerGUID = 0;
     m_goData = NULL;
 
     m_DBTableGuid = 0;
@@ -60,6 +62,8 @@ m_model(NULL), m_goValue(), m_AI(NULL)
 
 GameObject::~GameObject()
 {
+    if (m_uint32Values)
+        sScriptMgr->OnAdapterGameObjectDeleted(this);
     delete m_AI;
     delete m_model;
     //if (m_uint32Values)                                      // field array can be not exist if GameOBject not loaded
@@ -157,11 +161,14 @@ void GameObject::AddToWorld()
 
         EnableCollision(toggledState);
         WorldObject::AddToWorld();
+        sScriptMgr->OnAdapterGameObjectAdded(this);
     }
 }
 
 void GameObject::RemoveFromWorld()
 {
+    if (IsInWorld()) sScriptMgr->OnAdapterGameObjectRemoved(this);
+
     ///- Remove the gameobject from the accessor
     if (IsInWorld())
     {
@@ -202,6 +209,13 @@ bool GameObject::Create(uint32 guidlow, uint32 name_id, Map* map, float x, float
     if (!goinfo)
     {
         SF_LOG_ERROR("sql.sql", "Gameobject (GUID: %u Entry: %u) not created: non-existing entry in `gameobject_template`. Map: %u (X: %f Y: %f Z: %f)", guidlow, name_id, map->GetId(), x, y, z);
+        return false;
+    }
+
+    // Ships and zeppelins are made by the transport manager
+    if (goinfo->type == GAMEOBJECT_TYPE_MO_TRANSPORT)
+    {
+        SF_LOG_ERROR("sql.sql", "Gameobject (GUID: %u Entry: %u) not created: map transports can't be spawned as objects.", guidlow, name_id);
         return false;
     }
 
@@ -251,7 +265,7 @@ bool GameObject::Create(uint32 guidlow, uint32 name_id, Map* map, float x, float
     {
         case GAMEOBJECT_TYPE_FISHINGHOLE:
             SetGoAnimProgress(animprogress);
-            m_goValue.FishingHole.MaxOpens = urand(GetGOInfo()->fishinghole.minSuccessOpens, GetGOInfo()->fishinghole.maxSuccessOpens);
+            m_goValue.FishingHole.MaxOpens = urand(GetGOInfo()->fishinghole.minSuccessOpens, std::max(GetGOInfo()->fishinghole.minSuccessOpens, GetGOInfo()->fishinghole.maxSuccessOpens));
             break;
         case GAMEOBJECT_TYPE_DESTRUCTIBLE_BUILDING:
             m_goValue.Building.Health = goinfo->building.intactNumHits + goinfo->building.damagedNumHits;
@@ -443,7 +457,7 @@ void GameObject::Update(uint32 diff)
                             break;
                         case GAMEOBJECT_TYPE_FISHINGHOLE:
                             // Initialize a new max fish count on respawn
-                            m_goValue.FishingHole.MaxOpens = urand(GetGOInfo()->fishinghole.minSuccessOpens, GetGOInfo()->fishinghole.maxSuccessOpens);
+                            m_goValue.FishingHole.MaxOpens = urand(GetGOInfo()->fishinghole.minSuccessOpens, std::max(GetGOInfo()->fishinghole.minSuccessOpens, GetGOInfo()->fishinghole.maxSuccessOpens));
                             break;
                         default:
                             break;
@@ -1446,12 +1460,51 @@ void GameObject::SwitchDoorOrButton(bool activate, bool alternative /* = false *
         SetGoState(GOState::GO_STATE_READY);
 }
 
+// Far enough for what the client allows, so that a changed client can't use objects across the map
+bool GameObject::IsWithinUseRange(Player const* player) const
+{
+    float range = 20.0f;
+    if (GameObjectDisplayInfoEntry const* info = sGameObjectDisplayInfoStore.LookupEntry(GetDisplayId()))
+        range += std::max({ std::fabs(info->minX), std::fabs(info->maxX), std::fabs(info->minY), std::fabs(info->maxY), std::fabs(info->minZ), std::fabs(info->maxZ) }) * GetObjectScale();
+
+    return IsWithinDistInMap(player, range);
+}
+
+// Without the opening spell: no lock, a lock anyone can open by hand, or the right key or skill
+bool GameObject::CanBeOpenedBy(Player const* player) const
+{
+    LockEntry const* lock = sLockStore.LookupEntry(GetGOInfo()->GetLockId());
+    if (!lock)
+        return true;
+
+    bool needsKey = false;
+    for (uint8 i = 0; i < MAX_LOCK_CASE; ++i)
+    {
+        if (lock->Type[i] == LOCK_KEY_ITEM)
+        {
+            if (lock->Index[i] && player->HasItemCount(lock->Index[i]))
+                return true;
+            needsKey = true;
+        }
+        else if (lock->Type[i] == LOCK_KEY_SKILL)
+        {
+            SkillType const skill = SkillByLockType(LockType(lock->Index[i]));
+            if (skill == SKILL_NONE || (player->HasSkill(skill) && player->GetSkillValue(skill) >= lock->Skill[i]))
+                return true;
+            needsKey = true;
+        }
+    }
+
+    return !needsKey;
+}
+
 void GameObject::Use(Unit* user)
 {
     // we cannot use go with not selectable flags
     if (HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE))
         return;
 
+    if (Player* player = user->ToPlayer()) if (sScriptMgr->OnAdapterObjectUse(player, this)) return;
     // by default spell caster is user
     Unit* spellCaster = user;
     uint32 spellId = 0;
@@ -1459,6 +1512,9 @@ void GameObject::Use(Unit* user)
 
     if (Player* playerUser = user->ToPlayer())
     {
+        if (!AI()->CanInteractWith(playerUser))
+            return;
+
         if (playerUser->OnArchaeologyFindUsed(this))
             return;
 
@@ -1499,6 +1555,9 @@ void GameObject::Use(Unit* user)
         case GAMEOBJECT_TYPE_CHEST:                         //3
         {
             if (user->GetTypeId() != TypeID::TYPEID_PLAYER)
+                return;
+
+            if (!CanBeOpenedBy(user->ToPlayer()))
                 return;
 
             // Archaeology finds are handled at the start of Use(); remaining chests open as loot.
@@ -1721,8 +1780,11 @@ void GameObject::Use(Unit* user)
 
                     SF_LOG_DEBUG("misc", "Fishing check (skill: %i zone min skill: %i chance %i roll: %i", skill, zone_skill, chance, roll);
 
-                    // but you will likely cause junk in areas that require a high fishing skill (not yet implemented)
-                    if (chance >= roll)
+                    GameObject* school = LookupFishingHoleAround(20.0f + CONTACT_DISTANCE);
+                    bool contestSchool = school && StranglethornFishing::IsContestSchool(school->GetMapId(),
+                        school->GetZoneId(), school->GetGOInfo()->type, sGameEventMgr->IsActiveEvent(15));
+                    // Contest schools remain usable with beginner fishing skill.
+                    if (contestSchool || chance >= roll)
                     {
                         player->UpdateFishingSkill();
 
@@ -1732,7 +1794,7 @@ void GameObject::Use(Unit* user)
                         SetOwnerGUID(player->GetGUID());
 
                         /// @todo find reasonable value for fishing hole search
-                        GameObject* ok = LookupFishingHoleAround(20.0f + CONTACT_DISTANCE);
+                        GameObject* ok = school;
                         if (ok)
                         {
                             ok->Use(player);
@@ -1775,8 +1837,12 @@ void GameObject::Use(Unit* user)
             GameObjectTemplate const* info = GetGOInfo();
 
             // ritual owner is set for GO's without owner (not summoned)
-            if (!m_ritualOwner && !owner)
-                m_ritualOwner = player;
+            Player* ritualOwner = m_ritualOwnerGUID ? ObjectAccessor::FindPlayer(m_ritualOwnerGUID) : NULL;
+            if (!ritualOwner && !owner)
+            {
+                ritualOwner = player;
+                m_ritualOwnerGUID = player->GetGUID();
+            }
 
             if (owner)
             {
@@ -1796,7 +1862,7 @@ void GameObject::Use(Unit* user)
             }
             else
             {
-                if (player != m_ritualOwner && (info->summoningRitual.castersGrouped && !player->IsInSameRaidWith(m_ritualOwner)))
+                if (player != ritualOwner && (info->summoningRitual.castersGrouped && !player->IsInSameRaidWith(ritualOwner)))
                     return;
 
                 spellCaster = player;
@@ -1815,8 +1881,8 @@ void GameObject::Use(Unit* user)
             // full amount unique participants including original summoner
             if (GetUniqueUseCount() == info->summoningRitual.reqParticipants)
             {
-                if (m_ritualOwner)
-                    spellCaster = m_ritualOwner;
+                if (ritualOwner)
+                    spellCaster = ritualOwner;
 
                 spellId = info->summoningRitual.spellId;
 
@@ -1847,7 +1913,7 @@ void GameObject::Use(Unit* user)
                 else
                 {
                     // reset ritual for this GO
-                    m_ritualOwner = NULL;
+                    m_ritualOwnerGUID = 0;
                     m_unique_users.clear();
                     m_usetimes = 0;
                 }
@@ -2613,6 +2679,9 @@ void GameObject::BuildValuesUpdate(uint8 updateType, ByteBuffer* data, Player* t
             else if (index == GAMEOBJECT_FIELD_FLAGS)
             {
                 uint32 flags = m_uint32Values[GAMEOBJECT_FIELD_FLAGS];
+                if (AI() && !AI()->CanInteractWith(target))
+                    flags |= GO_FLAG_NOT_SELECTABLE;
+
                 if (GetGoType() == GAMEOBJECT_TYPE_CHEST)
                     if (GetGOInfo()->chest.groupLootRules && !IsLootAllowedFor(target))
                         flags |= GO_FLAG_LOCKED | GO_FLAG_NOT_SELECTABLE;

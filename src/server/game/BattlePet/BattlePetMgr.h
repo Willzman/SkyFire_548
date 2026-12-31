@@ -65,8 +65,7 @@ enum BattlePetSpells
 {
     SPELL_BATTLE_PET_TRAINING_PASSIVE = 119467,
     SPELL_TRACK_PETS = 122026,
-    SPELL_REVIVE_BATTLE_PETS = 125439,
-    SPELL_HEAL_BATTLE_PETS_STABLE_MASTER = 125801   // stable master gossip: heal to full + "On The Mend" credits
+    SPELL_REVIVE_BATTLE_PETS = 125439
 };
 
 inline uint32 BattlePetTrapAbilityForLoadoutFlags(uint8 flags)
@@ -164,7 +163,10 @@ public:
     bool CanCreateBattlePet(uint16 speciesId) const;
     void Delete(BattlePet* battlePet);
     void CageBattlePet(ObjectGuid guid);
+    bool HasInjuredBattlePets() const;
     void HealBattlePets(uint8 percent);
+    bool CanChallengeNpcPetBattle(Creature const* tamer) const;
+    bool StartNpcPetBattle(Creature* tamer);
     void StartWildPetBattle(uint64 enemyGuid, uint64 allyPetId, uint32 allyMaxHealth, uint32 allyHealth,
         uint64 enemyPetId, uint32 enemyMaxHealth, uint32 enemyHealth,
         uint16 enemySpecies = 0, uint8 enemyLevel = 0, uint8 enemyQuality = 0,

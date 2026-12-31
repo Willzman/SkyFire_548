@@ -25,8 +25,10 @@
 #include "Pet.h"
 #include "ReputationMgr.h"
 #include "SkillDiscovery.h"
+#include "ShuRockJumpRoute.h"
 #include "SpellScript.h"
 #include "SpellAuraEffects.h"
+#include "TemporarySummon.h"
 
 // 77314 - Burn Constriction Totem
 class spell_gen_burn_constriction_totem : public SpellScriptLoader
@@ -84,7 +86,22 @@ public:
     }
 };
 
-const Position jumpPosC = { 1063.56f, 2843.46f, 95.2332, 0.0f };
+namespace
+{
+bool SelectShuRockDestination(Unit* caster, uint32 spell, WorldLocation& destination)
+{
+    if (WanderingIsle::RockLanding const* landing = WanderingIsle::ShuRockLanding(
+        caster->GetMapId(), spell, caster->GetPositionX(), caster->GetPositionY(), caster->GetPositionZ()))
+    {
+        SF_LOG_DEBUG("spells", "Shu rock jump %u: effect destination (%.3f, %.3f, %.3f) -> (%.3f, %.3f, %.3f)",
+            spell, destination.GetPositionX(), destination.GetPositionY(), destination.GetPositionZ(), landing->x, landing->y, landing->z);
+        destination.Relocate(landing->x, landing->y, landing->z, caster->GetOrientation());
+        return true;
+    }
+    return false;
+}
+}
+
 class spell_gen_rock_jump_c : public SpellScriptLoader
 {
 public:
@@ -94,14 +111,16 @@ public:
     {
         PrepareSpellScript(spell_gen_rock_jump_c_SpellScript)
 
-        void HandleScriptEffect(SpellEffIndex /*effIndex*/)
+        void SelectDestination(SpellEffIndex /*effIndex*/)
         {
-            GetCaster()->GetMotionMaster()->MoveJump(jumpPosC, 10.0f, 15.0f);
+            if (WorldLocation* destination = GetHitDest())
+                if (SelectShuRockDestination(GetCaster(), 103077, *destination))
+                    SetExplTargetDest(*destination);
         }
 
         void Register() OVERRIDE
         {
-            OnEffectLaunch += SpellEffectFn(spell_gen_rock_jump_c_SpellScript::HandleScriptEffect, EFFECT_0, SPELL_EFFECT_JUMP_DEST);
+            OnEffectLaunch += SpellEffectFn(spell_gen_rock_jump_c_SpellScript::SelectDestination, EFFECT_0, SPELL_EFFECT_JUMP_DEST);
         }
     };
 
@@ -111,7 +130,6 @@ public:
     }
 };
 //
-const Position jumpPosB = { 1054.531f, 2842.7f, 92.59693f, 0.0f };
 class spell_gen_rock_jump_b : public SpellScriptLoader
 {
 public:
@@ -121,14 +139,16 @@ public:
     {
         PrepareSpellScript(spell_gen_rock_jump_b_SpellScript)
 
-        void HandleScriptEffect(SpellEffIndex /*effIndex*/)
+        void SelectDestination(SpellEffIndex /*effIndex*/)
         {
-            GetCaster()->GetMotionMaster()->MoveJump(jumpPosB, 10.0f, 15.0f);
+            if (WorldLocation* destination = GetHitDest())
+                if (SelectShuRockDestination(GetCaster(), 103070, *destination))
+                    SetExplTargetDest(*destination);
         }
 
         void Register() OVERRIDE
         {
-            OnEffectLaunch += SpellEffectFn(spell_gen_rock_jump_b_SpellScript::HandleScriptEffect, EFFECT_0, SPELL_EFFECT_JUMP_DEST);
+            OnEffectLaunch += SpellEffectFn(spell_gen_rock_jump_b_SpellScript::SelectDestination, EFFECT_0, SPELL_EFFECT_JUMP_DEST);
         }
     };
 
@@ -138,8 +158,6 @@ public:
     }
 };
 //
-const Position jumpPosD = { 1077.019f, 2844.103f, 95.27103f, 0.0f };
-const Position jumpPosA = { 1045.1666f, 2848.442f, 91.405014f, 0.0f };
 class spell_gen_rock_jump_a : public SpellScriptLoader
 {
 public:
@@ -149,21 +167,16 @@ public:
     {
         PrepareSpellScript(spell_gen_rock_jump_a_SpellScript)
 
-        void HandleScriptEffect(SpellEffIndex /*effIndex*/)
+        void SelectDestination(SpellEffIndex /*effIndex*/)
         {
-            if (GetCaster()->FindNearestGameObject(209577, 10.0f)) // check if C is near
-            {
-                GetCaster()->GetMotionMaster()->MoveJump(jumpPosD, 10.0f, 15.0f);
-            }
-            else
-            {
-                GetCaster()->GetMotionMaster()->MoveJump(jumpPosA, 10.0f, 10.0f);
-            }
+            if (WorldLocation* destination = GetHitDest())
+                if (SelectShuRockDestination(GetCaster(), 103069, *destination))
+                    SetExplTargetDest(*destination);
         }
 
         void Register() OVERRIDE
         {
-            OnEffectLaunch += SpellEffectFn(spell_gen_rock_jump_a_SpellScript::HandleScriptEffect, EFFECT_0, SPELL_EFFECT_JUMP_DEST);
+            OnEffectLaunch += SpellEffectFn(spell_gen_rock_jump_a_SpellScript::SelectDestination, EFFECT_0, SPELL_EFFECT_JUMP_DEST);
         }
     };
 
@@ -172,8 +185,9 @@ public:
         return new spell_gen_rock_jump_a_SpellScript();
     }
 };
-// 106299 - Summon Living Air
-const Position elementalPos = { 1224.9202f, 3727.2014f, 92.447205f, 0.0f };
+// 106299 - Summon Living Air (Fanning the Flames)
+// Build 18019: item cast 73802, creature creation 73825, combat 73884 onward.
+const Position elementalPos = { 1240.3195f, 3727.1831f, 94.25874f, 0.0f };
 class spell_gen_summon_living_air : public SpellScriptLoader
 {
 public:
@@ -183,14 +197,54 @@ public:
     {
         PrepareSpellScript(spell_gen_summon_living_air_SpellScript)
 
-        void HandleDummy(SpellEffIndex /*effIndex*/ )
+        Creature* ShrineTrigger()
         {
-            if (Creature* chickenTrigger = GetCaster()->FindNearestCreature(41200, 15.0f, true))
-                chickenTrigger->SummonCreature(54631, elementalPos, TempSummonType::TEMPSUMMON_TIMED_DESPAWN, 30000);
+            if (GetCaster()->GetMapId() != 860)
+                return nullptr;
+            if (GameObject* shrine = GetCaster()->FindNearestGameObject(210122, 30.0f))
+                return shrine->FindNearestCreature(41200, 10.0f, true);
+            return nullptr;
+        }
+
+        bool HasLivingAir(Player const* player)
+        {
+            for (TempSummon* summon : player->GetSummons())
+                if (summon && summon->IsInWorld() && summon->IsAlive() && summon->GetEntry() == 54631)
+                    return true;
+            return false;
+        }
+
+        SpellCastResult CheckCast()
+        {
+            Player* player = GetCaster()->ToPlayer();
+            if (!player || player->GetQuestStatus(29523) != QUEST_STATUS_INCOMPLETE ||
+                player->HasItemCount(72112, 1) || HasLivingAir(player))
+                return SpellCastResult::SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
+            return ShrineTrigger() ? SpellCastResult::SPELL_CAST_OK : SpellCastResult::SPELL_FAILED_REQUIRES_AREA;
+        }
+
+        void SelectShrine(WorldObject*& target)
+        {
+            target = ShrineTrigger();
+        }
+
+        void HandleDummy(SpellEffIndex /*effIndex*/)
+        {
+            Player* player = GetCaster()->ToPlayer();
+            Creature* trigger = GetHitCreature();
+            if (!player || !trigger || trigger->GetEntry() != 41200 || HasLivingAir(player))
+                return;
+            // A normal hostile summon keeps tagging and quest loot. Give the
+            // player time to fight and loot; never expire midway at 30 seconds.
+            if (TempSummon* air = player->SummonCreature(54631, elementalPos,
+                TempSummonType::TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 180000))
+                air->SetUInt32Value(UNIT_FIELD_CREATED_BY_SPELL, 102207);
         }
 
         void Register() OVERRIDE
         {
+            OnCheckCast += SpellCheckCastFn(spell_gen_summon_living_air_SpellScript::CheckCast);
+            OnObjectTargetSelect += SpellObjectTargetSelectFn(spell_gen_summon_living_air_SpellScript::SelectShrine, EFFECT_0, TARGET_UNIT_NEARBY_ENTRY);
             OnEffectHitTarget += SpellEffectFn(spell_gen_summon_living_air_SpellScript::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
         }
     };
@@ -2685,6 +2739,55 @@ class spell_gen_oracle_wolvar_reputation : public SpellScriptLoader
         }
 };
 
+// 81310 - Getting In With the Bloodsail: Set Bloodsail Faction Friendly
+// 139962 - Hozen Faction Set, Hated
+// Effect 0 holds the faction and effect 1 the standing. A standing that is already past it stays.
+class spell_gen_set_faction_standing : public SpellScriptLoader
+{
+    public:
+        spell_gen_set_faction_standing() : SpellScriptLoader("spell_gen_set_faction_standing") { }
+
+        class spell_gen_set_faction_standing_SpellScript : public SpellScript
+        {
+            PrepareSpellScript(spell_gen_set_faction_standing_SpellScript);
+
+            bool Load() OVERRIDE
+            {
+                return GetCaster()->GetTypeId() == TypeID::TYPEID_PLAYER;
+            }
+
+            void HandleDummy(SpellEffIndex /*effIndex*/)
+            {
+                FactionEntry const* faction = sFactionStore.LookupEntry(GetSpellInfo()->Effects[EFFECT_0].CalcValue());
+                if (!faction || faction->reputationListID < 0)
+                    return;
+
+                int32 const standing = GetSpellInfo()->Effects[EFFECT_1].CalcValue();
+                ReputationMgr& reputation = GetCaster()->ToPlayer()->GetReputationMgr();
+                int32 const current = reputation.GetReputation(faction);
+                if (standing > 0 ? current < standing : current > standing)
+                    // this faction only: its enemies don't notice
+                    reputation.SetOneFactionReputation(faction, standing, false);
+
+                if (standing > 0)
+                    reputation.SetNotAtWar(FactionIndex(faction->reputationListID));
+
+                if (FactionState const* state = reputation.GetState(faction))
+                    reputation.SendState(state);
+            }
+
+            void Register() OVERRIDE
+            {
+                OnEffectHit += SpellEffectFn(spell_gen_set_faction_standing_SpellScript::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+            }
+        };
+
+        SpellScript* GetSpellScript() const OVERRIDE
+        {
+            return new spell_gen_set_faction_standing_SpellScript();
+        }
+};
+
 enum OrcDisguiseSpells
 {
     SPELL_ORC_DISGUISE_TRIGGER       = 45759,
@@ -4512,6 +4615,7 @@ void AddSC_generic_spell_scripts()
     new spell_gen_obsidian_armor();
     new spell_gen_on_tournament_mount();
     new spell_gen_oracle_wolvar_reputation();
+    new spell_gen_set_faction_standing();
     new spell_gen_orc_disguise();
     new spell_gen_parachute();
     new spell_gen_parachute_ic();

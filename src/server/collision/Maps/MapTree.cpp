@@ -375,13 +375,8 @@ namespace VMAP
                     {
                         if (!iLoadedSpawns.count(referencedVal))
                         {
-#ifdef VMAP_DEBUG
-                            if (referencedVal > iNTreeValues)
-                            {
-                                SF_LOG_DEBUG("maps", "StaticMapTree::LoadMapTile() : invalid tree element (%u/%u)", referencedVal, iNTreeValues);
-                                continue;
-                            }
-#endif
+                            if (referencedVal >= iNTreeValues)
+                                continue;                   // damaged or mismatched vmap file
                             iTreeValues[referencedVal] = ModelInstance(spawn, model);
                             iLoadedSpawns[referencedVal] = 1;
                         }

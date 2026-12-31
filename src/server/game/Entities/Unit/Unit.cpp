@@ -27,6 +27,7 @@
 #include "Map.h"
 #include "MapManager.h"
 #include "MovementStructures.h"
+#include "MotionMaster.h"
 #include "MoveSpline.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
@@ -86,9 +87,9 @@ float playerBaseMoveSpeed[MAX_MOVE_TYPE] =
     3.14f                  // MOVE_PITCH_RATE
 };
 
-DamageInfo::DamageInfo(Unit* _attacker, Unit* _victim, uint32 _damage, SpellInfo const* _spellInfo, SpellSchoolMask _schoolMask, DamageEffectType _damageType)
+DamageInfo::DamageInfo(Unit* _attacker, Unit* _victim, uint32 _damage, SpellInfo const* _spellInfo, SpellSchoolMask _schoolMask, DamageEffectType _damageType, WeaponAttackType attackType)
     : m_attacker(_attacker), m_victim(_victim), m_damage(_damage), m_spellInfo(_spellInfo), m_schoolMask(_schoolMask),
-    m_damageType(_damageType), m_attackType(WeaponAttackType::BASE_ATTACK)
+    m_damageType(_damageType), m_attackType(attackType)
 {
     m_absorb = 0;
     m_resist = 0;
@@ -439,11 +440,15 @@ void Unit::UpdateSplinePosition()
     if (HasUnitState(UNIT_STATE_CANNOT_TURN))
         loc.orientation = GetOrientation();
 
-    // Ground spline paths can interpolate below terrain on hills; snap server position to vmap.
-    if (Skyfire::PetTransport::ShouldApplySplineGroundClamp(hasTransport, GetTypeId() == TypeID::TYPEID_UNIT, movespline->isFalling()))
+    // Server-driven walking splines can interpolate below terrain on hills.
+    Player const* player = ToPlayer();
+    bool const isBattlegroundBot = player && player->InBattleground()
+        && player->GetSession() && player->GetSession()->IsBot();
+    if (Skyfire::PetTransport::ShouldApplySplineGroundClamp(hasTransport, GetTypeId() == TypeID::TYPEID_UNIT,
+        movespline->isFalling(), isBattlegroundBot, GetMotionMaster()->GetCurrentMovementGeneratorType() == EFFECT_MOTION_TYPE))
     {
         Creature const* creature = ToCreature();
-        if (!creature->CanFly()
+        if ((!creature || !creature->CanFly())
             && !HasUnitMovementFlag(MOVEMENTFLAG_HOVER | MOVEMENTFLAG_DISABLE_GRAVITY | MOVEMENTFLAG_FLYING | MOVEMENTFLAG_CAN_FLY))
         {
             float ground = GetMap()->GetHeight(GetPhaseMask(), loc.x, loc.y, loc.z + 5.0f, true, DEFAULT_HEIGHT_SEARCH, &GetTerrainSwaps());
@@ -455,7 +460,7 @@ void Unit::UpdateSplinePosition()
                     : (floor > INVALID_HEIGHT ? floor : ground);
                 if (loc.z < terrainZ)
                     loc.z = terrainZ;
-                else
+                else if (!isBattlegroundBot)
                     UpdateAllowedPositionZ(loc.x, loc.y, loc.z);
             }
         }
@@ -1565,10 +1570,12 @@ void Unit::InterruptSpell(CurrentSpellTypes spellType, bool withDelayed, bool wi
         if (GetTypeId() == TypeID::TYPEID_UNIT && IsAIEnabled)
             ToCreature()->AI()->CastInterrupted(spell->GetSpellInfo());
 
+        // Free the slot first: a script may start a new spell during the cancel
+        m_currentSpells[spellType] = NULL;
+
         if (spell->getState() != SPELL_STATE_FINISHED)
             spell->cancel();
 
-        m_currentSpells[spellType] = NULL;
         spell->SetReferencedFromCurrent(false);
     }
 }
@@ -1715,7 +1722,9 @@ void Unit::UpdateUnderwaterState(Map* m, float x, float y, float z)
                 RemoveAurasDueToSpell(liquid->SpellId);
         }
 
-        RemoveAurasWithInterruptFlags(AURA_INTERRUPT_FLAG_NOT_ABOVEWATER);
+        // Only in the water itself: a liquid far below (the sea under a cliff) is no swim.
+        RemoveAurasWithInterruptFlags((res & (LIQUID_MAP_UNDER_WATER | LIQUID_MAP_IN_WATER))
+            ? AURA_INTERRUPT_FLAG_NOT_ABOVEWATER : AURA_INTERRUPT_FLAG_NOT_UNDERWATER);
     }
     else if (_lastLiquid && _lastLiquid->SpellId)
     {

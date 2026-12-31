@@ -1,3 +1,5 @@
+#include <memory>
+#include <unordered_map>
 /*
 * This file is part of Project SkyFire https://www.projectskyfire.org.
 * See LICENSE.md file for Copyright information
@@ -621,6 +623,9 @@ class WorldObject : public Object, public WorldLocation
 protected:
     explicit WorldObject(bool isWorldObject); //note: here it means if it is in grid object list or world object list
 public:
+    // Module-owned data follows the object's lifetime without linking the core to Lua.
+    std::unordered_map<std::string, std::shared_ptr<void>> scriptData;
+
     virtual ~WorldObject();
 
     virtual void Update(uint32 /*time_diff*/) { }
@@ -775,6 +780,7 @@ public:
 
     void SetZoneScript();
     ZoneScript* GetZoneScript() const { return m_zoneScript; }
+    void ClearZoneScript() { m_zoneScript = NULL; }
 
     TempSummon* SummonCreature(uint32 id, Position const& pos, TempSummonType spwtype = TempSummonType::TEMPSUMMON_MANUAL_DESPAWN, uint32 despwtime = 0, uint32 vehId = 0) const;
     TempSummon* SummonCreature(uint32 id, float x, float y, float z, float ang = 0, TempSummonType spwtype = TempSummonType::TEMPSUMMON_MANUAL_DESPAWN, uint32 despwtime = 0) const;

@@ -21,7 +21,8 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
+
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -166,7 +167,7 @@ class boss_rotface : public CreatureScript
                  if (professor->IsAlive())
                     professor->AI()->DoAction(ACTION_ROTFACE_COMBAT);
 
-                DoZoneInCombat();
+                _EnterCombat();
                 DoCast(me, SPELL_GREEN_ABOMINATION_HITTIN__YA_PROC, true);
             }
 

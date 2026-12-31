@@ -256,6 +256,7 @@ set(scripts_STAT_SRCS
   EasternKingdoms/zone_blasted_lands.cpp
   EasternKingdoms/zone_burning_steppes.cpp
   EasternKingdoms/zone_twilight_highlands.cpp
+  EasternKingdoms/zone_dun_morogh.cpp
   EasternKingdoms/zone_duskwood.cpp
   EasternKingdoms/zone_eastern_plaguelands.cpp
   EasternKingdoms/zone_eastern_plaguelands_caravan.cpp
@@ -280,9 +281,13 @@ set(scripts_STAT_SRCS
   EasternKingdoms/zone_hillsbrad_sludge_stormpike.cpp
   EasternKingdoms/zone_isle_of_queldanas.cpp
   EasternKingdoms/zone_silverpine_forest.cpp
+  EasternKingdoms/zone_gurubashi_arena.cpp
+  EasternKingdoms/GurubashiArenaPolicy.h
+  EasternKingdoms/zone_booty_bay.cpp
   EasternKingdoms/zone_stranglethorn_vale.cpp
   EasternKingdoms/zone_undercity.cpp
   EasternKingdoms/zone_redridge_camp_everstill.cpp
+  EasternKingdoms/zone_redridge_finale.cpp
   EasternKingdoms/zone_redridge_mountains.cpp
   EasternKingdoms/zone_westfall.cpp
   EasternKingdoms/zone_eastern_kingdoms_ported.cpp

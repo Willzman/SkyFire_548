@@ -109,6 +109,9 @@ public:
     // Called when hit by a spell
     virtual void SpellHit(Unit* /*caster*/, SpellInfo const* /*spell*/) { }
 
+    // Called when an aura is taken off this creature (after its effects are gone)
+    virtual void OnAuraRemoved(SpellInfo const* /*spell*/) { }
+
     // Called when spell hits a target
     virtual void SpellHitTarget(Unit* /*target*/, SpellInfo const* /*spell*/) { }
 
@@ -175,6 +178,9 @@ public:
     virtual void GetPassengerEnterPosition(Unit* /*passenger*/, int8 /*seatId*/, Position& /*pos*/) { }
     virtual void GetPassengerExitPosition(Unit* /*passenger*/, int8 /*seatId*/, Position& /*pos*/) { }
 
+    // Opt in when OnSpellClick handles the interaction without a database spell.
+    // Eligibility is player-specific; ordinary spellclick rows retain their conditions.
+    virtual bool CanSpellClick(Player const* /*player*/) const { return false; }
     virtual void OnSpellClick(Unit* /*clicker*/, bool& /*result*/) { }
 
     virtual bool CanSeeAlways(WorldObject const* /*obj*/) { return false; }
