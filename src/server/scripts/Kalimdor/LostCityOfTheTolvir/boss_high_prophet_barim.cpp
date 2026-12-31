@@ -91,6 +91,7 @@ enum eCreatures
     NPC_BLAZE_OF_THE_HEAVENS_SUMMONER          = 48904,
     NPC_REPENTANCE_MIRROR                      = 43817,
     NPC_WAIL_OF_DARKNESS                       = 43926,
+    NPC_HARBINGER_OF_DARKNESS                  = 43927,
     NPC_SOUL_FRAGMENT                          = 43934,
 };
 
@@ -173,6 +174,23 @@ class boss_high_prophet_barim : public CreatureScript
 
                 if (Creature* blaze = Unit::GetCreature(*me, instance->GetData64(DATA_BLAZE)))
                     blaze->AI()->EnterEvadeMode();
+            }
+
+            // Repentance puts the players in phase 173 (82139); what they fight there must be in it too, and in the
+            // default phase (169) as well, where he is
+            void JustSummoned(Creature* summon) override
+            {
+                BossAI::JustSummoned(summon);
+
+                switch (summon->GetEntry())
+                {
+                    case NPC_WAIL_OF_DARKNESS:
+                    case NPC_HARBINGER_OF_DARKNESS:
+                    case NPC_SOUL_FRAGMENT:
+                        summon->SetPhased(169, false, true);
+                        summon->SetPhased(173, true, true);
+                        break;
+                }
             }
 
             void JustReachedHome() override
