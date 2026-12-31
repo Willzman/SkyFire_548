@@ -717,6 +717,7 @@ namespace rbac
         RBAC_PERM_COMMAND_ACCOUNT_TWOFACTOR_DISABLE = 1016,
         RBAC_PERM_COMMAND_ACCOUNT_TWOFACTOR_RESET = 1017,
         RBAC_PERM_COMMAND_DEBUG_QUEST = 1018,
+        RBAC_PERM_COMMAND_AUCTION_MAIL_NOW = 1019,
 
         RBAC_PERM_MAX
     };
@@ -728,7 +729,8 @@ namespace rbac
         RBAC_CANT_REVOKE_NOT_IN_LIST,
         RBAC_IN_GRANTED_LIST,
         RBAC_IN_DENIED_LIST,
-        RBAC_ID_DOES_NOT_EXISTS
+        RBAC_ID_DOES_NOT_EXISTS,
+        RBAC_SAVE_FAILED
     };
 
     typedef std::set<uint32> RBACPermissionContainer;
@@ -889,7 +891,7 @@ namespace rbac
         uint8 GetSecurityLevel() const { return _secLevel; }
     private:
         /// Saves a permission to DB, Granted or Denied
-        void SavePermission(uint32 role, bool granted, int32 realm) const;
+        bool SavePermission(uint32 role, bool granted, int32 realm) const;
         /// Clears roles, groups and permissions - Used for reload
         void ClearData();
 

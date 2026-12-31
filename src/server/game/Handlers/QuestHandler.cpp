@@ -94,7 +94,7 @@ void WorldSession::HandleQuestgiverStatusQueryOpcode(WorldPacket& recvData)
         {
             SF_LOG_DEBUG("network", "WORLD: Received CMSG_QUEST_GIVER_STATUS_QUERY for npc, guid = %u", uint32(GUID_LOPART(guid)));
             Creature* cr_questgiver = questgiver->ToCreature();
-            if (!cr_questgiver->IsHostileTo(_player))       // do not show quest status to enemies
+            if (!cr_questgiver->IsHostileTo(_player) && _player->IsPhased(cr_questgiver))
             {
                 questStatus = sScriptMgr->GetDialogStatus(_player, cr_questgiver);
                 if (questStatus > 6)
@@ -106,9 +106,12 @@ void WorldSession::HandleQuestgiverStatusQueryOpcode(WorldPacket& recvData)
         {
             SF_LOG_DEBUG("network", "WORLD: Received CMSG_QUEST_GIVER_STATUS_QUERY for GameObject guid = %u", uint32(GUID_LOPART(guid)));
             GameObject* go_questgiver = (GameObject*)questgiver;
-            questStatus = sScriptMgr->GetDialogStatus(_player, go_questgiver);
-            if (questStatus > 6)
-                questStatus = getDialogStatus(_player, go_questgiver, defstatus);
+            if (_player->IsPhased(go_questgiver))
+            {
+                questStatus = sScriptMgr->GetDialogStatus(_player, go_questgiver);
+                if (questStatus > 6)
+                    questStatus = getDialogStatus(_player, go_questgiver, defstatus);
+            }
             break;
         }
         default:
@@ -616,6 +619,7 @@ void WorldSession::HandleQuestLogRemoveQuest(WorldPacket& recvData)
 
             QuestStatus const oldStatus = _player->GetQuestStatus(questId);
             _player->RemoveActiveQuest(questId);
+            sScriptMgr->OnAdapterQuestAbandon(_player, questId);
 
             _player->RemoveTimedAchievement(ACHIEVEMENT_TIMED_TYPE_QUEST, questId);
 
@@ -977,9 +981,12 @@ void WorldSession::SendQuestgiverStatusMultiple()
                 continue;
             if (!questgiver->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER))
                 continue;
-            questStatus = sScriptMgr->GetDialogStatus(_player, questgiver);
-            if (questStatus > 6)
-                questStatus = getDialogStatus(_player, questgiver, defstatus);
+            if (_player->IsPhased(questgiver))
+            {
+                questStatus = sScriptMgr->GetDialogStatus(_player, questgiver);
+                if (questStatus > 6)
+                    questStatus = getDialogStatus(_player, questgiver, defstatus);
+            }
 
             ObjectGuid guid = questgiver->GetGUID();
 
@@ -1011,9 +1018,12 @@ void WorldSession::SendQuestgiverStatusMultiple()
                 continue;
             if (questgiver->GetGoType() != GAMEOBJECT_TYPE_QUESTGIVER)
                 continue;
-            questStatus = sScriptMgr->GetDialogStatus(_player, questgiver);
-            if (questStatus > 6)
-                questStatus = getDialogStatus(_player, questgiver, defstatus);
+            if (_player->IsPhased(questgiver))
+            {
+                questStatus = sScriptMgr->GetDialogStatus(_player, questgiver);
+                if (questStatus > 6)
+                    questStatus = getDialogStatus(_player, questgiver, defstatus);
+            }
 
             ObjectGuid guid = questgiver->GetGUID();
 

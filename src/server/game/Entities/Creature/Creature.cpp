@@ -3,6 +3,7 @@
 * See LICENSE.md file for Copyright information
 */
 
+#include "ScriptMgr.h"
 #include "BattlegroundMgr.h"
 #include "BattlePet.h"
 #include "BattlePetSpawnMgr.h"
@@ -172,6 +173,8 @@ m_creatureInfo(NULL), m_difficultyStats(nullptr), m_creatureData(NULL), m_path_i
 
 Creature::~Creature()
 {
+    if (m_uint32Values)
+        sScriptMgr->OnAdapterCreatureDeleted(this);
     delete i_AI;
     i_AI = NULL;
 
@@ -188,6 +191,7 @@ void Creature::AddToWorld()
             m_zoneScript->OnCreatureCreate(this);
         sObjectAccessor->AddObject(this);
         Unit::AddToWorld();
+        sScriptMgr->OnAdapterCreatureAdded(this);
         SearchFormation();
         AIM_Initialize();
         TriggerJustAppeared = true;
@@ -198,6 +202,8 @@ void Creature::AddToWorld()
 
 void Creature::RemoveFromWorld()
 {
+    if (IsInWorld()) sScriptMgr->OnAdapterCreatureRemoved(this);
+
     if (IsInWorld())
     {
         if (m_zoneScript)

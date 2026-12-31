@@ -21,6 +21,9 @@ set(scripts_STAT_SRCS
   World/toys_and_companions.cpp
   World/BrawlersGuild/brawlers_guild.cpp
   World/BrawlersGuild/brawlers_guild.h
+  World/quest_loot_interactions.cpp
+  World/quest_axis_of_awful.cpp
+  World/winter_veil.cpp
 )
 
 message("  -> Prepared: World")

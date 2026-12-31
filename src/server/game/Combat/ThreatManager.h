@@ -194,6 +194,9 @@ public:
     ~ThreatManager() { clearReferences(); }
 
     void clearReferences();
+    void ClearThreat(Unit* victim);
+    void FixateTarget(Unit* victim);
+    void ClearFixate() { iFixateGuid = 0; }
 
     void addThreat(Unit* victim, float threat, SpellSchoolMask schoolMask = SPELL_SCHOOL_MASK_NORMAL, SpellInfo const* threatSpell = NULL);
 
@@ -255,6 +258,7 @@ public:
 private:
     void _addThreat(Unit* victim, float threat);
 
+    uint64 iFixateGuid = 0;
     HostileReference* iCurrentVictim;
     Unit* iOwner;
     uint32 iUpdateTimer;

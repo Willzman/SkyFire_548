@@ -386,10 +386,17 @@ bool ChatHandler::SetDataForCommandInTable(std::vector<ChatCommand>& table, char
             return false;
         }
 
-        if (table[i].Permission != permission)
-            SF_LOG_INFO("misc", "Table `command` overwrite for command '%s' default permission (%u) by %u", fullcommand.c_str(), table[i].Permission, permission);
-
-        table[i].Permission = permission;
+        if (rbac::ModulePermissionRegistry::IsModulePermission(table[i].Permission))
+        {
+            if (table[i].Permission != permission)
+                SF_LOG_WARN("rbac", "Ignoring DB permission override for module command '%s'; its module owns permission %u.", fullcommand.c_str(), table[i].Permission);
+        }
+        else
+        {
+            if (table[i].Permission != permission)
+                SF_LOG_INFO("misc", "Table `command` overwrite for command '%s' default permission (%u) by %u", fullcommand.c_str(), table[i].Permission, permission);
+            table[i].Permission = permission;
+        }
         table[i].Help = help;
         return true;
     }
@@ -432,6 +439,9 @@ bool ChatHandler::ParseCommands(char const* text)
     /// skip first . or ! (in console allowed use command with . and ! and without its)
     if (text[0] == '!' || text[0] == '.')
         ++text;
+
+    if (!sScriptMgr->OnBeforeCommand(m_session ? m_session->GetPlayer() : nullptr, text))
+        return true;
 
     if (!ExecuteCommandInTable(getCommandTable(), text, fullcmd))
     {

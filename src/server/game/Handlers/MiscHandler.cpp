@@ -36,6 +36,8 @@
 #include "OutdoorPvP.h"
 #include "Pet.h"
 #include "Player.h"
+#include "PandarenFactionChoice.h"
+#include "ReputationMgr.h"
 #include "ScriptMgr.h"
 #include "SocialMgr.h"
 #include "Spell.h"
@@ -636,6 +638,22 @@ void WorldSession::HandleGossipSelectOptionOpcode(WorldPacket& recvData)
     SF_LOG_DEBUG("network", "WORLD: CMSG_GOSSIP_SELECT_OPTION");
 
     GossipSelectOptionRequest request = ReadGossipSelectOptionRequest(recvData, _player);
+
+    if (IS_ITEM_GUID(request.guid) || uint64(request.guid) == _player->GetGUID())
+    {
+        auto& menu = _player->PlayerTalkClass->GetGossipMenu();
+        if (_player->PlayerTalkClass->GetGossipSource() != uint64(request.guid) ||
+            menu.GetMenuId() != request.menuId || !menu.GetItem(request.gossipListId)) return;
+        uint32 sender = menu.GetMenuItemSender(request.gossipListId);
+        uint32 action = menu.GetMenuItemAction(request.gossipListId);
+        if (IS_ITEM_GUID(request.guid))
+        {
+            if (Item* item = _player->GetItemByGuid(request.guid))
+                sScriptMgr->OnAdapterItemGossipSelected(_player, item, sender, action, request.code);
+        }
+        else sScriptMgr->OnAdapterPlayerGossipSelected(_player, request.menuId, sender, action, request.code);
+        return;
+    }
 
     Creature* unit = NULL;
     GameObject* go = NULL;
@@ -1764,6 +1782,7 @@ void WorldSession::HandleCompleteCinematic(WorldPacket& /*recvData*/)
     SF_LOG_DEBUG("network", "WORLD: Received CMSG_COMPLETE_CINEMATIC");
     // If player has sight bound to visual waypoint NPC we should remove it
     GetPlayer()->StopCinematic();
+    sScriptMgr->OnPlayerCinematicComplete(GetPlayer());
 }
 
 void WorldSession::HandleCompleteMovie(WorldPacket& /*recvData*/)
@@ -2394,6 +2413,7 @@ void WorldSession::SendSetPhaseShift(std::set<uint32> const& phaseIds, std::set<
     data << uint32(phaseIds.size() ? 0 : 8);  // flags (not phasemask)
 
     SendPacket(&data);
+    RefreshQuestMarkersForPhaseChange();
 }
 
 // Battlefield and Battleground
@@ -2943,43 +2963,33 @@ void WorldSession::SendLoadCUFProfiles()
     SendPacket(&data);
 }
 
-#define JOIN_THE_ALLIANCE 1
-#define JOIN_THE_HORDE    0
-
 void WorldSession::HandleSelectFactionOpcode(WorldPacket& recvPacket)
 {
     UInt32Request request = ReadUInt32Request(recvPacket);
 
-    if (_player->getRace() != RACE_PANDAREN_NEUTRAL)
+    if (!_player || !_player->IsInWorld() || !PandarenFate::Eligible(_player->IsAlive(),
+        _player->GetMapId(), _player->getRace(),
+        _player->GetQuestStatus(PandarenFate::Quest) == QUEST_STATUS_INCOMPLETE, request.value))
         return;
 
-    if (request.value == JOIN_THE_HORDE)
-    {
-        _player->SetByteValue(UNIT_FIELD_SEX, 0, RACE_PANDAREN_HORDE);
-        _player->setFactionForRace(RACE_PANDAREN_HORDE);
-        _player->SaveToDB();
-        WorldLocation location(1, 1357.62f, -4373.55f, 26.13f, 0.13f);
-        _player->TeleportTo(location);
-        _player->SetHomebind(location, 363);
-        _player->learnSpell(669, false); // Language Orcish
-        _player->learnSpell(108127, false); // Language Pandaren
-    }
-    else if (request.value == JOIN_THE_ALLIANCE)
-    {
-        _player->SetByteValue(UNIT_FIELD_SEX, 0, RACE_PANDAREN_ALLIANCE);
-        _player->setFactionForRace(RACE_PANDAREN_ALLIANCE);
-        _player->SaveToDB();
-        WorldLocation location(0, -8960.02f, 516.10f, 96.36f, 0.67f);
-        _player->TeleportTo(location);
-        _player->SetHomebind(location, 9);
-        _player->learnSpell(668, false); // Language Common
-        _player->learnSpell(108127, false); // Language Pandaren
-    }
+    Creature* master = _player->FindNearestCreature(56013, 15.0f, true);
+    if (!master || !_player->CanSeeOrDetect(master) || !_player->IsWithinLOSInMap(master) ||
+        !master->AI() || !master->AI()->GetData(PandarenFate::ControllerReady))
+        return;
 
-    if (_player->GetQuestStatus(31450) == QUEST_STATUS_INCOMPLETE)
-        _player->KilledMonsterCredit(64594);
+    PandarenFate::Destination const& destination = *PandarenFate::ForChoice(request.value);
+    _player->SetRace(destination.race);
+    _player->setFactionForRace(destination.race);
+    _player->removeSpell(108127); // Replace neutral Pandaren with the chosen faction's language.
+    _player->learnSpell(destination.language, false);
+    _player->learnSpell(destination.pandarenLanguage, false);
+    _player->GetReputationMgr().SendInitialReputations();
+    _player->KilledMonsterCredit(PandarenFate::Credit);
 
-    _player->SendMovieStart(116);
+    // Persist the permanent choice before the movie. Login recovery can finish
+    // the journey without letting a disconnected player choose a second time.
+    _player->SaveToDB();
+    master->AI()->SetGUID(_player->GetGUID(), PandarenFate::BeginDeparture);
 }
 
 void WorldSession::HandleDiscardedTimeSyncAcks(WorldPacket& recvData)

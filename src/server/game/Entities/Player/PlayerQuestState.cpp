@@ -9,6 +9,7 @@
 #include "CreatureAI.h"
 #include "DisableMgr.h"
 #include "GameEventMgr.h"
+#include "StranglethornFishing.h"
 #include "GameObject.h"
 #include "GossipDef.h"
 #include "Group.h"
@@ -235,6 +236,9 @@ Quest const* Player::GetNextQuest(uint64 guid, Quest const* quest)
 
 bool Player::CanSeeStartQuest(Quest const* quest)
 {
+    if (!StranglethornFishing::CanTurnIn(quest->GetQuestId()))
+        return false;
+
     if (!DisableMgr::IsDisabledFor(DISABLE_TYPE_QUEST, quest->GetQuestId(), this) && SatisfyQuestClass(quest, false) && SatisfyQuestRace(quest, false) &&
         SatisfyQuestSkill(quest, false) && SatisfyQuestExclusiveGroup(quest, false) && SatisfyQuestReputation(quest, false) &&
         SatisfyQuestPreviousQuest(quest, false) && SatisfyQuestNextChain(quest, false) &&
@@ -249,6 +253,9 @@ bool Player::CanSeeStartQuest(Quest const* quest)
 
 bool Player::CanTakeQuest(Quest const* quest, bool msg)
 {
+    if (!StranglethornFishing::CanTurnIn(quest->GetQuestId()))
+        return false;
+
     return !DisableMgr::IsDisabledFor(DISABLE_TYPE_QUEST, quest->GetQuestId(), this)
         && SatisfyQuestStatus(quest, msg) && SatisfyQuestExclusiveGroup(quest, msg)
         && SatisfyQuestClass(quest, msg) && SatisfyQuestRace(quest, msg) && SatisfyQuestLevel(quest, msg)
@@ -375,8 +382,12 @@ bool Player::CanCompleteRepeatableQuest(Quest const* quest)
 
 bool Player::CanRewardQuest(Quest const* quest, bool msg)
 {
+    if (!StranglethornFishing::CanTurnIn(quest->GetQuestId()))
+        return false;
+
     // not auto complete quest and not completed quest (only cheating case, then ignore without message)
-    if (!quest->IsDFQuest() && !quest->IsAutoComplete() && !(quest->GetFlags() & QUEST_FLAGS_AUTOCOMPLETE) && GetQuestStatus(quest->GetQuestId()) != QUEST_STATUS_COMPLETE)
+    // The remote turn-in UI flag does not waive objective completion.
+    if (!quest->IsDFQuest() && !quest->IsAutoComplete() && GetQuestStatus(quest->GetQuestId()) != QUEST_STATUS_COMPLETE)
         return false;
 
     // daily quest can't be rewarded (25 daily quest already completed)
@@ -712,6 +723,19 @@ static void UpdateQuestSpellAreas(Player* player, uint32 quest_id)
 
 void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, bool announce)
 {
+    std::unique_lock<std::recursive_mutex> contestLock(StranglethornFishing::RewardMutex(), std::defer_lock);
+    bool contestPrize = StranglethornFishing::IsPrizeQuest(quest->GetQuestId());
+    if (contestPrize)
+    {
+        contestLock.lock();
+        // Recheck under the lock: another angler may have claimed the displayed place.
+        if (!questGiver || questGiver->GetTypeId() != TypeID::TYPEID_UNIT
+            || questGiver->ToCreature()->GetEntry() != 15077 || !CanRewardQuest(quest, reward, true))
+            return;
+    }
+    else if (!StranglethornFishing::CanTurnIn(quest->GetQuestId()))
+        return;
+
     //this THING should be here to protect code from quest, which cast on player far teleport as a reward
     //should work fine, cause far teleport will be executed in Player::Update()
     SetCanDelayTeleport(true);
@@ -876,8 +900,10 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, 
     // StoreNewItem, mail reward, etc. save data directly to the database
     // to prevent exploitable data desynchronisation we save the quest status to the database too
     // (to prevent rewarding this quest another time while rewards were already given out)
-    SQLTransaction trans = SQLTransaction(NULL);
+    SQLTransaction trans = CharacterDatabase.BeginTransaction();
     _SaveQuestStatus(trans);
+    _SaveDailyQuestStatus(trans);
+    CharacterDatabase.CommitTransaction(trans);
 
     if (announce)
         SendQuestReward(quest, XP);
@@ -904,6 +930,9 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, 
         pvpInfo.IsHostile = pvpInfo.IsInHostileArea || HasPvPForcingQuest();
         UpdatePvPState();
     }
+
+    if (contestPrize)
+        StranglethornFishing::CompletePrize(this, quest_id);
 
     sScriptMgr->OnPlayerQuestReward(this, quest, questGiver);
     sScriptMgr->OnPlayerQuestStatusChange(this, quest, oldStatus, QUEST_STATUS_REWARDED);
@@ -1340,17 +1369,11 @@ bool Player::SatisfyQuestDay(Quest const* qInfo, bool /*msg*/)
 {
     if (!qInfo->IsDaily() && !qInfo->IsDFQuest())
         return true;
-
     if (qInfo->IsDFQuest())
-    {
-        if (!m_DFQuests.empty())
-            return false;
+        return m_DFQuests.empty();
 
-        return true;
-    }
-
-    // not rewarded since the last daily reset
-    return m_dailyquests.find(qInfo->GetQuestId()) == m_dailyquests.end();
+    // MoP removed the total daily-quest cap. Each daily still has its own lockout.
+    return m_dailyQuestStatus.CanTake(qInfo->GetQuestId());
 }
 
 bool Player::SatisfyQuestWeek(Quest const* qInfo, bool /*msg*/)
@@ -1506,7 +1529,11 @@ void Player::SetQuestStatus(uint32 quest_id, QuestStatus status)
     UpdatePhasing();
 
     if (quest)
+    {
+        if (oldStatus != status)
+            sScriptMgr->OnAdapterQuestStatusChanged(this, quest_id, uint8(status));
         sScriptMgr->OnPlayerQuestStatusChange(this, quest, oldStatus, status);
+    }
 }
 
 void Player::RemoveActiveQuest(uint32 quest_id)

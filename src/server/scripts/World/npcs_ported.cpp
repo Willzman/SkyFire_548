@@ -62,71 +62,6 @@ enum naaruArrivedsMisc
     SPELL_VISION_OF_NAARU_COSMETIC = 94444,
 };
 
-// ===== npc_abominated_greench
-struct npc_abominated_greench : public ScriptedAI
-{
-    npc_abominated_greench(Creature* creature) : ScriptedAI(creature) { }
-
-    void DamageTaken(Unit* attacker, uint32& /*damage*/) override
-    {
-        if (attacker->GetTypeId() == TypeID::TYPEID_PLAYER)
-            if (eligiblePlayers.find(attacker->GetGUID()) == eligiblePlayers.end())
-                eligiblePlayers.insert(attacker->GetGUID());
-    }
-
-    void JustDied(Unit* who) override
-    {
-        for (auto&& guid : eligiblePlayers)
-            if (Player* player = ObjectAccessor::FindPlayer(guid))
-                player->KilledMonsterCredit(15664);
-
-        if (Creature* metzen = me->FindNearestCreature(15664, 100.0f))
-        {
-            if (metzen->IsAlive())
-            {
-                metzen->GetMotionMaster()->MovePoint(0, 217.293f, -295.882f, 151.440f);
-                metzen->DespawnOrUnsummon(60000);
-            }
-
-            metzen->SummonGameObject(209506, 226.833f, -263.111f, 145.776f, 0.0f, { }, 120);
-            metzen->SummonGameObject(209506, 226.441f, -280.302f, 146.928f, 0.0f, { }, 120);
-            metzen->SummonGameObject(209506, 228.601f, -270.087f, 146.318f, 0.0f, { }, 120);
-            metzen->SummonGameObject(209497, 225.609f, -259.333f, 145.006f, 0.0f, { }, 120);
-            metzen->SummonGameObject(209497, 232.154f, -266.674f, 145.929f, 0.0f, { }, 120);
-            metzen->SummonGameObject(209497, 224.170f, -278.483f, 146.675f, 0.0f, { }, 120);
-        }
-
-        std::list<Creature*> helpers;
-        me->GetCreatureListWithEntryInGrid(helpers, 55003, 100.0f);
-        for (auto&& helper : helpers)
-        {
-            if (!helper->IsAlive())
-                continue;
-
-            helper->AI()->Talk(0);
-            if (helper->GetPositionY() > -296.0f)
-                helper->GetMotionMaster()->MovePoint(0, 218.783f, -291.750f, 150.972f);
-            else
-                helper->GetMotionMaster()->MovePoint(0, 220.692f, -302.994f, 151.439f);
-            helper->DespawnOrUnsummon(5000);
-        }
-    }
-
-    void UpdateAI(uint32 /*diff*/) override
-    {
-        if (!UpdateVictim())
-            return;
-
-        DoMeleeAttackIfReady();
-
-        if (me->GetDistance(me->GetPosition()) > 100.0f)
-            EnterEvadeMode();
-    }
-
-private:
-    std::set<uint64> eligiblePlayers;
-};
-
 // ===== npc_soul_mirror_artifact
 // Soul Mirror 51337
 struct npc_soul_mirror_artifact : public ScriptedAI
@@ -511,100 +446,6 @@ namespace wandering_isle_west
 {
 // from Legends-of-Azeroth-Pandaria-5.4.8-master/src/server/scripts/Pandaria/WanderingIsland/zone_wandering_island_west.cpp
 
-// ===== mob_aisa_pre_balon_event
-class mob_aisa_pre_balon_event : public CreatureScript
-{
-public:
-    mob_aisa_pre_balon_event() : CreatureScript("mob_aisa_pre_balon_event") { }
-
-    bool OnQuestAccept(Player* /*player*/, Creature* creature, Quest const* quest) override
-    {
-        // "Hop in." The player then clicks Shang Xi's Hot Air Balloon (55918, upstream's npc_hot_air_balloon),
-        // which seats them with Ji and Aysa and flies the Shen-zin Su route (npc_hot_air_balloon_vehicle).
-        // LoA casts 95247 here instead (its spell script summons the balloon), but we have no such script:
-        // the aura alone put the player in phase 399 with no balloon and hid the quest ender (#795).
-        if (quest->GetQuestId() == 29791)
-            sCreatureTextMgr->SendChat(creature, 1);
-
-        return true;
-    }
-
-    struct mob_aisa_pre_balon_eventAI : public ScriptedAI
-    {
-        mob_aisa_pre_balon_eventAI(Creature* creature) : ScriptedAI(creature) { }
-
-        bool justSpeaking;
-        EventMap _events;
-        GuidSet m_player_for_event;
-
-        enum events
-        {
-            EVENT_1 = 1,
-            EVENT_2 = 2,
-            EVENT_3 = 3,
-
-            NPC_FRIEND = 56663,
-        };
-
-        void Reset() override
-        {
-            justSpeaking = false;
-        }
-
-        void MoveInLineOfSight(Unit* who) override
-        {
-            if (justSpeaking || who->GetTypeId() != TypeID::TYPEID_PLAYER || who->IsOnVehicle())
-                return;
-
-            GuidSet::iterator itr = m_player_for_event.find(who->GetGUID());
-
-            if (itr != m_player_for_event.end())
-                return;
-
-            if (who->ToPlayer()->GetQuestStatus(29790) != QUEST_STATUS_COMPLETE)
-                return;
-
-            m_player_for_event.insert(who->GetGUID());
-            justSpeaking = true;
-            _events.ScheduleEvent(EVENT_1, 10000);
-            sCreatureTextMgr->SendChat(me, 0);
-            
-        }
-
-        void UpdateAI(uint32 diff) override
-        {
-            _events.Update(diff);
-
-            while (uint32 eventId = _events.ExecuteEvent())
-            {
-                switch (eventId)
-                {
-                    case EVENT_1:
-                    {
-                        _events.ScheduleEvent(EVENT_2, 8000);
-
-                        if (Creature* f = me->FindNearestCreature(NPC_FRIEND, 100.0f, true))
-                        {
-                            sCreatureTextMgr->SendChat(f, 0);
-                            f->SetFacingToObject(me);
-                        }
-                        break;
-                    }
-                    case EVENT_2:
-                        sCreatureTextMgr->SendChat(me, 2);
-                        justSpeaking = false;
-                        break;
-                }
-            }
-        }
-    };
-
-    CreatureAI* GetAI(Creature* creature) const override
-    {
-        return new mob_aisa_pre_balon_eventAI(creature);
-    }
-};
-
 // ===== npc_master_shang_xi_thousand_staff_escort
 // Passing Wisdom (29790)
 class npc_master_shang_xi_thousand_staff_escort : public CreatureScript
@@ -669,7 +510,6 @@ class npc_master_shang_xi_thousand_staff_escort : public CreatureScript
 
 void AddSC_npcs_ported()
 {
-    new creature_script<specials::npc_abominated_greench>("npc_abominated_greench");
     new creature_script<specials::npc_soul_mirror_artifact>("npc_soul_mirror_artifact");
     new specials::npc_steam_powered_auctioneer();
     new creature_script<specials::npc_vision_of_the_naaru_stalker>("npc_vision_of_the_naaru_stalker");
@@ -680,6 +520,5 @@ void AddSC_npcs_ported()
     new fangs_of_the_father::npc_mostrasz_56314();
     new wandering_isle_east::npc_shu_water_spirit();
     new wandering_isle_north::npc_trainee_nim();
-    new wandering_isle_west::mob_aisa_pre_balon_event();
     new wandering_isle_west::npc_master_shang_xi_thousand_staff_escort();
 }

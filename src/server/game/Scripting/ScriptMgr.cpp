@@ -188,6 +188,7 @@ void ScriptMgr::Unload()
     SCR_CLEAR(ServerScript);
     SCR_CLEAR(WorldScript);
     SCR_CLEAR(FormulaScript);
+    SCR_CLEAR(GlobalScript);
     SCR_CLEAR(WorldMapScript);
     SCR_CLEAR(InstanceMapScript);
     SCR_CLEAR(BattlegroundMapScript);
@@ -535,6 +536,7 @@ void ScriptMgr::OnGroupRateCalculation(float& rate, uint32 count, bool isRaid)
 void ScriptMgr::OnCreateMap(Map* map)
 {
     ASSERT(map);
+    FOREACH_SCRIPT(GlobalScript)->OnMapCreate(map);
 
     SCR_MAP_BGN(WorldMapScript, map, itr, end, entry, IsWorldMap);
     itr->second->OnCreate(map);
@@ -552,6 +554,7 @@ void ScriptMgr::OnCreateMap(Map* map)
 void ScriptMgr::OnDestroyMap(Map* map)
 {
     ASSERT(map);
+    FOREACH_SCRIPT(GlobalScript)->OnMapDestroy(map);
 
     SCR_MAP_BGN(WorldMapScript, map, itr, end, entry, IsWorldMap);
     itr->second->OnDestroy(map);
@@ -604,6 +607,8 @@ void ScriptMgr::OnUnloadGridMap(Map* map, GridMap* gmap, uint32 gx, uint32 gy)
 
 void ScriptMgr::OnPlayerEnterMap(Map* map, Player* player)
 {
+    sScriptMgr->OnAdapterMapPlayerEnter(map, player);
+
     ASSERT(map);
     ASSERT(player);
 
@@ -624,6 +629,8 @@ void ScriptMgr::OnPlayerEnterMap(Map* map, Player* player)
 
 void ScriptMgr::OnPlayerLeaveMap(Map* map, Player* player)
 {
+    sScriptMgr->OnAdapterMapPlayerLeave(map, player);
+
     ASSERT(map);
     ASSERT(player);
 
@@ -643,6 +650,7 @@ void ScriptMgr::OnPlayerLeaveMap(Map* map, Player* player)
 void ScriptMgr::OnMapUpdate(Map* map, uint32 diff)
 {
     ASSERT(map);
+    FOREACH_SCRIPT(GlobalScript)->OnMapUpdate(map, diff);
 
     SCR_MAP_BGN(WorldMapScript, map, itr, end, entry, IsWorldMap);
     itr->second->OnUpdate(map, diff);
@@ -662,6 +670,9 @@ void ScriptMgr::OnMapUpdate(Map* map, uint32 diff)
 
 InstanceScript* ScriptMgr::CreateInstanceData(InstanceMap* map)
 {
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (InstanceScript* ai = script.second->GetInstanceScript(map)) return ai;
+
     ASSERT(map);
 
     GET_SCRIPT_RET(InstanceMapScript, map->GetScriptId(), tmpscript, NULL);
@@ -670,6 +681,7 @@ InstanceScript* ScriptMgr::CreateInstanceData(InstanceMap* map)
 
 bool ScriptMgr::OnDummyEffect(Unit* caster, uint32 spellId, SpellEffIndex effIndex, Item* target)
 {
+    sScriptMgr->OnAdapterDummyItem(caster, spellId, uint8(effIndex), target);
     ASSERT(caster);
     ASSERT(target);
 
@@ -679,6 +691,9 @@ bool ScriptMgr::OnDummyEffect(Unit* caster, uint32 spellId, SpellEffIndex effInd
 
 bool ScriptMgr::OnQuestAccept(Player* player, Item* item, Quest const* quest)
 {
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (script.second->OnQuestAccept(player, item, quest)) return true;
+
     ASSERT(player);
     ASSERT(item);
     ASSERT(quest);
@@ -690,6 +705,9 @@ bool ScriptMgr::OnQuestAccept(Player* player, Item* item, Quest const* quest)
 
 bool ScriptMgr::OnItemUse(Player* player, Item* item, SpellCastTargets const& targets)
 {
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (script.second->OnItemUse(player, item, targets)) return true;
+
     ASSERT(player);
     ASSERT(item);
 
@@ -699,6 +717,9 @@ bool ScriptMgr::OnItemUse(Player* player, Item* item, SpellCastTargets const& ta
 
 bool ScriptMgr::OnItemExpire(Player* player, ItemTemplate const* proto)
 {
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (script.second->OnItemExpire(player, proto)) return true;
+
     ASSERT(player);
     ASSERT(proto);
 
@@ -708,6 +729,7 @@ bool ScriptMgr::OnItemExpire(Player* player, ItemTemplate const* proto)
 
 bool ScriptMgr::OnDummyEffect(Unit* caster, uint32 spellId, SpellEffIndex effIndex, Creature* target)
 {
+    sScriptMgr->OnAdapterDummyCreature(caster, spellId, uint8(effIndex), target);
     ASSERT(caster);
     ASSERT(target);
 
@@ -717,6 +739,9 @@ bool ScriptMgr::OnDummyEffect(Unit* caster, uint32 spellId, SpellEffIndex effInd
 
 bool ScriptMgr::OnGossipHello(Player* player, Creature* creature)
 {
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (script.second->OnGossipHello(player, creature)) return true;
+
     ASSERT(player);
     ASSERT(creature);
 
@@ -727,6 +752,9 @@ bool ScriptMgr::OnGossipHello(Player* player, Creature* creature)
 
 bool ScriptMgr::OnGossipSelect(Player* player, Creature* creature, uint32 sender, uint32 action)
 {
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (script.second->OnGossipSelect(player, creature, sender, action)) return true;
+
     ASSERT(player);
     ASSERT(creature);
 
@@ -736,6 +764,9 @@ bool ScriptMgr::OnGossipSelect(Player* player, Creature* creature, uint32 sender
 
 bool ScriptMgr::OnGossipSelectCode(Player* player, Creature* creature, uint32 sender, uint32 action, const char* code)
 {
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (script.second->OnGossipSelectCode(player, creature, sender, action, code)) return true;
+
     ASSERT(player);
     ASSERT(creature);
     ASSERT(code);
@@ -746,6 +777,9 @@ bool ScriptMgr::OnGossipSelectCode(Player* player, Creature* creature, uint32 se
 
 bool ScriptMgr::OnQuestAccept(Player* player, Creature* creature, Quest const* quest)
 {
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (script.second->OnQuestAccept(player, creature, quest)) return true;
+
     ASSERT(player);
     ASSERT(creature);
     ASSERT(quest);
@@ -779,6 +813,9 @@ bool ScriptMgr::OnQuestComplete(Player* player, Creature* creature, Quest const*
 
 bool ScriptMgr::OnQuestReward(Player* player, Creature* creature, Quest const* quest, uint32 opt)
 {
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (script.second->OnQuestReward(player, creature, quest, opt)) return true;
+
     ASSERT(player);
     ASSERT(creature);
     ASSERT(quest);
@@ -790,6 +827,7 @@ bool ScriptMgr::OnQuestReward(Player* player, Creature* creature, Quest const* q
 
 uint32 ScriptMgr::GetDialogStatus(Player* player, Creature* creature)
 {
+    sScriptMgr->OnAdapterCreatureDialog(player, creature);
     ASSERT(player);
     ASSERT(creature);
 
@@ -802,6 +840,9 @@ uint32 ScriptMgr::GetDialogStatus(Player* player, Creature* creature)
 CreatureAI* ScriptMgr::GetCreatureAI(Creature* creature)
 {
     ASSERT(creature);
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (CreatureAI* ai = script.second->GetCreatureAI(creature)) return ai;
+
 
     GET_SCRIPT_RET(CreatureScript, creature->GetScriptId(), tmpscript, NULL);
     return tmpscript->GetAI(creature);
@@ -810,6 +851,9 @@ CreatureAI* ScriptMgr::GetCreatureAI(Creature* creature)
 GameObjectAI* ScriptMgr::GetGameObjectAI(GameObject* gameobject)
 {
     ASSERT(gameobject);
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (GameObjectAI* ai = script.second->GetGameObjectAI(gameobject)) return ai;
+
 
     GET_SCRIPT_RET(GameObjectScript, gameobject->GetScriptId(), tmpscript, NULL);
     return tmpscript->GetAI(gameobject);
@@ -886,6 +930,7 @@ bool ScriptMgr::OnQuestReward(Player* player, GameObject* go, Quest const* quest
 
 uint32 ScriptMgr::GetDialogStatus(Player* player, GameObject* go)
 {
+    sScriptMgr->OnAdapterGameObjectDialog(player, go);
     ASSERT(player);
     ASSERT(go);
 
@@ -897,6 +942,8 @@ uint32 ScriptMgr::GetDialogStatus(Player* player, GameObject* go)
 
 void ScriptMgr::OnGameObjectDestroyed(GameObject* go, Player* player)
 {
+    sScriptMgr->OnAdapterObjectDestroyed(go, player);
+
     ASSERT(go);
 
     GET_SCRIPT(GameObjectScript, go->GetScriptId(), tmpscript);
@@ -905,6 +952,8 @@ void ScriptMgr::OnGameObjectDestroyed(GameObject* go, Player* player)
 
 void ScriptMgr::OnGameObjectDamaged(GameObject* go, Player* player)
 {
+    sScriptMgr->OnAdapterObjectDamaged(go, player);
+
     ASSERT(go);
 
     GET_SCRIPT(GameObjectScript, go->GetScriptId(), tmpscript);
@@ -913,6 +962,8 @@ void ScriptMgr::OnGameObjectDamaged(GameObject* go, Player* player)
 
 void ScriptMgr::OnGameObjectLootStateChanged(GameObject* go, uint32 state, Unit* unit)
 {
+    sScriptMgr->OnAdapterObjectLootChanged(go, state);
+
     ASSERT(go);
 
     GET_SCRIPT(GameObjectScript, go->GetScriptId(), tmpscript);
@@ -921,6 +972,8 @@ void ScriptMgr::OnGameObjectLootStateChanged(GameObject* go, uint32 state, Unit*
 
 void ScriptMgr::OnGameObjectStateChanged(GameObject* go, uint32 state)
 {
+    sScriptMgr->OnAdapterObjectStateChanged(go, state);
+
     ASSERT(go);
 
     GET_SCRIPT(GameObjectScript, go->GetScriptId(), tmpscript);
@@ -937,6 +990,7 @@ void ScriptMgr::OnGameObjectUpdate(GameObject* go, uint32 diff)
 
 bool ScriptMgr::OnDummyEffect(Unit* caster, uint32 spellId, SpellEffIndex effIndex, GameObject* target)
 {
+    sScriptMgr->OnAdapterDummyGameObject(caster, spellId, uint8(effIndex), target);
     ASSERT(caster);
     ASSERT(target);
 
@@ -946,6 +1000,9 @@ bool ScriptMgr::OnDummyEffect(Unit* caster, uint32 spellId, SpellEffIndex effInd
 
 bool ScriptMgr::OnAreaTrigger(Player* player, AreaTriggerEntry const* trigger)
 {
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (script.second->OnAreaTrigger(player, trigger)) return true;
+
     ASSERT(player);
     ASSERT(trigger);
 
@@ -1031,6 +1088,8 @@ std::vector<ChatCommand> ScriptMgr::GetChatCommands()
 
 void ScriptMgr::OnWeatherChange(Weather* weather, WeatherState state, float grade)
 {
+    sScriptMgr->OnAdapterWeatherChanged(weather, uint32(state), grade);
+
     ASSERT(weather);
 
     GET_SCRIPT(WeatherScript, weather->GetScriptId(), tmpscript);
@@ -1259,6 +1318,11 @@ void ScriptMgr::OnGivePlayerXP(Player* player, uint32& amount, Unit* victim)
     FOREACH_SCRIPT(PlayerScript)->OnGiveXP(player, amount, victim);
 }
 
+void ScriptMgr::OnGivePlayerXPWithBonus(Player* player, uint32& amount, uint32& bonus, Unit* victim)
+{
+    FOREACH_SCRIPT(PlayerScript)->OnGiveXPWithBonus(player, amount, bonus, victim);
+}
+
 void ScriptMgr::OnPlayerReputationChange(Player* player, uint32 factionID, int32& standing, bool incremental)
 {
     FOREACH_SCRIPT(PlayerScript)->OnReputationChange(player, factionID, standing, incremental);
@@ -1279,29 +1343,49 @@ void ScriptMgr::OnPlayerDuelEnd(Player* winner, Player* loser, DuelCompleteType 
     FOREACH_SCRIPT(PlayerScript)->OnDuelEnd(winner, loser, type);
 }
 
-void ScriptMgr::OnPlayerChat(Player* player, ChatMsg type, Language lang, std::string& msg)
+bool ScriptMgr::OnPlayerChat(Player* player, ChatMsg type, Language lang, std::string& msg)
 {
-    FOREACH_SCRIPT(PlayerScript)->OnChat(player, type, lang, msg);
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (!script.second->OnChat(player, type, lang, msg)) return false;
+    for (auto const& script : ScriptRegistry<PlayerScript>::ScriptPointerList)
+        script.second->OnChat(player, type, lang, msg);
+    return true;
 }
 
-void ScriptMgr::OnPlayerChat(Player* player, ChatMsg type, Language lang, std::string& msg, Player* receiver)
+bool ScriptMgr::OnPlayerChat(Player* player, ChatMsg type, Language lang, std::string& msg, Player* receiver)
 {
-    FOREACH_SCRIPT(PlayerScript)->OnChat(player, type, lang, msg, receiver);
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (!script.second->OnChat(player, type, lang, msg, receiver)) return false;
+    for (auto const& script : ScriptRegistry<PlayerScript>::ScriptPointerList)
+        script.second->OnChat(player, type, lang, msg, receiver);
+    return true;
 }
 
-void ScriptMgr::OnPlayerChat(Player* player, ChatMsg type, Language lang, std::string& msg, Group* group)
+bool ScriptMgr::OnPlayerChat(Player* player, ChatMsg type, Language lang, std::string& msg, Group* group)
 {
-    FOREACH_SCRIPT(PlayerScript)->OnChat(player, type, lang, msg, group);
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (!script.second->OnChat(player, type, lang, msg, group)) return false;
+    for (auto const& script : ScriptRegistry<PlayerScript>::ScriptPointerList)
+        script.second->OnChat(player, type, lang, msg, group);
+    return true;
 }
 
-void ScriptMgr::OnPlayerChat(Player* player, ChatMsg type, Language lang, std::string& msg, Guild* guild)
+bool ScriptMgr::OnPlayerChat(Player* player, ChatMsg type, Language lang, std::string& msg, Guild* guild)
 {
-    FOREACH_SCRIPT(PlayerScript)->OnChat(player, type, lang, msg, guild);
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (!script.second->OnChat(player, type, lang, msg, guild)) return false;
+    for (auto const& script : ScriptRegistry<PlayerScript>::ScriptPointerList)
+        script.second->OnChat(player, type, lang, msg, guild);
+    return true;
 }
 
-void ScriptMgr::OnPlayerChat(Player* player, ChatMsg type, Language lang, std::string& msg, Channel* channel)
+bool ScriptMgr::OnPlayerChat(Player* player, ChatMsg type, Language lang, std::string& msg, Channel* channel)
 {
-    FOREACH_SCRIPT(PlayerScript)->OnChat(player, type, lang, msg, channel);
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (!script.second->OnChat(player, type, lang, msg, channel)) return false;
+    for (auto const& script : ScriptRegistry<PlayerScript>::ScriptPointerList)
+        script.second->OnChat(player, type, lang, msg, channel);
+    return true;
 }
 
 void ScriptMgr::OnPlayerEmote(Player* player, uint32 emote)
@@ -1364,11 +1448,20 @@ void ScriptMgr::OnPlayerUpdate(Player* player, uint32 diff)
 
 void ScriptMgr::OnPlayerQuestAdd(Player* player, Quest const* quest)
 {
+    sScriptMgr->OnAdapterQuestStatusChanged(player, quest->GetQuestId(), uint8(player->GetQuestStatus(quest->GetQuestId())));
+
     FOREACH_SCRIPT(PlayerScript)->OnQuestAdd(player, quest);
+}
+
+void ScriptMgr::OnPlayerCinematicComplete(Player* player)
+{
+    FOREACH_SCRIPT(PlayerScript)->OnCinematicComplete(player);
 }
 
 void ScriptMgr::OnPlayerQuestReward(Player* player, Quest const* quest, Object* questGiver)
 {
+    sScriptMgr->OnAdapterQuestStatusChanged(player, quest->GetQuestId(), uint8(player->GetQuestStatus(quest->GetQuestId())));
+
     FOREACH_SCRIPT(PlayerScript)->OnQuestReward(player, quest, questGiver);
 }
 
@@ -1380,6 +1473,8 @@ void ScriptMgr::OnPlayerQuestStatusChange(Player* player, Quest const* quest, Qu
 
 void ScriptMgr::OnPlayerLootItem(Player* player, Item* item, uint32 count)
 {
+    sScriptMgr->OnAdapterLootReceived(player, item, count);
+
     if (!item)
         return;
     FOREACH_SCRIPT(PlayerScript)->OnLootItem(player, item, count);
@@ -1823,6 +1918,7 @@ template class ScriptRegistry<SpellScriptLoader>;
 template class ScriptRegistry<ServerScript>;
 template class ScriptRegistry<WorldScript>;
 template class ScriptRegistry<FormulaScript>;
+template class ScriptRegistry<GlobalScript>;
 template class ScriptRegistry<WorldMapScript>;
 template class ScriptRegistry<InstanceMapScript>;
 template class ScriptRegistry<BattlegroundMapScript>;
@@ -1857,3 +1953,526 @@ template class ScriptRegistry<UnitScript>;
 #undef SCR_REG_LST
 #undef SCR_REG_ITR
 #undef SCR_REG_MAP
+
+GlobalScript::GlobalScript(char const* name) : ScriptObject(name)
+{
+    ScriptRegistry<GlobalScript>::AddScript(this);
+}
+
+bool ScriptMgr::OnBeforeCommand(Player* player, char const* text)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        if (!script.second->OnCommand(player, text)) return false;
+    return true;
+}
+
+void ScriptMgr::OnGlobalBeforeCast(Spell* spell)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnBeforeCast(spell);
+}
+
+void ScriptMgr::OnGlobalAfterCast(Spell* spell)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnAfterCast(spell);
+}
+
+uint32 ScriptMgr::OnGlobalCheckCast(Spell* spell)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+    {
+        uint32 result = script.second->OnCheckCast(spell);
+        if (result != uint32(SpellCastResult::SPELL_CAST_OK))
+            return result;
+    }
+    return uint32(SpellCastResult::SPELL_CAST_OK);
+}
+
+void ScriptMgr::OnGlobalSpellCast(Spell* spell, bool skipCheck)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnSpellCast(spell, skipCheck);
+}
+
+void ScriptMgr::OnGlobalObjectAreaTargetSelect(Spell* spell, uint8 index, std::list<WorldObject*>& targets)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnObjectAreaTargetSelect(spell, index, targets);
+}
+
+void ScriptMgr::OnGlobalObjectTargetSelect(Spell* spell, uint8 index, WorldObject*& target)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnObjectTargetSelect(spell, index, target);
+}
+
+void ScriptMgr::OnGlobalDestinationTargetSelect(Spell* spell, uint8 index, SpellDestination& target)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnDestinationTargetSelect(spell, index, target);
+}
+
+void ScriptMgr::OnGlobalBeforeSpellHit(Spell* spell, uint8 miss)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnBeforeSpellHit(spell, miss);
+}
+
+void ScriptMgr::OnGlobalSpellHit(Spell* spell)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnSpellHit(spell);
+}
+
+void ScriptMgr::OnGlobalAfterSpellHit(Spell* spell)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnAfterSpellHit(spell);
+}
+
+bool ScriptMgr::OnGlobalEffectLaunch(Spell* spell, uint8 index, uint8 mode, bool preventDefault)
+{
+    bool result = preventDefault;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnEffectLaunch(spell, index, mode, preventDefault) || result;
+    return result;
+}
+
+bool ScriptMgr::OnGlobalEffectLaunchTarget(Spell* spell, uint8 index, uint8 mode, bool preventDefault)
+{
+    bool result = preventDefault;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnEffectLaunchTarget(spell, index, mode, preventDefault) || result;
+    return result;
+}
+
+bool ScriptMgr::OnGlobalEffectHit(Spell* spell, uint8 index, uint8 mode, bool preventDefault)
+{
+    bool result = preventDefault;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnEffectHit(spell, index, mode, preventDefault) || result;
+    return result;
+}
+
+bool ScriptMgr::OnGlobalEffectHitTarget(Spell* spell, uint8 index, uint8 mode, bool preventDefault)
+{
+    bool result = preventDefault;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnEffectHitTarget(spell, index, mode, preventDefault) || result;
+    return result;
+}
+
+void ScriptMgr::OnGlobalAuraDispel(Aura* aura, DispelInfo* info)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnAuraDispel(aura, info);
+}
+
+bool ScriptMgr::OnGlobalAuraApplication(Aura* aura, AuraEffect const* effect, Unit* target, uint8 mode, bool apply)
+{
+    bool result = false;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnAuraApplication(aura, effect, target, mode, apply) || result;
+    return result;
+}
+
+bool ScriptMgr::OnGlobalPeriodicTick(Aura* aura, AuraEffect const* effect, Unit* target)
+{
+    bool result = false;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnPeriodicTick(aura, effect, target) || result;
+    return result;
+}
+
+void ScriptMgr::OnGlobalPeriodicUpdate(Aura* aura, AuraEffect const* effect)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnPeriodicUpdate(aura, effect);
+}
+
+void ScriptMgr::OnGlobalAuraCalcAmount(Aura* aura, AuraEffect const* effect, int32& amount, bool& recalculate)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnAuraCalcAmount(aura, effect, amount, recalculate);
+}
+
+void ScriptMgr::OnGlobalCalcPeriodic(Aura* aura, AuraEffect const* effect, bool& periodic, int32& amplitude)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnCalcPeriodic(aura, effect, periodic, amplitude);
+}
+
+bool ScriptMgr::OnGlobalAuraCanProc(Aura* aura, ProcEventInfo& info)
+{
+    bool result = true;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnAuraCanProc(aura, info) && result;
+    return result;
+}
+
+bool ScriptMgr::OnGlobalAuraProc(Aura* aura, ProcEventInfo& info)
+{
+    bool result = false;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnAuraProc(aura, info) || result;
+    return result;
+}
+
+void ScriptMgr::OnAdapterRepop(Player* player)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnRepop(player);
+}
+
+void ScriptMgr::OnAdapterLearnSpell(Player* player, uint32 spell)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnLearnSpell(player, spell);
+}
+
+void ScriptMgr::OnAdapterLearnTalents(Player* player, uint32 talent, uint32 rank, uint32 spell)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnLearnTalents(player, talent, rank, spell);
+}
+
+void ScriptMgr::OnAdapterUpdateArea(Player* player, uint32 oldArea, uint32 newArea)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnUpdateArea(player, oldArea, newArea);
+}
+
+void ScriptMgr::OnAdapterSkillChange(Player* player, uint32 skill, uint32& value)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnSkillChange(player, skill, value);
+}
+
+void ScriptMgr::OnAdapterPlayerEnterCombat(Player* player, Unit* enemy)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnPlayerEnterCombat(player, enemy);
+}
+
+void ScriptMgr::OnAdapterPlayerLeaveCombat(Player* player)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnPlayerLeaveCombat(player);
+}
+
+void ScriptMgr::OnAdapterPlayerKilledByEnvironment(Player* player, uint8 type)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnPlayerKilledByEnvironment(player, type);
+}
+
+void ScriptMgr::OnAdapterAchievementComplete(Player* player, uint32 achievement)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnAchievementComplete(player, achievement);
+}
+
+void ScriptMgr::OnAdapterDiscoverArea(Player* player, uint32 area)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnDiscoverArea(player, area);
+}
+
+void ScriptMgr::OnAdapterQuestStatusChanged(Player* player, uint32 quest, uint8 status)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnQuestStatusChanged(player, quest, status);
+}
+
+void ScriptMgr::OnAdapterQuestAbandon(Player* player, uint32 quest)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnQuestAbandon(player, quest);
+}
+
+void ScriptMgr::OnAdapterResurrected(Player* player)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnResurrected(player);
+}
+
+bool ScriptMgr::OnAdapterPacketReceiveFilter(WorldSession* session, WorldPacket& packet)
+{
+    auto originalOpcode = packet.GetOpcode();
+    bool result = true;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnPacketReceiveFilter(session, packet) && result;
+    return result && packet.GetOpcode() == originalOpcode;
+}
+
+bool ScriptMgr::OnAdapterPacketSendFilter(WorldSession* session, WorldPacket const& packet)
+{
+    bool result = true;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnPacketSendFilter(session, packet) && result;
+    return result;
+}
+
+void ScriptMgr::OnAdapterBGCreate(Battleground* bg)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnBGCreate(bg);
+}
+
+void ScriptMgr::OnAdapterBGStart(Battleground* bg)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnBGStart(bg);
+}
+
+void ScriptMgr::OnAdapterBGDestroy(Battleground* bg)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnBGDestroy(bg);
+}
+
+void ScriptMgr::OnAdapterBGEnd(Battleground* bg, uint32 winner)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnBGEnd(bg, winner);
+}
+
+void ScriptMgr::OnAdapterGroupCreate(Group* group, uint64 leader, uint8 type)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnGroupCreate(group, leader, type);
+}
+
+bool ScriptMgr::OnAdapterGroupAccept(Group* group, Player* player)
+{
+    bool result = true;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnGroupAccept(group, player) && result;
+    return result;
+}
+
+bool ScriptMgr::OnAdapterTradeInit(Player* player, Player* target)
+{
+    bool result = true;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnTradeInit(player, target) && result;
+    return result;
+}
+
+bool ScriptMgr::OnAdapterTradeAccept(Player* player, Player* target)
+{
+    bool result = true;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnTradeAccept(player, target) && result;
+    return result;
+}
+
+bool ScriptMgr::OnAdapterSendMail(Player* player, uint64 recipient)
+{
+    bool result = true;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnSendMail(player, recipient) && result;
+    return result;
+}
+
+void ScriptMgr::OnAdapterItemAdded(Player* player, Item* item)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnItemAdded(player, item);
+}
+
+void ScriptMgr::OnAdapterItemRemoved(Player* player, Item* item)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnItemRemoved(player, item);
+}
+
+void ScriptMgr::OnAdapterItemEquipped(Player* player, Item* item, uint8 slot)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnItemEquipped(player, item, slot);
+}
+
+void ScriptMgr::OnAdapterItemUnequipped(Player* player, Item* item, uint8 slot)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnItemUnequipped(player, item, slot);
+}
+
+uint32 ScriptMgr::OnAdapterCanUseItem(Player const* player, uint32 item)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+    { auto result = script.second->OnCanUseItem(player, item); if (result != 0) return result; }
+    return 0;
+}
+
+void ScriptMgr::OnAdapterLootReceived(Player* player, Item* item, uint32 count)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnLootReceived(player, item, count);
+}
+
+void ScriptMgr::OnAdapterLootMoney(Player* player, uint32 amount)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnLootMoney(player, amount);
+}
+
+void ScriptMgr::OnAdapterCreatureAdded(Creature* object)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnCreatureAdded(object);
+}
+
+void ScriptMgr::OnAdapterCreatureRemoved(Creature* object)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnCreatureRemoved(object);
+}
+
+void ScriptMgr::OnAdapterCreatureDeleted(Creature* object)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnCreatureDeleted(object);
+}
+
+void ScriptMgr::OnAdapterGameObjectAdded(GameObject* object)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnGameObjectAdded(object);
+}
+
+void ScriptMgr::OnAdapterGameObjectRemoved(GameObject* object)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnGameObjectRemoved(object);
+}
+
+void ScriptMgr::OnAdapterGameObjectDeleted(GameObject* object)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnGameObjectDeleted(object);
+}
+
+void ScriptMgr::OnAdapterMapPlayerEnter(Map* map, Player* player)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnMapPlayerEnter(map, player);
+}
+
+void ScriptMgr::OnAdapterMapPlayerLeave(Map* map, Player* player)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnMapPlayerLeave(map, player);
+}
+
+void ScriptMgr::OnAdapterObjectDamaged(GameObject* object, Player* player)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnObjectDamaged(object, player);
+}
+
+void ScriptMgr::OnAdapterObjectDestroyed(GameObject* object, Player* player)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnObjectDestroyed(object, player);
+}
+
+void ScriptMgr::OnAdapterObjectStateChanged(GameObject* object, uint32 state)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnObjectStateChanged(object, state);
+}
+
+void ScriptMgr::OnAdapterObjectLootChanged(GameObject* object, uint32 state)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnObjectLootChanged(object, state);
+}
+
+bool ScriptMgr::OnAdapterObjectUse(Player* player, GameObject* object)
+{
+    bool result = false;
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        result = script.second->OnObjectUse(player, object) || result;
+    return result;
+}
+
+void ScriptMgr::OnAdapterDummyItem(Unit* caster, uint32 spell, uint8 index, Item* target)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnDummyItem(caster, spell, index, target);
+}
+
+void ScriptMgr::OnAdapterDummyCreature(Unit* caster, uint32 spell, uint8 index, Creature* target)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnDummyCreature(caster, spell, index, target);
+}
+
+void ScriptMgr::OnAdapterDummyGameObject(Unit* caster, uint32 spell, uint8 index, GameObject* target)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnDummyGameObject(caster, spell, index, target);
+}
+
+void ScriptMgr::OnAdapterWeatherChanged(Weather* weather, uint32 state, float grade)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnWeatherChanged(weather, state, grade);
+}
+
+void ScriptMgr::OnAdapterCreatureDialog(Player* player, Creature* object)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnCreatureDialog(player, object);
+}
+
+void ScriptMgr::OnAdapterGameObjectDialog(Player* player, GameObject* object)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnGameObjectDialog(player, object);
+}
+
+void ScriptMgr::OnAdapterEffectCalcAbsorb(Spell* spell, DamageInfo const& info, uint32& resist, int32& absorb)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnEffectCalcAbsorb(spell, info, resist, absorb);
+}
+
+void ScriptMgr::OnAdapterItemGossipSelected(Player* player, Item* item, uint32 sender, uint32 action, std::string const& code)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnItemGossipSelected(player, item, sender, action, code);
+}
+
+void ScriptMgr::OnAdapterPlayerGossipSelected(Player* player, uint32 menu, uint32 sender, uint32 action, std::string const& code)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnPlayerGossipSelected(player, menu, sender, action, code);
+}
+
+void ScriptMgr::OnAdapterGameEventStart(uint32 event)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnGameEventStart(event);
+}
+
+void ScriptMgr::OnAdapterGameEventStop(uint32 event)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnGameEventStop(event);
+}
+
+void ScriptMgr::OnAdapterGridLoad(Map* map)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnGridLoad(map);
+}
+
+void ScriptMgr::OnAdapterGridUnload(Map* map)
+{
+    for (auto const& script : ScriptRegistry<GlobalScript>::ScriptPointerList)
+        script.second->OnGridUnload(map);
+}

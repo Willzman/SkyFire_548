@@ -7,6 +7,7 @@
 #define SF_BATTLEGROUND_H
 
 #include "Common.h"
+#include "BattlegroundTimerPolicy.h"
 #include "DBCEnums.h"
 #include "GameObject.h"
 #include "Object.h"
@@ -314,6 +315,11 @@ public:
     uint32 GetElapsedTime() const { return m_StartTime; }
     int32 GetDampening() const { return m_Dampening; }
     uint32 GetRemainingTime() const { return m_EndTime; }
+    uint32 GetClientCloseTime() const
+    {
+        return BattlegroundTimerPolicy::ClientCloseTime(GetStatus()==STATUS_WAIT_LEAVE,
+            GetStatus()==STATUS_IN_PROGRESS,m_PrematureCountDown,m_EndTime,m_PrematureCountDownTimer);
+    }
     uint32 GetLastResurrectTime() const { return m_LastResurrectTime; }
     uint32 GetMaxPlayers() const { return m_MaxPlayers; }
     uint32 GetMinPlayers() const { return m_MinPlayers; }
@@ -407,8 +413,8 @@ public:
 
     // Map pointers
     void SetBgMap(BattlegroundMap* map) { m_Map = map; }
-    BattlegroundMap* GetBgMap() const { ASSERT(m_Map); return m_Map; }
     BattlegroundMap* FindBgMap() const { return m_Map; }
+    BattlegroundMap* GetBgMap() const { ASSERT(m_Map); return m_Map; }
 
     void SetTeamStartLoc(uint32 TeamID, float X, float Y, float Z, float O);
     void GetTeamStartLoc(uint32 TeamID, float& X, float& Y, float& Z, float& O) const

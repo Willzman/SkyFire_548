@@ -18,6 +18,8 @@
 #include "ObjectMgr.h"
 #include "OutdoorPvPMgr.h"
 #include "Player.h"
+#include "GameEventMgr.h"
+#include "StranglethornFishing.h"
 #include "PoolMgr.h"
 #include "ScriptMgr.h"
 #include "SpellMgr.h"
@@ -60,6 +62,8 @@ m_model(NULL), m_goValue(), m_AI(NULL)
 
 GameObject::~GameObject()
 {
+    if (m_uint32Values)
+        sScriptMgr->OnAdapterGameObjectDeleted(this);
     delete m_AI;
     delete m_model;
     //if (m_uint32Values)                                      // field array can be not exist if GameOBject not loaded
@@ -157,11 +161,14 @@ void GameObject::AddToWorld()
 
         EnableCollision(toggledState);
         WorldObject::AddToWorld();
+        sScriptMgr->OnAdapterGameObjectAdded(this);
     }
 }
 
 void GameObject::RemoveFromWorld()
 {
+    if (IsInWorld()) sScriptMgr->OnAdapterGameObjectRemoved(this);
+
     ///- Remove the gameobject from the accessor
     if (IsInWorld())
     {
@@ -1497,6 +1504,7 @@ void GameObject::Use(Unit* user)
     if (HasFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE))
         return;
 
+    if (Player* player = user->ToPlayer()) if (sScriptMgr->OnAdapterObjectUse(player, this)) return;
     // by default spell caster is user
     Unit* spellCaster = user;
     uint32 spellId = 0;
@@ -1504,6 +1512,9 @@ void GameObject::Use(Unit* user)
 
     if (Player* playerUser = user->ToPlayer())
     {
+        if (!AI()->CanInteractWith(playerUser))
+            return;
+
         if (playerUser->OnArchaeologyFindUsed(this))
             return;
 
@@ -1769,8 +1780,11 @@ void GameObject::Use(Unit* user)
 
                     SF_LOG_DEBUG("misc", "Fishing check (skill: %i zone min skill: %i chance %i roll: %i", skill, zone_skill, chance, roll);
 
-                    // but you will likely cause junk in areas that require a high fishing skill (not yet implemented)
-                    if (chance >= roll)
+                    GameObject* school = LookupFishingHoleAround(20.0f + CONTACT_DISTANCE);
+                    bool contestSchool = school && StranglethornFishing::IsContestSchool(school->GetMapId(),
+                        school->GetZoneId(), school->GetGOInfo()->type, sGameEventMgr->IsActiveEvent(15));
+                    // Contest schools remain usable with beginner fishing skill.
+                    if (contestSchool || chance >= roll)
                     {
                         player->UpdateFishingSkill();
 
@@ -1780,7 +1794,7 @@ void GameObject::Use(Unit* user)
                         SetOwnerGUID(player->GetGUID());
 
                         /// @todo find reasonable value for fishing hole search
-                        GameObject* ok = LookupFishingHoleAround(20.0f + CONTACT_DISTANCE);
+                        GameObject* ok = school;
                         if (ok)
                         {
                             ok->Use(player);
@@ -2665,6 +2679,9 @@ void GameObject::BuildValuesUpdate(uint8 updateType, ByteBuffer* data, Player* t
             else if (index == GAMEOBJECT_FIELD_FLAGS)
             {
                 uint32 flags = m_uint32Values[GAMEOBJECT_FIELD_FLAGS];
+                if (AI() && !AI()->CanInteractWith(target))
+                    flags |= GO_FLAG_NOT_SELECTABLE;
+
                 if (GetGoType() == GAMEOBJECT_TYPE_CHEST)
                     if (GetGOInfo()->chest.groupLootRules && !IsLootAllowedFor(target))
                         flags |= GO_FLAG_LOCKED | GO_FLAG_NOT_SELECTABLE;
