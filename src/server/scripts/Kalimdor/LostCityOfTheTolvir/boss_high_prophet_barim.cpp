@@ -165,6 +165,7 @@ class boss_high_prophet_barim : public CreatureScript
                 DespawnCreatures(NPC_SOUL_FRAGMENT);
                 uiEventPhase = 0;
                 Repentance = false;
+                Kneeling = false;
                 me->SetReactState(REACT_AGGRESSIVE);
 
                 instance->DoResetAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_BE_SPELL_TARGET, ACHIEVEMENT_CRITERIA_CONDITION_NO_SPELL_HIT, SPELL_CLEAR_ACHIEVEMENT);
@@ -253,6 +254,7 @@ class boss_high_prophet_barim : public CreatureScript
                 if (!Repentance && me->GetHealthPct() <= 50.0f)
                 {
                     Repentance = true;
+                    Kneeling = true;
                     uiEventPhase = 0; // the steps of Repentance count from the start, the Blaze of the Heavens has used it before
                     events.Reset();
                     events.SetPhase(PHASE_REPENTANCE);
@@ -264,7 +266,9 @@ class boss_high_prophet_barim : public CreatureScript
 
             void UpdateAI(uint32 diff) override
             {
-                if (!UpdateVictim())
+                // Repentance sends the players to another phase: he has nobody to fight then and must not give up.
+                // The Harbinger of Darkness resets him when it kills everyone.
+                if (!Kneeling && !UpdateVictim())
                     return;
 
                 events.Update(diff);
@@ -315,8 +319,10 @@ class boss_high_prophet_barim : public CreatureScript
                                         break;
                                     case 6:
                                         {
+                                            Kneeling = false;
                                             me->SetReactState(REACT_AGGRESSIVE);
                                             me->RemoveAura(SPELL_REPENTANCE_START);
+                                            DoZoneInCombat();
                                             events.Reset();
                                             events.SetPhase(PHASE_BARIM);
                                             events.ScheduleEvent(EVENT_FIFTY_LASHINGS, 5000, 0, PHASE_BARIM);
@@ -383,12 +389,14 @@ class boss_high_prophet_barim : public CreatureScript
                     }
                 }
 
-                DoMeleeAttackIfReady();
+                if (!Kneeling)
+                    DoMeleeAttackIfReady();
             }
 
             private:
                 uint8 uiEventPhase;
                 bool Repentance;
+                bool Kneeling;
                 void DespawnCreatures(uint32 entry)
                 {
                     std::list<Creature*> creatures;

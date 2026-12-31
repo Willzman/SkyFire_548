@@ -21,7 +21,8 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
+
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -152,7 +153,7 @@ class boss_festergut : public CreatureScript
                 if (Creature* professor = ObjectAccessor::GetCreature(*me, instance->GetData64(DATA_PROFESSOR_PUTRICIDE)))
                 if (professor->IsAlive())
                     professor->AI()->DoAction(ACTION_FESTERGUT_COMBAT);
-                DoZoneInCombat();
+                _EnterCombat();
             }
 
             void JustDied(Unit* /*killer*/) override

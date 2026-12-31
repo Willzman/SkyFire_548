@@ -21,7 +21,8 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
+
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -222,7 +223,7 @@ class boss_lady_nazjar : public CreatureScript
                 events.ScheduleEvent(EVENT_GEYSER, 11000);
                 events.ScheduleEvent(EVENT_FUNGAL_SPORES, urand(3000,10000));
                 events.ScheduleEvent(EVENT_SHOCK_BLAST, urand(6000,12000));
-                instance->SetData(DATA_LADY_NAZJAR, IN_PROGRESS);
+                _EnterCombat();
             }
 
             void JustDied(Unit* /*killer*/) override
@@ -624,4 +625,4 @@ void AddSC_boss_lady_nazjar()
     new npc_lady_nazjar_tempest_witch();
     new npc_lady_nazjar_waterspout();
     new npc_lady_nazjar_geyser();
-}
+}

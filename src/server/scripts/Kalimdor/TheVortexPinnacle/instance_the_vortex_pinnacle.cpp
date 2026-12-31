@@ -50,7 +50,7 @@
 namespace
 {
 
-#define MAX_ENCOUNTER 3
+#define MAX_ENCOUNTER 4 // the ids start at 1: Asaad is 3
 
 class instance_the_vortex_pinnacle : public InstanceMapScript
 {

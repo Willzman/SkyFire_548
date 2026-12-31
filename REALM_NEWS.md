@@ -6,6 +6,13 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-31
+
+- Heroic Cataclysm dungeons and raids are real again: the enemies of Grim Batol, Halls of Origination, Blackrock Caverns, the Stonecore, Throne of the Tides, Firelands and Dragon Soul were level 1 and friendly on heroic. So were many on 25-player Wrath raids, and Ook-Ook and Hoptallus in heroic Stormstout Brewery.
+- About 190 heroic creatures and bosses can no longer be stunned, feared or polymorphed when their normal version can't.
+- The troggs of Troggish Troubles in the Badlands no longer destroy the turret in the first wave.
+- Only one Foreman Oslow stands at the Redridge bridge, and he answers.
+
 ## 2026-12-30
 
 - More than 3,300 creatures that were still level 1 have their real level, health and damage.
