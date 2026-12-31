@@ -22,8 +22,8 @@ merged: what players will notice, not how it was done.
 - Elwynn Forest, Dun Morogh, Gnomeregan and Ironforge: missing quests, trainers, vendors and patrols restored.
 - Winter Veil has its full decorations, characters and quests.
 - Battlegrounds: Strand of the Ancients' boats and rounds work, and looting fallen players and joining the queue are more reliable.
-- Daily quests stay done until the next day, also after dropping or repeating them.
-- Hunters: Stampede no longer gets stuck when its pets die.
+- Daily quests stay done until the next morning, also after you log out and back in.
+- Hunters: dying while Stampede is ready or running no longer causes trouble.
 
 ## 2026-12-29
 
