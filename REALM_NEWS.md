@@ -23,7 +23,7 @@ merged: what players will notice, not how it was done.
 - The Hot Rod in Kezan no longer throws you out as soon as you drive it, so Rolling with my Homies can be finished. Other vehicles and pets no longer count as swimming when there is water far below them.
 - Bizmo's Brawlpub under the Deeprun Tram is full of life: guests, bartenders, vendors and the Boom Room, with their own things to say. The rat roundup in the tram works like it did on retail, with the rats following you.
 - Brawler's Guild: the bouncers in the Brawlpub and the grunts in the Brawl'gar Arena sign you up for a fight and tell you your place in line.
-- Min Dimwind on the Wandering Isle is rescued as soon as you come to help.
+- The Missing Driver on the Wandering Isle can be done: Min Dimwind is there to be seen, and walking up to him drives off the scamps.
 
 ## 2026-12-30
 

@@ -89,3 +89,22 @@ INSERT INTO `npc_text` (`ID`,`text0_0`,`text0_1`,`prob0`) VALUES
 (724014,'You''re ninth in line.','You''re ninth in line.',1),
 (724015,'You are tenth in line.','You are tenth in line.',1),
 (724016,'Busy day today. There''s at least ten people in line in front of you. Not too many more than that, though.','Busy day today. There''s at least ten people in line in front of you. Not too many more than that, though.',1);
+
+-- 5. Brawlpub staff who have goods or menus but no flag for them (upstream lacks it too): Quackenbush, Card Trader Leila,
+--    Barkeep Townsley, Professor Kilt.
+UPDATE `creature_template` SET `npcflag`=`npcflag`|128 WHERE `entry`=68363;
+UPDATE `creature_template` SET `npcflag`=`npcflag`|129 WHERE `entry`=70752;
+UPDATE `creature_template` SET `npcflag`=`npcflag`|1 WHERE `entry` IN (68526,68531);
+-- Quackenbush, Lidiya Peyton and one kind of Brawl Enthusiast were hostile to everyone (14) and fought the other guests:
+-- the faction upstream captured for the other enthusiasts (68405, 68992, 68994).
+UPDATE `creature_template` SET `faction_A`=1078,`faction_H`=1078 WHERE `entry` IN (68363,68406,68792) AND `faction_A`=14;
+
+-- 6. Wandering Isle, The Missing Driver (29419): our 2026_11_11_world_custom_01 unbound these two scripts before upstream's code
+--    had them. Upstream's rescue scene needs them; it replaces our SmartAI rows.
+UPDATE `creature_template` SET `AIName`='',`ScriptName`='mob_min_dimwind' WHERE `entry`=54855;
+UPDATE `creature_template` SET `AIName`='',`ScriptName`='mob_attacker_dimwind' WHERE `entry`=54130;
+UPDATE `creature_template` SET `AIName`='' WHERE `entry`=56503;
+DELETE FROM `smart_scripts` WHERE `source_type`=0 AND `entryorguid` IN (54130,54855,56503);
+DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId`=22 AND `SourceEntry`=54855;
+-- Our LoA import (2026_11_15_world_custom_06) also gave Min an invisibility aura that nothing in this area lets players see through.
+UPDATE `creature_template_addon` SET `auras`=NULL WHERE `entry`=54855 AND `auras`='82343';
