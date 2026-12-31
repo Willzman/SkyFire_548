@@ -288,3 +288,14 @@ DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` IN (-17189
 
 -- Naralex in the Emerald Nightmare: his counters used the action number of another core (116 is a self cast here).
 UPDATE `smart_scripts` SET `action_type` = 63 WHERE `entryorguid` = -9257300 AND `source_type` = 0 AND `action_type` = 116 AND `comment` LIKE '%Counter%';
+
+-- Creatures upstream's scripts show to each player at the right moment were still hidden behind our own quest
+-- invisibility (LoA addon rows), so their scripts never saw a player: Zhao-Ren never took off, the launchers and
+-- helpers beside him stood idle, and the like all over the Wandering Isle and with Kurzen's prisoners.
+UPDATE `creature_template_addon` SET `auras` = '' WHERE `entry` IN (43884, 43885, 43886, 54785, 55021, 55478, 55585, 55786, 56418, 56550, 56662, 56663, 59637, 59649, 59986, 59988, 60042, 60488, 60566, 60570, 64505, 64506, 64507, 65493);
+UPDATE `creature_template_addon` SET `auras` = '126160' WHERE `entry` IN (54608);
+UPDATE `creature_template_addon` SET `auras` = '42386' WHERE `entry` IN (55539);
+UPDATE `creature_template_addon` SET `auras` = '115672' WHERE `entry` IN (59989);
+UPDATE `creature_addon` SET `auras` = '126160' WHERE `guid` IN (80140, 80409, 80561, 120631, 120732, 150050, 224509);
+UPDATE `creature_addon` SET `auras` = '' WHERE `guid` IN (223832, 223918, 224215, 225264, 225291, 225334, 225841, 225852, 226069, 226137);
+UPDATE `creature_addon` SET `auras` = '118697' WHERE `guid` IN (225719);
