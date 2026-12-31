@@ -114,6 +114,8 @@ public:
     // Creature entries that credit a kill objective through creature_template
     // KillCredit (the objective entry itself is not included).
     std::vector<uint32> const& GetKillCreditSources(uint32 objectiveEntry) const;
+    // Credit only given to a bot that drives up in the quest's own vehicle.
+    bool IsVehicleCredit(uint32 objectiveEntry) const { return _vehicleCredits.count(objectiveEntry) != 0; }
 
     // Creatures whose SmartAI script credits the objective entry, and how.
     std::vector<BotCreditSource> const& GetScriptCreditSources(uint32 objectiveEntry) const;
@@ -168,6 +170,7 @@ private:
     EntryMap _questSpellClickers;
     EntryMap _questGoobers;
     EntryMap _killCreditSources;
+    std::unordered_set<uint32> _vehicleCredits;
     std::unordered_map<uint32, std::vector<BotCreditSource>> _scriptCreditSources;
     // Phases some area puts a player in (`phase_area`), so a spawn in one is
     // worth walking to even while the bot is not in that phase yet.

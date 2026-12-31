@@ -1722,7 +1722,9 @@ void Unit::UpdateUnderwaterState(Map* m, float x, float y, float z)
                 RemoveAurasDueToSpell(liquid->SpellId);
         }
 
-        RemoveAurasWithInterruptFlags(AURA_INTERRUPT_FLAG_NOT_ABOVEWATER);
+        // Only in the water itself: a liquid far below (the sea under a cliff) is no swim.
+        RemoveAurasWithInterruptFlags((res & (LIQUID_MAP_UNDER_WATER | LIQUID_MAP_IN_WATER))
+            ? AURA_INTERRUPT_FLAG_NOT_ABOVEWATER : AURA_INTERRUPT_FLAG_NOT_UNDERWATER);
     }
     else if (_lastLiquid && _lastLiquid->SpellId)
     {
