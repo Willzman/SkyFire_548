@@ -6,6 +6,19 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2026-12-31
+
+- Heroic Cataclysm dungeons and raids are real again: the enemies of Grim Batol, Halls of Origination, Blackrock Caverns, the Stonecore, Throne of the Tides, Firelands and Dragon Soul were level 1 and friendly on heroic. So were many on 25-player Wrath raids, and Ook-Ook and Hoptallus in heroic Stormstout Brewery.
+- About 190 heroic creatures and bosses can no longer be stunned, feared or polymorphed when their normal version can't.
+- The troggs of Troggish Troubles in the Badlands no longer destroy the turret in the first wave.
+- Only one Foreman Oslow stands at the Redridge bridge, and he answers.
+- High Prophet Barim in the Lost City of the Tol'vir finishes his fight: the soul phase brings everyone back, and he can be killed and looted.
+- Lady Naz'jar, Majordomo Staghelm, Festergut, Rotface and Asaad count as real boss fights again: doors close and the kill is saved.
+- Shannox's Crystal Prison lets you go when the fight is over; you no longer stay frozen after leaving Firelands.
+- Veranus answers the theft of her eggs in the Storm Peaks, and Razormaw comes down to his pyre on Bloodmyst Isle.
+- Nearly 2,000 doubled objects are gone: doors, lifts, ore veins and decorations that stood inside a copy of themselves, and a second Riggle Bassbait at the fishing contest.
+- The realm no longer stops in some boss fights when a creature loses its last movement.
+
 ## 2026-12-30
 
 - More than 3,300 creatures that were still level 1 have their real level, health and damage.

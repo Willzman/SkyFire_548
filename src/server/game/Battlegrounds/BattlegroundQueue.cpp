@@ -407,6 +407,11 @@ uint32 BattlegroundQueue::GetPlayersInQueue(TeamId id)
 
 bool BattlegroundQueue::CanStartBotMatch(uint32 maximum) const
 {
+    // Upstream's own battleground bots only. mod-playerbots queues its bots for a waiting player, or for a bots-only
+    // match a GM asked for (.playerbots bg), and takes them out again itself.
+    if (!sConfigMgr->GetBoolDefault("Playerbots.Battlegrounds.Enable", false))
+        return true;
+
     bool bots=false,human=false;unsigned online[BG_TEAMS_COUNT]={};
     for(uint32 side=0;side<BG_TEAMS_COUNT;++side)
         for(auto const* group:m_SelectionPools[side].SelectedGroups)
@@ -421,7 +426,7 @@ bool BattlegroundQueue::CanStartBotMatch(uint32 maximum) const
     // human who left after bots joined must never seed an all-bot match.
     return BattlegroundBotPolicy::CanStart(bots,human,
         online[TEAM_ALLIANCE],online[TEAM_HORDE],
-        maximum,sConfigMgr->GetBoolDefault("Playerbots.Battlegrounds.Enable",false));
+        maximum,true);
 }
 
 bool BattlegroundQueue::InviteGroupToBG(GroupQueueInfo* ginfo, Battleground* bg, uint32 side)

@@ -21,7 +21,8 @@
  * Mechanical API changes by skyfire_port_plan/tools/loa2sf.ps1, the rest by hand.
  */
 
-#include "ScriptMgr.h"
+#include "ScriptMgr.h"
+
 #include "../../Pandaria/pandaria_loa_compat.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
@@ -188,7 +189,7 @@ class boss_majordomo_staghelm : public CreatureScript
                 events.ScheduleEvent(EVENT_CHECK_PHASE, 2000);
 
                 instance->SendEncounterUnit(ENCOUNTER_FRAME_ENGAGE, me);
-                DoZoneInCombat();
+                _EnterCombat();
             }
 
             void JustDied(Unit* /*killer*/) override
