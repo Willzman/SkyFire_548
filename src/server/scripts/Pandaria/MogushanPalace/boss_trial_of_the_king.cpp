@@ -461,7 +461,7 @@ class boss_ming_the_cunning : public CreatureScript
             void DamageTaken(Unit* /*attacker*/, uint32& damage) override
             {
                 //We need to retire Ming and let the next boss enter combat.
-                if ((me->GetHealthPct() < 10.f || damage > me->GetHealth()) && !m_bIsMovingHome)
+                if ((me->GetHealthPct() < 10.f || damage >= me->GetHealth()) && !m_bIsMovingHome)
                 {
                     Talk(TALK_DEFEATED);
                     damage = 0;
@@ -950,7 +950,7 @@ class boss_kuai_the_brute : public CreatureScript
             void DamageTaken(Unit* /*attacker*/, uint32& damage) override
             {
                 //We need to retire Kuai and let the next boss enter combat.
-                if ((me->GetHealthPct() < 10.f || damage > me->GetHealth()) && !m_bIsMovingHome)
+                if ((me->GetHealthPct() < 10.f || damage >= me->GetHealth()) && !m_bIsMovingHome)
                 {
                     Talk(TALK_DEFEATED);
                     damage = 0;
@@ -1229,7 +1229,7 @@ class boss_haiyan_the_unstoppable : public CreatureScript
             void DamageTaken(Unit* /*attacker*/, uint32& damage) override
             {
                 //We need to retire Haiyan and let the next boss enter combat.
-                if ((me->GetHealthPct() < 10.f || damage > me->GetHealth()) && !m_bIsMovingHome)
+                if ((me->GetHealthPct() < 10.f || damage >= me->GetHealth()) && !m_bIsMovingHome)
                 {
                     Talk(TALK_DEFEATED);
                     damage = 0;
