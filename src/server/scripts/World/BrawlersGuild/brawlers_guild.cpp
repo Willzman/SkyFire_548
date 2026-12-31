@@ -930,6 +930,13 @@ class npc_brawlers_guild_brawlgar_arena_grunt : public CreatureScript
                         arenaHolder->AI()->SetData(TYPE_IN_QUEUE, player->GetGUIDLow());
                     }
                     break;
+                case GOSSIP_ACTION_INFO_DEF + 4:
+                    // How to become a brawler
+                    player->ADD_GOSSIP_ITEM_DB(GOSSIP_MENU_BECOME_A_BRAWLER, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 5);
+                    player->SEND_GOSSIP_MENU(player->GetGossipTextId(GOSSIP_MENU_BECOME_A_BRAWLER, creature), creature->GetGUID());
+                    return true;
+                case GOSSIP_ACTION_INFO_DEF + 5:
+                    return OnGossipHello(player, creature);
             }
 
             player->CLOSE_GOSSIP_MENU();
@@ -953,6 +960,9 @@ class npc_brawlers_guild_brawlgar_arena_grunt : public CreatureScript
                 else
                     player->ADD_GOSSIP_ITEM_DB(player->GetDefaultGossipMenuForSource(creature), 1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
             }
+
+            if (!player->HasAchieved(player->GetTeam() == HORDE ? ACHIEVEMENT_FIRST_RULE_OF_BRAWLERS_GUILD : ACHIEVEMENT_FIRST_RULE_OF_BRAWLERS_GUILD_A))
+                player->ADD_GOSSIP_ITEM_DB(player->GetDefaultGossipMenuForSource(creature), 3, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 4);
 
             player->SEND_GOSSIP_MENU(player->GetGossipTextId(creature), creature->GetGUID());
             return true;
