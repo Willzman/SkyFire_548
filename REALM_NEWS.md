@@ -8,6 +8,7 @@ merged: what players will notice, not how it was done.
 
 ## 2027-01-01
 
+- The world bosses Galleon, Oondasta and the Sha of Anger drop a piece of gear each time, and very rarely their mounts.
 - About thirty elites and rares in Pandaria that only swung at you, or dropped nothing, now use fitting abilities and leave loot, such as the Rampaging Yeti, Feverbite, the Hozen Face-Smashers and Chief Salyis's crew.
 - Banshee's Revenge in Jotunheim plays out in full: blow the war horn, and Overthane Balargarde flies in on his drake, fights you, and kneels when the Lich King himself appears.
 - At the Argent Tournament, two val'kyr fly in to attack the chapel, and Argent Confessor Paletress goes out to meet them.
