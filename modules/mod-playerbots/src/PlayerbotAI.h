@@ -600,6 +600,7 @@ private:
     uint32 _placedUntilMs = 0;
     uint32 _petSpellNextMs = 0;
     uint32 _petCallNextMs = 0;
+    uint32 _liveTargetNextMs = 0;
     uint32 _placedMapId = 0;
     float _placedX = 0.0f;
     float _placedY = 0.0f;
@@ -850,6 +851,9 @@ private:
     bool HandleQuestPetSpells();
     // Calls a quest's pet with the quest's own item when it is gone or was left behind (Gilnean Mastiff Collar).
     bool CallQuestPet(Guardian* pet);
+    // The nearest living creature the open kill objectives ask for, past the hunt radius: where to go when the
+    // place the bot hunts in is cleared (the nearest spawn point is the one it just emptied).
+    bool FindLiveQuestKill(BotSpawn& out);
     // Quest items used anywhere in the quest's area (no creature to aim them at).
     bool HandleQuestItemPlacement();
     void NoteQuestItemPlaced(SpellInfo const* spell, uint32 now);

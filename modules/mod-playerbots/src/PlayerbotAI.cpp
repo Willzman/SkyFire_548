@@ -8294,7 +8294,8 @@ bool PlayerbotAI::TravelToQuestObjective()
 
         // Already in the hunt area — let combat/wander search locally.
         if (spawn.mapId == _bot->GetMapId()
-            && _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= BOT_QUEST_HUNT_RADIUS)
+            && _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= BOT_QUEST_HUNT_RADIUS
+            && !FindLiveQuestKill(spawn)) // cleared: on to the next living one
             return false;
         if (TravelToSpawn(spawn))
             return true;

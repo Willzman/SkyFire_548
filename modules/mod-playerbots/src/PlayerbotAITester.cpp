@@ -107,6 +107,8 @@ namespace
     uint32 const TEST_MAX_DEATHS = 3;
     // PlayerbotAI pulls quest mobs from this far (BOT_QUEST_HUNT_RADIUS).
     float const QUEST_HUNT_RADIUS = 40.0f;
+    float const QUEST_LIVE_SEARCH = 150.0f; // for a living objective mob, once the hunt radius is cleared
+    uint32 const QUEST_LIVE_INTERVAL = 4 * IN_MILLISECONDS;
 
     // A kill objective is spawned when its creature, or one that credits it, is.
     bool KillObjectiveHasSpawn(uint32 entry)
@@ -866,6 +868,31 @@ void PlayerbotAI::CollectQuestKillEntries(std::unordered_set<uint32>& out) const
             }
         }
     }
+}
+
+bool PlayerbotAI::FindLiveQuestKill(BotSpawn& out)
+{
+    uint32 const now = getMSTime();
+    if (_liveTargetNextMs && int32(_liveTargetNextMs - now) > 0)
+        return false;
+    _liveTargetNextMs = now + QUEST_LIVE_INTERVAL;
+
+    std::unordered_set<uint32> kills;
+    CollectQuestKillEntries(kills);
+    Creature* nearest = nullptr;
+    for (uint32 entry : kills)
+    {
+        Creature* creature = _bot->FindNearestCreature(entry, QUEST_LIVE_SEARCH, true);
+        if (creature && (!nearest || _bot->GetExactDist(creature) < _bot->GetExactDist(nearest)))
+            nearest = creature;
+    }
+    if (!nearest || _bot->GetExactDist(nearest) <= QUEST_HUNT_RADIUS)
+        return false;
+
+    out = BotSpawn();
+    out.mapId = nearest->GetMapId();
+    nearest->GetPosition(out.x, out.y, out.z);
+    return true;
 }
 
 bool PlayerbotAI::FindObjectiveSpawn(Quest const* quest, BotSpawn& out) const
@@ -2056,7 +2083,8 @@ bool PlayerbotAI::UpdateQuestTest(uint32 elapsed)
         // vehicle: UpdateVehicle drives it there (the Hot Rod's three friends).
         if (haveSpawn && !_bot->GetVehicle() && !HasTravelDestination() && !SelectQuestObjectiveTarget()
             && (spawn.mapId != _bot->GetMapId()
-                || _bot->GetExactDist(spawn.x, spawn.y, spawn.z) > QUEST_HUNT_RADIUS))
+                || _bot->GetExactDist(spawn.x, spawn.y, spawn.z) > QUEST_HUNT_RADIUS
+                || FindLiveQuestKill(spawn)))
         {
             if (TravelToSpawn(spawn))
                 return true;
