@@ -1,5 +1,5 @@
--- World bosses Galleon, Oondasta and Sha of Anger drop gear (#943). Which items each one drops is known; how often is an
--- ESTIMATE: one piece of gear per kill, each equally likely (group 1, chance 0), and the mount once in 1,000 kills.
+-- World bosses Galleon, Oondasta and Sha of Anger drop gear (#943). Which items each one drops is known; how often is a
+-- GUESS: one piece of gear per kill, each equally likely (group 1, chance 0), and the mount once in 1,000 kills.
 -- Left out: the gold bags 90839 and 90840, the consolation prize of the personal loot system this core doesn't have.
 DELETE FROM `creature_loot_template` WHERE `entry`=62346 AND `item` IN (90408,90409,90410,90411,90412,90413,90414,90415,90416,90417,90418,90419,90420,90421,90422,90423,90424,90425,90429,90430,90431,90432,90433,90434,90435,90436,90437,90438,90439,90440,90441,90442,90443,90444,90445,90446,90447,90448,90449,90450,90451,90452,90453,90454,90455,90456,89783);
 -- Galleon: 46 pieces and the mount

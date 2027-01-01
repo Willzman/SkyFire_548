@@ -6,37 +6,37 @@
 DELETE FROM `smart_scripts` WHERE `source_type`=0 AND `entryorguid` IN (58883,59694,60668,61848,62269,63516,64411,65962,66263,67039,68005,69815,73703);
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`link`,`event_type`,`event_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`event_param5`,`action_type`,`action_param1`,`action_param2`,`action_param3`,`action_param4`,`action_param5`,`action_param6`,`target_type`,`target_param1`,`target_param2`,`target_param3`,`target_x`,`target_y`,`target_z`,`target_o`,`comment`) VALUES
 -- Fever Bite: named after it in the client
-(58883,0,0,0,0,0,100,0,3000,5000,15000,20000,0,11,118043,0,0,0,0,0,2,0,0,0,0,0,0,0,'Feverbite - In Combat - Cast Fever Bite'),
-(58883,0,1,0,0,0,100,0,8000,12000,18000,24000,0,11,118204,0,0,0,0,0,2,0,0,0,0,0,0,0,'Feverbite - In Combat - Cast Web Wrap'),
+(58883,0,0,0,0,0,100,0,3000,5000,15000,20000,0,11,118043,0,0,0,0,0,2,0,0,0,0,0,0,0,'Feverbite - In Combat - Cast Fever Bite (timing guess)'),
+(58883,0,1,0,0,0,100,0,8000,12000,18000,24000,0,11,118204,0,0,0,0,0,2,0,0,0,0,0,0,0,'Feverbite - In Combat - Cast Web Wrap (guess)'),
 -- Ground Slam: the client's yeti spell
-(59694,0,0,0,0,0,100,0,5000,8000,16000,20000,0,11,125315,0,0,0,0,0,1,0,0,0,0,0,0,0,'Rampaging Yeti - In Combat - Cast Ground Slam'),
-(59694,0,1,0,0,0,100,0,10000,14000,18000,24000,0,11,91335,0,0,0,0,0,2,0,0,0,0,0,0,0,'Rampaging Yeti - In Combat - Cast Slam'),
-(60668,0,0,0,0,0,100,0,3000,6000,12000,16000,0,11,117478,0,0,0,0,0,2,0,0,0,0,0,0,0,'Furious Goat - In Combat - Cast Headbutt'),
-(60668,0,1,0,0,0,100,0,8000,12000,14000,18000,0,11,115848,0,0,0,0,0,1,0,0,0,0,0,0,0,'Furious Goat - In Combat - Cast Trample'),
+(59694,0,0,0,0,0,100,0,5000,8000,16000,20000,0,11,125315,0,0,0,0,0,1,0,0,0,0,0,0,0,'Rampaging Yeti - In Combat - Cast Ground Slam (guess)'),
+(59694,0,1,0,0,0,100,0,10000,14000,18000,24000,0,11,91335,0,0,0,0,0,2,0,0,0,0,0,0,0,'Rampaging Yeti - In Combat - Cast Slam (guess)'),
+(60668,0,0,0,0,0,100,0,3000,6000,12000,16000,0,11,117478,0,0,0,0,0,2,0,0,0,0,0,0,0,'Furious Goat - In Combat - Cast Headbutt (guess)'),
+(60668,0,1,0,0,0,100,0,8000,12000,14000,18000,0,11,115848,0,0,0,0,0,1,0,0,0,0,0,0,0,'Furious Goat - In Combat - Cast Trample (guess)'),
 -- as Subjugated Serpent 59158
-(61848,0,0,0,0,0,100,0,4000,7000,15000,20000,0,11,126491,0,0,0,0,0,1,0,0,0,0,0,0,0,'Wild Onyx Serpent - In Combat - Cast Lightning Breath'),
-(61848,0,1,0,9,0,100,0,0,8,12000,18000,0,11,126522,0,0,0,0,0,1,0,0,0,0,0,0,0,'Wild Onyx Serpent - Within Range - Cast Lightning Whirl'),
+(61848,0,0,0,0,0,100,0,4000,7000,15000,20000,0,11,126491,0,0,0,0,0,1,0,0,0,0,0,0,0,'Wild Onyx Serpent - In Combat - Cast Lightning Breath (guess)'),
+(61848,0,1,0,9,0,100,0,0,8,12000,18000,0,11,126522,0,0,0,0,0,1,0,0,0,0,0,0,0,'Wild Onyx Serpent - Within Range - Cast Lightning Whirl (guess)'),
 -- as its twin 62270
-(62269,0,0,0,4,0,100,0,0,0,0,0,0,11,127479,0,0,0,0,0,1,0,0,0,0,0,0,0,'Voress\'thalik - On Aggro - Cast Armored Front'),
-(62269,0,1,0,0,0,100,0,30000,30000,30000,30000,0,11,127480,0,0,0,0,0,1,0,0,0,0,0,0,0,'Voress\'thalik - In Combat - Cast Crushing Slam'),
+(62269,0,0,0,4,0,100,0,0,0,0,0,0,11,127479,0,0,0,0,0,1,0,0,0,0,0,0,0,'Voress\'thalik - On Aggro - Cast Armored Front (guess)'),
+(62269,0,1,0,0,0,100,0,30000,30000,30000,30000,0,11,127480,0,0,0,0,0,1,0,0,0,0,0,0,0,'Voress\'thalik - In Combat - Cast Crushing Slam (guess)'),
 -- as its twin 64203
-(63516,0,0,0,0,0,100,0,2000,4000,6000,9000,0,11,48697,0,0,0,0,0,2,0,0,0,0,0,0,0,'Amani Behemoth - In Combat - Cast Mighty Blow'),
-(64411,0,0,0,0,0,100,0,3000,5000,8000,12000,0,11,115132,0,0,0,0,0,2,0,0,0,0,0,0,0,'Zandalari Pterrorwing - In Combat - Cast Dive'),
-(64411,0,1,0,0,0,100,0,8000,11000,15000,20000,0,11,115632,0,0,0,0,0,1,0,0,0,0,0,0,0,'Zandalari Pterrorwing - In Combat - Cast Screech'),
+(63516,0,0,0,0,0,100,0,2000,4000,6000,9000,0,11,48697,0,0,0,0,0,2,0,0,0,0,0,0,0,'Amani Behemoth - In Combat - Cast Mighty Blow (guess)'),
+(64411,0,0,0,0,0,100,0,3000,5000,8000,12000,0,11,115132,0,0,0,0,0,2,0,0,0,0,0,0,0,'Zandalari Pterrorwing - In Combat - Cast Dive (guess)'),
+(64411,0,1,0,0,0,100,0,8000,11000,15000,20000,0,11,115632,0,0,0,0,0,1,0,0,0,0,0,0,0,'Zandalari Pterrorwing - In Combat - Cast Screech (guess)'),
 -- as its twin 65824
-(65962,0,0,0,9,0,100,0,0,5,10000,14000,0,11,131046,0,0,0,0,0,2,0,0,0,0,0,0,0,'Shao-Tien Behemoth - Within Range - Cast Crushing Stomp'),
-(65962,0,1,0,0,0,100,0,5000,8000,12000,16000,0,11,127236,0,0,0,0,0,2,0,0,0,0,0,0,0,'Shao-Tien Behemoth - In Combat - Cast Ground Stomp'),
-(65962,0,2,0,9,0,100,0,0,5,10000,14000,0,11,131043,0,0,0,0,0,2,0,0,0,0,0,0,0,'Shao-Tien Behemoth - Within Range - Cast Thundering Slam'),
+(65962,0,0,0,9,0,100,0,0,5,10000,14000,0,11,131046,0,0,0,0,0,2,0,0,0,0,0,0,0,'Shao-Tien Behemoth - Within Range - Cast Crushing Stomp (guess)'),
+(65962,0,1,0,0,0,100,0,5000,8000,12000,16000,0,11,127236,0,0,0,0,0,2,0,0,0,0,0,0,0,'Shao-Tien Behemoth - In Combat - Cast Ground Stomp (guess)'),
+(65962,0,2,0,9,0,100,0,0,5,10000,14000,0,11,131043,0,0,0,0,0,2,0,0,0,0,0,0,0,'Shao-Tien Behemoth - Within Range - Cast Thundering Slam (guess)'),
 -- Face Smash: named after it in the client
-(66263,0,0,0,0,0,100,0,4000,7000,10000,14000,0,11,131090,0,0,0,0,0,1,0,0,0,0,0,0,0,'Hozen Face-Smasher - In Combat - Cast Face Smash'),
-(67039,0,0,0,0,0,100,0,5000,8000,14000,18000,0,11,117913,0,0,0,0,0,1,0,0,0,0,0,0,0,'Dread Behemoth - In Combat - Cast Ground Stomp'),
-(67039,0,1,0,0,0,100,0,3000,5000,9000,13000,0,11,91335,0,0,0,0,0,2,0,0,0,0,0,0,0,'Dread Behemoth - In Combat - Cast Slam'),
+(66263,0,0,0,0,0,100,0,4000,7000,10000,14000,0,11,131090,0,0,0,0,0,1,0,0,0,0,0,0,0,'Hozen Face-Smasher - In Combat - Cast Face Smash (timing guess)'),
+(67039,0,0,0,0,0,100,0,5000,8000,14000,18000,0,11,117913,0,0,0,0,0,1,0,0,0,0,0,0,0,'Dread Behemoth - In Combat - Cast Ground Stomp (guess)'),
+(67039,0,1,0,0,0,100,0,3000,5000,9000,13000,0,11,91335,0,0,0,0,0,2,0,0,0,0,0,0,0,'Dread Behemoth - In Combat - Cast Slam (guess)'),
 -- Jade Cleave: Warcraft Wiki lists it, the client has it
-(68005,0,0,0,0,0,100,0,5000,8000,12000,16000,0,11,133976,0,0,0,0,0,2,0,0,0,0,0,0,0,'The Jade Warlord - In Combat - Cast Jade Cleave'),
-(69815,0,0,0,0,0,100,0,3000,5000,8000,12000,0,11,115132,0,0,0,0,0,2,0,0,0,0,0,0,0,'Silentstrike Pterrorwing - In Combat - Cast Dive'),
-(69815,0,1,0,0,0,100,0,8000,11000,15000,20000,0,11,115632,0,0,0,0,0,1,0,0,0,0,0,0,0,'Silentstrike Pterrorwing - In Combat - Cast Screech'),
-(73703,0,0,0,0,0,100,0,3000,6000,10000,14000,0,11,124678,0,0,0,0,0,2,0,0,0,0,0,0,0,'Southsea Plunderer - In Combat - Cast Hacking Slash'),
-(73703,0,1,0,0,0,100,0,7000,10000,12000,18000,0,11,120471,0,0,0,0,0,2,0,0,0,0,0,0,0,'Southsea Plunderer - In Combat - Cast Eye Gouge');
+(68005,0,0,0,0,0,100,0,5000,8000,12000,16000,0,11,133976,0,0,0,0,0,2,0,0,0,0,0,0,0,'The Jade Warlord - In Combat - Cast Jade Cleave (timing guess)'),
+(69815,0,0,0,0,0,100,0,3000,5000,8000,12000,0,11,115132,0,0,0,0,0,2,0,0,0,0,0,0,0,'Silentstrike Pterrorwing - In Combat - Cast Dive (guess)'),
+(69815,0,1,0,0,0,100,0,8000,11000,15000,20000,0,11,115632,0,0,0,0,0,1,0,0,0,0,0,0,0,'Silentstrike Pterrorwing - In Combat - Cast Screech (guess)'),
+(73703,0,0,0,0,0,100,0,3000,6000,10000,14000,0,11,124678,0,0,0,0,0,2,0,0,0,0,0,0,0,'Southsea Plunderer - In Combat - Cast Hacking Slash (guess)'),
+(73703,0,1,0,0,0,100,0,7000,10000,12000,18000,0,11,120471,0,0,0,0,0,2,0,0,0,0,0,0,0,'Southsea Plunderer - In Combat - Cast Eye Gouge (guess)');
 UPDATE `creature_template` SET `AIName`='SmartAI' WHERE `entry` IN (58883,59694,60668,61848,62269,63516,64411,65962,66263,67039,68005,69815,73703) AND `ScriptName`='';
 -- a spirit beast like Hutia, which uses this script already
 UPDATE `creature_template` SET `ScriptName`='npc_hutia' WHERE `entry`=69947 AND `ScriptName`='';
