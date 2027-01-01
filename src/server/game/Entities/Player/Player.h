@@ -660,9 +660,11 @@ enum QuestSlotOffsets
 {
     QUEST_ID_OFFSET = 0,
     QUEST_STATE_OFFSET = 1,
-    QUEST_COUNTS_OFFSET = 2,
-    QUEST_TIME_OFFSET = 4
+    QUEST_COUNTS_OFFSET = 2, // 24 counters of 16 bits, up to the timer
+    QUEST_TIME_OFFSET = 14
 };
+
+#define MAX_QUEST_SLOT_COUNTERS 24
 
 #define MAX_QUEST_OFFSET 15
 

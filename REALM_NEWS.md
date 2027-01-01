@@ -16,6 +16,8 @@ merged: what players will notice, not how it was done.
 - Move the Mountain in the Twilight Highlands and A Kor'kron In Our Midst in the Krasarang Wilds can be handed in, so the quests after them open up.
 - The war rares Dalan Nightbreaker and Disha Fearwarden in Krasarang drop loot, like the other four.
 - Playerbots no longer stand in front of an enemy without swinging, and worgen bots finish From the Shadows.
+- New quests no longer start with the last quest's numbers on their third and fourth goals, quests with more than four goals count each one on its own, and timed quests send their timer where the game looks for it.
+- Playerbots questing in your zone no longer lose sight of their own quest's enemies, and goblin bots pick up all three friends in the Hot Rod.
 
 ## 2026-12-31
 
