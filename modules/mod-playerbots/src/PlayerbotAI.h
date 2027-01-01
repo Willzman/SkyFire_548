@@ -34,6 +34,7 @@
 #include <unordered_set>
 #include <vector>
 
+class Guardian;
 class Object;
 class Player;
 class Unit;
@@ -598,6 +599,7 @@ private:
     // Where a GM command put the bot, and until when (getMSTime()) it stays near it.
     uint32 _placedUntilMs = 0;
     uint32 _petSpellNextMs = 0;
+    uint32 _petCallNextMs = 0;
     uint32 _placedMapId = 0;
     float _placedX = 0.0f;
     float _placedY = 0.0f;
@@ -846,6 +848,8 @@ private:
     // A quest pet's action bar spells (the Gilnean Mastiff's Attack Lurker, 14204): cast when an objective
     // creature within 30 yards can't be attacked yet (stealthed, non-attackable), as a player clicks the button.
     bool HandleQuestPetSpells();
+    // Calls a quest's pet with the quest's own item when it is gone or was left behind (Gilnean Mastiff Collar).
+    bool CallQuestPet(Guardian* pet);
     // Quest items used anywhere in the quest's area (no creature to aim them at).
     bool HandleQuestItemPlacement();
     void NoteQuestItemPlaced(SpellInfo const* spell, uint32 now);
