@@ -34,6 +34,7 @@
 #include <unordered_set>
 #include <vector>
 
+class Guardian;
 class Object;
 class Player;
 class Unit;
@@ -48,6 +49,11 @@ class Quest;
 class WorldObject;
 struct AreaTriggerEntry;
 struct MountCapabilityEntry;
+// A bot turns to its target once it is outside this arc: the one the core swings a weapon in
+// (Player::Update). Spells allow 180 degrees, but turning only then left bots standing 60-90
+// degrees off their target without a single swing.
+constexpr float BOT_FACING_ARC = 2.0f * 3.14159265f / 3.0f;
+
 enum class BotTestOutcome : uint8;
 
 class PlayerbotAI
@@ -98,9 +104,11 @@ public:
     // Give WASD back and stop any spline the bot started.
     void ReleaseSelfMovement();
 
-    // Copy a real player's MoP phase-id set onto this bot and refresh that
-    // player's client visibility of the bot (needed when not in a group).
+    // Refresh a real player's client visibility of the bot; in the player's group the bot also
+    // takes over their phases.
     void SyncPhaseWithMaster(Unit* master);
+    // Back to the bot's own phases after it shared a group's. True when they were replaced.
+    bool RestoreOwnPhases();
 
     // Revive if dead, then warp to the player. Used by summon orders and .playerbots summon.
     bool TeleportToPlayer(Player* master);
@@ -593,6 +601,9 @@ private:
     // Where a GM command put the bot, and until when (getMSTime()) it stays near it.
     uint32 _placedUntilMs = 0;
     uint32 _petSpellNextMs = 0;
+    uint32 _petCallNextMs = 0;
+    uint32 _liveTargetNextMs = 0;
+    bool _phasesCopied = false;
     uint32 _placedMapId = 0;
     float _placedX = 0.0f;
     float _placedY = 0.0f;
@@ -841,6 +852,13 @@ private:
     // A quest pet's action bar spells (the Gilnean Mastiff's Attack Lurker, 14204): cast when an objective
     // creature within 30 yards can't be attacked yet (stealthed, non-attackable), as a player clicks the button.
     bool HandleQuestPetSpells();
+    // Calls a quest's pet with the quest's own item when it is gone or was left behind (Gilnean Mastiff Collar).
+    bool CallQuestPet(Guardian* pet);
+    // The nearest living creature the open kill objectives ask for, past the hunt radius: where to go when the
+    // place the bot hunts in is cleared (the nearest spawn point is the one it just emptied).
+    bool FindLiveQuestKill(BotSpawn& out);
+    // Gets into the vehicle the bot called that stands empty nearby.
+    bool BoardOwnVehicle();
     // Quest items used anywhere in the quest's area (no creature to aim them at).
     bool HandleQuestItemPlacement();
     void NoteQuestItemPlaced(SpellInfo const* spell, uint32 now);

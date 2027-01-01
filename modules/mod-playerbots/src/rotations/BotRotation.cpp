@@ -773,7 +773,7 @@ void PrepareHostileCast(Player* bot, Unit* castTarget)
 
     bot->RemoveUnitMovementFlag(MOVEMENTFLAG_MASK_MOVING);
     bot->SetSelection(castTarget->GetGUID());
-    if (!bot->HasInArc(static_cast<float>(M_PI), castTarget))
+    if (!bot->HasInArc(BOT_FACING_ARC, castTarget))
         bot->SetInFront(castTarget);
 }
 
@@ -830,7 +830,7 @@ bool CastSpell(Player* bot, Unit* enemy, uint32 spellId)
         if (offGcd)
         {
             bot->SetSelection(castTarget->GetGUID());
-            if (!bot->HasInArc(static_cast<float>(M_PI), castTarget))
+            if (!bot->HasInArc(BOT_FACING_ARC, castTarget))
                 bot->SetInFront(castTarget);
         }
         else
@@ -976,7 +976,7 @@ bool CastHunterShot(Player* bot, Unit* target, uint32 spellId)
         bot->ClearUnitState(UNIT_STATE_CASTING);
 
     bot->SetSelection(target->GetGUID());
-    if (!bot->HasInArc(static_cast<float>(M_PI), target))
+    if (!bot->HasInArc(BOT_FACING_ARC, target))
         bot->SetInFront(target);
 
     {
@@ -1059,7 +1059,7 @@ bool CastHealSpell(Player* bot, Player* ally, uint32 spellId)
                 bot->StopMoving();
             bot->RemoveUnitMovementFlag(MOVEMENTFLAG_MASK_MOVING);
             bot->SetSelection(castTarget->GetGUID());
-            if (!bot->HasInArc(static_cast<float>(M_PI), castTarget))
+            if (!bot->HasInArc(BOT_FACING_ARC, castTarget))
                 bot->SetInFront(castTarget);
         }
     }

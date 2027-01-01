@@ -1,0 +1,19 @@
+-- Items whose use spell was missing (spellid_1 0): using them did nothing. Values from LoA 5.4.8, spells checked against the client.
+-- Nine quest items (the Gilnean Mastiff Collar calls the mastiff back in From the Shadows, 14204) and seven others.
+-- Left out: the resistance recipes and potion removed from the game, and the Darkmoon Prize Ticket (its spell is not in the client).
+UPDATE `item_template` SET `spellid_1`=32314, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=0, `spellcategory_1`=1167, `spellcategorycooldown_1`=5000 WHERE `entry`=25555 AND `spellid_1`=0; -- Kil'sorrow Banner
+UPDATE `item_template` SET `spellid_1`=67807, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=1500, `spellcategory_1`=0, `spellcategorycooldown_1`=-1 WHERE `entry`=48707 AND `spellid_1`=0; -- Gilnean Mastiff Collar
+UPDATE `item_template` SET `spellid_1`=78141, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=0, `spellcategory_1`=391, `spellcategorycooldown_1`=1500 WHERE `entry`=56473 AND `spellid_1`=0; -- Krom'gar Flame Thrower
+UPDATE `item_template` SET `spellid_1`=80987, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=1000, `spellcategory_1`=0, `spellcategorycooldown_1`=-1 WHERE `entry`=58965 AND `spellid_1`=0; -- Deepvein's Patch Kit
+UPDATE `item_template` SET `spellid_1`=120573, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=1500, `spellcategory_1`=0, `spellcategorycooldown_1`=-1 WHERE `entry`=82787 AND `spellid_1`=0; -- Citron-Infused Bandages
+UPDATE `item_template` SET `spellid_1`=120754, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=-1, `spellcategory_1`=0, `spellcategorycooldown_1`=-1 WHERE `entry`=82807 AND `spellid_1`=0; -- Shado-Pan Dragon Gun
+UPDATE `item_template` SET `spellid_1`=122153, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=-1, `spellcategory_1`=0, `spellcategorycooldown_1`=-1 WHERE `entry`=84267 AND `spellid_1`=0; -- Rikkitun Bell
+UPDATE `item_template` SET `spellid_1`=123873, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=6000, `spellcategory_1`=0, `spellcategorycooldown_1`=-1 WHERE `entry`=85261 AND `spellid_1`=0; -- Shado-Pan Torch
+UPDATE `item_template` SET `spellid_1`=124174, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=1000, `spellcategory_1`=0, `spellcategorycooldown_1`=-1 WHERE `entry`=85581 AND `spellid_1`=0; -- Shado-Pan Torch
+UPDATE `item_template` SET `spellid_1`=126182, `spelltrigger_1`=0, `spellcharges_1`=-1, `spellcooldown_1`=-1, `spellcategory_1`=0, `spellcategorycooldown_1`=-1 WHERE `entry`=86546 AND `spellid_1`=0; -- Sky Crystal
+UPDATE `item_template` SET `spellid_1`=127249, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=1800000, `spellcategory_1`=0, `spellcategorycooldown_1`=-1 WHERE `entry`=86573 AND `spellid_1`=0; -- Shard of Archstone
+UPDATE `item_template` SET `spellid_1`=128275, `spelltrigger_1`=0, `spellcharges_1`=0, `spellcooldown_1`=300000, `spellcategory_1`=0, `spellcategorycooldown_1`=0 WHERE `entry`=88589 AND `spellid_1`=0; -- Cremating Torch
+UPDATE `item_template` SET `spellid_1`=129336, `spelltrigger_1`=0, `spellcharges_1`=-1, `spellcooldown_1`=30000, `spellcategory_1`=0, `spellcategorycooldown_1`=0 WHERE `entry`=89223 AND `spellid_1`=0; -- Racing Flag
+UPDATE `item_template` SET `spellid_1`=129435, `spelltrigger_1`=0, `spellcharges_1`=-1, `spellcooldown_1`=30000, `spellcategory_1`=0, `spellcategorycooldown_1`=0 WHERE `entry`=89224 AND `spellid_1`=0; -- Floating Racing Flag
+UPDATE `item_template` SET `spellid_1`=129337, `spelltrigger_1`=0, `spellcharges_1`=-1, `spellcooldown_1`=600000, `spellcategory_1`=0, `spellcategorycooldown_1`=0 WHERE `entry`=89225 AND `spellid_1`=0; -- Finish Line
+UPDATE `item_template` SET `spellid_1`=129436, `spelltrigger_1`=0, `spellcharges_1`=-1, `spellcooldown_1`=600000, `spellcategory_1`=0, `spellcategorycooldown_1`=0 WHERE `entry`=89227 AND `spellid_1`=0; -- Floating Finish Line

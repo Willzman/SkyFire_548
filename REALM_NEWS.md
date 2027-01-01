@@ -6,6 +6,19 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2027-01-01
+
+- Banshee's Revenge in Jotunheim plays out in full: blow the war horn, and Overthane Balargarde flies in on his drake, fights you, and kneels when the Lich King himself appears.
+- At the Argent Tournament, two val'kyr fly in to attack the chapel, and Argent Confessor Paletress goes out to meet them.
+- Rejek in Sholazar Basin shows his new helmet to two curious pups, and eats the heart you bring him.
+- The Gilnean Mastiff Collar works: use it to call your mastiff back if you lose it during From the Shadows.
+- Eight more quest items that did nothing when used work again, such as the Shado-Pan Torch and Dragon Gun, the Citron-Infused Bandages and the Krom'gar Flame Thrower. So do racing flags, finish lines and the Cremating Torch.
+- Move the Mountain in the Twilight Highlands and A Kor'kron In Our Midst in the Krasarang Wilds can be handed in, so the quests after them open up.
+- The war rares Dalan Nightbreaker and Disha Fearwarden in Krasarang drop loot, like the other four.
+- Playerbots no longer stand in front of an enemy without swinging, and worgen bots finish From the Shadows.
+- New quests no longer start with the last quest's numbers on their third and fourth goals, quests with more than four goals count each one on its own, and timed quests send their timer where the game looks for it.
+- Playerbots questing in your zone no longer lose sight of their own quest's enemies, and goblin bots pick up all three friends in the Hot Rod.
+
 ## 2026-12-31
 
 - Heroic Cataclysm dungeons and raids are real again: the enemies of Grim Batol, Halls of Origination, Blackrock Caverns, the Stonecore, Throne of the Tides, Firelands and Dragon Soul were level 1 and friendly on heroic. So were many on 25-player Wrath raids, and Ook-Ook and Hoptallus in heroic Stormstout Brewery.

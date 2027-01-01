@@ -45,6 +45,8 @@ namespace
     constexpr float BOT_VEHICLE_TARGET_RANGE = 80.0f;
     // Farthest quest site a bot drives a vehicle to.
     constexpr float BOT_VEHICLE_SITE_RANGE = 400.0f;
+    // The same when the quest's credit comes only by vehicle (Ace waits 494 yd from Izzy).
+    constexpr float BOT_VEHICLE_CREDIT_RANGE = 1000.0f;
     constexpr float BOT_VEHICLE_SITE_ARRIVED = 20.0f;
     constexpr float BOT_VEHICLE_MOVED = 5.0f;
     constexpr uint32 BOT_VEHICLE_CAST_GAP_MS = 1500;
@@ -219,8 +221,13 @@ bool PlayerbotAI::UpdateVehicle()
                 BotSpawn spawn;
                 if (!quest || !FindObjectiveSpawn(quest, spawn) || spawn.mapId != base->GetMapId())
                     continue;
+                bool credit = false;
+                for (QuestObjective const* objective : quest->m_questObjectives)
+                    credit |= objective && objective->Type == QUEST_OBJECTIVE_TYPE_NPC
+                        && sBotSpawnIndex->IsVehicleCredit(uint32(objective->ObjectId));
                 float const dist = base->GetExactDist2d(spawn.x, spawn.y);
-                if (dist <= BOT_VEHICLE_SITE_ARRIVED || dist > BOT_VEHICLE_SITE_RANGE)
+                if (dist <= BOT_VEHICLE_SITE_ARRIVED
+                    || dist > (credit ? BOT_VEHICLE_CREDIT_RANGE : BOT_VEHICLE_SITE_RANGE))
                     continue;
                 acted = true;
                 if (base->GetMotionMaster()->GetCurrentMovementGeneratorType() != POINT_MOTION_TYPE)

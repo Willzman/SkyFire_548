@@ -2861,7 +2861,7 @@ bool PlayerbotAI::HandleCombat()
 
         if (inMelee)
         {
-            if (!PlayerKeepsMove() && !_bot->HasInArc(static_cast<float>(M_PI), target))
+            if (!PlayerKeepsMove() && !_bot->HasInArc(BOT_FACING_ARC, target))
                 _bot->SetInFront(target);
             if (GetCombatRole() == CombatRole::Tank && _tankMode)
             {
@@ -2874,7 +2874,7 @@ bool PlayerbotAI::HandleCombat()
         {
             // Closing: Charge first (Throw only if Charge unavailable). Tanks may
             // also fire off-GCD Taunt after Charge — never Charge+Throw same tick.
-            if (!PlayerKeepsMove() && !_bot->HasInArc(static_cast<float>(M_PI), target))
+            if (!PlayerKeepsMove() && !_bot->HasInArc(BOT_FACING_ARC, target))
                 _bot->SetInFront(target);
             if (GetCombatRole() == CombatRole::Tank && _tankMode)
                 DoTankExtras(target, /*closing=*/true);
@@ -2934,7 +2934,7 @@ bool PlayerbotAI::HandleCombat()
         {
             if (!_bot->IsStopped())
                 BotMovement::StopAndIdle(_bot);
-            if (!_bot->HasInArc(static_cast<float>(M_PI), target))
+            if (!_bot->HasInArc(BOT_FACING_ARC, target))
                 BotMovement::FaceUnit(_bot, target);
         }
         _bot->Attack(target, true);
@@ -2995,7 +2995,7 @@ bool PlayerbotAI::HandleCombat()
             else if (!casting)
             {
                 _bot->SetSelection(target->GetGUID());
-                if (!_bot->HasInArc(static_cast<float>(M_PI), target))
+                if (!_bot->HasInArc(BOT_FACING_ARC, target))
                     BotMovement::FaceUnit(_bot, target);
             }
         }
@@ -3121,7 +3121,7 @@ bool PlayerbotAI::HandleCombatCastOnly()
             if (_bot->getClass() == CLASS_WARRIOR
                 || (GetCombatRole() == CombatRole::Tank && _tankMode))
             {
-                if (!_bot->HasInArc(static_cast<float>(M_PI), target))
+                if (!_bot->HasInArc(BOT_FACING_ARC, target))
                     _bot->SetInFront(target);
                 DoTankExtras(target, /*closing=*/true);
             }
@@ -5530,7 +5530,7 @@ bool PlayerbotAI::HandlePullSequence()
 
     if (_pullPhase == PullPhase::Opener)
     {
-        if (!_bot->HasInArc(static_cast<float>(M_PI), target))
+        if (!_bot->HasInArc(BOT_FACING_ARC, target))
             _bot->SetInFront(target);
         _bot->SetSelection(target->GetGUID());
 
@@ -8294,7 +8294,8 @@ bool PlayerbotAI::TravelToQuestObjective()
 
         // Already in the hunt area — let combat/wander search locally.
         if (spawn.mapId == _bot->GetMapId()
-            && _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= BOT_QUEST_HUNT_RADIUS)
+            && _bot->GetExactDist(spawn.x, spawn.y, spawn.z) <= BOT_QUEST_HUNT_RADIUS
+            && !FindLiveQuestKill(spawn)) // cleared: on to the next living one
             return false;
         if (TravelToSpawn(spawn))
             return true;
@@ -9993,14 +9994,23 @@ void PlayerbotAI::SyncPhaseWithMaster(Unit* master)
     _bot->RemoveAurasByType(SPELL_AURA_MOD_INVISIBILITY);
     _bot->RemoveAurasByType(SPELL_AURA_MOD_CAMOUFLAGE);
 
+    // Only a group shares its leader's phases. A bot on its own keeps the ones its quests and auras
+    // give: a player somewhere on the map used to take its quest mobs away. Seeing each other
+    // does not need it (WorldObject::IsPhased).
+    bool const copyPhases = viewer && _bot->IsInSameRaidWith(viewer);
+
     // Copy the viewer's real phase-id set even if they are currently GM.
     std::set<uint32> const& masterPhases = master->GetPhases();
     uint32 const masterMask = master->GetPhaseMask();
     uint32 const applyMask = (masterMask == PHASEMASK_ANYWHERE) ? PHASEMASK_NORMAL : masterMask;
-    bool const phasesMatch = _bot->GetPhases() == masterPhases && _bot->GetPhaseMask() == applyMask;
+    bool phasesMatch = true;
 
-    if (!phasesMatch)
+    if (!copyPhases)
+        phasesMatch = !RestoreOwnPhases();
+    else if (_bot->GetPhases() != masterPhases || _bot->GetPhaseMask() != applyMask)
     {
+        phasesMatch = false;
+        _phasesCopied = true;
         _bot->ClearPhases(false);
         for (uint32 phaseId : masterPhases)
             _bot->SetPhased(phaseId, false, true);
@@ -10019,10 +10029,25 @@ void PlayerbotAI::SyncPhaseWithMaster(Unit* master)
         viewer->UpdateVisibilityOf(_bot);
 }
 
+bool PlayerbotAI::RestoreOwnPhases()
+{
+    if (!_phasesCopied)
+        return false;
+    _phasesCopied = false;
+    _bot->ClearPhases(false);
+    _bot->SetPhaseMask(PHASEMASK_NORMAL, false);
+    _bot->UpdateAreaPhase(false);
+    _bot->RebuildTerrainSwaps();
+    return true;
+}
+
 void PlayerbotAI::EnsureVisiblePhases()
 {
     if (!_bot || !_bot->IsInWorld() || _clientControlled)
         return;
+
+    if (!_bot->GetGroup() && RestoreOwnPhases())
+        _bot->UpdateObjectVisibility(true);
 
     Player* source = nullptr;
 

@@ -34,12 +34,14 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
+#include "Vehicle.h"
 #include "WorldSession.h"
 
 namespace
 {
     // Same reach as the pull radius for quest mobs (BOT_QUEST_HUNT_RADIUS).
     float const QUEST_OBJECT_RANGE = 40.0f;
+    float const QUEST_PET_LEFT_BEHIND = 40.0f; // from here on a quest's own pet is called again
     // An object or NPC just used is left alone this long (cast bars, respawn, scripted events).
     uint32 const QUEST_OBJECT_RETRY_MS = 10 * IN_MILLISECONDS;
     // An object that credits each player once is left alone this long after a use.
@@ -438,6 +440,10 @@ bool PlayerbotAI::HandleQuestItemPlacement()
             radius = std::max(radius, std::hypot(float(point.x) - cx, float(point.y) - cy));
         radius = std::min(std::max(radius, QUEST_PLACE_MIN_RADIUS), QUEST_PLACE_MAX_RADIUS);
 
+        // Called, but standing empty: get in, as a player would.
+        if (sBotSpawnIndex->IsVehicleCredit(uint32(open->ObjectId)) && BoardOwnVehicle())
+            return true;
+
         // A lost vehicle is called beside the next creature it is needed for, not in the
         // middle of the quest area (which may be a roof).
         bool const vehicleCredit = sBotSpawnIndex->IsVehicleCredit(uint32(open->ObjectId));
@@ -655,6 +661,32 @@ bool PlayerbotAI::HandleQuestItemPlacement()
     return false;
 }
 
+bool PlayerbotAI::BoardOwnVehicle()
+{
+    std::list<Creature*> nearby;
+    Skyfire::AllWorldObjectsInRange check(_bot, QUEST_PLACE_SUMMON_SEARCH);
+    Skyfire::CreatureListSearcher<Skyfire::AllWorldObjectsInRange> searcher(_bot, nearby, check);
+    _bot->VisitNearbyGridObject(QUEST_PLACE_SUMMON_SEARCH, searcher);
+    for (Creature* creature : nearby)
+    {
+        if (!creature->IsAlive() || !creature->IsSummon() || !creature->GetVehicleKit()
+            || creature->ToTempSummon()->GetSummonerGUID() != _bot->GetGUID()
+            || !creature->GetVehicleKit()->HasEmptySeat(0))
+            continue;
+        if (!_bot->IsWithinDist(creature, INTERACTION_DISTANCE))
+        {
+            if (_bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != POINT_MOTION_TYPE)
+                MoveToPosition(creature->GetPositionX(), creature->GetPositionY(), creature->GetPositionZ());
+            return true;
+        }
+        TryDismount();
+        BotMovement::StopAndIdle(_bot);
+        _bot->EnterVehicle(creature, 0);
+        return true;
+    }
+    return false;
+}
+
 bool PlayerbotAI::InSpellArea(SpellInfo const* spell, float x, float y, float z) const
 {
     uint32 zoneId = 0, areaId = 0;
@@ -843,9 +875,61 @@ bool PlayerbotAI::UseCreditSource(Creature* npc, QuestInteractTarget const& targ
     }
 }
 
+bool PlayerbotAI::CallQuestPet(Guardian* pet)
+{
+    uint32 const now = getMSTime();
+    if (_petCallNextMs && int32(_petCallNextMs - now) > 0)
+        return false;
+
+    for (uint8 slot = 0; slot < MAX_QUEST_LOG_SIZE; ++slot)
+    {
+        uint32 const questId = _bot->GetQuestSlotQuestId(slot);
+        if (!questId || (_test.questId && questId != _test.questId)
+            || _bot->GetQuestStatus(questId) != QUEST_STATUS_INCOMPLETE)
+            continue;
+        Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
+        ItemTemplate const* proto = quest && quest->GetSrcItemId()
+            ? sObjectMgr->GetItemTemplate(quest->GetSrcItemId()) : nullptr;
+        if (!proto || !_bot->HasItemCount(proto->ItemId, 1))
+            continue;
+        for (uint8 i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
+        {
+            SpellInfo const* info = proto->Spells[i].SpellId > 0
+                && proto->Spells[i].SpellTrigger == ITEM_SPELLTRIGGER_ON_USE
+                ? sSpellMgr->GetSpellInfo(uint32(proto->Spells[i].SpellId)) : nullptr;
+            if (!info || info->NeedsExplicitUnitTarget())
+                continue;
+            for (uint8 e = 0; e < MAX_SPELL_EFFECTS; ++e)
+            {
+                if (info->Effects[e].Effect != SPELL_EFFECT_SUMMON)
+                    continue;
+                SummonPropertiesEntry const* summon = sSummonPropertiesStore.LookupEntry(info->Effects[e].MiscValueB);
+                if (!summon || summon->Category != SUMMON_CATEGORY_PET)
+                    continue;
+                if (pet)
+                {
+                    // Another pet (a hunter's) stays; the quest's own is called again only when it was left behind.
+                    if (pet->GetEntry() != uint32(info->Effects[e].MiscValue)
+                        || _bot->IsWithinDist(pet, QUEST_PET_LEFT_BEHIND))
+                        continue;
+                    pet->DespawnOrUnsummon();
+                }
+                TryDismount();
+                BotMovement::StopAndIdle(_bot);
+                _bot->CastSpell(_bot, info->Id, false, FindItemCastingSpell(info->Id));
+                _petCallNextMs = now + 10 * IN_MILLISECONDS;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool PlayerbotAI::HandleQuestPetSpells()
 {
     Guardian* pet = _bot->GetGuardianPet();
+    if (CallQuestPet(pet && pet->IsInWorld() && pet->IsAlive() ? pet : nullptr))
+        return true;
     if (!pet || !pet->IsInWorld() || !pet->IsAlive() || !pet->GetCharmInfo())
         return false;
     uint32 const now = getMSTime();
