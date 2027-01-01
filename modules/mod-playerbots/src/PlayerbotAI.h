@@ -48,6 +48,11 @@ class Quest;
 class WorldObject;
 struct AreaTriggerEntry;
 struct MountCapabilityEntry;
+// A bot turns to its target once it is outside this arc: the one the core swings a weapon in
+// (Player::Update). Spells allow 180 degrees, but turning only then left bots standing 60-90
+// degrees off their target without a single swing.
+constexpr float BOT_FACING_ARC = 2.0f * 3.14159265f / 3.0f;
+
 enum class BotTestOutcome : uint8;
 
 class PlayerbotAI

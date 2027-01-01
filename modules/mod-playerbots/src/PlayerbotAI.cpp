@@ -2861,7 +2861,7 @@ bool PlayerbotAI::HandleCombat()
 
         if (inMelee)
         {
-            if (!PlayerKeepsMove() && !_bot->HasInArc(static_cast<float>(M_PI), target))
+            if (!PlayerKeepsMove() && !_bot->HasInArc(BOT_FACING_ARC, target))
                 _bot->SetInFront(target);
             if (GetCombatRole() == CombatRole::Tank && _tankMode)
             {
@@ -2874,7 +2874,7 @@ bool PlayerbotAI::HandleCombat()
         {
             // Closing: Charge first (Throw only if Charge unavailable). Tanks may
             // also fire off-GCD Taunt after Charge — never Charge+Throw same tick.
-            if (!PlayerKeepsMove() && !_bot->HasInArc(static_cast<float>(M_PI), target))
+            if (!PlayerKeepsMove() && !_bot->HasInArc(BOT_FACING_ARC, target))
                 _bot->SetInFront(target);
             if (GetCombatRole() == CombatRole::Tank && _tankMode)
                 DoTankExtras(target, /*closing=*/true);
@@ -2934,7 +2934,7 @@ bool PlayerbotAI::HandleCombat()
         {
             if (!_bot->IsStopped())
                 BotMovement::StopAndIdle(_bot);
-            if (!_bot->HasInArc(static_cast<float>(M_PI), target))
+            if (!_bot->HasInArc(BOT_FACING_ARC, target))
                 BotMovement::FaceUnit(_bot, target);
         }
         _bot->Attack(target, true);
@@ -2995,7 +2995,7 @@ bool PlayerbotAI::HandleCombat()
             else if (!casting)
             {
                 _bot->SetSelection(target->GetGUID());
-                if (!_bot->HasInArc(static_cast<float>(M_PI), target))
+                if (!_bot->HasInArc(BOT_FACING_ARC, target))
                     BotMovement::FaceUnit(_bot, target);
             }
         }
@@ -3121,7 +3121,7 @@ bool PlayerbotAI::HandleCombatCastOnly()
             if (_bot->getClass() == CLASS_WARRIOR
                 || (GetCombatRole() == CombatRole::Tank && _tankMode))
             {
-                if (!_bot->HasInArc(static_cast<float>(M_PI), target))
+                if (!_bot->HasInArc(BOT_FACING_ARC, target))
                     _bot->SetInFront(target);
                 DoTankExtras(target, /*closing=*/true);
             }
@@ -5530,7 +5530,7 @@ bool PlayerbotAI::HandlePullSequence()
 
     if (_pullPhase == PullPhase::Opener)
     {
-        if (!_bot->HasInArc(static_cast<float>(M_PI), target))
+        if (!_bot->HasInArc(BOT_FACING_ARC, target))
             _bot->SetInFront(target);
         _bot->SetSelection(target->GetGUID());
 
