@@ -9994,14 +9994,23 @@ void PlayerbotAI::SyncPhaseWithMaster(Unit* master)
     _bot->RemoveAurasByType(SPELL_AURA_MOD_INVISIBILITY);
     _bot->RemoveAurasByType(SPELL_AURA_MOD_CAMOUFLAGE);
 
+    // Only a group shares its leader's phases. A bot on its own keeps the ones its quests and auras
+    // give: a player somewhere on the map used to take its quest mobs away. Seeing each other
+    // does not need it (WorldObject::IsPhased).
+    bool const copyPhases = viewer && _bot->IsInSameRaidWith(viewer);
+
     // Copy the viewer's real phase-id set even if they are currently GM.
     std::set<uint32> const& masterPhases = master->GetPhases();
     uint32 const masterMask = master->GetPhaseMask();
     uint32 const applyMask = (masterMask == PHASEMASK_ANYWHERE) ? PHASEMASK_NORMAL : masterMask;
-    bool const phasesMatch = _bot->GetPhases() == masterPhases && _bot->GetPhaseMask() == applyMask;
+    bool phasesMatch = true;
 
-    if (!phasesMatch)
+    if (!copyPhases)
+        phasesMatch = !RestoreOwnPhases();
+    else if (_bot->GetPhases() != masterPhases || _bot->GetPhaseMask() != applyMask)
     {
+        phasesMatch = false;
+        _phasesCopied = true;
         _bot->ClearPhases(false);
         for (uint32 phaseId : masterPhases)
             _bot->SetPhased(phaseId, false, true);
@@ -10020,10 +10029,25 @@ void PlayerbotAI::SyncPhaseWithMaster(Unit* master)
         viewer->UpdateVisibilityOf(_bot);
 }
 
+bool PlayerbotAI::RestoreOwnPhases()
+{
+    if (!_phasesCopied)
+        return false;
+    _phasesCopied = false;
+    _bot->ClearPhases(false);
+    _bot->SetPhaseMask(PHASEMASK_NORMAL, false);
+    _bot->UpdateAreaPhase(false);
+    _bot->RebuildTerrainSwaps();
+    return true;
+}
+
 void PlayerbotAI::EnsureVisiblePhases()
 {
     if (!_bot || !_bot->IsInWorld() || _clientControlled)
         return;
+
+    if (!_bot->GetGroup() && RestoreOwnPhases())
+        _bot->UpdateObjectVisibility(true);
 
     Player* source = nullptr;
 

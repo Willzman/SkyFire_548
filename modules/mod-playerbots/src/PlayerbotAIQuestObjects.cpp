@@ -34,6 +34,7 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
+#include "Vehicle.h"
 #include "WorldSession.h"
 
 namespace
@@ -439,6 +440,10 @@ bool PlayerbotAI::HandleQuestItemPlacement()
             radius = std::max(radius, std::hypot(float(point.x) - cx, float(point.y) - cy));
         radius = std::min(std::max(radius, QUEST_PLACE_MIN_RADIUS), QUEST_PLACE_MAX_RADIUS);
 
+        // Called, but standing empty: get in, as a player would.
+        if (sBotSpawnIndex->IsVehicleCredit(uint32(open->ObjectId)) && BoardOwnVehicle())
+            return true;
+
         // A lost vehicle is called beside the next creature it is needed for, not in the
         // middle of the quest area (which may be a roof).
         bool const vehicleCredit = sBotSpawnIndex->IsVehicleCredit(uint32(open->ObjectId));
@@ -651,6 +656,32 @@ bool PlayerbotAI::HandleQuestItemPlacement()
         BotMovement::StopAndIdle(_bot);
         _bot->CastSpell(_bot, spellId, false, item);
         NoteQuestItemPlaced(spell, now);
+        return true;
+    }
+    return false;
+}
+
+bool PlayerbotAI::BoardOwnVehicle()
+{
+    std::list<Creature*> nearby;
+    Skyfire::AllWorldObjectsInRange check(_bot, QUEST_PLACE_SUMMON_SEARCH);
+    Skyfire::CreatureListSearcher<Skyfire::AllWorldObjectsInRange> searcher(_bot, nearby, check);
+    _bot->VisitNearbyGridObject(QUEST_PLACE_SUMMON_SEARCH, searcher);
+    for (Creature* creature : nearby)
+    {
+        if (!creature->IsAlive() || !creature->IsSummon() || !creature->GetVehicleKit()
+            || creature->ToTempSummon()->GetSummonerGUID() != _bot->GetGUID()
+            || !creature->GetVehicleKit()->HasEmptySeat(0))
+            continue;
+        if (!_bot->IsWithinDist(creature, INTERACTION_DISTANCE))
+        {
+            if (_bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != POINT_MOTION_TYPE)
+                MoveToPosition(creature->GetPositionX(), creature->GetPositionY(), creature->GetPositionZ());
+            return true;
+        }
+        TryDismount();
+        BotMovement::StopAndIdle(_bot);
+        _bot->EnterVehicle(creature, 0);
         return true;
     }
     return false;
