@@ -1,8 +1,8 @@
 -- Banshee's Revenge (13142): the War Horn of Jotunheim calls Possessed Vardmadra, who flushes out Overthane Balargarde;
 -- at half health the Lich King steps in. Source: TrinityCore 3.3.5 (TDB 335.26091). Ours had the two standing there as
 -- permanent spawns (2026_11_24_world_custom_15) and a horn that did nothing.
-DELETE FROM `creature` WHERE `guid` IN (9732314, 9732315) AND `id` IN (31016, 31029);
-DELETE FROM `creature_addon` WHERE `guid` IN (9732314, 9732315);
+DELETE FROM `creature` WHERE `guid` IN (9732314, 9732315, 9565460) AND `id` IN (31016, 31029, 31050);
+DELETE FROM `creature_addon` WHERE `guid` IN (9732314, 9732315, 9565460);
 
 DELETE FROM `event_scripts` WHERE `id` = 20108;
 INSERT INTO `event_scripts` (`id`,`delay`,`command`,`datalong`,`datalong2`,`dataint`,`x`,`y`,`z`,`o`) VALUES
@@ -11,6 +11,9 @@ INSERT INTO `event_scripts` (`id`,`delay`,`command`,`datalong`,`datalong2`,`data
 
 UPDATE `gameobject_template` SET `AIName` = 'SmartGameObjectAI' WHERE `entry` = 193028;
 UPDATE `creature_template` SET `AIName` = 'SmartAI' WHERE `entry` IN (31016, 31029, 31030, 31083);
+-- they fly in TrinityCore
+UPDATE `creature_template` SET `InhabitType` = 5 WHERE `entry` IN (31029, 31030, 31087);
+UPDATE `creature_template` SET `InhabitType` = 4 WHERE `entry` = 31050;
 
 DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` IN (-9565459, -9565458, -9565457, -9565455, -9565454, 31016, 31029, 31083);
 DELETE FROM `smart_scripts` WHERE `source_type` = 1 AND `entryorguid` IN (193028);
@@ -156,6 +159,19 @@ INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`link`,`event_type
 (3108301,9,11,0,0,0,100,0,0,0,0,0,0,45,2,2,0,0,0,0,19,31050,0,0,0,0,0,0,'The Lich King - Script 2 - Despawn Safirdrang'),
 (3108301,9,12,0,0,0,100,0,0,0,0,0,0,41,0,0,0,0,0,0,19,31087,0,0,0,0,0,0,'The Lich King - Script 2 - Despawn Lady Nightswood'),
 (3108301,9,13,0,0,0,100,0,0,0,0,0,0,41,1000,0,0,0,0,0,1,0,0,0,0,0,0,0,'The Lich King - Script 2 - Despawn');
+
+-- The plateau is 120 yards from the horn: kept active, or nothing there moves while the player stands at the horn.
+DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND (`entryorguid` = 31050 AND `id` = 7 OR `entryorguid` = -9565456 AND `id` = 7);
+INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`link`,`event_type`,`event_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`event_param5`,`action_type`,`action_param1`,`action_param2`,`action_param3`,`action_param4`,`action_param5`,`action_param6`,`target_type`,`target_param1`,`target_param2`,`target_param3`,`target_x`,`target_y`,`target_z`,`target_o`,`comment`) VALUES
+(31050,0,7,0,11,0,100,0,0,0,0,0,0,48,1,0,0,0,0,0,1,0,0,0,0,0,0,0,'Safirdrang - On Respawn - Set Active'),
+(31083,0,6,0,11,0,100,0,0,0,0,0,0,48,1,0,0,0,0,0,1,0,0,0,0,0,0,0,'The Lich King - On Respawn - Set Active'),
+(31016,0,35,0,11,0,100,0,0,0,0,0,0,48,1,0,0,0,0,0,1,0,0,0,0,0,0,0,'Overthane Balargarde - On Respawn - Set Active'),
+(-9565454,0,7,0,11,0,100,0,0,0,0,0,0,48,1,0,0,0,0,0,1,0,0,0,0,0,0,0,'Balargarde Elite - On Respawn - Set Active'),
+(-9565455,0,7,0,11,0,100,0,0,0,0,0,0,48,1,0,0,0,0,0,1,0,0,0,0,0,0,0,'Balargarde Elite - On Respawn - Set Active'),
+(-9565456,0,7,0,11,0,100,0,0,0,0,0,0,48,1,0,0,0,0,0,1,0,0,0,0,0,0,0,'Balargarde Elite - On Respawn - Set Active'),
+(-9565457,0,7,0,11,0,100,0,0,0,0,0,0,48,1,0,0,0,0,0,1,0,0,0,0,0,0,0,'Balargarde Elite - On Respawn - Set Active'),
+(-9565458,0,7,0,11,0,100,0,0,0,0,0,0,48,1,0,0,0,0,0,1,0,0,0,0,0,0,0,'Balargarde Elite - On Respawn - Set Active'),
+(-9565459,0,7,0,11,0,100,0,0,0,0,0,0,48,1,0,0,0,0,0,1,0,0,0,0,0,0,0,'Balargarde Elite - On Respawn - Set Active');
 
 DELETE FROM `waypoints` WHERE `entry` IN (248233, 248665, 16000065, 16000066, 16000067, 16000068, 16000069, 16000070, 16000071);
 INSERT INTO `waypoints` (`entry`,`pointid`,`position_x`,`position_y`,`position_z`,`point_comment`) VALUES
