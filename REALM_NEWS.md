@@ -6,6 +6,12 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2027-01-02
+
+- Many Pandaria storylines let you take only one of two or three quests handed out together, and the rest were lost for good. Now you can do them all, such as the three Broketooth quests in Kun-Lai. A few lead-in quests nobody could take, like The Road to Kun-Lai, are offered again.
+- Alliance players can finish the opening quests of the Jade Forest: the Horde camp no longer vanishes after The Mission. The bases on the Isle of Thunder no longer look empty during its first quests.
+- Oondasta no longer drops dead by himself, and Oondasta, Galleon and the four celestials now have the health of world bosses. Bring friends.
+
 ## 2027-01-01
 
 - Well over a hundred more elites and rares all over the world, from Outland to the Siege of Orgrimmar, got abilities and loot they were missing. Nobody has the original data, so these are our best guesses based on similar creatures.

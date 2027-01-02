@@ -1,4 +1,4 @@
--- Pandaria storylines that shut a player out of their own quests, found by the quest sweep (#945).
+-- Pandaria storylines that shut a player out of their own quests, found by the quest sweep (#1006, #1007).
 
 -- 1. Quests handed out together had a positive ExclusiveGroup, which means "only one of these": taking one refused the
 -- others for good. Negative means "all of them before the next quest", which is what these chains need. None of them
