@@ -6,8 +6,20 @@ The launcher shows the newest entries in its "What's new" panel.
 Each change that reaches `Development` adds one line here, under the date it was
 merged: what players will notice, not how it was done.
 
+## 2027-01-02
+
+- Enemies of more than twenty kill quests lay around dead, stunned or untouchable. They stand up and fight now, such as the Alliance Sailors of Warchief's Revenge, the Osul Invaders in Kun-Lai Summit and the Idra'kess naga in Vashj'ir.
+- Hundreds of spells and quest items find the creature or object they are meant for, so you can revive the Stoneplow Envoys in Krasarang and burn the Horde war wagons in the Jade Forest.
+- Many Pandaria storylines let you take only one of two or three quests handed out together, and the rest were lost for good. Now you can do them all, such as the three Broketooth quests in Kun-Lai. A few lead-in quests nobody could take, like The Road to Kun-Lai, are offered again.
+- Alliance players can finish the opening quests of the Jade Forest: the Horde camp no longer vanishes after The Mission. The bases on the Isle of Thunder no longer look empty during its first quests.
+- Oondasta no longer drops dead by himself, and Oondasta, Galleon and the four celestials now have the health of world bosses. Bring friends.
+
 ## 2027-01-01
 
+- Well over a hundred more elites and rares all over the world, from Outland to the Siege of Orgrimmar, got abilities and loot they were missing. Nobody has the original data, so these are our best guesses based on similar creatures.
+- Tenok, a rare raptor lost in Kun-Lai Summit, is back in his cave in the Stonetalon Mountains.
+- The world bosses Galleon, Oondasta and the Sha of Anger drop a piece of gear each time, and very rarely their mounts.
+- About thirty elites and rares in Pandaria that only swung at you, or dropped nothing, now use fitting abilities and leave loot, such as the Rampaging Yeti, Feverbite, the Hozen Face-Smashers and Chief Salyis's crew.
 - Banshee's Revenge in Jotunheim plays out in full: blow the war horn, and Overthane Balargarde flies in on his drake, fights you, and kneels when the Lich King himself appears.
 - At the Argent Tournament, two val'kyr fly in to attack the chapel, and Argent Confessor Paletress goes out to meet them.
 - Rejek in Sholazar Basin shows his new helmet to two curious pups, and eats the heart you bring him.
