@@ -6,7 +6,7 @@
 
 -- ===== #938 Molten Front, Hyjal and the other level 80+ Cataclysm zones =====
 
-DELETE FROM `smart_scripts` WHERE `source_type`=0 AND `comment` LIKE '%(guess)' AND `entryorguid` IN (71131,71292,71293,68048,68342,54253,54254,54255,54256,54252,54257,48334,42215,53478,53479,53718,53477,53308,53469,50959,53310,50815,54324,54321,41261,48560,47658,45706,47546,48374,48720,50672,42320,42516,49683,46587,48263,43476,40974,42837,42834,42838,42825,42821,42848,42370,42847,40434,40794,42549);
+DELETE FROM `smart_scripts` WHERE `source_type`=0 AND `comment` LIKE '%(guess)' AND `entryorguid` IN (71131,71292,71293,68048,68342,54253,54254,54255,54256,54252,54257,42215,53478,53479,53718,53477,53308,53469,50959,53310,50815,54324,54321,41261,48560,47658,45706,47546,48374,48720,50672,42320,42516,49683,46587,48263,43476,40974,42837,42834,42838,42825,42821,42848,42370,42847,40434,40794,42549);
 -- High Overseer Bloodmane: fitting spells
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
@@ -60,10 +60,6 @@ INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`even
 VALUES
 (54257,0,0,0,100,2000,5000,6000,9000,11,32414,2,'Singeslayer - In Combat - Cast Fireball (guess)'),
 (54257,0,1,0,100,2000,5000,4500,7500,11,98036,2,'Singeslayer - In Combat - Cast Shower of Flame (guess)');
--- Dust Devil: fitting spell
-INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
-VALUES
-(48334,0,0,0,100,3000,6000,10000,15000,11,128123,2,'Dust Devil - In Combat - Cast Chain Lightning (guess)');
 -- Kolorath: as 40728 Whale Shark
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
@@ -141,10 +137,6 @@ VALUES
 (48374,0,0,0,100,6000,8000,12000,14000,11,90075,2,'Myzerian - In Combat - Cast Black Cleave (guess)'),
 (48374,0,1,0,100,4000,4000,15000,17500,11,90076,2,'Myzerian - In Combat - Cast Fire Spit (guess)'),
 (48374,0,2,0,100,5000,14000,17500,21500,11,90074,2,'Myzerian - In Combat - Cast Tail Sweep (guess)');
--- Schnottz Elite Infantryman: as 48631 Schnottz Elite Infantryman
-INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
-VALUES
-(48720,0,0,0,100,0,0,2300,3900,11,6660,2,'Schnottz Elite Infantryman - In Combat - Cast Shoot (guess)');
 -- Schnottz Elite Trooper: as 48668 Schnottz Elite Trooper
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
@@ -212,11 +204,11 @@ VALUES
 -- Faceless Shadoweaver: Shadow Bolt, as 27018
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
-(42370,0,0,0,100,2000,3000,2000,3000,11,53086,2,'Faceless Shadoweaver - In Combat - Cast Shadow Bolt (guess)');
+(42370,0,0,0,100,2000,3000,2000,3000,11,61562,2,'Faceless Shadoweaver - In Combat - Cast Shadow Bolt (guess)');
 -- Faceless Shadoweaver: Shadow Bolt, as 27018
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
-(42847,0,0,0,100,2000,3000,2000,3000,11,53086,2,'Faceless Shadoweaver - In Combat - Cast Shadow Bolt (guess)');
+(42847,0,0,0,100,2000,3000,2000,3000,11,61562,2,'Faceless Shadoweaver - In Combat - Cast Shadow Bolt (guess)');
 -- Blazing Trainer: as 40464 Magma Giant
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
@@ -231,7 +223,7 @@ INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`even
 VALUES
 (42549,0,0,0,100,2000,4000,8000,12000,11,13445,2,'Azsh\'ir Archaean - In Combat - Cast Rend (guess)'),
 (42549,0,1,9,100,8,25,15000,20000,11,76892,2,'Azsh\'ir Archaean - Within Range - Cast Serpentine Lunge (guess)');
-UPDATE `creature_template` SET `AIName`='SmartAI' WHERE `AIName`='' AND `ScriptName`='' AND `entry` IN (71131,71292,71293,68048,68342,54253,54254,54255,54256,54252,54257,48334,42215,53478,53479,53718,53477,53308,53469,50959,53310,50815,54324,54321,41261,48560,47658,45706,47546,48374,48720,50672,42320,42516,49683,46587,48263,43476,40974,42837,42834,42838,42825,42821,42848,42370,42847,40434,40794,42549);
+UPDATE `creature_template` SET `AIName`='SmartAI' WHERE `AIName`='' AND `ScriptName`='' AND `entry` IN (71131,71292,71293,68048,68342,54253,54254,54255,54256,54252,54257,42215,53478,53479,53718,53477,53308,53469,50959,53310,50815,54324,54321,41261,48560,47658,45706,47546,48374,50672,42320,42516,49683,46587,48263,43476,40974,42837,42834,42838,42825,42821,42848,42370,42847,40434,40794,42549);
 
 UPDATE `creature_template` SET `lootid`=63495 WHERE `entry`=71131 AND `lootid`=0; -- High Overseer Bloodmane: guess, as 63495 Hatescale Ironface
 UPDATE `creature_template` SET `lootid`=63495 WHERE `entry`=71292 AND `lootid`=0; -- Augur Narali: guess, as 63495 Hatescale Ironface
@@ -677,7 +669,7 @@ VALUES
 -- Nightmare Weaver: Shadow Bolt, as 27018
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
-(22325,0,0,0,100,2000,3000,2000,3000,11,53086,2,'Nightmare Weaver - In Combat - Cast Shadow Bolt (guess)');
+(22325,0,0,0,100,2000,3000,2000,3000,11,29927,2,'Nightmare Weaver - In Combat - Cast Shadow Bolt (guess)');
 -- Vigdis the War Maiden: as 25880 Minion of Kaw
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
@@ -929,7 +921,7 @@ VALUES
 -- Ghost of Naxxramas: Shadow Bolt, as 27018
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
-(16419,0,0,0,100,2000,3000,2000,3000,11,53086,2,'Ghost of Naxxramas - In Combat - Cast Shadow Bolt (guess)');
+(16419,0,0,0,100,2000,3000,2000,3000,11,61562,2,'Ghost of Naxxramas - In Combat - Cast Shadow Bolt (guess)');
 -- Rotting Maggot: as 16037 Plagued Bat
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
@@ -951,7 +943,7 @@ VALUES
 -- Ahn'kahar Channeler: Shadow Bolt, as 27018
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
-(30288,0,0,0,100,2000,3000,2000,3000,11,53086,2,'Ahn\'kahar Channeler - In Combat - Cast Shadow Bolt (guess)');
+(30288,0,0,0,100,2000,3000,2000,3000,11,29927,2,'Ahn\'kahar Channeler - In Combat - Cast Shadow Bolt (guess)');
 -- High Abbot Landgren: Shadow Bolt, as 27018
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
@@ -963,7 +955,7 @@ VALUES
 -- Purified Water Elemental: as 21428 Corrupted Water Elemental
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
-(21260,0,0,0,100,0,0,3400,4700,11,9672,2,'Purified Water Elemental - In Combat - Cast Frostbolt (guess)');
+(21260,0,0,0,100,0,0,3400,4700,11,29926,2,'Purified Water Elemental - In Combat - Cast Frostbolt (guess)');
 -- Shattered Hand Blood Guard: fitting spell
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
@@ -975,7 +967,7 @@ VALUES
 -- Prince Tenris Mirkblood: Shadow Bolt, as 27018
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
-(28194,0,0,0,100,2000,3000,2000,3000,11,53086,2,'Prince Tenris Mirkblood - In Combat - Cast Shadow Bolt (guess)');
+(28194,0,0,0,100,2000,3000,2000,3000,11,29927,2,'Prince Tenris Mirkblood - In Combat - Cast Shadow Bolt (guess)');
 -- Raging Skeleton: as 18700 Reanimated Bones
 INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`event_type`,`event_chance`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action_type`,`action_param1`,`target_type`,`comment`)
 VALUES
@@ -1083,3 +1075,6 @@ UPDATE `creature_template` SET `mingold`=839,`maxgold`=1100 WHERE `entry`=18829 
 UPDATE `creature_template` SET `mingold`=839,`maxgold`=1100 WHERE `entry`=25373 AND `maxgold`=0; -- Shadowsword Soulbinder: guess, as 17803 Coilfang Oracle
 UPDATE `creature_template` SET `mingold`=3558,`maxgold`=18009 WHERE `entry`=21873 AND `maxgold`=0; -- Coilfang Guardian: guess, as 21263 Greyheart Technician
 UPDATE `creature_template` SET `mingold`=30,`maxgold`=40 WHERE `entry`=61644 AND `maxgold`=0; -- Dark Shaman Researcher: guess, as 61672 Dark Shaman Acolyte
+
+-- These creatures have no mana, and the spells cost some: cast them without the cost (flag 2).
+UPDATE `smart_scripts` SET `action_param2`=2 WHERE `source_type`=0 AND `entryorguid` IN (71292,70219,52331,52332) AND `action_param1` IN (136828,102063) AND `comment` LIKE '%(guess)';
