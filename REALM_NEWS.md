@@ -8,6 +8,8 @@ merged: what players will notice, not how it was done.
 
 ## 2027-01-02
 
+- Enemies of more than twenty kill quests lay around dead, stunned or untouchable. They stand up and fight now, such as the Alliance Sailors of Warchief's Revenge, the Osul Invaders in Kun-Lai Summit and the Idra'kess naga in Vashj'ir.
+- Hundreds of spells and quest items find the creature or object they are meant for, so you can revive the Stoneplow Envoys in Krasarang and burn the Horde war wagons in the Jade Forest.
 - Many Pandaria storylines let you take only one of two or three quests handed out together, and the rest were lost for good. Now you can do them all, such as the three Broketooth quests in Kun-Lai. A few lead-in quests nobody could take, like The Road to Kun-Lai, are offered again.
 - Alliance players can finish the opening quests of the Jade Forest: the Horde camp no longer vanishes after The Mission. The bases on the Isle of Thunder no longer look empty during its first quests.
 - Oondasta no longer drops dead by himself, and Oondasta, Galleon and the four celestials now have the health of world bosses. Bring friends.
