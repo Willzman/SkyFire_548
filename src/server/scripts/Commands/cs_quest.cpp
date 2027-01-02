@@ -13,6 +13,7 @@ EndScriptData */
 #include "Chat.h"
 #include "ObjectMgr.h"
 #include "Player.h"
+#include "PoolMgr.h"
 #include "ReputationMgr.h"
 #include "ScriptMgr.h"
 
@@ -25,6 +26,7 @@ public:
     {
         static std::vector<ChatCommand> questCommandTable =
         {
+            { "activate", rbac::RBAC_PERM_COMMAND_QUEST_ADD,      true,  &HandleQuestActivate, "", },
             { "add",      rbac::RBAC_PERM_COMMAND_QUEST_ADD,      false, &HandleQuestAdd,      "", },
             { "complete", rbac::RBAC_PERM_COMMAND_QUEST_COMPLETE, false, &HandleQuestComplete, "", },
             { "remove",   rbac::RBAC_PERM_COMMAND_QUEST_REMOVE,   false, &HandleQuestRemove,   "", },
@@ -84,6 +86,25 @@ public:
                 player->CompleteQuest(entry);
         }
 
+        return true;
+    }
+
+    // .quest activate #entry: a rotating daily or weekly quest is offered now, in place of another of its pool
+    static bool HandleQuestActivate(ChatHandler* handler, const char* args)
+    {
+        char* cId = handler->extractKeyFromLink((char*)args, "Hquest");
+        if (!cId)
+            return false;
+
+        uint32 entry = atol(cId);
+        if (!sPoolMgr->ActivateQuest(entry))
+        {
+            handler->PSendSysMessage("Quest %u doesn't rotate: it is in no quest pool.", entry);
+            handler->SetSentErrorMessage(true);
+            return false;
+        }
+
+        handler->PSendSysMessage("Quest %u is offered now.", entry);
         return true;
     }
 
@@ -214,6 +235,11 @@ public:
                         if (FactionEntry const* factionEntry = sFactionStore.LookupEntry(questObjective->ObjectId))
                             player->GetReputationMgr().SetReputation(factionEntry, questObjective->Amount);
 
+                    break;
+                }
+                case QUEST_OBJECTIVE_TYPE_CURRENCY:
+                {
+                    player->ModifyCurrency(questObjective->ObjectId, questObjective->Amount, false);
                     break;
                 }
                 case QUEST_OBJECTIVE_TYPE_MONEY:

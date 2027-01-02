@@ -121,6 +121,9 @@ public:
     void ChangeDailyQuests();
     void ChangeWeeklyQuests();
 
+    // offers this pooled quest now, in place of another of its pool, until the next change or restart (GM command)
+    bool ActivateQuest(uint32 questId);
+
     PooledQuestRelation mQuestCreatureRelation;
     PooledQuestRelation mQuestGORelation;
 

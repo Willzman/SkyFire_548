@@ -972,6 +972,34 @@ void PoolMgr::ChangeWeeklyQuests()
     SaveQuestsToDB();
 }
 
+bool PoolMgr::ActivateQuest(uint32 questId)
+{
+    uint32 poolId = IsPartOfAPool<Quest>(questId);
+    if (!poolId)
+        return false;
+
+    if (IsSpawnedObject<Quest>(questId))
+        return true;
+
+    PoolGroup<Quest>& group = mPoolQuestGroups[poolId];
+    if (mSpawnedData.GetActiveObjectCount(poolId) >= mPoolTemplate[poolId].MaxLimit)
+    {
+        for (uint32 activeQuest : mSpawnedData.GetActiveQuests())
+        {
+            if (IsPartOfAPool<Quest>(activeQuest) != poolId)
+                continue;
+
+            group.DespawnObject(mSpawnedData, activeQuest);
+            break;
+        }
+    }
+
+    mSpawnedData.ActivateObject<Quest>(questId, poolId);
+    PoolObject quest(questId, 0.0f);
+    group.Spawn1Object(&quest);
+    return true;
+}
+
 // Call to spawn a pool, if cache if true the method will spawn only if cached entry is different
 // If it's same, the creature is respawned only (added back to map)
 template<>
